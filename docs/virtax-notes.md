@@ -28,7 +28,19 @@ virtax-x531e7b6(24) tcx/egress to_guest prog_id 177 link_id 31
 
 **How long from gate to open?** 391 to 741 ms by hand, over the runs in `docs/evidence/m1/`. Several of them ran side by side, so this is no measurement yet. Alone, one run took 444 ms and one 491 ms. Most of it is waiting for the point to be ready (about 110 ms), the machine's start (about 80 ms) and three `vx machine exec` (about 200 ms).
 
-**Does `create ... wait` return before or after the hook?** Open until milestone 3, which has a guest service to try it with.
+**Does `create ... wait` return before or after the hook?** After. `python3 e2e/service.py` gives a daughter a birth that takes 1.5 s: `vx machine create` and `vx machine wait running` took 1.77 s together, and the first question to the guest service found her born (`docs/evidence/m3/service.txt`). So `running` includes the birth. virtax gives a guest service 5 s for a hook and carries on without its answer after that, so `amoebad` still has to ask.
+
+## Randomness (milestone 2 and 3)
+
+A warm Node 22 (OpenSSL 3.5.10), unmodified. Two machines from one point, 130 draws from each (`e2e/twins.py`, `docs/evidence/m2/twins.txt` and `m3/twins-service.txt`):
+
+| | same `randomBytes` | same `randomUUID` | same `Math.random` | BoringSSL-like page the same | `/dev/urandom` the same |
+|---|---|---|---|---|---|
+| as virtax makes them | 130 | 130 | 130 | yes | no |
+| `newborn fresh` by hand in one | 0 | 125 | 130 | no | no |
+| guest service `amoeba` in both, nothing by hand | 0 | 125 | 130 | no | no |
+
+The 125 UUIDs are what Node had ready in its cache of 128. `Math.random` is seeded once. Neither is covered.
 
 ## The steps left out, on real virtax
 
@@ -52,3 +64,6 @@ The same as in the rig.
 - A disk made by `vx disk copy` has to be waited for before a machine can start from it, else `it is still being made`.
 - virtax gives the next address to every new machine and does not reuse one at once.
 - What `vx machine exec` starts runs in the namespaces of the machine's command: `/proc` shows only that program and its children, not init and the guest services.
+- `virtax-install up` refuses to change a cluster's only worker while a machine runs on it, and changes nothing. A new image of the guest service therefore needs every machine stopped.
+- virtax keeps VMM processes ready before anyone asks for a machine. A `virtax-vmm` without a machine is such a spare, not a leak.
+- An image registry on loopback is refused. A private address works: `e2e/image.sh` uses the one virtax's single node has for itself.

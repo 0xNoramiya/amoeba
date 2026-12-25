@@ -3,11 +3,13 @@
 """Milestone 2: what do two machines started from one point draw, on real virtax?
 
 A warm Node from docker.io/library/node:22, unmodified, and a generator that marks its page the way BoringSSL does.
-  . ~/virtax-one/env; python3 e2e/twins.py
+  . ~/virtax-one/env; python3 e2e/twins.py              copies as virtax makes them, then `newborn fresh` by hand in one
+  . ~/virtax-one/env; python3 e2e/twins.py --service    the machine has the guest service, and nothing is done by hand
 """
 import json, os, re, subprocess, sys, time
+import pb
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-LABEL = ['--label', 'amoeba.family=twins']; N = 130
+SERVICE = '--service' in sys.argv; LABEL = ['--label', 'amoeba.family=twins' + '-service' * SERVICE]; N = 130
 def vx(*w, check=True, **k):
     r = subprocess.run(['vx', *w], capture_output=True, text=True, **k)
     if check and r.returncode: sys.exit(f'vx {" ".join(w)[:200]}: {r.stdout[-400:]}{r.stderr[-400:]}')
@@ -32,16 +34,16 @@ def draws(m):
 clean()
 try:
     network = made('network', 'create'); disk = made('disk', 'from-image', 'docker.io/library/node:22'); vx('disk', 'wait', disk)
-    one = made('machine', 'create', disk, '--net', f'eth0={network}', '--', 'sleep', '86400'); vx('machine', 'wait', one, 'running')
+    one = made('machine', 'create', disk, '--net', f'eth0={network}', *['--service', 'amoeba'] * SERVICE, '--', 'sleep', '86400'); vx('machine', 'wait', one, 'running')
     for f in ('guest/newborn', 'rig/wipes'): vx('machine', 'fs', 'write', one, '/' + os.path.basename(f), '--input', f, '--mode', '755')
     vx('machine', 'fs', 'write', one, '/s.js', input=SERVER)
     inside(one, 'setsid node /s.js > /tmp/node.log 2>&1 < /dev/null & mkfifo /tmp/w; (setsid sleep 86400 > /tmp/w &); setsid /wipes < /tmp/w > /tmp/wipes.log & sleep 1.5; echo > /tmp/w')
     print(inside(one, 'cat /tmp/node.log')); draws(one)
     point = made('machine', 'capture', one); vx('point', 'wait', point); frozen = json.loads(vx('point', 'get', point, '--json'))['disks'][0]['disk']
     def start():
-        d = made('disk', 'copy', frozen); vx('disk', 'wait', d); m = made('machine', 'create', d, '--point', point, '--net', f'eth0={network}'); vx('machine', 'wait', m, 'running'); return m
+        d = made('disk', 'copy', frozen); vx('disk', 'wait', d); m = made('machine', 'create', d, '--point', point, '--net', f'eth0={network}'); vx('machine', 'wait', m, 'running'); SERVICE and print(m, pb.report(m)); return m
     rows = []
-    for title, before in (('nothing done', ''), ('`newborn fresh` in the second', '/newborn fresh')):
+    for title, before in [('the guest service in both, nothing by hand', '')] if SERVICE else [('nothing done', ''), ('`newborn fresh` in the second', '/newborn fresh')]:
         a, b = start(), start(); said = inside(b, before) if before else ''
         (x, xw, xk), (y, yw, yk) = draws(a), draws(b); same = lambda i: sum(p[i] == q[i] for p, q in zip(x, y))
         rows.append(f'| {title} | {same(0)} of {N} | {same(1)} of {N} | {same(2)} of {N} | {"yes" if xw == yw else "no"} | {"yes" if xk == yk else "no"} |')

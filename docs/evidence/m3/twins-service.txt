@@ -1,0 +1,7 @@
+node v22.24.0 openssl 3.5.10
+mch_f433a4528f089f208b83: born=1 family=None processes=57 wiped=1 generators=2 failed=None
+mch_9c66375269a106eeb62a: born=1 family=None processes=57 wiped=1 generators=2 failed=None
+
+| Two machines from one point | same `randomBytes` | same `randomUUID` | same `Math.random` | BoringSSL-like page the same | `/dev/urandom` the same |
+|---|---|---|---|---|---|
+| the guest service in both, nothing by hand | 0 of 130 | 125 of 130 | 130 of 130 | no | no |
