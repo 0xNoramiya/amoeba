@@ -1,0 +1,14 @@
+/target/
+/rig/out/
+*.o
+/rig/hostd
+/rig/server
+/rig/callers
+/rig/upstream
+/rig/wipes
+/rig/reseed
+/guest/newborn
+node_modules/
+.virtax-state/
+cluster.toml
+*.pcap

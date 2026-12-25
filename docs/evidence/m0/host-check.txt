@@ -1,0 +1,81 @@
+
+== 1. kernel
+6.18.0-boxd6
+RESULT kernel: pass
+
+== 2a. who can open /dev/kvm
+crw-rw---- 1 root kvm 10, 232 Dec 24 23:52 /dev/kvm
+as boxd (groups: boxd adm dialout cdrom floppy sudo audio dip video plugdev docker):
+PermissionError: [Errno 13] Permission denied: '/dev/kvm'
+as boxd with the group kvm:
+opened
+as root:
+opened
+
+== 2b. boot a small machine with -accel kvm and nothing to fall back to
+image: /boot/vmlinuz-7.0.0-56-generic
+[    0.015726] KHO: Failed to reserve lowmem scratch buffer
+GUEST-UP kernel 7.0.0-56-generic
+[    0.000000] Hypervisor detected: KVM
+[    0.000000] kvm-clock: Using msrs 4b564d01 and 4b564d00
+[    0.000001] kvm-clock: using sched offset of 311589926 cycles
+model name	: AMD EPYC
+GUEST-LOOP done, uptime 1.34s
+[    1.351145] reboot: Power down
+qemu exit 0
+RESULT kvm: pass
+
+== 3. CONFIG_MAPPING_DIRTY_HELPERS
+no /proc/config.gz
+no /boot/config-6.18.0-boxd6
+read from /lib/modules/6.18.0-boxd6/build/.config
+CONFIG_MAPPING_DIRTY_HELPERS=y
+in the running kernel:
+ffffffff815a6d20 T wp_shared_mapping_range
+ffffffff815a6dc0 T clean_record_shared_mapping_range
+RESULT dirty-helpers: pass
+
+== 4. headers, and a module built, loaded and unloaded
+/usr/src/linux-headers-6.18.0-boxd6
+linux-headers-6.18.0-boxd6: /usr/src/linux-headers-6.18.0-boxd6
+make[1]: Entering directory '/tmp/tmp.MQyV0NkOYL/m'
+  CC [M]  amoeba_check.o
+  MODPOST Module.symvers
+  CC [M]  amoeba_check.mod.o
+  CC [M]  .module-common.o
+  LD [M]  amoeba_check.ko
+make[1]: Leaving directory '/tmp/tmp.MQyV0NkOYL/m'
+make: Leaving directory '/usr/src/linux-headers-6.18.0-boxd6'
+amoeba_check 12288 0 - Live 0x0000000000000000 (O)
+[58198.987829] amoeba_check: loaded
+[58198.996193] amoeba_check: unloaded
+[58222.360129] amoeba_check: loaded
+[58222.368852] amoeba_check: unloaded
+RESULT module: pass
+
+== 5. eBPF: load bpf/amoeba.bpf.o and attach both programs with tcx to a dummy interface
+ls: cannot access '/sys/kernel/btf/vmlinux': No such file or directory
+CONFIG_DEBUG_INFO_NONE=y
+RESULT btf: fail
+xdp:
+
+tc:
+amoeba-check(8) tcx/ingress from_guest prog_id 59 link_id 8 
+amoeba-check(8) tcx/egress to_guest prog_id 58 link_id 7 
+
+flow_dissector:
+
+netfilter:
+
+loaded
+member amoeba-check
+STAT gated_in=0 gated_out=0 steered_in=0 steered_out=0 strayed=0 no_member=0 provoked=0 resets=0 standin_spoofed=0 standin_arp_refused=0
+after the loader has gone:
+nothing attached
+Device "amoeba-check" does not exist.
+RESULT tcx: pass
+
+== 6. what the preflight of virtax itself says, if its source is in ~/src/virtax (nothing is installed)
+virtax 534750ce8 2026-12-25T17:48:39+02:00
+RESULT virtax-module: pass
+RESULT virtax-drivers: pass
