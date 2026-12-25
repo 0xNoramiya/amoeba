@@ -1,0 +1,32 @@
+# python3 e2e/pause.py 20 , 2026-12-25, 8 vCPU: everything of milestone 7
+  5.890s  mother mch_96fae1d286601a9d0159 at 10.64.0.2, callers mch_48845bd5aed3c3a7a3f9
+  5.961s  mch_96fae1d286601a9d0159 is the first of a family at 10.64.0.2
+ 11.140s  pass: run 0: nobody is lost: [100, 100, []]
+ 19.292s  pass: run 1: nobody is lost: [100, 100, []]
+ 27.289s  pass: run 2: nobody is lost: [100, 100, []]
+ 34.734s  pass: run 3: nobody is lost: [100, 100, []]
+ 42.834s  pass: run 4: nobody is lost: [100, 100, []]
+ 50.915s  pass: run 5: nobody is lost: [100, 100, []]
+ 57.742s  pass: run 6: nobody is lost: [100, 100, []]
+ 65.880s  pass: run 7: nobody is lost: [100, 100, []]
+ 73.836s  pass: run 8: nobody is lost: [100, 100, []]
+ 81.374s  pass: run 9: nobody is lost: [100, 100, []]
+ 88.877s  pass: run 10: nobody is lost: [100, 100, []]
+ 96.474s  pass: run 11: nobody is lost: [100, 100, []]
+104.479s  pass: run 12: nobody is lost: [100, 100, []]
+112.512s  pass: run 13: nobody is lost: [100, 100, []]
+120.510s  pass: run 14: nobody is lost: [100, 100, []]
+128.045s  pass: run 15: nobody is lost: [100, 100, []]
+135.494s  pass: run 16: nobody is lost: [100, 100, []]
+142.997s  pass: run 17: nobody is lost: [100, 100, []]
+151.055s  pass: run 18: nobody is lost: [100, 100, []]
+159.034s  pass: run 19: nobody is lost: [100, 100, []]
+  milliseconds                 p50     p99   worst   (of)
+  silence, moved               364     561     563   (2000)
+  silence, stayed               53     201     218   (2000)
+  wait, moved                  355     552     554   (2000)
+  wait, stayed                  12      48      57   (2000)
+  gate shut                    348     539     539   (20)
+  worst silence of each run: 336 337 353 356 359 359 363 369 370 370 374 378 378 380 395 401 401 402 411 563
+  steps, p50 and worst: searched 88.1 119.5, written ahead 61.6 126.4, listed 53.0 72.1, gate 0.1 0.3, capture 1.8 2.1, point ready 54.3 70.5, disks 2.2 3.4, placed 1.5 3.5, running 273.4 470.7, born 4.5 20.8, admit 0.6 0.8, open 3.7 10.1, reap 689.0 718.2, release 13.6 22.3
+pass

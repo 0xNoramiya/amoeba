@@ -62,6 +62,11 @@ The same as in the rig.
 - **A machine cannot call a public port of a machine on another network.** The ingress node takes the call and wraps it to the worker, and `from_other_hosts` (`worker/ebpf/src/from_other_hosts.rs`, line 150 at v0.1.21) drops it as `OtherNetwork`: it finds the caller among its own nets and does not ask whether the packet came through the ingress node. From the same network it works. The one-server page of the documentation says a machine reaches a public port "as a caller from outside does". Callers from outside have no net and are not affected. Not reported to virtax yet: that is for the owner to decide.
 - **The server cannot call its own public address.** The ingress node takes packets off the card, and these never reach it. So the callers of `--public` run in a machine.
 - A disk made by `vx disk copy` has to be waited for before a machine can start from it, else `it is still being made`.
+- A machine cannot start from a point before the point is ready, so all that virtax has to write to its pool first is part of the pause.
+- **A second point writes only what changed since the first.** A machine with 2 GiB in use: the first point is ready 1,850 ms after the call, the next 67 to 76 ms after, also when the first was removed in between (`e2e/memory.py`, `docs/evidence/m7/memory.txt`).
+- **After a capture the first look at each page inside the machine is slow.** Reading 2 GiB once takes 0.7 s before a capture and 22 s right after one. The second time it is as fast as before. This is measured in a machine that runs inside another one; on a server of its own it should be less.
+- virtax waits up to 5 seconds for a guest service that does not answer its hook. The start of the machine takes as much longer.
+- The guest's kernel, 6.18.66, has neither `CONFIG_MEM_SOFT_DIRTY` nor `CONFIG_USERFAULTFD`. A guest service cannot find out which pages changed since it last looked.
 - virtax gives the next address to every new machine and does not reuse one at once.
 - What `vx machine exec` starts runs in the namespaces of the machine's command: `/proc` shows only that program and its children, not init and the guest services.
 - `virtax-install up` refuses to change a cluster's only worker while a machine runs on it, and changes nothing. A new image of the guest service therefore needs every machine stopped.

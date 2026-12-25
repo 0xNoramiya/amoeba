@@ -1,0 +1,10 @@
+# python3 e2e/memory.py, 2026-12-25, 8 vCPU
+ 36.440s  mother mch_75e181ba290aa152236b at 10.64.0.2, callers mch_2fb53367c10976b8649b
+ 37.211s  a search before any capture: 0.72 s
+ 37.835s  a search again: 0.62 s
+ 39.685s  the first point: the call 5 ms, ready after 1850 ms
+ 39.752s  the second: the call 6 ms, ready after 67 ms
+ 39.834s  the third, with the first removed: the call 5 ms, ready after 76 ms
+ 61.419s  a search after a capture: 21.59 s
+ 62.047s  a search again: 0.63 s
+pass

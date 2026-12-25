@@ -91,9 +91,12 @@ impl Daemon {
         // What an earlier division left behind when it was called off.
         self.cluster.sweep(family.id(), &family.machines()).await?;
         let machine = self.cluster.machine(&mother.machine).await?;
+        // The search of her memory first: after a capture it is many times slower.
+        let good_for = 2 * (WRITING + PATIENCE);
+        self.cluster.prepare(&mother.machine, family.address, mother.generation + 1, good_for).await?;
+        steps.done("searched");
         let earlier = self.write_ahead(&mother.machine, family.id()).await?;
         steps.done("written ahead");
-        self.cluster.prepare(&mother.machine, family.address, mother.generation + 1).await?;
         let sockets = self.cluster.sockets(&mother.machine).await?;
         let (movable, moving) = {
             let programs = self.programs();
@@ -102,7 +105,7 @@ impl Daemon {
             let movable: Vec<Flow> = sockets.iter().filter(is_caller).map(|socket| Flow::from(*socket)).collect();
             (movable.len(), half(movable))
         };
-        steps.done("prepare");
+        steps.done("listed");
 
         let (shut, mut tap) = (Instant::now(), None);
         let born = {

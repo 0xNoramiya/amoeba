@@ -116,9 +116,10 @@ impl Daemon {
     /// A caller's packet to whoever owns the connection, or the owner's to the caller. What anybody else said, as a
     /// daughter who was not to be, is nobody's word. One that gets lost is said again by whoever said it.
     fn say(&self, flow: &Flow, by: By, packet: &[u8]) {
-        let programs = self.programs();
         // The first machine has whatever nobody was given.
-        let owner = programs.owner(flow).map(|owner| owner.member).or_else(|| self.door_at(flow.at.into()));
+        let door = self.door_at(flow.at.into());
+        let programs = self.programs();
+        let owner = programs.owner(flow).map(|owner| owner.member).or(door);
         let to = owner.and_then(|tap| Some((tap, programs.member(tap)?.hardware, mtu_of(tap)?)));
         let Some((tap, hardware, mtu)) = to else { return println!("a packet that was held is lost: nobody has it") };
         let said: Result<()> = match by {

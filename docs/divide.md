@@ -28,16 +28,17 @@ A division goes through these steps. Each is there because of what happens witho
 
 | | Step | Without it |
 |---|---|---|
-| 1 | *Prepare.* The mother notes the family address, so that the daughter wakes up knowing it. | The daughter has another address than her connections, and none of them lives on. |
-| 2 | *Gate.* No packet of a moving connection passes, in either direction. | Callers hear answers the daughter does not know she gave, and hang. |
-| 3 | *Capture.* The mother's memory and disks at one instant, as a virtax point. | |
-| 4 | *Birth.* A machine is started from the point. | |
-| 5 | *Admit.* Our programs are attached at her tap. | virtax drops what she says in the family's name. |
-| 6 | *Open.* The moving connections are hers. | |
-| 7 | *Reap.* Each half's copies of the other's connections are reset, from outside. | They stay for as long as the program lets them, half of all it thinks it has. |
-| 8 | *Release.* The daughter gives up addresses she only borrowed. The point is removed. | |
+| 1 | *Prepare.* The mother notes the family address, so that the daughter wakes up knowing it, and where in her memory the generators are that the daughter has to seed anew. | The daughter has another address than her connections, and none of them lives on. |
+| 2 | *Write ahead.* Her memory goes to the pool once, as a point nobody uses. | Nothing breaks. The gate stays shut for as long as all of her memory takes to write, not only what changed since: `docs/pause.md`. |
+| 3 | *Gate.* No packet of a moving connection passes, in either direction. What is said meanwhile is held. | Callers hear answers the daughter does not know she gave, and hang. |
+| 4 | *Capture.* The mother's memory and disks at one instant, as a virtax point. | |
+| 5 | *Birth.* A machine is started from the point. | |
+| 6 | *Admit.* Our programs, at her tap since before she runs, are told that she is a member. | virtax drops what she says in the family's name. |
+| 7 | *Open.* The moving connections are hers. What the callers said behind the gate is passed on to her, and what she said to them. | |
+| 8 | *Reap.* Each half's copies of the other's connections are reset, from outside. | They stay for as long as the program lets them, half of all it thinks it has. |
+| 9 | *Release.* The daughter gives up addresses she only borrowed. Both points are removed. | |
 
-Up to the opening a division can be called off: nothing was said on the moving connections since the gate was shut, so the mother carries on with all of them. From the opening on there is no way back, for each connection by itself.
+Up to the opening a division can be called off: nothing reached either end of the moving connections since the gate was shut, so the mother carries on with all of them, and hears what the callers said meanwhile. From the opening on there is no way back, for each connection by itself.
 
 ### The daughter differs from the mother in the following ways
 
@@ -69,7 +70,9 @@ If the daemon dies with the gate shut, the connections behind it wait. The next 
 
 ## Notes
 
-A connection's pause is the time its gate is shut, and then what is left of its own retransmission timer.
+A connection's pause is the time its gate is shut, and a few milliseconds. How long that is, and what it consists of: `docs/pause.md`.
+
+Up to 16 MiB are held behind a gate, for all divisions at once. What does not fit is dropped, as everything was before, and said again by whoever said it when their retransmission timer runs out.
 
 The mother's program is not asked, and needs no change. It does need to survive that half its callers vanish at once, and two copies of it have to make sense. Divide a database and you have two databases.
 

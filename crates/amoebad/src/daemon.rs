@@ -144,7 +144,7 @@ impl Daemon {
         lock(&self.tended)
     }
 
-    /// What callers said behind a gate. Never locked before the programs by the same hand.
+    /// What was said behind a gate. Never locked before the programs by the same hand.
     pub fn held(&self) -> MutexGuard<'_, Held> {
         lock(&self.held)
     }

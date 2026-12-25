@@ -98,56 +98,114 @@ fn pid_inside(status: &str, pid: i32) -> i32 {
         .unwrap_or(pid)
 }
 
-fn process(proc: &Path, pid: i32, now: i64, piece: &mut [u8], done: &mut Freshened) -> io::Result<()> {
+/// Where one process keeps what has to be made fresh.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Places {
+    pid: i32,
+    /// The pid it knows itself by.
+    inside: i32,
+    wiped_on_fork: Vec<(u64, u64)>,
+    generators: Vec<u64>,
+}
+
+fn now() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_secs() as i64)
+}
+
+fn stretches_of(proc: &Path, pid: i32) -> io::Result<Vec<Stretch>> {
+    stretches(BufReader::new(File::open(proc.join(pid.to_string()).join("smaps"))?))
+}
+
+/// Reads all of a process's own memory, as long as it is `wanted`. With gigabytes that takes seconds, and far more right
+/// after a capture, when the first look at each page is slow.
+fn search(proc: &Path, pid: i32, piece: &mut [u8], wanted: &impl Fn() -> bool) -> io::Result<Places> {
     let of = proc.join(pid.to_string());
     let inside = pid_inside(&std::fs::read_to_string(of.join("status"))?, pid);
-    let stretches = stretches(BufReader::new(File::open(of.join("smaps"))?))?;
+    let mut places = Places { pid, inside, ..Default::default() };
+    let stretches = stretches_of(proc, pid)?;
     if stretches.is_empty() {
-        return Ok(()); // a kernel thread
+        return Ok(places); // a kernel thread
     }
-    let memory = OpenOptions::new().read(true).write(true).open(of.join("mem"))?;
+    let memory = File::open(of.join("mem"))?;
     for stretch in stretches {
+        if stretch.wiped_on_fork {
+            places.wiped_on_fork.push((stretch.from, stretch.to));
+            continue;
+        }
         let mut at = stretch.from;
-        while at < stretch.to {
+        while at < stretch.to && wanted() {
             let length = piece.len().min((stretch.to - at) as usize);
             let part = &mut piece[..length];
-            if stretch.wiped_on_fork {
-                part.fill(0);
-                if memory.write_all_at(part, at).is_ok() {
-                    done.wiped += 1;
-                }
-                at += length as u64;
-                continue;
-            }
             let Ok(got) = memory.read_at(part, at) else { break };
-            for place in generators(&part[..got], inside, now) {
-                if memory.write_all_at(&0i32.to_ne_bytes(), at + place as u64).is_ok() {
-                    done.generators += 1;
-                }
-            }
+            places.generators.extend(generators(&part[..got], inside, now()).map(|place| at + place as u64));
             if got < length || at + length as u64 == stretch.to {
                 break;
             }
-            // Overlap, so that one lying across two pieces is seen whole.
-            at += (length - SHAPE) as u64;
+            // Overlap, so that one lying across two pieces is seen whole, in one of them.
+            at += (length - SHAPE + 8) as u64;
+        }
+    }
+    Ok(places)
+}
+
+/// Every process but this one, and where it keeps its generators. Changes nothing. What it answers once it is no longer
+/// `wanted` is not whole.
+pub fn find(proc: &Path, wanted: impl Fn() -> bool) -> io::Result<Vec<Places>> {
+    let mut piece = vec![0; PIECE];
+    let others = processes(proc)?.into_iter().filter(|pid| pid.unsigned_abs() != std::process::id());
+    // One that has ended meanwhile needs nothing.
+    Ok(others
+        .map(|pid| search(proc, pid, &mut piece, &wanted).unwrap_or(Places { pid, ..Default::default() }))
+        .collect())
+}
+
+/// Writes at the places found, as far as they still are what they were: the program may have gone on since.
+fn renew(proc: &Path, places: &Places, done: &mut Freshened) -> io::Result<()> {
+    if places.wiped_on_fork.is_empty() && places.generators.is_empty() {
+        return Ok(());
+    }
+    let memory = OpenOptions::new().read(true).write(true).open(proc.join(places.pid.to_string()).join("mem"))?;
+    for &at in &places.generators {
+        let mut shape = [0; SHAPE];
+        if memory.read_exact_at(&mut shape, at).is_ok()
+            && is_generator(&shape, places.inside, now())
+            && memory.write_all_at(&0i32.to_ne_bytes(), at).is_ok()
+        {
+            done.generators += 1;
+        }
+    }
+    if places.wiped_on_fork.is_empty() {
+        return Ok(());
+    }
+    // Wiping what has become something else by now would be the end of the program.
+    let still: Vec<_> = stretches_of(proc, places.pid)?.into_iter().filter(|it| it.wiped_on_fork).collect();
+    for &(from, to) in
+        places.wiped_on_fork.iter().filter(|&&(from, to)| still.iter().any(|it| (it.from, it.to) == (from, to)))
+    {
+        let zeros = vec![0; PIECE.min((to - from) as usize)];
+        for at in (from..to).step_by(zeros.len()) {
+            let length = zeros.len().min((to - at) as usize);
+            if memory.write_all_at(&zeros[..length], at).is_ok() {
+                done.wiped += 1;
+            }
         }
     }
     Ok(())
 }
 
+/// Makes what was found fresh.
+pub fn freshen(proc: &Path, found: &[Places]) -> Freshened {
+    let mut done = Freshened { processes: found.len() as u32, ..Default::default() };
+    for places in found {
+        // One that has ended meanwhile needs nothing.
+        let _ = renew(proc, places, &mut done);
+    }
+    done
+}
+
 /// Goes through every process but this one.
 pub fn fresh(proc: &Path) -> io::Result<Freshened> {
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_secs() as i64);
-    let mut done = Freshened::default();
-    let mut piece = vec![0; PIECE];
-    for pid in processes(proc)? {
-        if pid.unsigned_abs() != std::process::id() {
-            done.processes += 1;
-            // One that has ended meanwhile needs nothing.
-            let _ = process(proc, pid, now, &mut piece, &mut done);
-        }
-    }
-    Ok(done)
+    Ok(freshen(proc, &find(proc, || true)?))
 }
 
 #[cfg(test)]
@@ -194,6 +252,24 @@ mod tests {
                 Stretch { from: 0x7f3a_1c00_0000, to: 0x7f3a_1c00_1000, wiped_on_fork: true },
             ]
         );
+    }
+
+    /// This test's own process, as another would see it.
+    #[test]
+    fn what_was_found_is_written_only_while_it_is_still_there() {
+        let (me, proc) = (std::process::id() as i32, Path::new("/proc"));
+        let mut memory = [0u64; 2 * SHAPE / 8];
+        let at = memory.as_ptr() as u64;
+        let bytes: Vec<u64> =
+            generator(me).chunks(8).map(|word| u64::from_ne_bytes(word.try_into().unwrap())).collect();
+        memory[..bytes.len()].copy_from_slice(&bytes);
+        let found = search(proc, me, &mut vec![0; PIECE], &|| true).unwrap();
+        assert!(found.generators.contains(&at));
+        let only = Places { generators: vec![at, at + SHAPE as u64], wiped_on_fork: vec![(at, at + 8)], ..found };
+        assert_eq!(freshen(proc, std::slice::from_ref(&only)), Freshened { processes: 1, wiped: 0, generators: 1 });
+        // SAFETY: our own vector, changed behind the compiler's back.
+        assert_eq!(unsafe { memory.as_ptr().read_volatile() } as u32, 0, "it no longer remembers its pid");
+        assert_eq!(freshen(proc, &[only]).generators, 0, "and is none until it has drawn again");
     }
 
     #[test]

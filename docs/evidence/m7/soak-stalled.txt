@@ -1,0 +1,65 @@
+# make soak, 2026-12-25, 8 vCPU, the tree of milestone 7: the server stood still four times between 20:51 and 20:57
+  0.046s  1000 divisions in 4 families, seed 1; 0 layers in 0 regions, 0 MiB; the daemon has 41 MiB and 22 files; pool free 48 GiB
+ 11.414s  mother mch_972bea6b347d9e12b451 at 10.64.0.2, callers mch_093658acbcdf4ae2882a
+ 11.524s  mch_972bea6b347d9e12b451 is the first of a family at 10.64.0.2
+ 11.930s  mother mch_6b429f29b1624b1a7c5b at 10.64.0.4, callers mch_9a332e065e2a7f8c2af1
+ 12.006s  mother mch_951590208566beb27beb at 10.64.0.3, callers mch_c9f1ad9f0cfb5456e4be
+ 12.011s  mch_6b429f29b1624b1a7c5b is the first of a family at 10.64.0.4
+ 12.100s  mch_951590208566beb27beb is the first of a family at 10.64.0.3
+ 12.156s  mother mch_d508583165ee4b62f1d7 at 10.64.0.8, callers mch_b79e2c2fd104d9c88ad9
+ 12.226s  mch_d508583165ee4b62f1d7 is the first of a family at 10.64.0.8
+ 86.415s  50 divisions, gate p50 839 ms, capture p50 4.7 ms; 102 layers in 27 regions, 1341 MiB; the daemon has 52 MiB and 25 files; pool free 33 GiB
+173.007s  100 divisions, gate p50 604 ms, capture p50 3.2 ms; 115 layers in 27 regions, 1407 MiB; the daemon has 52 MiB and 25 files; pool free 34 GiB
+263.268s  150 divisions, gate p50 590 ms, capture p50 2.8 ms; 139 layers in 27 regions, 1524 MiB; the daemon has 53 MiB and 25 files; pool free 33 GiB
+355.621s  200 divisions, gate p50 657 ms, capture p50 3.1 ms; 158 layers in 27 regions, 1616 MiB; the daemon has 53 MiB and 25 files; pool free 32 GiB
+447.868s  250 divisions, gate p50 625 ms, capture p50 3.0 ms; 161 layers in 26 regions, 1630 MiB; the daemon has 53 MiB and 24 files; pool free 30 GiB
+561.173s  300 divisions, gate p50 646 ms, capture p50 2.7 ms; 177 layers in 27 regions, 1709 MiB; the daemon has 53 MiB and 25 files; pool free 30 GiB
+657.223s  350 divisions, gate p50 772 ms, capture p50 2.8 ms; 176 layers in 26 regions, 1696 MiB; the daemon has 53 MiB and 25 files; pool free 31 GiB
+773.359s  400 divisions, gate p50 648 ms, capture p50 2.4 ms; 172 layers in 27 regions, 1713 MiB; the daemon has 57 MiB and 25 files; pool free 31 GiB
+864.176s  450 divisions, gate p50 628 ms, capture p50 2.4 ms; 170 layers in 26 regions, 1715 MiB; the daemon has 57 MiB and 24 files; pool free 30 GiB
+956.564s  500 divisions, gate p50 651 ms, capture p50 2.6 ms; 171 layers in 26 regions, 1719 MiB; the daemon has 56 MiB and 25 files; pool free 30 GiB
+1050.616s  550 divisions, gate p50 727 ms, capture p50 2.7 ms; 172 layers in 26 regions, 1730 MiB; the daemon has 56 MiB and 24 files; pool free 29 GiB
+1144.349s  600 divisions, gate p50 677 ms, capture p50 2.6 ms; 172 layers in 27 regions, 1738 MiB; the daemon has 56 MiB and 25 files; pool free 31 GiB
+1236.128s  650 divisions, gate p50 657 ms, capture p50 2.7 ms; 172 layers in 27 regions, 1736 MiB; the daemon has 56 MiB and 25 files; pool free 31 GiB
+1329.299s  700 divisions, gate p50 611 ms, capture p50 2.7 ms; 173 layers in 27 regions, 1743 MiB; the daemon has 56 MiB and 25 files; pool free 30 GiB
+1424.996s  750 divisions, gate p50 674 ms, capture p50 2.6 ms; 172 layers in 27 regions, 1746 MiB; the daemon has 56 MiB and 25 files; pool free 30 GiB
+1521.867s  800 divisions, gate p50 842 ms, capture p50 3.2 ms; 171 layers in 26 regions, 1726 MiB; the daemon has 56 MiB and 25 files; pool free 31 GiB
+1618.031s  850 divisions, gate p50 817 ms, capture p50 2.9 ms; 174 layers in 27 regions, 1742 MiB; the daemon has 56 MiB and 25 files; pool free 29 GiB
+1713.768s  900 divisions, gate p50 816 ms, capture p50 2.9 ms; 172 layers in 26 regions, 1738 MiB; the daemon has 56 MiB and 24 files; pool free 29 GiB
+1810.020s  950 divisions, gate p50 838 ms, capture p50 3.1 ms; 172 layers in 27 regions, 1743 MiB; the daemon has 56 MiB and 25 files; pool free 28 GiB
+1900.798s  1000 divisions, gate p50 770 ms, capture p50 3.0 ms; 166 layers in 24 regions, 1699 MiB; the daemon has 56 MiB and 24 files; pool free 29 GiB
+1929.173s  family 2: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=9258102 ticks=1219099 longest_silence=15.137s dialed=189445 longest_dial=0.262s
+1931.777s  family 0: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=9671521 ticks=1220623 longest_silence=8.918s dialed=189872 longest_dial=0.355s
+1931.808s  family 1: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=9714167 ticks=1220319 longest_silence=2.507s dialed=189877 longest_dial=2.017s
+1932.691s  family 3: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=9319137 ticks=1221110 longest_silence=14.824s dialed=189847 longest_dial=0.234s
+1933.257s  after all: 0 layers in 0 regions, 0 MiB; the daemon has 55 MiB and 22 files; pool free 48 GiB
+1933.257s  997 divisions went through; gate shut p50 699 ms, p99 1478 ms, worst 8843 ms
+      3  dividing: amoeba: the division was called off, and nobody lost a connection: not ready after 10s
+      1  remark: the daughter's release: asking the guest service of mch to Release: no answer within 5s
+      1  remark: reaping: asking the guest service of mch to Sockets: no answer within 5s
+5 failures of 3 kinds
+make: *** [Makefile:28: soak] Error 1
+soak exit 2
+
+# the daemon in the same run: journalctl -u amoeba, every step over 2 s and every failure
+20:52:38.423639   point ready: 2281.2 ms
+20:52:43.590145   running: 5161.0 ms
+20:52:43.590756   running: 7369.5 ms
+20:52:43.927913   written ahead: 7769.4 ms
+20:52:44.052390   written ahead: 7924.8 ms
+20:53:38.276419   running: 8609.3 ms
+20:56:41.827574   searched: 4681.8 ms
+20:56:41.846109   running: 4874.5 ms
+20:56:47.617477   reap: 5717.4 ms
+20:56:54.043010 called off: not ready after 10s; Ok(19) connections are mch_5f0538a64d2b27caca02's as before
+20:56:54.119141   release: 6501.8 ms
+20:56:54.119141   the daughter's release: asking the guest service of mch_ea528e73ad734322a7a9 to Release: no answer within 5s
+20:56:54.119141   reaping: asking the guest service of mch_951590208566beb27beb to Sockets: no answer within 5s
+20:57:04.562914 called off: not ready after 10s; Ok(22) connections are mch_d508583165ee4b62f1d7's as before
+20:57:04.786650 called off: not ready after 10s; Ok(17) connections are mch_6b429f29b1624b1a7c5b's as before
+
+# virtax in the same minutes. Copied from the screen while looking for the cause: its journal has been rotated away since.
+20:56:39.259 virtax-worker WARN virtax_cluster::proposer: a control node did not answer a change in time: it may or may not have taken it
+20:56:39.308 virtax-worker WARN virtax_cluster::proposer: a control node did not answer a change in time: it may or may not have taken it
+20:56:40.590 virtax-worker WARN virtax_worker::real: the control node did not take the usage in time control=ctl-0
+20:56:41.829 virtax-control WARN openraft::raft::responder::impls::progress_responder: ProgressResponder.complete_tx.send: is_ok: false

@@ -50,6 +50,8 @@ struct Note {
 struct State {
     config: Config,
     note: Option<Note>,
+    /// Where the mother's programs keep their generators, found before her callers had to wait.
+    found: Vec<fresh::Places>,
     born: Option<ReportAnswer>,
 }
 
@@ -79,12 +81,15 @@ impl Service {
     }
 
     async fn birth(&self) {
-        let (note, config) = {
+        let (note, config, found) = {
             let mut state = self.state();
-            (state.wake(SystemTime::now()), state.config.clone())
+            (state.wake(SystemTime::now()), state.config.clone(), std::mem::take(&mut state.found))
         };
+        // Without a note they can be from long ago.
+        let found = if note.is_some() { found } else { Vec::new() };
+        let search_again = !found.is_empty();
         let family = note.clone();
-        let mut report = tokio::task::spawn_blocking(move || first_things(family.as_ref()))
+        let mut report = tokio::task::spawn_blocking(move || first_things(family.as_ref(), &found))
             .await
             .unwrap_or_else(|error| ReportAnswer { failed: vec![error.to_string()], ..Default::default() });
         if let Some(note) = note {
@@ -101,11 +106,28 @@ impl Service {
         report.born = true;
         println!("born: {report:?}");
         self.state().born = Some(report);
+        if search_again {
+            // For what was made between the search and the capture.
+            aside(SOME_TIME, || println!("searched again: {:?}", fresh::fresh(Path::new(PROC))));
+        }
     }
 }
 
+/// How much the program goes first. With 5 it keeps three quarters of a processor both want, with 19 nearly all of it:
+/// then something long never ends while the program is busy, which is just when machines divide.
+const SOON: i32 = 5;
+const SOME_TIME: i32 = 19;
+
+fn aside(nice: i32, work: impl FnOnce() + Send + 'static) {
+    std::thread::spawn(move || {
+        // SAFETY: a call without pointers. 0 is the thread that calls.
+        unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, nice) };
+        work();
+    });
+}
+
 /// The four things, in their order: the ARP rule, the family address, the borrowed ones, fresh randomness.
-fn first_things(note: Option<&Note>) -> ReportAnswer {
+fn first_things(note: Option<&Note>, found: &[fresh::Places]) -> ReportAnswer {
     let mut report = ReportAnswer::default();
     let ms = |since: Instant| since.elapsed().as_secs_f64() * 1e3;
     if let Some(note) = note {
@@ -122,7 +144,8 @@ fn first_things(note: Option<&Note>) -> ReportAnswer {
         report.hold_ms = ms(start);
     }
     let start = Instant::now();
-    match fresh::fresh(Path::new(PROC)) {
+    let proc = Path::new(PROC);
+    match if found.is_empty() { fresh::fresh(proc) } else { Ok(fresh::freshen(proc, found)) } {
         Ok(done) => (report.processes, report.wiped, report.generators) = (done.processes, done.wiped, done.generators),
         Err(error) => report.failed.push(format!("making the programs draw fresh: {error}")),
     }
@@ -192,14 +215,23 @@ impl Guest for Service {
 impl Newborn for Service {
     async fn prepare(&self, request: Request<PrepareRequest>) -> Result<Response<PrepareAnswer>, Status> {
         let request = request.into_inner();
+        let (tell, found) = tokio::sync::oneshot::channel();
+        aside(SOON, || {
+            let found = fresh::find(Path::new(PROC), || !tell.is_closed());
+            drop(tell.send(found));
+        });
+        let found = found.await.map_err(|_| Status::internal("the search ended early"))??;
+        let processes = found.len() as u32;
         let good_for = if request.seconds == 0 { NOTE } else { Duration::from_secs(request.seconds.into()) };
         let note = Note {
             family: family(&request.family)?,
             generation: request.generation,
             good_until: SystemTime::now() + good_for,
         };
-        self.state().note = Some(note);
-        let processes = sockets::processes(Path::new(PROC))?.len() as u32;
+        {
+            let mut state = self.state();
+            (state.note, state.found) = (Some(note), found);
+        }
         Ok(Response::new(PrepareAnswer { processes }))
     }
 
@@ -225,7 +257,7 @@ impl Newborn for Service {
         // Only what was borrowed at her own birth: a machine may have addresses of its own on `lo`.
         let borrowed = {
             let mut state = self.state();
-            state.note = None;
+            (state.note, state.found) = (None, Vec::new());
             state.born.as_mut().map(|born| std::mem::take(&mut born.borrowed)).unwrap_or_default()
         };
         let borrowed: Vec<Ipv4Addr> = borrowed.iter().filter_map(|address| address.parse().ok()).collect();

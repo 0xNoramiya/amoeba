@@ -21,6 +21,8 @@ const MOTHER: &str = "amoeba.mother";
 const SERVICE: &str = "amoeba";
 /// How long a guest service has to answer.
 const ANSWER: Duration = Duration::from_secs(5);
+/// How long a guest service may search its machine's memory. Nobody waits for that but us.
+const SEARCH: Duration = Duration::from_secs(300);
 
 #[derive(Clone)]
 pub struct Cluster(Client);
@@ -134,6 +136,16 @@ impl Cluster {
     }
 
     async fn ask<Q: Message, A: Message + Default>(&self, machine: &str, method: &str, question: Q) -> Result<A> {
+        self.ask_for(ANSWER, machine, method, question).await
+    }
+
+    async fn ask_for<Q: Message, A: Message + Default>(
+        &self,
+        patience: Duration,
+        machine: &str,
+        method: &str,
+        question: Q,
+    ) -> Result<A> {
         let said = tokio_stream::once(question.encode_to_vec());
         let answer = async {
             let mut answers =
@@ -141,14 +153,21 @@ impl Cluster {
             let answer = answers.next().await.context("no answer")??;
             Ok::<_, anyhow::Error>(A::decode(answer.as_slice())?)
         };
-        tokio::time::timeout(ANSWER, answer)
+        tokio::time::timeout(patience, answer)
             .await
-            .unwrap_or_else(|_| bail!("no answer within {ANSWER:?}"))
+            .unwrap_or_else(|_| bail!("no answer within {patience:?}"))
             .with_context(|| format!("asking the guest service of {machine} to {method}"))
     }
 
-    pub async fn prepare(&self, mother: &str, family: Ipv4Addr, generation: u32) -> Result<PrepareAnswer> {
-        self.ask(mother, "Prepare", PrepareRequest { family: family.to_string(), generation, seconds: 0 }).await
+    pub async fn prepare(
+        &self,
+        mother: &str,
+        family: Ipv4Addr,
+        generation: u32,
+        good_for: Duration,
+    ) -> Result<PrepareAnswer> {
+        let request = PrepareRequest { family: family.to_string(), generation, seconds: good_for.as_secs() as u32 };
+        self.ask_for(SEARCH, mother, "Prepare", request).await
     }
 
     pub async fn report(&self, daughter: &str) -> Result<ReportAnswer> {

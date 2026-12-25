@@ -1,0 +1,18 @@
+# python3 e2e/pause.py 6 200 2048, 2026-12-25, 8 vCPU: a server that holds 2 GiB; everything of milestone 7
+ 35.937s  mother mch_21c408f07ada67bfbfdc at 10.64.0.2, callers mch_789a4ef6d6325c184f34
+ 35.994s  mch_21c408f07ada67bfbfdc is the first of a family at 10.64.0.2
+ 44.908s  pass: run 0: nobody is lost: [100, 100, []]
+113.862s  pass: run 1: nobody is lost: [100, 100, []]
+126.252s  pass: run 2: nobody is lost: [100, 100, []]
+139.550s  pass: run 3: nobody is lost: [100, 100, []]
+152.469s  pass: run 4: nobody is lost: [100, 100, []]
+165.571s  pass: run 5: nobody is lost: [100, 100, []]
+  milliseconds                 p50     p99   worst   (of)
+  silence, moved               406     473     473   (600)
+  silence, stayed               58     182     182   (600)
+  wait, moved                  387     463     463   (600)
+  wait, stayed                  16     149     170   (600)
+  gate shut                    400     455     455   (6)
+  worst silence of each run: 377 379 393 429 435 473
+  steps, p50 and worst: searched 5020.5 61604.0, written ahead 73.9 1329.6, listed 63.0 73.9, gate 0.1 0.1, capture 1.9 2.3, point ready 63.7 70.8, disks 3.4 9.2, placed 1.6 3.8, running 301.4 373.6, born 4.6 28.9, admit 0.6 0.9, open 5.3 11.5, reap 721.9 746.3, release 16.0 19.8
+pass
