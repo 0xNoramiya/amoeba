@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: Apache-2.0
+// What virtax's init says to a guest service, as far as Amoeba needs it: written after guest/init/proto of virtax
+// 0.1.21, the same on the wire.
+syntax = "proto3";
+package virtax.init;
+
+service Guest {
+  rpc Configure(ConfigureRequest) returns (ConfigureAnswer);
+  rpc Hook(HookRequest) returns (HookAnswer);
+}
+enum Moment {
+  HOOK_BEFORE_CAPTURE = 0;
+  HOOK_AFTER_START_FROM_POINT = 1;
+  HOOK_AFTER_WAKE = 2;
+}
+message ConfigureRequest {
+  string config = 1;
+  string machine = 2;
+}
+message ConfigureAnswer { bool configured = 1; }
+message HookRequest { Moment moment = 1; }
+message HookAnswer { bool done = 1; }

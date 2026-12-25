@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: Apache-2.0
+//! The addresses a daughter holds: the family's, and for a while any other a copied socket is bound to.
+
+use std::collections::BTreeSet;
+use std::net::Ipv4Addr;
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+use std::path::Path;
+use std::{fs, io, mem, ptr};
+
+use crate::sockets;
+
+const LOOPBACK: u32 = 1;
+
+/// What [`hold`] did.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Held {
+    /// Addresses nobody has here, held so that the copied sockets bound to them can be reset.
+    pub borrowed: Vec<Ipv4Addr>,
+    pub failed: Vec<String>,
+}
+
+/// Holds the family address on `lo`, and any other a copied socket is bound to.
+///
+/// The ARP rule comes first. With `arp_announce` at 2 the kernel asks for its gateway in the name of the link's own
+/// address. In the family's name virtax drops the question as spoofed, and the daughter never sends a packet.
+///
+/// A copy of a call her mother made is bound to her mother's own address, which is nobody's here. A socket whose
+/// address is gone cannot send, so it would never learn that it is dead: it is held an address until it is reset.
+/// Only sockets of this network namespace count: one in a container was copied together with its address.
+pub fn hold(family: Ipv4Addr) -> io::Result<Held> {
+    fs::write("/proc/sys/net/ipv4/conf/all/arp_announce", "2")?;
+    let mut have: BTreeSet<_> = addresses()?.into_iter().map(|(_, address)| address).collect();
+    if have.insert(family) {
+        on_loopback(libc::RTM_NEWADDR, family)?;
+    }
+    let mut held = Held::default();
+    for socket in sockets::of(Path::new("/proc/self/net")) {
+        if have.insert(socket.here) {
+            match on_loopback(libc::RTM_NEWADDR, socket.here) {
+                Ok(()) => held.borrowed.push(socket.here),
+                Err(error) => held.failed.push(format!("holding {}: {error}", socket.here)),
+            }
+        }
+    }
+    Ok(held)
+}
+
+/// Lets go of every address on `lo` but the family's and loopback's own. Returns how many.
+pub fn release(family: Ipv4Addr) -> io::Result<u32> {
+    let mut released = 0;
+    for (link, address) in addresses()? {
+        if link == "lo" && address != family && !address.is_loopback() {
+            on_loopback(libc::RTM_DELADDR, address)?;
+            released += 1;
+        }
+    }
+    Ok(released)
+}
+
+/// Every IPv4 address of this network namespace, with the name of its link.
+fn addresses() -> io::Result<Vec<(String, Ipv4Addr)>> {
+    let mut first = ptr::null_mut();
+    // SAFETY: getifaddrs writes a list it owns to `first`; it is freed below and nothing of it is kept.
+    if unsafe { libc::getifaddrs(&mut first) } != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let mut found = Vec::new();
+    let mut at = first;
+    while !at.is_null() {
+        // SAFETY: `at` is an entry of the list, whose name is a C string and whose address, when there is one of
+        // family AF_INET, is a sockaddr_in.
+        unsafe {
+            let entry = &*at;
+            if !entry.ifa_addr.is_null() && i32::from((*entry.ifa_addr).sa_family) == libc::AF_INET {
+                let address = &*entry.ifa_addr.cast::<libc::sockaddr_in>();
+                let name = std::ffi::CStr::from_ptr(entry.ifa_name).to_string_lossy().into_owned();
+                found.push((name, Ipv4Addr::from(address.sin_addr.s_addr.to_ne_bytes())));
+            }
+            at = entry.ifa_next;
+        }
+    }
+    // SAFETY: the list getifaddrs gave.
+    unsafe { libc::freeifaddrs(first) };
+    Ok(found)
+}
+
+#[repr(C)]
+struct Attribute {
+    length: u16,
+    kind: u16,
+    address: [u8; 4],
+}
+#[repr(C)]
+struct Ask {
+    header: libc::nlmsghdr,
+    about: libc::ifaddrmsg,
+    address: Attribute,
+    local: Attribute,
+}
+
+/// Adds or removes a /32 on `lo`, by netlink: a guest image has no `ip` to rely on.
+fn on_loopback(kind: u16, address: Ipv4Addr) -> io::Result<()> {
+    let attribute = |kind| Attribute { length: 8, kind, address: address.octets() };
+    let create = if kind == libc::RTM_NEWADDR { libc::NLM_F_CREATE | libc::NLM_F_REPLACE } else { 0 };
+    let ask = Ask {
+        header: libc::nlmsghdr {
+            nlmsg_len: mem::size_of::<Ask>() as u32,
+            nlmsg_type: kind,
+            nlmsg_flags: (libc::NLM_F_REQUEST | libc::NLM_F_ACK | create) as u16,
+            nlmsg_seq: 0,
+            nlmsg_pid: 0,
+        },
+        about: libc::ifaddrmsg {
+            ifa_family: libc::AF_INET as u8,
+            ifa_prefixlen: 32,
+            ifa_flags: 0,
+            ifa_scope: libc::RT_SCOPE_UNIVERSE,
+            ifa_index: LOOPBACK,
+        },
+        address: attribute(libc::IFA_ADDRESS),
+        local: attribute(libc::IFA_LOCAL),
+    };
+    let mut answer = [0u8; 512];
+    // SAFETY: a socket of our own, a message whose every byte is set (the structs have no padding: 16 + 8 + 8 + 8),
+    // and a buffer as long as we say.
+    let got = unsafe {
+        let socket = libc::socket(libc::AF_NETLINK, libc::SOCK_RAW | libc::SOCK_CLOEXEC, libc::NETLINK_ROUTE);
+        if socket < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        let socket = OwnedFd::from_raw_fd(socket);
+        if libc::send(socket.as_raw_fd(), (&raw const ask).cast(), mem::size_of::<Ask>(), 0) < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        libc::recv(socket.as_raw_fd(), answer.as_mut_ptr().cast(), answer.len(), 0)
+    };
+    // The answer is a header of 16 bytes, then the error, 0 for none.
+    match got {
+        20.. => match i32::from_ne_bytes([answer[16], answer[17], answer[18], answer[19]]) {
+            0 => Ok(()),
+            error => Err(io::Error::from_raw_os_error(-error)),
+        },
+        _ => Err(io::Error::other("netlink said nothing")),
+    }
+}
+
+const _: () = assert!(mem::size_of::<Ask>() == 40);

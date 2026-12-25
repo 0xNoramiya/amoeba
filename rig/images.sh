@@ -1,5 +1,6 @@
 #!/bin/bash
 # Builds the programs and the two small images the rig boots: a host and a guest.
+# NEWBORN=PATH puts another newborn in the guest than the C one, which stays the reference.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 INC=-I/usr/include/$(uname -m)-linux-gnu
@@ -12,7 +13,7 @@ out=rig/out; rm -rf $out/h $out/g   # out/run is root's, and divide.py clears it
 mkdir -p $out/{h,g}/{bin,proc,sys,dev,tmp}
 for r in h g; do cp "$(command -v busybox)" $out/$r/bin/busybox; done
 cp rig/hostd rig/callers rig/upstream rig/standin.bpf.o bpf/amoeba.bpf.o $out/h/
-cp rig/server guest/newborn $out/g/
+cp rig/server $out/g/; cp "${NEWBORN:-guest/newborn}" $out/g/newborn
 common='#!/bin/busybox sh
 /bin/busybox --install -s /bin
 mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mount -t bpf bpf /sys/fs/bpf 2>/dev/null

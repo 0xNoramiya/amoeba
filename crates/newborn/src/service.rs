@@ -1,0 +1,292 @@
+// SPDX-License-Identifier: Apache-2.0
+//! The guest service: virtax's init tells it that the machine started from a point, `amoebad` tells it which family.
+
+use std::net::Ipv4Addr;
+use std::path::Path;
+use std::process::Stdio;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant, SystemTime};
+use std::{fs, io};
+
+use serde::Deserialize;
+use tokio::net::UnixListener;
+use tokio_stream::wrappers::UnixListenerStream;
+use tonic::{Request, Response, Status};
+
+use crate::proto::amoeba::newborn_server::{Newborn, NewbornServer};
+use crate::proto::amoeba::{
+    PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer, ReportRequest, Socket, SocketsAnswer,
+    SocketsRequest,
+};
+use crate::proto::init::guest_server::{Guest, GuestServer};
+use crate::proto::init::{ConfigureAnswer, ConfigureRequest, HookAnswer, HookRequest, Moment};
+use crate::{fresh, links, program, sockets};
+
+/// How long a note is good for when `amoebad` does not say.
+const NOTE: Duration = Duration::from_secs(60);
+/// How long a birth waits for the program's own command. virtax waits five seconds for all of the hook.
+const ON_BORN: Duration = Duration::from_secs(2);
+const PROC: &str = "/proc";
+
+/// What a machine may set for itself, as JSON.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+struct Config {
+    /// A command to run where the program runs, once a daughter is born.
+    #[serde(default)]
+    on_born: Vec<String>,
+}
+
+/// What the mother was told. Her daughter wakes up knowing it, being a copy.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Note {
+    family: Ipv4Addr,
+    generation: u32,
+    good_until: SystemTime,
+}
+
+#[derive(Debug, Default)]
+struct State {
+    config: Config,
+    note: Option<Note>,
+    born: Option<ReportAnswer>,
+}
+
+impl State {
+    /// Takes the note, if there is one and it is still good: what is left without one is a copy somebody else made.
+    fn wake(&mut self, now: SystemTime) -> Option<Note> {
+        self.born = None;
+        self.note.take().filter(|note| now <= note.good_until)
+    }
+
+    /// How the birth went. A daughter whose hook has not run yet still has her mother's report, and her mother's note
+    /// too: with a note there is no report.
+    fn report(&self) -> ReportAnswer {
+        match (&self.note, &self.born) {
+            (None, Some(born)) => born.clone(),
+            _ => ReportAnswer::default(),
+        }
+    }
+}
+
+#[derive(Clone, Default)]
+pub struct Service(Arc<Mutex<State>>);
+
+impl Service {
+    fn state(&self) -> MutexGuard<'_, State> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    async fn birth(&self) {
+        let (note, config) = {
+            let mut state = self.state();
+            (state.wake(SystemTime::now()), state.config.clone())
+        };
+        let family = note.clone();
+        let mut report = tokio::task::spawn_blocking(move || first_things(family.as_ref()))
+            .await
+            .unwrap_or_else(|error| ReportAnswer { failed: vec![error.to_string()], ..Default::default() });
+        if let Some(note) = note {
+            let program = program::find(Path::new(PROC));
+            if let Err(error) = leave_word(program, &note) {
+                report.failed.push(format!("writing /run/amoeba/born: {error}"));
+            }
+            if !config.on_born.is_empty()
+                && let Err(error) = on_born(program, &config.on_born, &note).await
+            {
+                report.failed.push(format!("on_born: {error}"));
+            }
+        }
+        report.born = true;
+        println!("born: {report:?}");
+        self.state().born = Some(report);
+    }
+}
+
+/// The four things, in their order: the ARP rule, the family address, the borrowed ones, fresh randomness.
+fn first_things(note: Option<&Note>) -> ReportAnswer {
+    let mut report = ReportAnswer::default();
+    let ms = |since: Instant| since.elapsed().as_secs_f64() * 1e3;
+    if let Some(note) = note {
+        let start = Instant::now();
+        match links::hold(note.family) {
+            Ok(held) => {
+                report.family = note.family.to_string();
+                report.generation = note.generation;
+                report.borrowed = held.borrowed.iter().map(ToString::to_string).collect();
+                report.failed = held.failed;
+            }
+            Err(error) => report.failed.push(format!("holding {}: {error}", note.family)),
+        }
+        report.hold_ms = ms(start);
+    }
+    let start = Instant::now();
+    match fresh::fresh(Path::new(PROC)) {
+        Ok(done) => (report.processes, report.wiped, report.generators) = (done.processes, done.wiped, done.generators),
+        Err(error) => report.failed.push(format!("making the programs draw fresh: {error}")),
+    }
+    report.fresh_ms = ms(start);
+    report
+}
+
+/// Leaves `/run/amoeba/born` for the program, whole at once.
+fn leave_word(program: Option<i32>, note: &Note) -> io::Result<()> {
+    let place = program::sees(program, "/run/amoeba");
+    fs::create_dir_all(&place)?;
+    let text = serde_json::json!({ "family": note.family, "generation": note.generation });
+    fs::write(place.join(".born"), format!("{text}\n"))?;
+    fs::rename(place.join(".born"), place.join("born"))
+}
+
+async fn on_born(program: Option<i32>, words: &[String], note: &Note) -> io::Result<()> {
+    let mut command = match program {
+        Some(pid) => {
+            let mut command = tokio::process::Command::new("/proc/self/exe");
+            command.arg("within").arg(pid.to_string()).args(words);
+            command
+        }
+        None => {
+            let mut command = tokio::process::Command::new(&words[0]);
+            command.args(&words[1..]);
+            command
+        }
+    };
+    command
+        .env("AMOEBA_FAMILY", note.family.to_string())
+        .env("AMOEBA_GENERATION", note.generation.to_string())
+        .stdin(Stdio::null());
+    let mut child = command.spawn()?;
+    match tokio::time::timeout(ON_BORN, child.wait()).await {
+        Ok(status) => match status? {
+            status if status.success() => Ok(()),
+            status => Err(io::Error::other(status.to_string())),
+        },
+        Err(_) => Err(io::Error::other(format!("still running after {ON_BORN:?}, left to it"))),
+    }
+}
+
+fn family(text: &str) -> Result<Ipv4Addr, Status> {
+    text.parse().map_err(|_| Status::invalid_argument(format!("{text:?} is no IPv4 address")))
+}
+
+#[tonic::async_trait]
+impl Guest for Service {
+    async fn configure(&self, request: Request<ConfigureRequest>) -> Result<Response<ConfigureAnswer>, Status> {
+        let text = request.into_inner().config;
+        let config: Option<Config> = serde_json::from_str(if text.is_empty() { "null" } else { &text })
+            .map_err(|error| Status::invalid_argument(format!("newborn's config: {error}")))?;
+        self.state().config = config.unwrap_or_default();
+        Ok(Response::new(ConfigureAnswer { configured: true }))
+    }
+
+    async fn hook(&self, request: Request<HookRequest>) -> Result<Response<HookAnswer>, Status> {
+        if request.into_inner().moment() == Moment::HookAfterStartFromPoint {
+            self.birth().await;
+        }
+        Ok(Response::new(HookAnswer { done: true }))
+    }
+}
+
+#[tonic::async_trait]
+impl Newborn for Service {
+    async fn prepare(&self, request: Request<PrepareRequest>) -> Result<Response<PrepareAnswer>, Status> {
+        let request = request.into_inner();
+        let good_for = if request.seconds == 0 { NOTE } else { Duration::from_secs(request.seconds.into()) };
+        let note = Note {
+            family: family(&request.family)?,
+            generation: request.generation,
+            good_until: SystemTime::now() + good_for,
+        };
+        self.state().note = Some(note);
+        let processes = sockets::processes(Path::new(PROC))?.len() as u32;
+        Ok(Response::new(PrepareAnswer { processes }))
+    }
+
+    async fn report(&self, _: Request<ReportRequest>) -> Result<Response<ReportAnswer>, Status> {
+        Ok(Response::new(self.state().report()))
+    }
+
+    async fn sockets(&self, _: Request<SocketsRequest>) -> Result<Response<SocketsAnswer>, Status> {
+        let sockets = sockets::all(Path::new(PROC))?
+            .into_iter()
+            .map(|socket| Socket {
+                here: socket.here.to_bits(),
+                port: socket.port.into(),
+                there: socket.there.to_bits(),
+                there_port: socket.there_port.into(),
+            })
+            .collect();
+        Ok(Response::new(SocketsAnswer { sockets }))
+    }
+
+    async fn release(&self, request: Request<ReleaseRequest>) -> Result<Response<ReleaseAnswer>, Status> {
+        let family = family(&request.into_inner().family)?;
+        self.state().note = None;
+        Ok(Response::new(ReleaseAnswer { released: links::release(family)? }))
+    }
+}
+
+/// Serves on the socket init names.
+pub async fn serve(socket: &Path) -> anyhow::Result<()> {
+    match fs::remove_file(socket) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error.into()),
+        _ => {}
+    }
+    let listener = UnixListener::bind(socket)?;
+    println!("newborn {} listens on {}", env!("CARGO_PKG_VERSION"), socket.display());
+    let service = Service::default();
+    tonic::transport::Server::builder()
+        .add_service(GuestServer::new(service.clone()))
+        .add_service(NewbornServer::new(service))
+        .serve_with_incoming(UnixListenerStream::new(listener))
+        .await?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const NOW: SystemTime = SystemTime::UNIX_EPOCH;
+
+    fn mother() -> State {
+        let family = Ipv4Addr::new(10, 64, 0, 3);
+        State {
+            note: Some(Note { family, generation: 2, good_until: NOW + NOTE }),
+            born: Some(ReportAnswer { born: true, generation: 1, ..Default::default() }),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_daughter_wakes_up_knowing_her_family_once() {
+        let mut daughter = mother();
+        assert_eq!(daughter.wake(NOW).map(|note| note.generation), Some(2));
+        assert_eq!(daughter.wake(NOW), None);
+    }
+
+    #[test]
+    fn a_copy_made_long_after_belongs_to_nobody() {
+        assert_eq!(mother().wake(NOW + NOTE + Duration::from_secs(1)), None);
+    }
+
+    #[test]
+    fn a_daughter_does_not_pass_on_her_mothers_report_as_her_own() {
+        let mut daughter = mother();
+        assert!(!daughter.report().born, "before the hook");
+        daughter.wake(NOW);
+        assert!(!daughter.report().born, "while she is being born");
+    }
+
+    #[tokio::test]
+    async fn a_config_is_none_or_ours() {
+        let service = Service::default();
+        let configure = async |config: &str| {
+            service.configure(Request::new(ConfigureRequest { config: config.into(), machine: "mch_1".into() })).await
+        };
+        assert!(configure("null").await.is_ok());
+        assert!(configure(r#"{"on_born": ["/bin/true"]}"#).await.is_ok());
+        assert!(configure(r#"{"on_bron": ["/bin/true"]}"#).await.is_err());
+        assert_eq!(service.state().config.on_born, ["/bin/true"]);
+    }
+}

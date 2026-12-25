@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: Apache-2.0
+// What amoebad asks of the guest service in a machine of a family.
+syntax = "proto3";
+package amoeba.v1;
+
+service Newborn {
+  // The mother, before the gate: notes the family address, so that a daughter wakes up knowing it.
+  rpc Prepare(PrepareRequest) returns (PrepareAnswer);
+  // The daughter, once she runs: whether she is born, and how it went.
+  rpc Report(ReportRequest) returns (ReportAnswer);
+  // Every live TCP connection over IPv4, in every network namespace of the machine.
+  rpc Sockets(SocketsRequest) returns (SocketsAnswer);
+  // The daughter, once her strays are reset: lets go of borrowed addresses. The mother: forgets the note.
+  rpc Release(ReleaseRequest) returns (ReleaseAnswer);
+}
+
+message PrepareRequest {
+  string family = 1;      // the family address
+  uint32 generation = 2;  // the daughter's: 1 for a daughter of the first machine
+  uint32 seconds = 3;     // how long the note is good for; 60 when 0
+}
+message PrepareAnswer { uint32 processes = 1; }
+
+message ReportRequest {}
+message ReportAnswer {
+  bool born = 1;
+  string family = 2;
+  uint32 generation = 3;
+  repeated string borrowed = 4;  // addresses held for strays alone
+  uint32 processes = 5;
+  uint32 wiped = 6;       // pieces of memory a library marked to be wiped on fork
+  uint32 generators = 7;  // OpenSSL generators made to reseed
+  repeated string failed = 8;  // what could not be done, in words
+  double hold_ms = 9;
+  double fresh_ms = 10;
+}
+
+message SocketsRequest {}
+message Socket {
+  fixed32 here = 1;  // addresses as numbers, the first byte highest
+  uint32 port = 2;
+  fixed32 there = 3;
+  uint32 there_port = 4;
+}
+message SocketsAnswer { repeated Socket sockets = 1; }
+
+message ReleaseRequest { string family = 1; }
+message ReleaseAnswer { uint32 released = 1; }
