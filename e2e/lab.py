@@ -48,8 +48,9 @@ class Said:
         return next(l for l in self.lines if what in l)
 
 class Lab:
-    """A mother with rig/server in her, and a machine with callers and what the mother calls herself."""
-    def __init__(self, name, memory=None, work=0):
+    """A mother with rig/server in her, and a machine with callers and what the mother calls herself. `holds` is how many
+    MiB of memory the server fills."""
+    def __init__(self, name, memory=None, work=0, holds=0):
         self.name, self.label, self.bad = name, ['--label', f'amoeba.family={name}'], 0; self.clean()
         self.network = self.made('network', 'create'); first = self.made('disk', 'from-image', BUSYBOX); vx('disk', 'wait', first)
         second = self.made('disk', 'copy', first); vx('disk', 'wait', second); net = ['--net', f'eth0={self.network}']
@@ -57,7 +58,7 @@ class Lab:
         self.outside = self.made('machine', 'create', second, '--name', 'callers', *net, '--', 'sleep', '86400')
         for m in (self.mother, self.outside): vx('machine', 'wait', m, 'running')
         write(self.mother, 'rig/server', 'rig/bulk'); write(self.outside, 'rig/callers', 'rig/upstream', 'rig/bulk', 'rig/toobig')
-        self.address = address(self.mother); self.up = Said(self.outside, '/upstream'); inside(self.mother, 'sh', '-c', f'echo {address(self.outside)} {work} > /go')
+        self.address = address(self.mother); self.up = Said(self.outside, '/upstream'); inside(self.mother, 'sh', '-c', f'echo {address(self.outside)} {work} {holds} > /go')
         while ':1B58 ' not in inside(self.mother, 'cat', '/proc/net/tcp'): time.sleep(0.05)
         say(f'mother {self.mother} at {self.address}, callers {self.outside}')
     def __enter__(self): return self

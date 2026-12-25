@@ -3,7 +3,8 @@
 //   7002  the same, but the server never speaks first: connections there can be silent for ever
 //   7001  prints its counts and closes
 // It also keeps one call out, to UPSTREAM:9000, with a numbered heartbeat, and calls again when it breaks.
-//   server [UPSTREAM [WORK]]   10.64.0.1 unless given, - for no call out; WORK is processor time for each request, in us
+//   server [UPSTREAM [WORK [MIB]]]   10.64.0.1 unless given, - for no call out; WORK is processor time for each request,
+//   in us; MIB is memory it fills and keeps, for a program that holds a lot
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <errno.h>
@@ -34,6 +35,11 @@ static void up_broke(void) { close(up); up = -1; broke++; }
 int main(int count, char **words) {
 	if (count > 1) upstream = words[1];
 	if (count > 2) work = atol(words[2]);
+	if (count > 3) {
+		size_t all = atol(words[3]) << 17; uint64_t *much = malloc(all * 8), x = 88172645463325252ULL;
+		if (!much) { perror("malloc"); return 1; }
+		for (size_t i = 0; i < all; i++) { x ^= x << 13; x ^= x >> 7; x ^= x << 17; ((volatile uint64_t *)much)[i] = x; }
+	}
 	e = epoll_create1(0); int L = listener(7000), Q = listener(7002), S = listener(7001), T = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK);
 	struct itimerspec it = { {0, 250000000}, {0, 250000000} }; timerfd_settime(T, 0, &it, 0);
 	watch(L, &L, EPOLLIN); watch(Q, &Q, EPOLLIN); watch(S, &S, EPOLLIN); watch(T, &T, EPOLLIN);

@@ -1,0 +1,19 @@
+# python3 e2e/pause.py 2 200 2048, 2026-12-25, 8 vCPU: a server that holds 2 GiB; before anything of milestone 7
+ 35.744s  mother mch_16e47b7d9a585fe03887 at 10.64.0.2, callers mch_37a22d7100578758aa04
+ 35.792s  mch_16e47b7d9a585fe03887 is the first of a family at 10.64.0.2
+amoeba divide mch_16e47b7d9a585fe03887: amoeba: the division was called off, and nobody lost a connection: not ready after 10s
+
+divided: mch_085721517204ff4fa796 has 100 of 200, the gate was shut for 344 ms, 0 strays left after 1 rounds
+mch_085721517204ff4fa796 is retired
+mch_21c408f07ada67bfbfdc is gone, and with her the door of the family
+amoeba 0.1.0 takes orders at /run/amoeba/amoeba.sock
+dividing mch_16e47b7d9a585fe03887, generation 0, of the family mch_16e47b7d9a585fe03887
+  prepare: 9.9 ms
+  gate: 0.1 ms
+  capture: 1.6 ms
+  point ready: 1647.7 ms
+  disks: 2.0 ms
+  running: 5262.9 ms
+called off: not ready after 10s; Ok(100) connections are mch_16e47b7d9a585fe03887's as before
+  removed ["mch_834342e257b6a249927f", "pnt_a726776e01b7451cea55"]
+mch_16e47b7d9a585fe03887 is gone, and with her the door of the family

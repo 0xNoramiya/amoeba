@@ -19,6 +19,11 @@ use crate::programs::{self, Flow, MOST_HOMES, name_of, tap_of};
 
 /// How long the gate may stay shut. A caller's TCP outlives this easily; what fails later than this has failed.
 const PATIENCE: Duration = Duration::from_secs(10);
+/// How long the mother's memory may take to be written before the gate shuts. Nobody waits for it.
+const WRITING: Duration = Duration::from_secs(120);
+/// A point that took longer than this had much to write, and meanwhile much may have changed again.
+const QUICK: Duration = Duration::from_millis(500);
+const WRITTEN_AT_MOST: u32 = 3;
 /// A socket answers a provocation at most every half second.
 const BETWEEN_ROUNDS: Duration = Duration::from_millis(600);
 const ROUNDS: u32 = 20;
@@ -86,6 +91,8 @@ impl Daemon {
         // What an earlier division left behind when it was called off.
         self.cluster.sweep(family.id(), &family.machines()).await?;
         let machine = self.cluster.machine(&mother.machine).await?;
+        let earlier = self.write_ahead(&mother.machine, family.id()).await?;
+        steps.done("written ahead");
         self.cluster.prepare(&mother.machine, family.address, mother.generation + 1).await?;
         let sockets = self.cluster.sockets(&mother.machine).await?;
         let (movable, moving) = {
@@ -142,6 +149,7 @@ impl Daemon {
         remark("the daughter's release", self.cluster.release(&born.member.machine).await.map(drop));
         remark("the mother's release", self.cluster.release(&mother.machine).await.map(drop));
         remark("removing the point", self.cluster.remove_point(&born.point).await);
+        remark("removing the point before it", self.cluster.remove_point(&earlier).await);
         steps.done("release");
         match left {
             Ok((rounds, left)) => (division.rounds, division.strays_left) = (rounds, left),
@@ -154,6 +162,28 @@ impl Daemon {
         );
         division.remarks.iter().for_each(|remark| println!("  {remark}"));
         Ok(division)
+    }
+
+    /// Has virtax write the mother's memory while her callers still talk to her. Of the next point it writes only what
+    /// has changed since this one. If the division ends early, the point goes with the next one's sweep.
+    async fn write_ahead(&self, mother: &str, family: &str) -> Result<Point> {
+        let written = async {
+            let mut earlier: Option<Point> = None;
+            for time in 1.. {
+                let start = Instant::now();
+                let point = self.cluster.capture(mother, family).await?;
+                let point = self.cluster.ready(&point).await?;
+                if let Some(earlier) = earlier.replace(point) {
+                    self.cluster.remove_point(&earlier).await?;
+                }
+                if start.elapsed() < QUICK || time == WRITTEN_AT_MOST {
+                    break;
+                }
+            }
+            earlier.context("no point")
+        };
+        let late = || anyhow::anyhow!("not written within {WRITING:?}");
+        tokio::time::timeout(WRITING, written).await.unwrap_or_else(|_| Err(late())).context("a first point of her")
     }
 
     /// From the capture until the daughter is born and says so herself.

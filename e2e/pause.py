@@ -2,17 +2,18 @@
 # SPDX-License-Identifier: Apache-2.0
 """How long callers hear nothing while their machine divides, and how long they wait for an answer, apart for those who
 moved and those who stayed.
-  . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/pause.py [RUNS [CALLERS [MEMORY]]]
+  . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/pause.py [RUNS [CALLERS [HOLDS]]]
 In each run new callers connect, the mother divides once, and every connection tells its longest silence and its longest wait.
-The server ticks 30 times a second on each, so a connection nothing happens to is silent for 33 ms."""
+The server ticks 30 times a second on each, so a connection nothing happens to is silent for 33 ms.
+HOLDS is how many MiB of memory the server fills and keeps."""
 import collections, statistics, sys
 from lab import *
-RUNS, CALLERS, MEMORY = int((sys.argv[1:2] or ['10'])[0]), int((sys.argv[2:3] or ['200'])[0]), (sys.argv[3:4] or [None])[0]
+RUNS, CALLERS, HOLDS = map(int, (sys.argv[1:] + ['10', '200', '0'][len(sys.argv) - 1:])[:3])
 
 def row(what, ms):
     ms = sorted(ms); at = lambda q: ms[min(len(ms) - 1, int(q * len(ms)))]
     print(f'  {what:<24}{at(0.5):8.0f}{at(0.99):8.0f}{ms[-1]:8.0f}   ({len(ms)})')
-with Lab('pause', memory=MEMORY) as lab:
+with Lab('pause', memory=f'{HOLDS + 1024}MiB', holds=HOLDS) as lab:
     lab.adopt(); moved, stayed, steps, shut, worst = [], [], collections.defaultdict(list), [], []  # moved, stayed: silence and wait
     for run in range(RUNS):
         callers = lab.callers(CALLERS, 0, 600); time.sleep(1); it = amoeba('divide', lab.mother); time.sleep(2.5); hers = lab.hers(it['daughter'])
