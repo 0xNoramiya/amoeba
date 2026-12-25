@@ -3,6 +3,7 @@
 *.o
 /rig/hostd
 /rig/server
+/rig/bulk
 /rig/callers
 /rig/upstream
 /rig/wipes

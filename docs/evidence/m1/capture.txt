@@ -1,0 +1,9 @@
+  3.644s  mother mch_6571e672dc9a1862ac6a at 10.64.0.3, tap virtax-x304f2a8; callers mch_cd8676725238cc1a0ed7 at 10.64.0.4
+virtax-x304f2a8(60) tcx/ingress from_guest prog_id 245 link_id 112 
+virtax-x304f2a8(60) tcx/ingress at_the_machine prog_id 235 link_id 109 
+virtax-x304f2a8(60) tcx/egress to_guest prog_id 244 link_id 111 
+  5.964s  callers connected to 10.64.0.3:7000
+  6.067s  capture 1: vx came back after 6 ms, ready after 102 ms
+  6.112s  capture 2: vx came back after 5 ms, ready after 46 ms
+FINAL connections=4 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=121429 ticks=224 longest_silence=0.031s
+exit 0

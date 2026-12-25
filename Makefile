@@ -13,4 +13,4 @@ twins:
 	$(SUDO) python3 rig/twins.py
 clean:
 	$(SUDO) rm -rf rig/out
-	rm -f bpf/*.o rig/*.o rig/hostd rig/server rig/callers rig/upstream rig/wipes rig/reseed guest/newborn
+	rm -f bpf/*.o rig/*.o rig/hostd rig/server rig/callers rig/upstream rig/bulk rig/wipes rig/reseed guest/newborn

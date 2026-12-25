@@ -1,0 +1,38 @@
+  3.028s  mother mch_ea378f7d3c3e0e365a50 at 10.64.0.3, tap virtax-x21b976d; callers mch_c34fcb3c76fc159b97b0 at 10.64.0.4
+virtax-x21b976d(62) tcx/ingress from_guest prog_id 250 link_id 116 
+virtax-x21b976d(62) tcx/ingress at_the_machine prog_id 235 link_id 113 
+virtax-x21b976d(62) tcx/egress to_guest prog_id 249 link_id 115 
+  5.350s  callers connected to 10.64.0.3:7000
+  5.374s  mch_ea378f7d3c3e0e365a50 has 80 callers, 40 will move; gate closed for them
+  5.606s  mch_04848cc8281228a23637 runs from pnt_cdcac7b3f8678c76a5e1, at 10.64.0.5, tap virtax-xa0d3000
+  5.785s  newborn: holds 10.64.0.3 and 0 more for now
+  5.801s  newborn: processes=1 wiped=0 generators=0 ms=5.5
+  5.861s  gate open; mch_04848cc8281228a23637 inherited 81 connections, 40 are hers
+  5.861s  ms: gate to capture 5, capture to captured 5, captured to point ready 114, point ready to disk 13, disk to running 82, running to born 212, born to open 60 | gate shut 491
+  6.597s  after 1 rounds, copies left over: {'mch_ea378f7d3c3e0e365a50': 0, 'mch_04848cc8281228a23637': 0} | let go of 0
+  6.602s  point removed while the daughter runs
+  6.836s  the worker is restarted
+before:
+virtax-x21b976d(62) tcx/ingress from_guest prog_id 250 link_id 116 
+virtax-x21b976d(62) tcx/ingress at_the_machine prog_id 235 link_id 113 
+virtax-x21b976d(62) tcx/egress to_guest prog_id 249 link_id 115 
+after:
+virtax-x21b976d(62) tcx/ingress from_guest prog_id 250 link_id 116 
+virtax-x21b976d(62) tcx/ingress at_the_machine prog_id 252 link_id 113 
+virtax-x21b976d(62) tcx/egress to_guest prog_id 249 link_id 115 
+before:
+virtax-xa0d3000(64) tcx/ingress from_guest prog_id 250 link_id 119 
+virtax-xa0d3000(64) tcx/ingress at_the_machine prog_id 235 link_id 117 
+virtax-xa0d3000(64) tcx/egress to_guest prog_id 249 link_id 118 
+after:
+virtax-xa0d3000(64) tcx/ingress from_guest prog_id 250 link_id 119 
+virtax-xa0d3000(64) tcx/ingress at_the_machine prog_id 252 link_id 117 
+virtax-xa0d3000(64) tcx/egress to_guest prog_id 249 link_id 118 
+ 10.872s  machines: {'mother': 'running', 'callers': 'running', 'daughter': 'running'}
+ 10.947s  6 newcomers sent to the youngest, who says: talking=36 quiet=10 resets=40 closed=0 upstream_from=10.64.0.5 upstream_broke=1 beat=28
+newcomers: FINAL connections=6 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=26413 ticks=240 longest_silence=0.025s
+FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=522929 ticks=6210 longest_silence=0.890s
+UPSTREAM 10.64.0.3:60156 calls
+UPSTREAM 10.64.0.5:37046 calls
+STAT gated_in=88 gated_out=96 steered_in=248076 steered_out=248052 strayed=81 no_member=0 provoked=50 resets=81 standin_spoofed=0 standin_arp_refused=0
+exit 0

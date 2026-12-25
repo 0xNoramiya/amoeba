@@ -6,9 +6,10 @@ INC=-I/usr/include/$(uname -m)-linux-gnu
 clang -O2 -g -Wall -target bpf $INC -Ibpf -c bpf/amoeba.bpf.c -o bpf/amoeba.bpf.o
 clang -O2 -g -Wall -target bpf $INC -c rig/standin.bpf.c -o rig/standin.bpf.o
 gcc -O2 -static -o rig/hostd rig/hostd.c -lbpf -lelf -lz -lzstd 2>/dev/null
-for p in server callers upstream; do gcc -O2 -static -o rig/$p rig/$p.c; done
+for p in server callers upstream bulk; do gcc -O2 -static -o rig/$p rig/$p.c; done
 gcc -O2 -Wall -Wextra -static -o guest/newborn guest/newborn.c
-out=rig/out; rm -rf $out; mkdir -p $out/{h,g}/{bin,proc,sys,dev,tmp}
+out=rig/out; rm -rf $out/h $out/g   # out/run is root's, and divide.py clears it
+mkdir -p $out/{h,g}/{bin,proc,sys,dev,tmp}
 for r in h g; do cp "$(command -v busybox)" $out/$r/bin/busybox; done
 cp rig/hostd rig/callers rig/upstream rig/standin.bpf.o bpf/amoeba.bpf.o $out/h/
 cp rig/server guest/newborn $out/g/
