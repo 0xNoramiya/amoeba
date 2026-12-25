@@ -62,7 +62,7 @@ Up to the opening a division can be called off: nothing was said on the moving c
 - the machine belongs to no family, or is leaving hers;
 - the family has 32 members;
 - virtax refuses the capture, a disk or the start, for instance because the worker has no memory left;
-- a region of her memory consists of 64 layers. Each capture adds one, and virtax merges only what no other machine shares. See Bugs;
+- a region of her memory consists of 64 layers already. We have not seen it happen. See Bugs;
 - the daughter does not report, or reports that a program in her still draws what her mother's does.
 
 If the daemon dies with the gate shut, the connections behind it wait. The next daemon lifts the gate, destroys what was not finished, and the mother carries on.
@@ -92,7 +92,7 @@ It finds none either when the gate is shut only towards the callers. So that is 
 - The family address is the first machine's. All callers' packets come in at her tap, so she has to live as long as the family does.
 - All members run on one worker.
 - TCP over IPv4 only.
-- virtax keeps memory in layers, one more per capture and at most 64 on top of each other, and merges only those that no other machine shares. 1,000 divisions in which daughters came and went never got there. A mother whose daughters all live on might, and is then refused the capture.
+- virtax keeps memory in layers, one more per capture, and refuses a capture that would put more than 64 on top of each other. It merges those that no other machine shares, so they do not pile up: not in 1,000 divisions with daughters who came and went, nor in 80 more while one old daughter stayed (`docs/evidence/m5/`).
 - What a program inside a container of the machine holds is reset only once it says something: such sockets are not provoked.
 - Generators made between the search for them and the capture are found by a second search, which ends a moment after the daughter has begun to work.
 

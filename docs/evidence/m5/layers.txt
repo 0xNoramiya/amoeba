@@ -1,0 +1,15 @@
+# python3 e2e/family.py layers, at 0ef757d, 2026-12-25
+  5.610s  mother mch_9ad0eadb748689669f23 at 10.64.0.2, callers mch_5f0f3a0bcdb8eced13b8
+  5.673s  mch_9ad0eadb748689669f23 is the first of a family at 10.64.0.2
+  6.975s  she stays: mch_6f90d7c69bead943bc37
+ 61.806s  10 divisions, gate shut 412 ms, layers, regions and MiB of all machines: 8 3 261
+112.945s  20 divisions, gate shut 406 ms, layers, regions and MiB of all machines: 6 3 255
+167.581s  30 divisions, gate shut 437 ms, layers, regions and MiB of all machines: 10 3 270
+220.733s  40 divisions, gate shut 428 ms, layers, regions and MiB of all machines: 8 3 263
+274.351s  50 divisions, gate shut 413 ms, layers, regions and MiB of all machines: 6 3 256
+326.486s  60 divisions, gate shut 405 ms, layers, regions and MiB of all machines: 10 3 271
+375.559s  70 divisions, gate shut 413 ms, layers, regions and MiB of all machines: 8 3 264
+430.198s  80 divisions, gate shut 406 ms, layers, regions and MiB of all machines: 6 3 257
+430.198s  pass: virtax refuses none of them: []
+438.254s  pass: nobody is lost: FINAL connections=60 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=13098003 ticks=102977 longest_silence=0.897s dialed=12676 longest_dial=0.020s
+pass
