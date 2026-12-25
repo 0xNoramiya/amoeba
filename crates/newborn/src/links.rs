@@ -45,16 +45,20 @@ pub fn hold(family: Ipv4Addr) -> io::Result<Held> {
     Ok(held)
 }
 
-/// Lets go of every address on `lo` but the family's and loopback's own. Returns how many.
-pub fn release(family: Ipv4Addr) -> io::Result<u32> {
+/// Lets go of addresses [`hold`] borrowed. Returns how many.
+pub fn release(borrowed: &[Ipv4Addr]) -> io::Result<u32> {
     let mut released = 0;
-    for (link, address) in addresses()? {
-        if link == "lo" && address != family && !address.is_loopback() {
-            on_loopback(libc::RTM_DELADDR, address)?;
-            released += 1;
-        }
+    for (_, address) in addresses()?.iter().filter(|(link, address)| link == "lo" && borrowed.contains(address)) {
+        on_loopback(libc::RTM_DELADDR, *address)?;
+        released += 1;
     }
     Ok(released)
+}
+
+/// Every address on `lo` but the family's and loopback's own: what a person at the command line may take for borrowed.
+pub fn others_on_loopback(family: Ipv4Addr) -> io::Result<Vec<Ipv4Addr>> {
+    let on_loopback = addresses()?.into_iter().filter(|(link, _)| link == "lo").map(|(_, address)| address);
+    Ok(on_loopback.filter(|address| *address != family && !address.is_loopback()).collect())
 }
 
 /// Every IPv4 address of this network namespace, with the name of its link.

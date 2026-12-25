@@ -1,12 +1,13 @@
 pass: a machine nobody copied is not born
 pass: the mother takes the note: {1: [55]}
 pass: the mother has no report while she holds the note
-  create until running 1.77 s with a birth that takes 1.5 s; the first report says born=True
-pass: running means the hook has run: 1.77 s
+pass: the mother keeps an address of her own on lo
+  create until running 1.82 s with a birth that takes 1.5 s; the first report says born=True
+pass: running means the hook has run: 1.82 s
 pass: the daughter is born into the family: {'born': True, 'family': '10.64.0.2', 'generation': 1, 'borrowed': [], 'processes': 54, 'wiped': 0, 'generators': 0, 'failed': []}
 pass: /run/amoeba/born is there for the program
 pass: on_born ran where the program runs: 10.64.0.2 1 pid1=sleep 86400
-pass: she holds the family address on lo
+pass: she holds the family address on lo, and keeps what her mother had there
 pass: and an address of her own
 pass: the mother is not born, and has no word of it
 pass

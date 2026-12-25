@@ -28,10 +28,11 @@ try:
     mother = made('machine', 'create', disk, '--net', f'eth0={network}', '--service', 'amoeba', '--config', f'amoeba={config}', '--', 'sleep', '86400'); vx('machine', 'wait', mother, 'running')
     family = next(d['address'] for d in json.loads(vx('machine', 'get', mother, '--json'))['shape']['devices'] if d['kind'] == 'net')
     is_('a machine nobody copied is not born', not pb.report(mother)['born'])
+    OWN = '10.77.0.1'; inside(mother, 'ip', 'addr', 'add', f'{OWN}/32', 'dev', 'lo'); on_lo = lambda m: inside(m, 'ip', '-4', 'addr', 'show', 'dev', 'lo')
     said = pb.call(mother, 'Prepare', {1: family, 2: 1, 3: 60}); is_('the mother takes the note', said.get(1, [0])[0] > 0, said)
     point = made('machine', 'capture', mother); vx('point', 'wait', point); frozen = json.loads(vx('point', 'get', point, '--json'))['disks'][0]['disk']
     is_('the mother has no report while she holds the note', not pb.report(mother)['born'])
-    pb.call(mother, 'Release', {1: family})
+    pb.call(mother, 'Release'); is_('the mother keeps an address of her own on lo', OWN in on_lo(mother))
     def daughter():
         d = made('disk', 'copy', frozen); vx('disk', 'wait', d); t = time.monotonic()
         m = made('machine', 'create', d, '--point', point, '--net', f'eth0={network}'); vx('machine', 'wait', m, 'running'); took = time.monotonic() - t
@@ -46,7 +47,7 @@ try:
     is_('the daughter is born into the family', r['born'] and r['family'] == family and r['generation'] == 1 and not r['failed'], r)
     is_('/run/amoeba/born is there for the program', json.loads(inside(m, 'cat', '/run/amoeba/born')) == {'family': family, 'generation': 1})
     said = inside(m, 'cat', '/tmp/on-born'); is_('on_born ran where the program runs', said == f'{family} 1 pid1=sleep 86400', said)
-    lo = inside(m, 'ip', '-4', 'addr', 'show', 'dev', 'lo'); is_('she holds the family address on lo', family + '/32' in lo)
+    pb.call(m, 'Release'); is_('she holds the family address on lo, and keeps what her mother had there', family + '/32' in on_lo(m) and OWN in on_lo(m))
     is_('and an address of her own', family not in inside(m, 'ip', '-4', 'addr', 'show', 'dev', 'eth0'))
     is_('the mother is not born, and has no word of it', not pb.report(mother)['born'] and vx('machine', 'exec', mother, '--', 'ls', '/run/amoeba', check=False) == '')
 finally: clean()

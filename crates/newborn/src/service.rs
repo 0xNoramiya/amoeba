@@ -219,10 +219,15 @@ impl Newborn for Service {
         Ok(Response::new(SocketsAnswer { sockets }))
     }
 
-    async fn release(&self, request: Request<ReleaseRequest>) -> Result<Response<ReleaseAnswer>, Status> {
-        let family = family(&request.into_inner().family)?;
-        self.state().note = None;
-        Ok(Response::new(ReleaseAnswer { released: links::release(family)? }))
+    async fn release(&self, _: Request<ReleaseRequest>) -> Result<Response<ReleaseAnswer>, Status> {
+        // Only what was borrowed at her own birth: a machine may have addresses of its own on `lo`.
+        let borrowed = {
+            let mut state = self.state();
+            state.note = None;
+            state.born.as_mut().map(|born| std::mem::take(&mut born.borrowed)).unwrap_or_default()
+        };
+        let borrowed: Vec<Ipv4Addr> = borrowed.iter().filter_map(|address| address.parse().ok()).collect();
+        Ok(Response::new(ReleaseAnswer { released: links::release(&borrowed)? }))
     }
 }
 

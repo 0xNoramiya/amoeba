@@ -24,7 +24,9 @@ fn main() -> anyhow::Result<()> {
             held.failed.iter().for_each(|failed| eprintln!("{failed}"));
             println!("holds {family} and {} more for now", held.borrowed.len());
         }
-        ["release", family] => println!("let go of {}", links::release(address(family)?)?),
+        ["release", family] => {
+            println!("let go of {}", links::release(&links::others_on_loopback(address(family)?)?)?);
+        }
         ["fresh"] => {
             let start = Instant::now();
             let done = fresh::fresh(Path::new("/proc"))?;

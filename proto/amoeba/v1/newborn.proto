@@ -10,7 +10,7 @@ service Newborn {
   rpc Report(ReportRequest) returns (ReportAnswer);
   // Every live TCP connection over IPv4, in every network namespace of the machine.
   rpc Sockets(SocketsRequest) returns (SocketsAnswer);
-  // The daughter, once her strays are reset: lets go of borrowed addresses. The mother: forgets the note.
+  // The daughter, once her strays are reset: lets go of the addresses she borrowed. The mother: forgets the note.
   rpc Release(ReleaseRequest) returns (ReleaseAnswer);
 }
 
@@ -26,7 +26,7 @@ message ReportAnswer {
   bool born = 1;
   string family = 2;
   uint32 generation = 3;
-  repeated string borrowed = 4;  // addresses held for strays alone
+  repeated string borrowed = 4;  // addresses held for strays alone, until Release
   uint32 processes = 5;
   uint32 wiped = 6;       // pieces of memory a library marked to be wiped on fork
   uint32 generators = 7;  // OpenSSL generators made to reseed
@@ -44,5 +44,5 @@ message Socket {
 }
 message SocketsAnswer { repeated Socket sockets = 1; }
 
-message ReleaseRequest { string family = 1; }
+message ReleaseRequest {}
 message ReleaseAnswer { uint32 released = 1; }
