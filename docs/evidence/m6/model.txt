@@ -1,0 +1,104 @@
+# TRACE=1 bash model/check.sh, 2026-12-25, tla2tools 1.7.4. Below, the shortest way to a broken connection without the gate.
+pass: With the gate shut both ways, all of it holds. 195777 distinct states found
+pass: Shut only towards the callers, all of it holds too. 201356 distinct states found
+pass: Shut only towards the machines, a connection breaks. 367 distinct states found
+pass: Without the gate, a connection breaks. 395 distinct states found
+State 1: <Initial predicate>
+/\ owner = "mother"
+/\ caller = [sent |-> 0, has |-> 0, acked |-> 0]
+/\ gated = FALSE
+/\ queueIn = [mother |-> {[byte |-> 0, ack |-> 0]}, daughter |-> {}]
+/\ phase = "whole"
+/\ wireOut = [mother |-> {[byte |-> 0, ack |-> 0]}, daughter |-> {}]
+/\ wireIn = {[byte |-> 0, ack |-> 0]}
+/\ queueOut = [mother |-> {[byte |-> 0, ack |-> 0]}, daughter |-> {}]
+/\ machine = [ mother |-> [sent |-> 0, has |-> 0, acked |-> 0],
+  daughter |-> [sent |-> 0, has |-> 0, acked |-> 0, dead |-> TRUE] ]
+/\ point = [sent |-> 0, has |-> 0, acked |-> 0, dead |-> TRUE]
+
+State 2: <Shut line 77, col 9 to line 78, col 71 of module Division>
+/\ owner = "mother"
+/\ caller = [sent |-> 0, has |-> 0, acked |-> 0]
+/\ gated = TRUE
+/\ queueIn = [mother |-> {[byte |-> 0, ack |-> 0]}, daughter |-> {}]
+/\ phase = "shut"
+/\ wireOut = [mother |-> {[byte |-> 0, ack |-> 0]}, daughter |-> {}]
+/\ wireIn = {[byte |-> 0, ack |-> 0]}
+/\ queueOut = [mother |-> {[byte |-> 0, ack |-> 0]}, daughter |-> {}]
+/\ machine = [ mother |-> [sent |-> 0, has |-> 0, acked |-> 0],
+  daughter |-> [sent |-> 0, has |-> 0, acked |-> 0, dead |-> TRUE] ]
+/\ point = [sent |-> 0, has |-> 0, acked |-> 0, dead |-> TRUE]
+
+State 3: <Capture line 80, col 12 to line 82, col 125 of module Division>
+/\ owner = "mother"
+/\ caller = [sent |-> 0, has |-> 0, acked |-> 0]
+/\ gated = TRUE
+/\ queueIn = [mother |-> {[byte |-> 0, ack |-> 0]}, daughter |-> {[byte |-> 0, ack |-> 0]}]
+/\ phase = "captured"
+/\ wireOut = [mother |-> {[byte |-> 0, ack |-> 0]}, daughter |-> {}]
+/\ wireIn = {[byte |-> 0, ack |-> 0]}
+/\ queueOut = [mother |-> {[byte |-> 0, ack |-> 0]}, daughter |-> {[byte |-> 0, ack |-> 0]}]
+/\ machine = [ mother |-> [sent |-> 0, has |-> 0, acked |-> 0],
+  daughter |-> [sent |-> 0, has |-> 0, acked |-> 0, dead |-> TRUE] ]
+/\ point = [sent |-> 0, has |-> 0, acked |-> 0]
+
+State 4: <MachineWrites line 71, col 21 to line 72, col 47 of module Division>
+/\ owner = "mother"
+/\ caller = [sent |-> 0, has |-> 0, acked |-> 0]
+/\ gated = TRUE
+/\ queueIn = [mother |-> {[byte |-> 0, ack |-> 0]}, daughter |-> {[byte |-> 0, ack |-> 0]}]
+/\ phase = "captured"
+/\ wireOut = [mother |-> {[byte |-> 0, ack |-> 0], [byte |-> 1, ack |-> 0]}, daughter |-> {}]
+/\ wireIn = {[byte |-> 0, ack |-> 0]}
+/\ queueOut = [ mother |-> {[byte |-> 0, ack |-> 0], [byte |-> 1, ack |-> 0]},
+  daughter |-> {[byte |-> 0, ack |-> 0]} ]
+/\ machine = [ mother |-> [sent |-> 1, has |-> 0, acked |-> 0],
+  daughter |-> [sent |-> 0, has |-> 0, acked |-> 0, dead |-> TRUE] ]
+/\ point = [sent |-> 0, has |-> 0, acked |-> 0]
+
+State 5: <Birth line 83, col 10 to line 84, col 81 of module Division>
+/\ owner = "mother"
+/\ caller = [sent |-> 0, has |-> 0, acked |-> 0]
+/\ gated = TRUE
+/\ queueIn = [mother |-> {[byte |-> 0, ack |-> 0]}, daughter |-> {[byte |-> 0, ack |-> 0]}]
+/\ phase = "born"
+/\ wireOut = [mother |-> {[byte |-> 0, ack |-> 0], [byte |-> 1, ack |-> 0]}, daughter |-> {}]
+/\ wireIn = {[byte |-> 0, ack |-> 0]}
+/\ queueOut = [ mother |-> {[byte |-> 0, ack |-> 0], [byte |-> 1, ack |-> 0]},
+  daughter |-> {[byte |-> 0, ack |-> 0]} ]
+/\ machine = [ mother |-> [sent |-> 1, has |-> 0, acked |-> 0],
+  daughter |-> [sent |-> 0, has |-> 0, acked |-> 0] ]
+/\ point = [sent |-> 0, has |-> 0, acked |-> 0]
+
+State 6: <CallerHears line 69, col 16 to line 70, col 63 of module Division>
+/\ owner = "mother"
+/\ caller = [sent |-> 0, has |-> 1, acked |-> 0]
+/\ gated = TRUE
+/\ queueIn = [ mother |-> {[byte |-> 0, ack |-> 0], [byte |-> 0, ack |-> 1]},
+  daughter |-> {[byte |-> 0, ack |-> 0]} ]
+/\ phase = "born"
+/\ wireOut = [mother |-> {[byte |-> 0, ack |-> 0], [byte |-> 1, ack |-> 0]}, daughter |-> {}]
+/\ wireIn = {[byte |-> 0, ack |-> 0], [byte |-> 0, ack |-> 1]}
+/\ queueOut = [ mother |-> {[byte |-> 0, ack |-> 0], [byte |-> 1, ack |-> 0]},
+  daughter |-> {[byte |-> 0, ack |-> 0]} ]
+/\ machine = [ mother |-> [sent |-> 1, has |-> 0, acked |-> 0],
+  daughter |-> [sent |-> 0, has |-> 0, acked |-> 0] ]
+/\ point = [sent |-> 0, has |-> 0, acked |-> 0]
+
+State 7: <Open line 86, col 9 to line 87, col 64 of module Division>
+/\ owner = "daughter"
+/\ caller = [sent |-> 0, has |-> 1, acked |-> 0]
+/\ gated = FALSE
+/\ queueIn = [ mother |-> {[byte |-> 0, ack |-> 0], [byte |-> 0, ack |-> 1]},
+  daughter |-> {[byte |-> 0, ack |-> 0], [byte |-> 0, ack |-> 1]} ]
+/\ phase = "divided"
+/\ wireOut = [ mother |-> {[byte |-> 0, ack |-> 0], [byte |-> 1, ack |-> 0]},
+  daughter |-> {[byte |-> 0, ack |-> 0]} ]
+/\ wireIn = {[byte |-> 0, ack |-> 0], [byte |-> 0, ack |-> 1]}
+/\ queueOut = [ mother |-> {[byte |-> 0, ack |-> 0], [byte |-> 1, ack |-> 0]},
+  daughter |-> {[byte |-> 0, ack |-> 0]} ]
+/\ machine = [ mother |-> [sent |-> 1, has |-> 0, acked |-> 0],
+  daughter |-> [sent |-> 0, has |-> 0, acked |-> 0] ]
+/\ point = [sent |-> 0, has |-> 0, acked |-> 0]
+
+816 states generated, 395 distinct states found, 177 states left on queue.

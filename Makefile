@@ -2,7 +2,7 @@ SUDO ?= sudo
 
 RUST_NEWBORN = target/x86_64-unknown-linux-musl/release/newborn
 
-.PHONY: rig rig-rust ablate twins newborn check same decide install e2e soak clean
+.PHONY: rig rig-rust ablate twins newborn check same decide model install e2e soak clean
 newborn:
 	cargo build --release --target x86_64-unknown-linux-musl -p newborn
 # Format, lint and unit tests.
@@ -39,6 +39,9 @@ ablate:
 twins:
 	bash rig/twins.sh
 	$(SUDO) python3 rig/twins.py
+# The model of the gate, state by state. Needs Java.
+model:
+	bash model/check.sh
 # What the programs decide, packet by packet.
 decide:
 	clang -O2 -g -Wall -Werror -target bpf -I/usr/include/$$(uname -m)-linux-gnu -Ibpf -c bpf/amoeba.bpf.c -o bpf/amoeba.bpf.o

@@ -1,0 +1,101 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+# divide
+
+`fork(2)` has rules for what a child inherits, and decades of programs that rely on them. A machine that is copied while it runs has none written down. These are the ones Amoeba keeps.
+
+## Name
+
+divide: make two machines of one that runs, and give each half of its callers
+
+## Synopsis
+
+    amoeba adopt MACHINE --port PORT...
+    amoeba divide MACHINE
+
+## Description
+
+`amoeba divide` creates a machine by copying the one named. The copy is called the *daughter*, the other the *mother*. They run in separate memory and on separate disks. At the moment of the copy both have the same content; what one writes afterwards the other does not see.
+
+Both halves also hold every TCP connection the mother had. A connection has one other end, so only one half can keep it. `divide` decides which, for each connection, and sees to it that
+
+- neither end of a connection has to dial again, or can tell that anything happened but a pause;
+- whatever one end was told has arrived was received by the half that keeps the connection;
+- the other half's copy is closed with a reset, as if the caller had gone.
+
+Half of the connections move to the daughter: those to the *family address* on the ports named with `adopt`. The family address is that of the first machine, and all her descendants hold it. Connections that are still being opened or closed stay with the mother, and so does everything else.
+
+A division goes through these steps. Each is there because of what happens without it; the last column was measured on virtax by leaving it out (`docs/virtax-notes.md`, `docs/evidence/m1/`).
+
+| | Step | Without it |
+|---|---|---|
+| 1 | *Prepare.* The mother notes the family address, so that the daughter wakes up knowing it. | The daughter has another address than her connections, and none of them lives on. |
+| 2 | *Gate.* No packet of a moving connection passes, in either direction. | Callers hear answers the daughter does not know she gave, and hang. |
+| 3 | *Capture.* The mother's memory and disks at one instant, as a virtax point. | |
+| 4 | *Birth.* A machine is started from the point. | |
+| 5 | *Admit.* Our programs are attached at her tap. | virtax drops what she says in the family's name. |
+| 6 | *Open.* The moving connections are hers. | |
+| 7 | *Reap.* Each half's copies of the other's connections are reset, from outside. | They stay for as long as the program lets them, half of all it thinks it has. |
+| 8 | *Release.* The daughter gives up addresses she only borrowed. The point is removed. | |
+
+Up to the opening a division can be called off: nothing was said on the moving connections since the gate was shut, so the mother carries on with all of them. From the opening on there is no way back, for each connection by itself.
+
+### The daughter differs from the mother in the following ways
+
+- She has a virtax id, a name in the cluster and an address of her own. She also holds the family address, on `lo`, and does not answer ARP questions for it.
+- She has the connections that moved to her, and the mother has those that stayed. To the program in each half, the other half's callers have disconnected.
+- Calls the mother had made herself, to a database say, stay with the mother. The daughter's copies are reset, and her program has to call again.
+- Her kernel's random numbers are new, and her clock is right. virtax does both.
+- OpenSSL 3 draws from a new seed in every process, and so does BoringSSL, which marks its state with `MADV_WIPEONFORK`. `fork(2)` tells such libraries by the process id, which a copied machine keeps, or by wiping the page, which a copied machine does not do.
+- `/run/amoeba/born` says that she is a daughter: `{"family": "10.64.0.3", "generation": 2}`. A command named in the guest service's config as `on_born` has been started in the program's own namespaces, with `AMOEBA_FAMILY` and `AMOEBA_GENERATION` set.
+
+### The daughter does not differ in
+
+- Everything else. Processes and their ids, threads, open files and their offsets, locks, mounts, pipes and connections inside the machine: each half has all of them, and neither knows of the other's.
+- Listening sockets. Both halves accept. New callers go to whichever member has the fewest.
+- Timers, queues being consumed, cron jobs. What the mother did on her own account, both do from now on.
+- Random numbers a program made before the copy and has not used yet, and generators seeded once in its own code. Node keeps 128 UUIDs ready, and both halves hand out the same ones. `Math.random` goes on the same way in both.
+
+## Errors
+
+`divide` fails, and all callers stay with the mother, when
+
+- the machine belongs to no family, or is leaving hers;
+- the family has 32 members;
+- virtax refuses the capture, a disk or the start, for instance because the worker has no memory left;
+- a region of her memory consists of 64 layers. Each capture adds one, and virtax merges only what no other machine shares. See Bugs;
+- the daughter does not report, or reports that a program in her still draws what her mother's does.
+
+If the daemon dies with the gate shut, the connections behind it wait. The next daemon lifts the gate, destroys what was not finished, and the mother carries on.
+
+## Notes
+
+A connection's pause is the time its gate is shut, and then what is left of its own retransmission timer.
+
+The mother's program is not asked, and needs no change. It does need to survive that half its callers vanish at once, and two copies of it have to make sense. Divide a database and you have two databases.
+
+### What the gate is for
+
+TLC finds this in `model/Division.tla` when the gate is left out, with a single byte:
+
+1. The mother is captured. She has said nothing yet.
+2. She says her first byte. The caller hears it, and acknowledges it.
+3. The daughter is born from the capture and is given the connection. As far as she knows, nothing was ever said on it.
+
+The caller has a byte that his machine never sent. When she says her own first byte, he takes it for the one he has and drops it, and she ignores what he acknowledges, because she did not send it. Neither end closes, and neither gets any further. The rig shows the same with real kernels: without the gate, 30 of 30 connections that were talking hang.
+
+With the gate, TLC goes through all states of the model, with two bytes each way, packets that are late, lost, repeated or out of order, and divisions called off at any point, and finds no such end.
+
+It finds none either when the gate is shut only towards the callers. So that is the half a connection needs. The other half is for the program: a request that reached the mother after the capture would be carried out by her, although nobody hears her answer, and then again by the daughter, when the caller repeats it. This is made rare, not impossible: a request that lay unread in the mother's memory at the capture is read in both halves.
+
+## Bugs
+
+- The family address is the first machine's. All callers' packets come in at her tap, so she has to live as long as the family does.
+- All members run on one worker.
+- TCP over IPv4 only.
+- virtax keeps memory in layers, one more per capture and at most 64 on top of each other, and merges only those that no other machine shares. 1,000 divisions in which daughters came and went never got there. A mother whose daughters all live on might, and is then refused the capture.
+- What a program inside a container of the machine holds is reset only once it says something: such sockets are not provoked.
+- Generators made between the search for them and the capture are found by a second search, which ends a moment after the daughter has begun to work.
+
+## See also
+
+`fork(2)`, `virtax` points, `bpf/amoeba.bpf.c`, `model/Division.tla`
