@@ -2,7 +2,7 @@ SUDO ?= sudo
 
 RUST_NEWBORN = target/x86_64-unknown-linux-musl/release/newborn
 
-.PHONY: rig rig-rust ablate twins newborn check same decide install e2e clean
+.PHONY: rig rig-rust ablate twins newborn check same decide install e2e soak clean
 newborn:
 	cargo build --release --target x86_64-unknown-linux-musl -p newborn
 # Format, lint and unit tests.
@@ -20,7 +20,12 @@ install:
 e2e: install
 	bash rig/images.sh > /dev/null
 	python3 e2e/service.py
+	for w in newcomers slow drain watch grow; do echo "== $$w"; python3 e2e/family.py $$w || exit 1; done
 	for w in plain no-room killed gone stalled; do echo "== $$w"; python3 e2e/divide.py $$w || exit 1; done
+# A thousand divisions, in four families at once.
+soak: install
+	bash rig/images.sh > /dev/null
+	python3 e2e/soak.py $(N)
 rig-rust: newborn
 	NEWBORN=$(RUST_NEWBORN) bash rig/images.sh
 	$(SUDO) python3 rig/divide.py

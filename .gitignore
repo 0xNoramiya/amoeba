@@ -16,3 +16,5 @@ cluster.toml
 __pycache__/
 /rig/decide
 /rig/toobig
+/rig/layers
+/rig/late

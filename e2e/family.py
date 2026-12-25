@@ -4,6 +4,7 @@
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/family.py WHAT
   grow       1 to 2 to 4 to 8 with 2,000 connections, none lost; then 800 newcomers
   newcomers  they go to who has the fewest, closed connections are forgotten, "too big" errors reach who has the connection
+  slow       a daughter whose packets take 700 ms gets newcomers: they must not be taken for closed connections
   drain      a daughter leaves while her callers hang up and dial again
   watch      a busy family divides by itself, and shrinks when there is little to do
 """
@@ -40,15 +41,20 @@ with Lab('family-' + what, work=6000 if what == 'watch' else 0) as lab:
         s = lab.spread(); lab.is_('newcomers go to those who have the fewest', all(98 <= v <= 102 for v in s.values()) and sum(s.values()) == 300, s)
         lab.nothing_lost('no newcomer is lost', second); lab.nothing_lost('nor anybody else', first)
         lab.is_('closed connections are forgotten', until(5, lambda: lab.entries() == 0), lab.entries())
+    if what == 'slow':
+        d = lab.judged(amoeba('divide', lab.mother), 0); tap = next(m['tap'] for m in lab.family()['family']['members'] if m['machine'] == d)
+        late = slowed(tap, 700); callers = lab.callers(200, 0, 25, life=2); time.sleep(10); s = lab.spread()
+        lab.is_('she has callers like her mother', s[d] > 30, s); lab.nothing_lost('no newcomer is lost', callers)
     if what == 'drain':
         callers = lab.callers(150, 50, 24, life=4); d = lab.judged(amoeba('divide', lab.mother), 100); time.sleep(3)
         lab.is_('newcomers go to both', all(v > 60 for v in lab.spread().values()), lab.spread())
-        # The quiet ones never hang up: she cannot go before they do. A daughter without any of them can.
+        # Forty more never hang up. She has the fewest callers, so half a second after her birth newcomers go to her, and
+        # she cannot leave before they do.
         e = amoeba('divide', d)['daughter']; say('callers:', lab.spread())
         t = time.monotonic(); why = amoeba('retire', e, check=False); lab.is_('she is not retired while she has callers', 'callers: wait' in str(why), why)
-        quiet = Said(lab.outside, '/callers', '40', '0', '1', lab.address, '7000')
+        time.sleep(1); quiet = Said(lab.outside, '/callers', '0', '40', '16', lab.address, '7000'); quiet.until('connected ')
         order = subprocess.Popen(['sudo', 'amoeba', 'retire', e, '--drain'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); time.sleep(8)
-        s = lab.spread(); held = s.get(e); lab.is_('only who never hangs up is still with her', held is not None and 0 < held <= 50, s)
+        s = lab.spread(); held = s.get(e); lab.is_('only who never hangs up is still with her', held is not None and 0 < held <= 40, s)
         lab.nothing_lost('nothing is lost', callers); lab.nothing_lost('nor of the others', quiet)
         lab.is_('she goes when the last has hung up', until(10, lambda: e not in lab.members()), order.communicate(timeout=10)[0].strip())
         lab.is_('nothing is left over', lab.left_over() == [], lab.left_over())

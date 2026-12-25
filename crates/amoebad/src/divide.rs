@@ -227,7 +227,7 @@ impl Daemon {
                     let flow = Flow::from(socket);
                     if family.is_stray(member.tap, &socket, programs.owner(&flow), borrowed) {
                         left += 1;
-                        self.wire.provoke(member.tap, programs::hardware(member.address), &flow)?;
+                        self.wire.provoke(member.tap, programs::hardware(member.address), &flow, round)?;
                     }
                 }
             }

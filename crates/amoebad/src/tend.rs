@@ -18,17 +18,37 @@ use crate::programs::{Flow, Home, name_of};
 /// How long a watched family is left alone after a division of it was called off.
 const AFTER_A_FAILURE: Duration = Duration::from_secs(30);
 
+/// How long a machine must not have known a connection before its entry is forgotten. A busy machine hears of a new one
+/// late: a SYN was seen to wait 150 ms, and forgetting it right then cuts the connection off as it is born.
+const LINGER: Duration = Duration::from_secs(2);
+
 /// What the daemon remembers of a family from one look to the next. A restart may lose it.
 #[derive(Default)]
 pub struct Tended {
-    /// Entries whose connection was already gone at the last look, with who owned them.
-    gone: BTreeSet<(Flow, u32)>,
+    missing: Missing,
     processors: HashMap<u32, Processors>,
     /// How busy each member is, by her tap: percent of her processors since the last look.
     pub loads: HashMap<u32, f64>,
     judge: Judge,
     /// Said once, not at every look.
     said: String,
+}
+
+/// Entries their machine did not know at the last look, with who owned them and since when.
+#[derive(Debug, Default)]
+struct Missing(BTreeMap<(Flow, u32), Instant>);
+
+impl Missing {
+    /// Takes what was missing at one look, and returns what is closed. The machines were asked at `asked`; the entries
+    /// were read after that, at `read`, so one of them can be of a connection that is newer than the answer.
+    fn closed(&mut self, missing: BTreeSet<(Flow, u32)>, asked: Instant, read: Instant) -> Vec<Flow> {
+        self.0.retain(|entry, _| missing.contains(entry));
+        for entry in missing {
+            self.0.entry(entry).or_insert(read);
+        }
+        let closed = self.0.extract_if(.., |_, since| asked.saturating_duration_since(*since) >= LINGER);
+        closed.map(|((flow, _), _)| flow).collect()
+    }
 }
 
 /// The processors of a member, and what she had used of them at the last look.
@@ -142,8 +162,9 @@ impl Daemon {
         self.look_after(&self.family_of(id)?)?;
         // She may have been the first.
         let Ok(family) = self.family_of(id) else { return Ok(None) };
+        let asked = Instant::now();
         let seen = self.seen(&family).await;
-        let looks = self.keep_up(&family, &seen)?;
+        let looks = self.keep_up(&family, &seen, asked)?;
         for member in family.members.iter().filter(|member| member.leaving) {
             let entries = self.programs().owned()?.values().filter(|owner| owner.member == member.tap).count();
             if entries == 0 && seen[&member.tap].is_ok() {
@@ -171,11 +192,12 @@ impl Daemon {
     }
 
     /// Forgets closed connections, and spreads newcomers over the members who answered.
-    fn keep_up(&self, family: &Family, seen: &BTreeMap<u32, Result<Seen>>) -> Result<Vec<Look>> {
+    fn keep_up(&self, family: &Family, seen: &BTreeMap<u32, Result<Seen>>, asked: Instant) -> Result<Vec<Look>> {
         let mut programs = self.programs();
         let here = family.address.octets();
-        let (mut gone, mut looks) = (BTreeSet::new(), Vec::new());
+        let (mut missing, mut looks) = (BTreeSet::new(), Vec::new());
         let owned = programs.owned()?;
+        let read = Instant::now();
         for member in &family.members {
             let Ok(seen) = &seen[&member.tap] else {
                 looks.push(Look { tap: member.tap, callers: usize::MAX, load: None, leaving: member.leaving });
@@ -183,7 +205,7 @@ impl Daemon {
             };
             let there: BTreeSet<Flow> = seen.live.iter().chain(&seen.passing).map(|socket| (*socket).into()).collect();
             let hers = owned.iter().filter(|(flow, owner)| owner.member == member.tap && flow.at == here);
-            gone.extend(
+            missing.extend(
                 hers.filter(|(flow, owner)| !owner.is_gated() && !there.contains(flow))
                     .map(|(flow, _)| (*flow, member.tap)),
             );
@@ -193,11 +215,9 @@ impl Daemon {
         }
         let mut tended = self.tended();
         let tended = tended.entry(family.id().to_owned()).or_default();
-        // Twice, half a second apart: at one look, a connection may be so new that its machine had not heard of it.
-        for (flow, _) in gone.intersection(&tended.gone) {
-            programs.forget(flow)?;
+        for flow in tended.missing.closed(missing, asked, read) {
+            programs.forget(&flow)?;
         }
-        tended.gone = gone;
         // Given to a daughter in the moment she was taken out.
         let known: BTreeSet<u32> = family.members.iter().map(|member| member.tap).collect();
         for (flow, _) in owned.iter().filter(|(flow, owner)| flow.at == here && !known.contains(&owner.member)) {
@@ -379,6 +399,25 @@ mod tests {
         assert_eq!(wish(&mut Judge::default(), Instant::now(), 20, &idle), None);
         let busy = [look(DOOR, 100, 99.0), leaving];
         assert_eq!(wish(&mut Judge::default(), Instant::now(), 20, &busy), Some((5, Wish::Keep(8))));
+    }
+
+    #[test]
+    fn only_what_is_missing_for_long_is_closed() {
+        let entry = |port| {
+            let flow = Flow { at: [10, 64, 0, 3], caller: [10, 64, 0, 4], caller_port: [0, port], port: [0x1b, 0x58] };
+            (flow, 7)
+        };
+        let (mut missing, start) = (Missing::default(), Instant::now());
+        let at = |ms| start + Duration::from_millis(ms);
+        let mut look = |ports: &[u8], asked, read| {
+            missing.closed(ports.iter().map(|port| entry(*port)).collect(), at(asked), at(read)).len()
+        };
+        assert_eq!(look(&[1, 2], 0, 1900), 0, "a look that took long");
+        assert_eq!(look(&[1, 2], 1901, 1910), 0, "and one right behind it: they may be new, and their machine slow");
+        assert_eq!(look(&[1], 2500, 2510), 0, "the second one was only late");
+        assert_eq!(look(&[1, 2], 3910, 3920), 1, "the first was gone for two seconds");
+        assert_eq!(look(&[2], 5900, 5910), 0);
+        assert_eq!(look(&[2], 5920, 5930), 1);
     }
 
     #[test]

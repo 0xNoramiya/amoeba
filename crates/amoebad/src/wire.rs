@@ -8,8 +8,11 @@ use crate::programs::{Flow, MARK_DAEMON};
 
 /// The gateway of every machine, as virtax writes it.
 const GATEWAY: [u8; 6] = [2, 0, 10, 64, 0, 1];
-/// Outside any window, so that it is taken for a mistake and answered with what the socket expects.
-const NONSENSE: [u8; 4] = [0x11, 0x22, 0x33, 0x44];
+/// Outside the window, so that it is taken for a mistake and answered with what the socket expects. A window may lie
+/// around any number, but none is as large as the step from one round to the next.
+fn nonsense(round: u32) -> [u8; 4] {
+    0x1122_3344_u32.wrapping_add(round << 30).to_be_bytes()
+}
 const RST: u8 = 0x04;
 const ACK: u8 = 0x10;
 
@@ -38,9 +41,9 @@ impl Wire {
         self.say(tap, hardware, &segment(hardware, flow, expected, RST))
     }
 
-    /// Has a silent stray speak, so that it can be reset.
-    pub fn provoke(&self, tap: u32, hardware: [u8; 6], flow: &Flow) -> io::Result<()> {
-        self.say(tap, hardware, &segment(hardware, flow, NONSENSE, ACK))
+    /// Has a silent stray speak, so that it can be reset. One that stays silent is asked otherwise in the next round.
+    pub fn provoke(&self, tap: u32, hardware: [u8; 6], flow: &Flow, round: u32) -> io::Result<()> {
+        self.say(tap, hardware, &segment(hardware, flow, nonsense(round), ACK))
     }
 
     fn say(&self, tap: u32, hardware: [u8; 6], segment: &[u8]) -> io::Result<()> {
@@ -112,6 +115,17 @@ mod tests {
         let (ip, tcp) = frame[14..].split_at(20);
         assert_eq!(sum(ip, 0), 0xffff);
         assert_eq!(sum(tcp, u32::from(sum(&ip[12..20], 0)) + 6 + 20), 0xffff);
+    }
+
+    #[test]
+    fn no_window_holds_the_nonsense_of_two_rounds() {
+        const LARGEST: u32 = 65535 << 14;
+        let numbers = [0, 1, 2, 3].map(|round| u32::from_be_bytes(nonsense(round)));
+        for (at, one) in numbers.iter().enumerate() {
+            assert!(
+                numbers[at + 1..].iter().all(|other| one.wrapping_sub(*other).min(other.wrapping_sub(*one)) > LARGEST)
+            );
+        }
     }
 
     #[test]

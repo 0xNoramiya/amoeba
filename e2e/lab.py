@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """What the tests against the virtax on this server share. All a test makes carries the label amoeba.family=NAME, so tests
 with different names can run side by side, and each cleans up after itself."""
-import json, os, re, socket, subprocess, sys, time
+import itertools, json, os, re, socket, subprocess, sys, time, signal
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 T0 = time.monotonic(); PUBLIC = '10.45.15.238'; BUSYBOX = 'docker.io/library/busybox:1.37'
 
@@ -22,11 +22,21 @@ def address(m): return next(d['address'] for d in machine(m)['shape']['devices']
 def write(m, *files):
     for f in files: vx('machine', 'fs', 'write', m, '/' + os.path.basename(f), '--input', f, '--mode', '755')
 
+# A test that is told to stop still removes its machines.
+signal.signal(signal.SIGTERM, lambda *_: sys.exit('told to stop'))
+
+def slowed(tap, ms):
+    """Every packet to the machine behind this tap arrives so much later, for as long as she lives."""
+    name = next(l['ifname'] for l in json.loads(sh('ip', '-j', 'link')) if l['ifindex'] == tap)
+    it = subprocess.Popen(['sudo', 'rig/late', name, str(ms)], stdout=subprocess.PIPE, text=True)
+    if it.stdout.readline() != 'late\n': sys.exit('rig/late did not start')
+    return it
+
 class Said:
     """A command inside a machine that outlives a restart of virtax's worker, and all it says."""
-    n = 0
+    n = itertools.count(1)
     def __init__(self, m, *w):
-        Said.n += 1; self.m, self.log, self.lines = m, f'/tmp/said{Said.n}', []
+        self.m, self.log, self.lines = m, f'/tmp/said{next(Said.n)}', []
         inside(m, 'sh', '-c', f'setsid {" ".join(w)} > {self.log} 2>&1 < /dev/null &')
     def read(self): self.lines = inside(self.m, 'cat', self.log, check=False).splitlines(); return self.lines
     def process_runs(self): return not any('FINAL' in l for l in self.read())

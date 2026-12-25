@@ -2,11 +2,13 @@
 // callers TALKING QUIET SECONDS [ADDRESS [PORT [LIFE]]]: opens connections and checks every byte the server says on them.
 // PORT is that of the talking ones, 7000 unless given; the quiet ones call two above it.
 // The quiet ones say nothing at all until the end, then ask once. longest_silence is taken while the others talk.
-// With LIFE a talking one hangs up in good order after about that many seconds, and dials again.
+// With LIFE each hangs up in good order after about that many seconds, and dials again; a quiet one asks once before.
+// SIGUSR1 ends the talking early.
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <errno.h>
 #include <netinet/tcp.h>
+#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,20 +19,23 @@
 #include <unistd.h>
 struct msg { uint32_t magic, kind; uint64_t n, hash; uint8_t pad[40]; };
 enum state { TALKING, DIALING, HANGING_UP, DEAD };
-struct conn { int fd, id, quiet, have, waiting; enum state state; uint8_t in[64]; uint64_t n, hash, push; double heard, until, silence; };
+struct conn { int fd, id, quiet, have, waiting; enum state state; uint8_t in[64]; uint64_t n, hash, push; double heard, until, silence, born; uint64_t was[64]; int near; };
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
 static uint64_t fnv(uint64_t h, const uint8_t *p, int l) { for (int i = 0; i < l; i++) { h ^= p[i]; h *= 1099511628211ULL; } return h; }
 static long dropped, wrong, dialed; static unsigned long replies, ticks; static double longest_dial, life; static int e, port; static struct in_addr server;
 
+static volatile sig_atomic_t enough; static void stop(int s) { (void)s; enough = 1; }
+
 static void lose(struct conn *c, const char *why)
 {
-	c->state = DEAD; dropped++; printf("connection %d lost: %s\n", c->id, why); epoll_ctl(e, EPOLL_CTL_DEL, c->fd, 0);
+	enum state was = c->state; c->state = DEAD; dropped++; struct timespec w; clock_gettime(CLOCK_REALTIME, &w); static const char *doing[] = { "talking", "dialing", "hanging up" };
+	printf("connection %d lost: %s; port %d, %s, %s, asked %lu, %s, %.3f s old, at %ld.%03ld\n", c->id, why, c->near, c->quiet ? "quiet" : "talking", doing[was], c->n, c->waiting ? "waiting" : "answered", now() - c->born, w.tv_sec, w.tv_nsec / 1000000); epoll_ctl(e, EPOLL_CTL_DEL, c->fd, 0);
 }
 static void ask(struct conn *c)
 {
 	uint8_t m[64]; for (int b = 0; b < 64; b++) m[b] = rand();
 	if (send(c->fd, m, 64, MSG_NOSIGNAL) != 64) { lose(c, strerror(errno)); return; }
-	c->hash = fnv(c->hash, m, 64); c->n++; c->waiting = 1;
+	c->hash = fnv(c->hash, m, 64); c->n++; c->was[c->n % 64] = c->hash; c->waiting = 1;
 }
 static void dial(struct conn *c)
 {
@@ -44,8 +49,15 @@ static void answered(struct conn *c, double t)
 {
 	int why = 0; socklen_t l = sizeof why; getsockopt(c->fd, SOL_SOCKET, SO_ERROR, &why, &l); if (why) { lose(c, strerror(why)); return; }
 	if (t - c->heard > longest_dial) longest_dial = t - c->heard;
+	struct sockaddr_in me; l = sizeof me; getsockname(c->fd, (void *)&me, &l); c->near = ntohs(me.sin_port); c->born = t; c->was[0] = c->hash;
 	dialed++; c->state = TALKING; c->heard = t; c->until = t + life * (0.5 + rand() / (double)RAND_MAX);
 	struct epoll_event ev = { .events = EPOLLIN, .data.ptr = c }; epoll_ctl(e, EPOLL_CTL_MOD, c->fd, &ev);
+}
+static void wrong_answer(struct conn *c, struct msg *m, double t)
+{
+	struct timespec w; clock_gettime(CLOCK_REALTIME, &w); int as_of = -1; for (int i = 0; i < 64 && i <= (int)c->n; i++) if (c->was[i] == m->hash) as_of = i;
+	wrong++; printf("connection %d: a wrong answer: to request %lu, she counted %lu, and has %s; port %d, %s, %.3f s old, tick %lu, at %ld.%03ld\n", c->id, c->n, m->n,
+		as_of < 0 ? "bytes nobody sent" : as_of == (int)c->n ? "all of them" : "an older state", c->near, c->quiet ? "quiet" : "talking", t - c->born, c->push, w.tv_sec, w.tv_nsec / 1000000);
 }
 static void hear(struct conn *c, double t, int measure)
 {
@@ -58,7 +70,7 @@ static void hear(struct conn *c, double t, int measure)
 	if (measure && t - c->heard > c->silence) c->silence = t - c->heard;
 	c->heard = t;
 	if (m->magic != 0x43454c4c) wrong++;
-	else if (m->kind == 1) { replies++; c->waiting = 0; if (m->n != c->n || m->hash != c->hash) { wrong++; printf("connection %d: a wrong answer\n", c->id); } }
+	else if (m->kind == 1) { replies++; c->waiting = 0; if (m->n != c->n || m->hash != c->hash) wrong_answer(c, m, t); }
 	else { ticks++; if (m->n != c->push + 1) { wrong++; printf("connection %d: tick %lu after %lu\n", c->id, m->n, c->push); } c->push = m->n; }
 }
 static int step(double wait, double t0, double secs)
@@ -77,14 +89,19 @@ int main(int count, char **v)
 	while (dialed + dropped < all && now() - t0 < 30) step(0.01, t0, 0);
 	if (dialed < all) { printf("only %ld of %d connected\n", dialed, all); return 1; }
 	printf("connected %d\n", all); t0 = now(); longest_dial = 0; dialed = 0; for (int i = 0; i < all; i++) cs[i].heard = t0;
+	signal(SIGUSR1, stop);
 	while (now() - t0 < secs + 8) {
+		if (enough) { enough = 0; secs = now() - t0; }
 		double t = now(); int talk = t - t0 < secs;
 		for (int j = 0; j < 4 && N && talk; j++) { struct conn *c = &cs[at++ % N]; if (c->state == TALKING && !c->waiting) ask(c); }
-		if (!talk && !asked) { asked = 1; for (int i = N; i < all; i++) if (cs[i].state == TALKING) ask(&cs[i]); }
-		if (life && talk) for (int i = 0; i < N; i++) if (cs[i].state == TALKING && t > cs[i].until && !cs[i].waiting && !cs[i].have) { cs[i].state = HANGING_UP; shutdown(cs[i].fd, SHUT_WR); }
+		if (!talk && !asked) { asked = 1; for (int i = N; i < all; i++) if (cs[i].state == TALKING && !cs[i].waiting) ask(&cs[i]); }
+		if (life && talk) for (int i = 0; i < all; i++) {
+			struct conn *c = &cs[i]; if (c->state != TALKING || t < c->until || c->waiting || c->have) continue;
+			if (c->quiet && !c->n) ask(c); else { c->state = HANGING_UP; shutdown(c->fd, SHUT_WR); }
+		}
 		step(0.008, t0, secs);
 	}
 	int hung = 0, unanswered = 0; double worst = 0;
-	for (int i = 0; i < all; i++) { struct conn *c = &cs[i]; if (c->state == DEAD) continue; if (c->quiet) unanswered += c->waiting; else { hung += now() - c->heard > 3; if (c->silence > worst) worst = c->silence; } }
+	for (int i = 0; i < all; i++) { struct conn *c = &cs[i]; if (c->state == DEAD) continue; if (c->quiet && c->state == TALKING) unanswered += c->waiting; else { hung += now() - c->heard > 3; if (c->silence > worst) worst = c->silence; } }
 	printf("FINAL connections=%d lost=%ld hung=%d wrong=%ld quiet_unanswered=%d replies=%lu ticks=%lu longest_silence=%.3fs dialed=%ld longest_dial=%.3fs\n", all, dropped, hung, wrong, unanswered, replies, ticks, worst, dialed, longest_dial);
 }

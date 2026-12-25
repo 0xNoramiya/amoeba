@@ -1,0 +1,8 @@
+  6.614s  mother mch_bafcd9411599a719d7a6 at 10.64.0.12, callers mch_0aa8e4741eeb98dcbcd5
+  6.709s  mch_bafcd9411599a719d7a6 is the first of a family at 10.64.0.12
+  7.741s  pass: half of them move, and no stray is left: {'moved': 0, 'stayed': 0, 'rounds': 0, 'strays_left': 0, 'remarks': []}
+  7.741s  ms: prepare 9, gate 0, capture 6, point ready 162, disks 2, running 385, born 145, admit 38, open 0, reap 227, release 41 | gate shut 739
+ 18.817s  pass: she has callers like her mother: {'mch_bafcd9411599a719d7a6': 22, 'mch_2f2d7a7c0fb513544614': 100}
+ 41.868s  pass: no newcomer is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=50151 ticks=21436 longest_silence=0.837s dialed=1700 longest_dial=0.760s
+pass
+exit 0
