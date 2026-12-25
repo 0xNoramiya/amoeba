@@ -10,15 +10,17 @@ use std::time::Duration;
 use std::{fs, io};
 
 use anyhow::{Context, Result, bail, ensure};
+use newborn::sockets::Socket;
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
 
 use crate::cluster::{self, Cluster};
 use crate::divide::Division;
-use crate::family::{self, Family, Member};
-use crate::programs::{self, Programs, tap_of};
+use crate::family::{self, Family, Member, Watch};
+use crate::programs::{self, Home, MOST_HOMES, Programs, tap_of};
 use crate::strays;
+use crate::tend::Tended;
 use crate::wire::Wire;
 
 #[derive(Clone, Debug, clap::Args)]
@@ -55,6 +57,35 @@ pub enum Order {
         #[arg(long)]
         drain: bool,
     },
+    /// Has a family divide by itself when it is busy, and shrink when there is little to do
+    Watch {
+        /// Any member
+        machine: String,
+        /// Divide a member who uses more than this of her processors
+        #[arg(long, value_parser = percent, default_value = "85%")]
+        above: u32,
+        /// Retire a daughter when the others could do all the work and stay below this
+        #[arg(long, value_parser = percent, default_value = "30%")]
+        below: u32,
+        /// How long it has to be so
+        #[arg(long = "for", value_parser = seconds, default_value = "5s")]
+        seconds: u64,
+        /// The most members there may be
+        #[arg(long, default_value_t = 8)]
+        at_most: usize,
+        /// Stop watching
+        #[arg(long)]
+        off: bool,
+    },
+}
+
+fn percent(text: &str) -> Result<u32, String> {
+    let number = text.strip_suffix('%').unwrap_or(text).parse().ok();
+    number.filter(|number| (1..=100).contains(number)).ok_or("a percentage from 1% to 100%".into())
+}
+
+fn seconds(text: &str) -> Result<u64, String> {
+    text.strip_suffix('s').unwrap_or(text).parse().map_err(|_| "whole seconds, like 5s".into())
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -70,15 +101,16 @@ pub enum Answer {
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Shown {
     pub family: Family,
-    /// Live connections of each member, in the order of the members.
-    pub connections: Vec<usize>,
-    /// The machine new callers go to.
-    pub newcomers: String,
+    // Of each member, in the order of the members.
+    /// Live callers, if she says.
+    pub connections: Vec<Option<usize>>,
+    /// Percent of her processors in use.
+    pub loads: Vec<Option<f64>>,
     /// Packets the programs judged, on this server, and resets the daemon sent since it started.
     pub counts: BTreeMap<String, u64>,
 }
 
-/// How often the daemon looks after its families.
+/// How often the daemon tends its families.
 const UPKEEP: Duration = Duration::from_millis(500);
 
 type Turn = Arc<tokio::sync::Mutex<()>>;
@@ -92,6 +124,7 @@ pub struct Daemon {
     /// One division or retirement of a family at a time, by the first machine.
     turns: Mutex<HashMap<String, Turn>>,
     resets: Arc<AtomicU64>,
+    tended: Mutex<HashMap<String, Tended>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -101,6 +134,15 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 impl Daemon {
     pub fn programs(&self) -> MutexGuard<'_, Programs> {
         lock(&self.programs)
+    }
+
+    /// What is known of the families from the last look at them.
+    pub fn tended(&self) -> MutexGuard<'_, HashMap<String, Tended>> {
+        lock(&self.tended)
+    }
+
+    pub fn ids(&self) -> Vec<String> {
+        lock(&self.families).iter().map(|family| family.id().to_owned()).collect()
     }
 
     /// The family as it is now.
@@ -147,6 +189,7 @@ impl Daemon {
             written,
             turns: Mutex::default(),
             resets: Arc::default(),
+            tended: Mutex::default(),
         });
         let reports = daemon.programs().strays()?;
         let behind = daemon.clone();
@@ -203,10 +246,10 @@ impl Daemon {
 
     /// Takes out members that are gone. Their taps say so, and nothing else is asked: whoever has her tap still has her
     /// connections, whatever virtax is busy with.
-    fn look_after(&self, family: &Family) -> Result<()> {
+    pub fn look_after(&self, family: &Family) -> Result<()> {
         let there = |member: &Member| {
             // Pins do not outlive a boot, and after one the same number is another machine's.
-            programs::exists(member.tap)
+            programs::name_of(member.tap).is_some()
                 && (self.programs().is_member(member.tap) || tap_of(member.address).is_ok_and(|tap| tap == member.tap))
         };
         if !there(family.first()) {
@@ -226,9 +269,19 @@ impl Daemon {
                 self.change(family.id(), |family| family.members.retain(|other| other != member))?;
             } else if !self.programs().is_member(member.tap) {
                 println!("{} is a member again", member.machine);
-                let own = programs::Member::new(family.door(), family.address, member.address);
-                self.programs().admit(member.tap, own)?;
+                self.bring_in(family, member)?;
             }
+        }
+        Ok(())
+    }
+
+    /// Attaches the programs to a member's tap. From here she can answer in the family's name.
+    pub fn bring_in(&self, family: &Family, member: &Member) -> Result<()> {
+        let mut programs = self.programs();
+        programs.admit(member.tap, programs::Member::new(family.door(), family.address, member.address))?;
+        if member.tap == family.door() {
+            programs.name_ports(member.tap, family.ports.iter().copied())?;
+            programs.set_homes(member.tap, [Home { tap: member.tap, callers: 0 }])?;
         }
         Ok(())
     }
@@ -280,9 +333,10 @@ impl Daemon {
         let (net, address) = cluster::net_of(&it, net)?;
         // Asked before anything is changed: without an answer she could never divide.
         self.cluster.sockets(machine).await?;
-        let first = Member { machine: machine.into(), address, tap: tap_of(address)?, generation: 0, mother: None };
-        self.programs().admit(first.tap, programs::Member::new(first.tap, address, address))?;
-        let family = Family { address, net, ports: ports.into_iter().collect(), members: vec![first] };
+        let tap = tap_of(address)?;
+        let first = Member { machine: machine.into(), address, tap, generation: 0, mother: None, leaving: false };
+        let family = Family { address, net, ports: ports.into_iter().collect(), members: vec![first], watch: None };
+        self.bring_in(&family, family.first())?;
         self.replace(|families| families.push(family))?;
         Ok(Answer::Said(format!("{machine} is the first of a family at {address}")))
     }
@@ -291,17 +345,14 @@ impl Daemon {
     pub async fn callers(&self, family: &Family, member: &Member) -> Result<usize> {
         let sockets = self.cluster.sockets(&member.machine).await?;
         let programs = self.programs();
-        let hers = sockets.iter().filter(|socket| {
-            socket.here == family.address
-                && family.ports.contains(&socket.port)
-                && family.owns(member.tap, programs.owner(&(**socket).into()))
-        });
+        let hers =
+            sockets.iter().filter(|socket| family.is_caller(member.tap, socket, programs.owner(&(**socket).into())));
         Ok(hers.count())
     }
 
     async fn retire(&self, machine: &str, drain: bool) -> Result<Answer> {
         let turn = self.turn_of(machine)?;
-        let _turn = turn.lock().await;
+        let turn = turn.lock().await;
         let family = self.family_of(machine)?;
         let member = family.member(machine).context("she is no member any more")?;
         if member == family.first() {
@@ -313,24 +364,50 @@ impl Daemon {
             self.replace(|families| families.retain(|other| other.id() != machine))?;
             return Ok(Answer::Said(format!("{machine} is a machine like any other again")));
         }
-        {
-            let mut programs = self.programs();
-            if programs.newcomers(family.door())? == member.tap {
-                programs.send_newcomers(family.door(), family.door())?;
-            }
-        }
-        // Counted after newcomers are turned away, so none can arrive behind the count.
+        let callers = self.callers(&family, member).await?;
+        ensure!(drain || callers == 0, "{machine} has {callers} callers: wait for them with --drain");
+        self.leave(family.id(), machine, true)?;
+        drop(turn);
+        // The upkeep removes her, also when nobody waits for it.
         loop {
-            match self.callers(&family, member).await? {
-                0 => break,
-                callers if !drain => bail!("{machine} has {callers} callers: wait for them with --drain"),
-                _ => tokio::time::sleep(Duration::from_secs(1)).await,
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            match self.family_of(machine) {
+                Err(_) => return Ok(Answer::Said(format!("{machine} is retired"))),
+                Ok(family) if family.member(machine).is_some_and(|member| !member.leaving) => {
+                    bail!("{machine} stays: the family is busy")
+                }
+                Ok(_) => {}
             }
         }
-        self.programs().dismiss(member.tap)?;
-        self.change(family.id(), |family| family.members.retain(|other| other != member))?;
-        self.cluster.destroy(machine).await?;
-        Ok(Answer::Said(format!("{machine} is retired")))
+    }
+
+    /// Has a daughter leave the family once nobody calls her, or stay after all.
+    pub fn leave(&self, id: &str, machine: &str, leaving: bool) -> Result<()> {
+        let member = self.family_of(id)?.member(machine).context("she is no member any more")?.clone();
+        self.change(id, |family| {
+            family.members.iter_mut().filter(|member| member.machine == machine).for_each(|it| it.leaving = leaving);
+        })?;
+        if leaving { self.programs().turn_away(member.tap) } else { Ok(()) }
+    }
+
+    fn watch(&self, machine: &str, watch: Option<Watch>) -> Result<Answer> {
+        let id = self.family_of(machine)?.id().to_owned();
+        if let Some(watch) = &watch {
+            ensure!(watch.at_most <= MOST_HOMES, "a family has at most {MOST_HOMES} members");
+            ensure!(
+                watch.below < watch.above,
+                "--below has to be less than --above, or the family never comes to rest"
+            );
+        }
+        let said = match &watch {
+            Some(it) => format!(
+                "the family of {id} divides above {}% and shrinks below {}%, after {} s, up to {} members",
+                it.above, it.below, it.seconds, it.at_most
+            ),
+            None => format!("the family of {id} is not watched"),
+        };
+        self.change(&id, |family| family.watch = watch)?;
+        Ok(Answer::Said(said))
     }
 
     async fn show(&self, machine: Option<&str>) -> Result<Answer> {
@@ -340,19 +417,26 @@ impl Daemon {
         };
         let mut shown = Vec::new();
         for family in families {
-            let mut connections = Vec::new();
-            for member in &family.members {
-                connections.push(self.callers(&family, member).await?);
-            }
-            let (to, counts) = {
+            let seen = self.seen(&family).await;
+            let (connections, counts) = {
                 let programs = self.programs();
-                (programs.newcomers(family.door())?, programs.counts()?)
+                let callers = |member: &Member| {
+                    let live = &seen[&member.tap].as_ref().ok()?.live;
+                    let owner = |socket: &Socket| programs.owner(&(*socket).into());
+                    Some(live.iter().filter(|socket| family.is_caller(member.tap, socket, owner(socket))).count())
+                };
+                let connections = family.members.iter().map(callers).collect();
+                (connections, programs.counts()?)
             };
-            let newcomers = family.members.iter().find(|member| member.tap == to).unwrap_or(family.first());
+            let loads = {
+                let tended = self.tended();
+                let loads = tended.get(family.id()).map(|tended| &tended.loads);
+                family.members.iter().map(|member| loads?.get(&member.tap).copied()).collect()
+            };
             let mut counts: BTreeMap<String, u64> =
                 counts.into_iter().map(|(name, count)| (name.to_owned(), count)).collect();
             counts.insert("resets".into(), self.resets.load(Ordering::Relaxed));
-            shown.push(Shown { newcomers: newcomers.machine.clone(), connections, counts, family });
+            shown.push(Shown { connections, loads, counts, family });
         }
         Ok(Answer::Families(shown))
     }
@@ -363,6 +447,10 @@ impl Daemon {
             Order::Divide { machine } => self.divide(&machine).await.map(Answer::Divided),
             Order::Family { machine } => self.show(machine.as_deref()).await,
             Order::Retire { machine, drain } => self.retire(&machine, drain).await,
+            Order::Watch { machine, off: true, .. } => self.watch(&machine, None),
+            Order::Watch { machine, above, below, seconds, at_most, .. } => {
+                self.watch(&machine, Some(Watch { above, below, seconds, at_most }))
+            }
         };
         done.unwrap_or_else(|error| Answer::Failed(format!("{error:#}")))
     }
@@ -394,7 +482,7 @@ pub async fn serve(places: Places, socket: PathBuf) -> Result<()> {
     tokio::spawn(async move {
         loop {
             tokio::time::sleep(UPKEEP).await;
-            behind.look_after_all();
+            behind.tend_all();
         }
     });
     println!("amoeba {} takes orders at {}", env!("CARGO_PKG_VERSION"), socket.display());

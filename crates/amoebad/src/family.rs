@@ -19,6 +19,21 @@ pub struct Member {
     pub tap: u32,
     pub generation: u32,
     pub mother: Option<String>,
+    /// She gets no newcomers, and is removed when her last caller has left.
+    #[serde(default)]
+    pub leaving: bool,
+}
+
+/// When a family divides and shrinks by itself. Loads are percent of a machine's processors.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Watch {
+    /// A member who is busier than this is divided.
+    pub above: u32,
+    /// When the others could do all the work and stay below this, a daughter is retired.
+    pub below: u32,
+    /// How long it has to be so.
+    pub seconds: u64,
+    pub at_most: usize,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -31,6 +46,8 @@ pub struct Family {
     pub ports: BTreeSet<u16>,
     /// The first machine first.
     pub members: Vec<Member>,
+    #[serde(default)]
+    pub watch: Option<Watch>,
 }
 
 impl Family {
@@ -62,7 +79,8 @@ impl Family {
         if socket.here == self.address { !self.owns(tap, owner) } else { borrowed.contains(&socket.here) }
     }
 
-    pub fn can_move(&self, tap: u32, socket: &Socket, owner: Option<Owner>) -> bool {
+    /// Whether this socket of the member at `tap` is a caller of hers: only those can move.
+    pub fn is_caller(&self, tap: u32, socket: &Socket, owner: Option<Owner>) -> bool {
         socket.here == self.address && self.ports.contains(&socket.port) && self.owns(tap, owner)
     }
 }
@@ -98,11 +116,18 @@ mod tests {
     const DAUGHTER: u32 = 7;
 
     fn member(machine: &str, last: u8, tap: u32, generation: u32) -> Member {
-        Member { machine: machine.into(), address: Ipv4Addr::new(10, 64, 0, last), tap, generation, mother: None }
+        Member {
+            machine: machine.into(),
+            address: Ipv4Addr::new(10, 64, 0, last),
+            tap,
+            generation,
+            mother: None,
+            leaving: false,
+        }
     }
     fn family() -> Family {
         let members = vec![member("mch_a", 3, DOOR, 0), member("mch_b", 5, DAUGHTER, 1)];
-        Family { address: members[0].address, net: "eth0".into(), ports: [7000].into(), members }
+        Family { address: members[0].address, net: "eth0".into(), ports: [7000].into(), members, watch: None }
     }
     fn socket(here: u8, port: u16) -> Socket {
         let address = |last| Ipv4Addr::new(10, 64, 0, last);
@@ -129,10 +154,10 @@ mod tests {
     }
 
     #[test]
-    fn only_callers_on_named_ports_can_move() {
-        assert!(family().can_move(DOOR, &socket(3, 7000), None));
-        assert!(!family().can_move(DOOR, &socket(3, 22), None));
-        assert!(!family().can_move(DOOR, &socket(3, 7000), Some(Owner::live(DAUGHTER))));
+    fn only_callers_on_named_ports_is_caller() {
+        assert!(family().is_caller(DOOR, &socket(3, 7000), None));
+        assert!(!family().is_caller(DOOR, &socket(3, 22), None));
+        assert!(!family().is_caller(DOOR, &socket(3, 7000), Some(Owner::live(DAUGHTER))));
     }
 
     #[test]

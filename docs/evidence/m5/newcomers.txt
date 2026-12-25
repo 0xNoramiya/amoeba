@@ -1,0 +1,13 @@
+  7.024s  mother mch_586a98f9ca42545d46df at 10.64.0.3, callers mch_740abeae63b0660f20ce
+  7.119s  mch_586a98f9ca42545d46df is the first of a family at 10.64.0.3
+  8.623s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  8.623s  ms: prepare 11, gate 0, capture 2, point ready 144, disks 2, running 360, born 7, admit 40, open 0, reap 753, release 14 | gate shut 557
+  9.783s  pass: half of them move, and no stray is left: {'moved': 50, 'stayed': 50, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  9.783s  ms: prepare 6, gate 0, capture 2, point ready 78, disks 2, running 313, born 6, admit 40, open 0, reap 691, release 13 | gate shut 442
+ 11.492s  pass: each member hears that a packet was too big for her own connections, and for no other: {'mch_586a98f9ca42545d46df': 100, 'mch_2bd6a7d66ceda5d0e091': 50, 'mch_460a4a4e3458903792a1': 50}
+ 12.162s  pass: newcomers go to those who have the fewest: {'mch_586a98f9ca42545d46df': 100, 'mch_2bd6a7d66ceda5d0e091': 100, 'mch_460a4a4e3458903792a1': 100}
+ 23.545s  pass: no newcomer is lost: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=53924 ticks=4800 longest_silence=0.072s dialed=0 longest_dial=0.000s
+ 29.244s  pass: nor anybody else: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=277729 ticks=17550 longest_silence=0.832s dialed=0 longest_dial=0.000s
+ 30.340s  pass: closed connections are forgotten: 0
+pass
+exit 0

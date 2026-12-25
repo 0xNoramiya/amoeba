@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: Apache-2.0
+// What the two programs decide, row by row of the tables in PLAN.md section 3: the kernel runs them on packets made here.
+//   sudo unshare -n sh -c 'ip link add door type dummy; ip link add daughter type dummy; rig/decide bpf/amoeba.bpf.o'
+#include <arpa/inet.h>
+#include <net/if.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <linux/bpf.h>
+#include <linux/icmp.h>
+#include <linux/if_ether.h>
+#include <linux/ip.h>
+#include <linux/tcp.h>
+#include <linux/udp.h>
+#include <bpf/bpf.h>
+#include <bpf/libbpf.h>
+#include "../bpf/amoeba.h"
+enum { NEXT = -1, DROP = 2, REDIRECT = 7 };
+enum { SYN = 1, ACK = 2, RST = 4 };
+#define FAMILY "10.64.0.3"
+#define OWN "10.64.0.5"
+#define CALLER "10.64.0.4"
+#define PORT 7000
+static struct bpf_object *object; static __u32 door, daughter; static int bad, strays; static struct stray last;
+static int map(const char *name) { return bpf_object__find_map_fd_by_name(object, name); }
+static int heard(void *x, void *data, size_t size) { (void)x; (void)size; last = *(struct stray *)data; strays++; return 0; }
+static struct ring_buffer *reports;
+
+struct packet { __u8 bytes[256]; int length; };
+static struct packet tcp(const char *from, int from_port, const char *to, int to_port, int flags)
+{
+	struct packet p = { .length = 54 }; struct ethhdr *e = (void *)p.bytes; struct iphdr *i = (void *)(e + 1); struct tcphdr *t = (void *)(i + 1);
+	e->h_proto = htons(ETH_P_IP); memset(e->h_dest, 0xee, 6); memset(e->h_source, 0xdd, 6);
+	i->version = 4; i->ihl = 5; i->ttl = 64; i->protocol = IPPROTO_TCP; i->tot_len = htons(40); i->saddr = inet_addr(from); i->daddr = inet_addr(to);
+	t->source = htons(from_port); t->dest = htons(to_port); t->doff = 5; t->syn = !!(flags & SYN); t->ack = !!(flags & ACK); t->rst = !!(flags & RST); t->ack_seq = htonl(4711);
+	return p;
+}
+// An error about a packet the family sent: outer header, eight bytes of ICMP, the packet's IP header and eight bytes of it.
+static struct packet error(int type, struct packet about)
+{
+	struct packet p = { .length = 14 + 20 + 8 + 28 }; struct ethhdr *e = (void *)p.bytes; struct iphdr *i = (void *)(e + 1); struct icmphdr *c = (void *)(i + 1);
+	memcpy(e, about.bytes, 14); i->version = 4; i->ihl = 5; i->ttl = 64; i->protocol = IPPROTO_ICMP; i->tot_len = htons(56); i->saddr = inet_addr("192.0.2.1"); i->daddr = inet_addr(FAMILY);
+	c->type = type; c->code = 4; memcpy(c + 1, about.bytes + 14, 28); return p;
+}
+static struct packet cut(struct packet p, int length) { p.length = length; return p; }
+static struct packet options(struct packet p) { memmove(p.bytes + 14 + 28, p.bytes + 14 + 20, 20); memset(p.bytes + 14 + 20, 1, 8); ((struct iphdr *)(p.bytes + 14))->ihl = 7; p.length += 8; return p; }
+static struct packet fragment(struct packet p) { ((struct iphdr *)(p.bytes + 14))->frag_off = htons(100); return p; }
+
+static __u8 after[256]; static __u32 mark_after;
+static int judge(const char *program, __u32 at, __u32 mark, struct packet p)
+{
+	struct __sk_buff in = { .ifindex = at, .mark = mark }, out = {0}; LIBBPF_OPTS(bpf_test_run_opts, o, .data_in = p.bytes, .data_size_in = p.length, .data_out = after, .data_size_out = sizeof after, .ctx_in = &in, .ctx_size_in = sizeof in, .ctx_out = &out, .ctx_size_out = sizeof out);
+	int failed = bpf_prog_test_run_opts(bpf_program__fd(bpf_object__find_program_by_name(object, program)), &o);
+	if (failed) { printf("the kernel does not run it: %s\n", strerror(-failed)); exit(1); }
+	mark_after = out.mark; strays = 0; ring_buffer__consume(reports); return (int)o.retval;
+}
+static void is(const char *what, int ok) { printf("%s: %s\n", ok ? "pass" : "FAIL", what); bad += !ok; }
+static int hardware(int at, const char *ip) { __u8 want[6] = {2, 0}; __u32 a = inet_addr(ip); memcpy(want + 2, &a, 4); return !memcmp(after + at, want, 6); }
+static struct flow flow(int caller_port) { return (struct flow){ .at = inet_addr(FAMILY), .caller = inet_addr(CALLER), .caller_port = htons(caller_port), .port = htons(PORT) }; }
+static void give(int caller_port, __u32 to, __u32 state) { struct flow f = flow(caller_port); struct owner o = { to, state }; bpf_map_update_elem(map("OWNERS"), &f, &o, 0); }
+static int owner(int caller_port, struct owner *o) { struct flow f = flow(caller_port); return !bpf_map_lookup_elem(map("OWNERS"), &f, o); }
+static void homes(int doors, int hers) { struct homes h = { { { door, doors }, { daughter, hers } } }; bpf_map_update_elem(map("HOMES"), &door, &h, 0); }
+static int callers(int i) { struct homes h; bpf_map_lookup_elem(map("HOMES"), &door, &h); return h.of[i].callers; }
+static void member(__u32 tap, const char *own) { struct member m = { .door = door, .family = inet_addr(FAMILY), .own = inet_addr(own), .hardware = {2, 0} }; memcpy(m.hardware + 2, &m.own, 4); bpf_map_update_elem(map("MEMBERS"), &tap, &m, 0); }
+static struct packet in(int port, int flags) { return tcp(CALLER, port, FAMILY, PORT, flags); }
+static struct packet out(int port, int flags) { return tcp(FAMILY, PORT, CALLER, port, flags); }
+
+int main(int count, char **words)
+{
+	if (count != 2 || !(door = if_nametoindex("door")) || !(daughter = if_nametoindex("daughter"))) return 2;
+	object = bpf_object__open_file(words[1], 0); if (!object || bpf_object__load(object)) return 1;
+	reports = ring_buffer__new(map("STRAYS"), heard, 0, 0); struct owner o;
+	is("a tap that is no member's is left alone", judge("to_guest", door, 0, in(1, ACK)) == NEXT && judge("from_guest", door, 0, out(1, ACK)) == NEXT);
+	member(door, FAMILY); member(daughter, OWN);
+	struct port named = { .door = door, .port = htons(PORT) }; __u8 one = 1; bpf_map_update_elem(map("PORTS"), &named, &one, 0);
+	give(10, daughter, LIVE); give(11, door, LIVE); give(12, door, GATED); give(13, daughter, GATED);
+
+	printf("to_guest\n");
+	is("what the daemon says goes in, even at the gate", judge("to_guest", door, MARK_DAEMON, in(12, ACK)) == NEXT);
+	is("other addresses are not judged", judge("to_guest", door, 0, tcp(CALLER, 10, "10.64.0.9", PORT, ACK)) == NEXT);
+	is("an unknown connection goes to the first machine", judge("to_guest", door, 0, in(1, ACK)) == NEXT);
+	is("a gated one is dropped", judge("to_guest", door, 0, in(12, ACK)) == DROP && judge("to_guest", door, 0, in(13, ACK)) == DROP);
+	is("the first machine's own goes in", judge("to_guest", door, 0, in(11, ACK)) == NEXT);
+	is("the daughter's goes to her, by her hardware address", judge("to_guest", door, 0, in(10, ACK)) == REDIRECT && hardware(0, OWN));
+	is("also with IP options", judge("to_guest", door, 0, options(in(10, ACK))) == REDIRECT);
+	is("a later fragment is not judged", judge("to_guest", door, 0, fragment(in(10, ACK))) == NEXT);
+	is("a header that is cut short is not judged", judge("to_guest", door, 0, cut(in(10, ACK), 40)) == NEXT);
+	is("without homes a newcomer is the first machine's, and nothing is written", judge("to_guest", door, 0, in(20, SYN)) == NEXT && !owner(20, &o));
+	homes(9, 0);
+	is("a newcomer goes to who has the fewest callers", judge("to_guest", door, 0, in(21, SYN)) == REDIRECT && hardware(0, OWN) && owner(21, &o) && o.member == daughter && o.state == LIVE);
+	is("only on a named port", judge("to_guest", door, 0, tcp(CALLER, 22, FAMILY, 22, SYN)) == NEXT);
+	is("and only with a SYN", judge("to_guest", door, 0, in(23, ACK)) == NEXT && !owner(23, &o));
+	is("she has one more now, and it was counted once", judge("to_guest", door, 0, in(21, SYN)) == REDIRECT && callers(0) == 9 && callers(1) == 1);
+	homes(100, 0); int hers = 0, kept = 1;
+	for (int i = 0; i < 400; i++) { int first = judge("to_guest", door, 0, in(1000 + i, SYN)); hers += first == REDIRECT; for (int again = 0; again < 4; again++) kept &= judge("to_guest", door, 0, in(1000 + i, SYN)) == first; }
+	is("a burst of 400 fills up the emptier one, then goes to both", hers == 250 && callers(0) == 250 && callers(1) == 250); is("one who asks again is sent to the same", kept);
+	struct homes gone = { { { 4242, 0 } } }; bpf_map_update_elem(map("HOMES"), &door, &gone, 0);
+	is("a home that is no member is none", judge("to_guest", door, 0, in(24, SYN)) == NEXT && !owner(24, &o));
+	is("an error about her connection goes to her", judge("to_guest", door, 0, error(ICMP_DEST_UNREACH, out(10, ACK))) == REDIRECT && hardware(0, OWN));
+	is("one about the first machine's, or nobody's, goes in", judge("to_guest", door, 0, error(ICMP_DEST_UNREACH, out(11, ACK))) == NEXT && judge("to_guest", door, 0, error(ICMP_DEST_UNREACH, out(1, ACK))) == NEXT);
+	is("one about a gated connection is dropped", judge("to_guest", door, 0, error(ICMP_DEST_UNREACH, out(12, ACK))) == DROP);
+	is("an echo request is not an error", judge("to_guest", door, 0, error(ICMP_ECHO, out(10, ACK))) == NEXT);
+	is("an error that is cut short is not judged", judge("to_guest", door, 0, cut(error(ICMP_DEST_UNREACH, out(10, ACK)), 60)) == NEXT);
+
+	printf("from_guest\n");
+	is("what was handed over passes the door without its mark", judge("from_guest", door, MARK_HANDED, out(10, ACK)) == NEXT && mark_after == 0);
+	is("in her own name she says what she likes", judge("from_guest", daughter, 0, tcp(OWN, 5, CALLER, 6, ACK)) == NEXT);
+	is("gated is dropped, and nobody told", judge("from_guest", door, 0, out(12, ACK)) == DROP && judge("from_guest", daughter, 0, out(13, ACK)) == DROP && !strays);
+	is("the first machine's own passes", judge("from_guest", door, 0, out(11, ACK)) == NEXT && judge("from_guest", door, 0, out(1, ACK)) == NEXT);
+	is("the daughter's is handed to the door in its name", judge("from_guest", daughter, 0, out(10, ACK)) == REDIRECT && hardware(6, FAMILY) && mark_after == MARK_HANDED);
+	is("a stray at the door is reported, with the number a reset needs", judge("from_guest", door, 0, out(10, ACK)) == DROP && strays == 1 && last.member == door && last.acknowledged == htonl(4711) && last.flow.caller_port == htons(10));
+	is("so is one in the daughter", judge("from_guest", daughter, 0, out(1, ACK)) == DROP && strays == 1 && last.member == daughter);
+	is("and a call her mother made", judge("from_guest", daughter, 0, tcp("10.64.0.8", 5, CALLER, 6, ACK)) == DROP && strays == 1);
+	is("a reset from a stray is dropped, and nobody told", judge("from_guest", daughter, 0, out(1, RST)) == DROP && !strays);
+	printf(bad ? "%d failed\n" : "pass\n", bad); return bad > 0;
+}

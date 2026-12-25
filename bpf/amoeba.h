@@ -11,10 +11,14 @@ struct member {
 	__u32 door;      /* the first machine's tap */
 	__u32 family;    /* the address every member holds */
 	__u32 own;       /* the address virtax gave this one; the family's, for the first */
-	__u32 newcomers; /* on the door: the tap new callers go to; 0 for the door's own */
 	__u8 hardware[6];
 	__u8 _pad[2];
 };
+/* Of a door: who takes newcomers, and how many callers each has. The program counts them up, the daemon sets them right. */
+#define MOST_HOMES 32
+struct home { __u32 tap, callers; };
+struct homes { struct home of[MOST_HOMES]; }; /* the first without a tap ends them */
+struct port { __u32 door; __u16 port, _pad; }; /* a port the owner named: its connections may move */
 struct flow { __u32 at, caller; __u16 caller_port, port; }; /* at: the machine's end */
 enum { LIVE = 0, GATED = 1 };
 struct owner { __u32 member, state; };

@@ -29,39 +29,57 @@ class Said:
         Said.n += 1; self.m, self.log, self.lines = m, f'/tmp/said{Said.n}', []
         inside(m, 'sh', '-c', f'setsid {" ".join(w)} > {self.log} 2>&1 < /dev/null &')
     def read(self): self.lines = inside(self.m, 'cat', self.log, check=False).splitlines(); return self.lines
+    def process_runs(self): return not any('FINAL' in l for l in self.read())
     def until(self, what, wait=60):
         t = time.monotonic()
         while not any(what in l for l in self.read()):
-            if time.monotonic() - t > wait: sys.exit(f'waited for {what!r}: {self.lines[-5:]}')
+            if time.monotonic() - t > wait or any(l.startswith('only') for l in self.lines): sys.exit(f'waited for {what!r}: {self.lines[-5:]}')
             time.sleep(0.1)
         return next(l for l in self.lines if what in l)
 
 class Lab:
     """A mother with rig/server in her, and a machine with callers and what the mother calls herself."""
-    def __init__(self, name, memory=None):
+    def __init__(self, name, memory=None, work=0):
         self.name, self.label, self.bad = name, ['--label', f'amoeba.family={name}'], 0; self.clean()
         self.network = self.made('network', 'create'); first = self.made('disk', 'from-image', BUSYBOX); vx('disk', 'wait', first)
         second = self.made('disk', 'copy', first); vx('disk', 'wait', second); net = ['--net', f'eth0={self.network}']
         self.mother = self.made('machine', 'create', first, '--name', 'mother', *net, '--service', 'amoeba', *(['--memory', memory] if memory else []), '--', 'sh', '-c', 'while [ ! -e /go ]; do sleep 0.1; done; [ ! -x /bulk ] || /bulk serve 7003 & exec /server $(cat /go)')
         self.outside = self.made('machine', 'create', second, '--name', 'callers', *net, '--', 'sleep', '86400')
         for m in (self.mother, self.outside): vx('machine', 'wait', m, 'running')
-        write(self.mother, 'rig/server', 'rig/bulk'); write(self.outside, 'rig/callers', 'rig/upstream', 'rig/bulk')
-        self.address = address(self.mother); self.up = Said(self.outside, '/upstream'); inside(self.mother, 'sh', '-c', f'echo {address(self.outside)} > /go')
+        write(self.mother, 'rig/server', 'rig/bulk'); write(self.outside, 'rig/callers', 'rig/upstream', 'rig/bulk', 'rig/toobig')
+        self.address = address(self.mother); self.up = Said(self.outside, '/upstream'); inside(self.mother, 'sh', '-c', f'echo {address(self.outside)} {work} > /go')
+        while ':1B58 ' not in inside(self.mother, 'cat', '/proc/net/tcp'): time.sleep(0.05)
         say(f'mother {self.mother} at {self.address}, callers {self.outside}')
     def __enter__(self): return self
     def __exit__(self, *_): self.clean()
     def made(self, kind, verb, *w): return json.loads(vx(kind, verb, *self.label, '--json', *w))['id']
-    def callers(self, talking, quiet, seconds):
-        c = Said(self.outside, '/callers', str(talking), str(quiet), str(seconds), self.address, '7000'); c.until('connected'); return c
+    def callers(self, talking, quiet, seconds, life=0):
+        c = Said(self.outside, '/callers', str(talking), str(quiet), str(seconds), self.address, '7000', str(life)); c.until('connected '); return c
     def adopt(self): say(amoeba('adopt', self.mother, '--port', '7000', '--port', '7002', '--port', '7003'))
     def family(self): return amoeba('family', self.mother)[0]
+    def members(self): return [m['machine'] for m in self.family()['family']['members']]
+    def spread(self): f = self.family(); return dict(zip([m['machine'] for m in f['family']['members']], f['connections']))
+    def entries(self):
+        """How many connections of the family the programs know an owner of."""
+        here = [int(x) for x in self.address.split('.')]
+        return sum([int(x, 16) for x in e['key'][:4]] == here for e in json.loads(sh('sudo', 'bpftool', '-j', 'map', 'dump', 'pinned', '/sys/fs/bpf/amoeba/OWNERS')))
+    def left_over(self):
+        """What carries the family's label and belongs to no member."""
+        label = ['--label', f'amoeba.family={self.mother}', '--json']; members = set(self.members())
+        machines = [m['id'] for m in json.loads(vx('machine', 'list', *label))['machines'] if m['id'] not in members]
+        used = {d['disk'] for m in members for d in machine(m)['shape']['devices'] if d['kind'] == 'block'}
+        return machines + [p['id'] for p in json.loads(vx('point', 'list', *label))['points']] + [d['id'] for d in json.loads(vx('disk', 'list', *label))['disks'] if d['id'] not in used]
+    def judged(self, d, moved):
+        self.is_('half of them move, and no stray is left', d['moved'] == moved and d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'rounds', 'strays_left', 'remarks')})
+        say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); return d['daughter']
     def is_(self, what, ok, seen=''): self.bad += not ok; say(f'{"pass" if ok else "FAIL"}: {what}' + (f': {seen}' if seen != '' else ''))
     def nothing_lost(self, what, callers, wait=90):
         """Waits for the callers' end and checks that nobody was lost, hung or told something wrong."""
         final = callers.until('FINAL', wait); self.is_(what, re.search(r'lost=0 hung=0 wrong=0 quiet_unanswered=0', final), final)
     def clean(self):
         ours = lambda kind, label: [x['id'] for x in json.loads(vx(kind, 'list', *label, '--json'))[kind + 's']]
-        mothers = [m for m in ours('machine', self.label)]
+        # The first machine may be gone before her daughters.
+        mothers = {*ours('machine', self.label), *([self.mother] if hasattr(self, 'mother') else [])}
         for m in mothers:  # her daughters carry her id
             label = ['--label', f'amoeba.family={m}']
             for d in ours('machine', label): self.gone(d)

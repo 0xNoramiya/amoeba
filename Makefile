@@ -2,7 +2,7 @@ SUDO ?= sudo
 
 RUST_NEWBORN = target/x86_64-unknown-linux-musl/release/newborn
 
-.PHONY: rig rig-rust ablate twins newborn check same install e2e clean
+.PHONY: rig rig-rust ablate twins newborn check same decide install e2e clean
 newborn:
 	cargo build --release --target x86_64-unknown-linux-musl -p newborn
 # Format, lint and unit tests.
@@ -34,6 +34,11 @@ ablate:
 twins:
 	bash rig/twins.sh
 	$(SUDO) python3 rig/twins.py
+# What the programs decide, packet by packet.
+decide:
+	clang -O2 -g -Wall -Werror -target bpf -I/usr/include/$$(uname -m)-linux-gnu -Ibpf -c bpf/amoeba.bpf.c -o bpf/amoeba.bpf.o
+	gcc -O2 -fno-strict-aliasing -Wall -static -o rig/decide rig/decide.c -lbpf -lelf -lz -lzstd 2>/dev/null
+	$(SUDO) unshare -n sh -c "ip link add door type dummy; ip link add daughter type dummy; rig/decide bpf/amoeba.bpf.o"
 clean:
 	$(SUDO) rm -rf rig/out
-	rm -f bpf/*.o rig/*.o rig/hostd rig/server rig/callers rig/upstream rig/bulk rig/wipes rig/reseed guest/newborn
+	rm -f bpf/*.o rig/*.o rig/hostd rig/server rig/callers rig/upstream rig/bulk rig/decide rig/wipes rig/reseed guest/newborn

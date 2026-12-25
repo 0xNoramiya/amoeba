@@ -19,6 +19,9 @@ const NETS: &str = "/sys/fs/bpf/virtax-net/VIRTAX_NETS";
 
 // What bpf/amoeba.h says. Addresses and ports are bytes in network order.
 
+/// The most members of a family who can get newcomers.
+pub const MOST_HOMES: usize = 32;
+
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Member {
@@ -26,9 +29,25 @@ pub struct Member {
     pub door: u32,
     pub family: [u8; 4],
     pub own: [u8; 4],
-    /// On the door: the tap new callers go to, 0 for the door's own.
-    pub newcomers: u32,
     pub hardware: [u8; 6],
+    pad: [u8; 2],
+}
+
+/// Who takes newcomers, and how many callers she has. The program counts up, we set it right.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Home {
+    pub tap: u32,
+    pub callers: u32,
+}
+type Homes = [Home; MOST_HOMES];
+
+/// A port of the family at `door` whose connections may move.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+struct Port {
+    door: u32,
+    port: [u8; 2],
     pad: [u8; 2],
 }
 
@@ -57,11 +76,17 @@ pub struct Stray {
     pub acknowledged: [u8; 4],
 }
 
-const _: () = assert!(size_of::<Member>() == 24 && size_of::<Flow>() == 12);
+const _: () = assert!(
+    size_of::<Member>() == 20 && size_of::<Homes>() == 256 && size_of::<Flow>() == 12 && size_of::<Port>() == 8
+);
 const _: () = assert!(size_of::<Owner>() == 8 && size_of::<Stray>() == 20);
 
 // SAFETY: plain numbers and bytes, without padding (`Member` names its own).
 unsafe impl Pod for Member {}
+// SAFETY: as above, and an array of them is one too.
+unsafe impl Pod for Home {}
+// SAFETY: as above.
+unsafe impl Pod for Port {}
 // SAFETY: as above.
 unsafe impl Pod for Flow {}
 // SAFETY: as above.
@@ -74,7 +99,7 @@ const COUNTS: [&str; 6] = ["gated_in", "gated_out", "steered_in", "steered_out",
 
 impl Member {
     pub fn new(door: u32, family: Ipv4Addr, own: Ipv4Addr) -> Self {
-        Self { door, family: family.octets(), own: own.octets(), newcomers: 0, hardware: hardware(own), pad: [0; 2] }
+        Self { door, family: family.octets(), own: own.octets(), hardware: hardware(own), pad: [0; 2] }
     }
 }
 
@@ -121,17 +146,23 @@ pub fn tap_of(address: Ipv4Addr) -> Result<u32> {
     Ok(u32::from_ne_bytes([net[16], net[17], net[18], net[19]]))
 }
 
-/// Whether the link is still there. It goes when its machine does, and its number is not given again.
-pub fn exists(tap: u32) -> bool {
+/// The name of a link that is still there. It goes when its machine does, and its number is not given again.
+pub fn name_of(tap: u32) -> Option<String> {
     let mut name = [0; libc::IF_NAMESIZE];
     // SAFETY: a buffer as long as the call asks for.
-    !unsafe { libc::if_indextoname(tap, name.as_mut_ptr()) }.is_null()
+    if unsafe { libc::if_indextoname(tap, name.as_mut_ptr()) }.is_null() {
+        return None;
+    }
+    // SAFETY: the call wrote a name with a zero at its end.
+    Some(unsafe { std::ffi::CStr::from_ptr(name.as_ptr()) }.to_string_lossy().into_owned())
 }
 
 pub struct Programs {
     pins: PathBuf,
     members: HashMap<MapData, u32, Member>,
     owners: HashMap<MapData, Flow, Owner>,
+    ports: HashMap<MapData, Port, u8>,
+    homes: HashMap<MapData, u32, Homes>,
     counted: PerCpuArray<MapData, u64>,
     to_guest: SchedClassifier,
     from_guest: SchedClassifier,
@@ -143,12 +174,15 @@ impl Programs {
     pub fn open(pins: &Path, seen: &Path) -> Result<Self> {
         let here = pins.join("OWNERS").exists();
         if here && fs::read(seen).is_ok_and(|object| object != OBJECT) {
-            if Self::take_up(pins)?.members.keys().count() == 0 {
+            // Counted by the links: this build may not be able to read that one's maps.
+            if fs::read_dir(pins.join("links"))?.next().is_none() {
                 fs::remove_dir_all(pins)?;
                 Self::install(pins)?;
             } else {
                 println!("the programs of an earlier build stay until no family is left");
-                return Self::take_up(pins);
+                return Self::take_up(pins).context(
+                    "these programs are too old for this build: start the earlier one, retire its families, and come back",
+                );
             }
         } else if !here {
             // A first start that was cut short leaves some of the pins.
@@ -168,7 +202,7 @@ impl Programs {
             program.pin(pins.join(name))?;
         }
         // OWNERS last: it is what says that the rest is there.
-        for name in ["MEMBERS", "STRAYS", "COUNTED", "OWNERS"] {
+        for name in ["MEMBERS", "HOMES", "PORTS", "STRAYS", "COUNTED", "OWNERS"] {
             object.map(name).context(name)?.pin(pins.join(name))?;
         }
         Ok(())
@@ -179,6 +213,8 @@ impl Programs {
         Ok(Self {
             members: HashMap::try_from(Map::HashMap(map("MEMBERS")?))?,
             owners: HashMap::try_from(Map::HashMap(map("OWNERS")?))?,
+            ports: HashMap::try_from(Map::HashMap(map("PORTS")?))?,
+            homes: HashMap::try_from(Map::HashMap(map("HOMES")?))?,
             counted: PerCpuArray::try_from(Map::PerCpuArray(map("COUNTED")?))?,
             to_guest: SchedClassifier::from_pin(pins.join("to_guest"))?,
             from_guest: SchedClassifier::from_pin(pins.join("from_guest"))?,
@@ -226,6 +262,7 @@ impl Programs {
     /// Takes a member out, with every connection she owned. Their callers reach the first machine then, whose reset
     /// tells them the truth.
     pub fn dismiss(&mut self, tap: u32) -> Result<()> {
+        self.turn_away(tap)?;
         for (flow, owner) in self.owned()? {
             if owner.member == tap {
                 self.forget(&flow)?;
@@ -239,6 +276,12 @@ impl Programs {
         if self.member(tap).is_some() {
             self.members.remove(&tap)?;
         }
+        if self.homes.get(&tap, 0).is_ok() {
+            self.homes.remove(&tap)?;
+        }
+        for port in self.ports.keys().collect::<Result<Vec<_>, _>>()?.iter().filter(|port| port.door == tap) {
+            self.ports.remove(port)?;
+        }
         Ok(())
     }
 
@@ -246,16 +289,29 @@ impl Programs {
         Ok(self.members.keys().collect::<Result<_, _>>()?)
     }
 
-    /// Sends new callers of the family at `door` to the member at `tap`.
-    pub fn send_newcomers(&mut self, door: u32, tap: u32) -> Result<()> {
-        let mut member = self.members.get(&door, 0)?;
-        member.newcomers = if tap == door { 0 } else { tap };
-        Ok(self.members.insert(&door, &member, 0)?)
+    /// Says which ports of the family at `door` have callers who may move. Only there are newcomers spread.
+    pub fn name_ports(&mut self, door: u32, ports: impl IntoIterator<Item = u16>) -> Result<()> {
+        for port in ports {
+            self.ports.insert(&Port { door, port: port.to_be_bytes(), pad: [0; 2] }, &1, 0)?;
+        }
+        Ok(())
     }
 
-    pub fn newcomers(&self, door: u32) -> Result<u32> {
-        let to = self.members.get(&door, 0)?.newcomers;
-        Ok(if to == 0 { door } else { to })
+    /// Says who takes the newcomers of the family at `door`, and how many callers each has.
+    pub fn set_homes(&mut self, door: u32, callers: impl IntoIterator<Item = Home>) -> Result<()> {
+        let mut homes = Homes::default();
+        homes.iter_mut().zip(callers).for_each(|(home, it)| *home = it);
+        if self.homes.get(&door, 0).ok() != Some(homes) {
+            self.homes.insert(&door, &homes, 0)?;
+        }
+        Ok(())
+    }
+
+    /// Sends no newcomers to this member from here on.
+    pub fn turn_away(&mut self, tap: u32) -> Result<()> {
+        let Some(door) = self.member(tap).map(|member| member.door) else { return Ok(()) };
+        let Ok(homes) = self.homes.get(&door, 0) else { return Ok(()) };
+        self.set_homes(door, homes.into_iter().filter(|home| home.tap != tap && home.tap != 0))
     }
 
     pub fn owner(&self, flow: &Flow) -> Option<Owner> {

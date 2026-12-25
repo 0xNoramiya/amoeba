@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! The guest service: virtax's init tells it that the machine started from a point, `amoebad` tells it which family.
 
+use std::collections::BTreeSet;
 use std::net::Ipv4Addr;
 use std::path::Path;
 use std::process::Stdio;
@@ -207,16 +208,17 @@ impl Newborn for Service {
     }
 
     async fn sockets(&self, _: Request<SocketsRequest>) -> Result<Response<SocketsAnswer>, Status> {
-        let sockets = sockets::all(Path::new(PROC))?
-            .into_iter()
-            .map(|socket| Socket {
+        let seen = sockets::all(Path::new(PROC))?;
+        let list = |sockets: BTreeSet<sockets::Socket>| {
+            let socket = |socket: sockets::Socket| Socket {
                 here: socket.here.to_bits(),
                 port: socket.port.into(),
                 there: socket.there.to_bits(),
                 there_port: socket.there_port.into(),
-            })
-            .collect();
-        Ok(Response::new(SocketsAnswer { sockets }))
+            };
+            sockets.into_iter().map(socket).collect()
+        };
+        Ok(Response::new(SocketsAnswer { sockets: list(seen.live), passing: list(seen.passing) }))
     }
 
     async fn release(&self, _: Request<ReleaseRequest>) -> Result<Response<ReleaseAnswer>, Status> {

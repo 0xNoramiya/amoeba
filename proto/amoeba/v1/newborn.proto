@@ -42,7 +42,11 @@ message Socket {
   fixed32 there = 3;
   uint32 there_port = 4;
 }
-message SocketsAnswer { repeated Socket sockets = 1; }
+message SocketsAnswer {
+  repeated Socket sockets = 1;
+  // Neither live nor gone: still being opened, or waiting for the caller's last word.
+  repeated Socket passing = 2;
+}
 
 message ReleaseRequest {}
 message ReleaseAnswer { uint32 released = 1; }

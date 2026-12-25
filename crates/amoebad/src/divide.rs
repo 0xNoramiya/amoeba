@@ -14,7 +14,7 @@ use virtax::{Machine, Point};
 use crate::cluster;
 use crate::daemon::Daemon;
 use crate::family::{Family, Member, half};
-use crate::programs::{self, Flow, tap_of};
+use crate::programs::{self, Flow, MOST_HOMES, tap_of};
 
 /// How long the gate may stay shut. A caller's TCP outlives this easily; what fails later than this has failed.
 const PATIENCE: Duration = Duration::from_secs(10);
@@ -66,6 +66,8 @@ impl Daemon {
         let _turn = turn.lock().await;
         let family = self.family_of(mother)?;
         let mother = family.member(mother).context("she is no member any more")?.clone();
+        ensure!(family.members.len() < MOST_HOMES, "a family has at most {MOST_HOMES} members");
+        ensure!(!mother.leaving, "{} is leaving the family", mother.machine);
         println!("dividing {}, generation {}, of the family {}", mother.machine, mother.generation, family.id());
 
         let mut steps = Steps(Instant::now(), Vec::new());
@@ -76,9 +78,9 @@ impl Daemon {
         let sockets = self.cluster.sockets(&mother.machine).await?;
         let (movable, moving) = {
             let programs = self.programs();
-            let can_move =
-                |socket: &&Socket| family.can_move(mother.tap, socket, programs.owner(&Flow::from(**socket)));
-            let movable: Vec<Flow> = sockets.iter().filter(can_move).map(|socket| Flow::from(*socket)).collect();
+            let is_caller =
+                |socket: &&Socket| family.is_caller(mother.tap, socket, programs.owner(&Flow::from(**socket)));
+            let movable: Vec<Flow> = sockets.iter().filter(is_caller).map(|socket| Flow::from(*socket)).collect();
             (movable.len(), half(movable))
         };
         steps.done("prepare");
@@ -174,6 +176,7 @@ impl Daemon {
             tap: tap_of(address)?,
             generation,
             mother: Some(mother.machine.clone()),
+            leaving: false,
         };
         let borrowed = report.borrowed.iter().filter_map(|address| address.parse().ok()).collect();
         Ok(Born { machine: daughter, point, member, borrowed, remarks: report.failed })
@@ -182,8 +185,7 @@ impl Daemon {
     /// Makes her a member. She is written down before the gate opens: a daemon that dies in between must not take a
     /// machine with callers for one that was left behind.
     fn admit(&self, family: &Family, born: &Born) -> Result<()> {
-        let member = programs::Member::new(family.door(), family.address, born.member.address);
-        self.programs().admit(born.member.tap, member)?;
+        self.bring_in(family, &born.member)?;
         self.change(family.id(), |family| family.members.push(born.member.clone()))
     }
 

@@ -1,0 +1,389 @@
+// SPDX-License-Identifier: Apache-2.0
+//! What a family needs between divisions: entries of closed connections are forgotten, newcomers spread, daughters who
+//! are leaving removed, and members who are watched divided when they are busy.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::fs;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use anyhow::{Context, Result};
+use newborn::sockets::{Seen, processes};
+use tokio::task::JoinSet;
+
+use crate::daemon::Daemon;
+use crate::family::{Family, Watch};
+use crate::programs::{Flow, Home, name_of};
+
+/// How long a watched family is left alone after a division of it was called off.
+const AFTER_A_FAILURE: Duration = Duration::from_secs(30);
+
+/// What the daemon remembers of a family from one look to the next. A restart may lose it.
+#[derive(Default)]
+pub struct Tended {
+    /// Entries whose connection was already gone at the last look, with who owned them.
+    gone: BTreeSet<(Flow, u32)>,
+    processors: HashMap<u32, Processors>,
+    /// How busy each member is, by her tap: percent of her processors since the last look.
+    pub loads: HashMap<u32, f64>,
+    judge: Judge,
+    /// Said once, not at every look.
+    said: String,
+}
+
+/// The processors of a member, and what she had used of them at the last look.
+struct Processors {
+    count: u32,
+    vmm: i32,
+    used: Duration,
+    at: Instant,
+}
+
+/// One member at one look.
+#[derive(Clone, Copy, Debug)]
+pub struct Look {
+    pub tap: u32,
+    pub callers: usize,
+    pub load: Option<f64>,
+    pub leaving: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Wish {
+    Divide(u32),
+    Retire(u32),
+    /// She was about to leave, and is needed after all.
+    Keep(u32),
+}
+
+/// Since when what is true now has been true.
+#[derive(Debug, Default)]
+pub struct Judge {
+    busy: HashMap<u32, Instant>,
+    idle: Option<Instant>,
+    not_before: Option<Instant>,
+}
+
+impl Judge {
+    /// What a watched family should do now. Every wish starts all over: a division shows in the load only later.
+    pub fn wish(&mut self, watch: &Watch, now: Instant, door: u32, looks: &[Look]) -> Option<Wish> {
+        if self.not_before.is_some_and(|then| now < then) {
+            return None;
+        }
+        let lasted = |since: &Instant| now.duration_since(*since) >= Duration::from_secs(watch.seconds);
+        let above = |look: &&Look| look.load.is_some_and(|load| load > watch.above.into());
+        self.busy.retain(|tap, _| looks.iter().filter(above).any(|look| look.tap == *tap));
+        for look in looks.iter().filter(above) {
+            self.busy.entry(look.tap).or_insert(now);
+        }
+        let leaving = looks.iter().find(|look| look.leaving);
+        let staying: Vec<&Look> = looks.iter().filter(|look| !look.leaving).collect();
+        // The others could do the work of all, and not be busy.
+        let work: Option<f64> = staying.iter().map(|look| look.load).sum();
+        let easy = leaving.is_none()
+            && staying.len() > 1
+            && work.is_some_and(|work| work / ((staying.len() - 1) as f64) < watch.below.into());
+        self.idle = easy.then(|| self.idle.unwrap_or(now));
+
+        let load = |look: &&&Look| look.load.unwrap_or_default();
+        // One caller cannot be halved.
+        let busiest = staying
+            .iter()
+            .filter(|look| look.callers > 1 && self.busy.get(&look.tap).is_some_and(lasted))
+            .max_by(|one, other| load(one).total_cmp(&load(other)));
+        let wish = match (busiest, leaving) {
+            (Some(_), Some(leaving)) => Some(Wish::Keep(leaving.tap)),
+            (Some(busiest), None) if looks.len() < watch.at_most => Some(Wish::Divide(busiest.tap)),
+            _ if self.idle.as_ref().is_some_and(lasted) => {
+                let daughters = staying.iter().filter(|look| look.tap != door);
+                daughters.min_by_key(|look| look.callers).map(|look| Wish::Retire(look.tap))
+            }
+            _ => None,
+        };
+        if wish.is_some() {
+            *self = Self::default();
+        }
+        wish
+    }
+}
+
+/// The process that runs the machine behind `tap`: the one that has the tap open.
+fn vmm_of(tap: u32) -> Option<i32> {
+    let line = format!("iff:\t{}", name_of(tap)?);
+    let has_it = |pid: &i32| {
+        let files = fs::read_dir(format!("/proc/{pid}/fdinfo")).into_iter().flatten().flatten();
+        is_vmm(*pid)
+            && files.filter_map(|file| fs::read_to_string(file.path()).ok()).any(|it| it.lines().any(|it| it == line))
+    };
+    processes("/proc".as_ref()).ok()?.into_iter().find(has_it)
+}
+
+fn is_vmm(pid: i32) -> bool {
+    fs::read_to_string(format!("/proc/{pid}/comm")).is_ok_and(|name| name.trim_end() == "virtax-vmm")
+}
+
+/// The processor time in the text of a `/proc/PID/stat`, in ticks.
+fn ticks(stat: &str) -> Option<u64> {
+    // The name comes first, in brackets, and may hold anything.
+    let mut words = stat.rsplit_once(") ")?.1.split(' ').skip(11);
+    Some(words.next()?.parse::<u64>().ok()? + words.next()?.parse::<u64>().ok()?)
+}
+
+fn used(vmm: i32) -> Option<Duration> {
+    // SAFETY: only asks for a number.
+    let a_second = unsafe { libc::sysconf(libc::_SC_CLK_TCK) } as f64;
+    let ticks = ticks(&fs::read_to_string(format!("/proc/{vmm}/stat")).ok()?)?;
+    Some(Duration::from_secs_f64(ticks as f64 / a_second))
+}
+
+impl Daemon {
+    /// Looks after a family once. Whoever calls has its turn.
+    pub async fn tend(&self, id: &str) -> Result<Option<Wish>> {
+        self.look_after(&self.family_of(id)?)?;
+        // She may have been the first.
+        let Ok(family) = self.family_of(id) else { return Ok(None) };
+        let seen = self.seen(&family).await;
+        let looks = self.keep_up(&family, &seen)?;
+        for member in family.members.iter().filter(|member| member.leaving) {
+            let entries = self.programs().owned()?.values().filter(|owner| owner.member == member.tap).count();
+            if entries == 0 && seen[&member.tap].is_ok() {
+                self.part(&family, &member.machine).await?;
+                return Ok(None);
+            }
+        }
+        let loads = self.loads(&family).await?;
+        let looks: Vec<Look> =
+            looks.into_iter().map(|look| Look { load: loads.get(&look.tap).copied(), ..look }).collect();
+        let mut tended = self.tended();
+        let tended = tended.entry(id.to_owned()).or_default();
+        tended.loads = loads;
+        Ok(family.watch.as_ref().and_then(|watch| tended.judge.wish(watch, Instant::now(), family.door(), &looks)))
+    }
+
+    /// The connections of every member, or why one did not say.
+    pub async fn seen(&self, family: &Family) -> BTreeMap<u32, Result<Seen>> {
+        let mut asked = JoinSet::new();
+        for member in &family.members {
+            let (cluster, machine, tap) = (self.cluster.clone(), member.machine.clone(), member.tap);
+            asked.spawn(async move { (tap, cluster.seen(&machine).await) });
+        }
+        asked.join_all().await.into_iter().collect()
+    }
+
+    /// Forgets closed connections, and spreads newcomers over the members who answered.
+    fn keep_up(&self, family: &Family, seen: &BTreeMap<u32, Result<Seen>>) -> Result<Vec<Look>> {
+        let mut programs = self.programs();
+        let here = family.address.octets();
+        let (mut gone, mut looks) = (BTreeSet::new(), Vec::new());
+        let owned = programs.owned()?;
+        for member in &family.members {
+            let Ok(seen) = &seen[&member.tap] else {
+                looks.push(Look { tap: member.tap, callers: usize::MAX, load: None, leaving: member.leaving });
+                continue;
+            };
+            let there: BTreeSet<Flow> = seen.live.iter().chain(&seen.passing).map(|socket| (*socket).into()).collect();
+            let hers = owned.iter().filter(|(flow, owner)| owner.member == member.tap && flow.at == here);
+            gone.extend(
+                hers.filter(|(flow, owner)| !owner.is_gated() && !there.contains(flow))
+                    .map(|(flow, _)| (*flow, member.tap)),
+            );
+            let callers =
+                seen.live.iter().filter(|it| family.is_caller(member.tap, it, owned.get(&Flow::from(**it)).copied()));
+            looks.push(Look { tap: member.tap, callers: callers.count(), load: None, leaving: member.leaving });
+        }
+        let mut tended = self.tended();
+        let tended = tended.entry(family.id().to_owned()).or_default();
+        // Twice, half a second apart: at one look, a connection may be so new that its machine had not heard of it.
+        for (flow, _) in gone.intersection(&tended.gone) {
+            programs.forget(flow)?;
+        }
+        tended.gone = gone;
+        // Given to a daughter in the moment she was taken out.
+        let known: BTreeSet<u32> = family.members.iter().map(|member| member.tap).collect();
+        for (flow, _) in owned.iter().filter(|(flow, owner)| flow.at == here && !known.contains(&owner.member)) {
+            programs.forget(flow)?;
+        }
+        let answered = looks.iter().filter(|look| !look.leaving && look.callers != usize::MAX);
+        let mut homes: Vec<Home> =
+            answered.map(|look| Home { tap: look.tap, callers: look.callers.try_into().unwrap_or(u32::MAX) }).collect();
+        if homes.is_empty() {
+            // As if there were no family.
+            homes.push(Home { tap: family.door(), callers: 0 });
+        }
+        programs.set_homes(family.door(), homes)?;
+        Ok(looks)
+    }
+
+    /// Percent of her processors each member used since the last look.
+    async fn loads(&self, family: &Family) -> Result<HashMap<u32, f64>> {
+        let mut before = std::mem::take(&mut self.tended().entry(family.id().to_owned()).or_default().processors);
+        let (mut now, mut loads) = (HashMap::new(), HashMap::new());
+        for member in &family.members {
+            let mut it = match before.remove(&member.tap) {
+                Some(it) => it,
+                None => {
+                    let count = self.cluster.machine(&member.machine).await?.shape.cpus.max(1);
+                    let vmm =
+                        vmm_of(member.tap).with_context(|| format!("no process has the tap of {}", member.machine))?;
+                    Processors { count, vmm, used: Duration::ZERO, at: Instant::now() }
+                }
+            };
+            let (at, Some(used)) = (Instant::now(), used(it.vmm)) else { continue };
+            if !it.used.is_zero() {
+                let share = used.saturating_sub(it.used).as_secs_f64() / at.duration_since(it.at).as_secs_f64();
+                loads.insert(member.tap, 100.0 * share / f64::from(it.count));
+            }
+            (it.used, it.at) = (used, at);
+            now.insert(member.tap, it);
+        }
+        self.tended().entry(family.id().to_owned()).or_default().processors = now;
+        Ok(loads)
+    }
+
+    /// Removes a daughter nobody calls any more. Until virtax has removed her she is written down, so that a failure
+    /// is tried again.
+    async fn part(&self, family: &Family, machine: &str) -> Result<()> {
+        let member = family.member(machine).context("she is no member any more")?;
+        self.programs().dismiss(member.tap)?;
+        self.cluster.destroy(machine).await?;
+        self.change(family.id(), |family| family.members.retain(|other| other.machine != machine))?;
+        println!("{machine} is retired");
+        Ok(())
+    }
+
+    /// Tends every family that nobody else is busy with, each by itself: one that is stuck holds up no other.
+    pub fn tend_all(self: &Arc<Self>) {
+        for id in self.ids() {
+            let Ok(turn) = self.turn_of(&id) else { continue };
+            let Ok(turn) = turn.try_lock_owned() else { continue };
+            let daemon = self.clone();
+            tokio::spawn(async move {
+                let done = daemon.tend(&id).await;
+                drop(turn);
+                let wish = match done {
+                    Ok(wish) => {
+                        daemon.say_once(&id, String::new());
+                        wish
+                    }
+                    Err(error) => {
+                        daemon.say_once(&id, format!("looking after {id}: {error:#}"));
+                        None
+                    }
+                };
+                if let Some(wish) = wish
+                    && let Err(error) = daemon.fulfil(&id, wish).await
+                {
+                    println!("{id} is left alone for {AFTER_A_FAILURE:?}: {error:#}");
+                    let mut tended = daemon.tended();
+                    tended.entry(id).or_default().judge.not_before = Some(Instant::now() + AFTER_A_FAILURE);
+                }
+            });
+        }
+    }
+
+    fn say_once(&self, id: &str, what: String) {
+        let mut tended = self.tended();
+        let said = &mut tended.entry(id.to_owned()).or_default().said;
+        if *said != what {
+            if !what.is_empty() {
+                println!("{what}");
+            }
+            *said = what;
+        }
+    }
+
+    async fn fulfil(&self, id: &str, wish: Wish) -> Result<()> {
+        let family = self.family_of(id)?;
+        let machine = |tap| {
+            let member = family.members.iter().find(|member| member.tap == tap);
+            member.map(|member| member.machine.as_str()).context("she is gone")
+        };
+        match wish {
+            Wish::Divide(tap) => {
+                println!("{} is busy", machine(tap)?);
+                self.divide(machine(tap)?).await.map(drop)
+            }
+            Wish::Retire(tap) => {
+                println!(
+                    "there is little to do: {} takes no newcomers and goes when her last caller has",
+                    machine(tap)?
+                );
+                self.leave(id, machine(tap)?, true)
+            }
+            Wish::Keep(tap) => {
+                println!("{} was about to go, and is needed after all", machine(tap)?);
+                self.leave(id, machine(tap)?, false)
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const DOOR: u32 = 3;
+    const WATCH: Watch = Watch { above: 85, below: 30, seconds: 5, at_most: 3 };
+
+    fn look(tap: u32, callers: usize, load: f64) -> Look {
+        Look { tap, callers, load: Some(load), leaving: false }
+    }
+
+    /// The first wish of a family that looks the same for `seconds`, and when it came.
+    fn wish(judge: &mut Judge, start: Instant, seconds: u64, looks: &[Look]) -> Option<(u64, Wish)> {
+        (0..=seconds)
+            .find_map(|second| Some((second, judge.wish(&WATCH, start + Duration::from_secs(second), DOOR, looks)?)))
+    }
+
+    #[test]
+    fn whoever_is_busy_long_enough_is_divided() {
+        let now = Instant::now();
+        let looks = [look(DOOR, 100, 90.0), look(7, 100, 95.0)];
+        assert_eq!(wish(&mut Judge::default(), now, 20, &looks), Some((5, Wish::Divide(7))), "the busiest first");
+        assert_eq!(wish(&mut Judge::default(), now, 20, &[look(DOOR, 100, 80.0)]), None);
+        assert_eq!(wish(&mut Judge::default(), now, 20, &[look(DOOR, 1, 100.0)]), None, "one caller has no half");
+    }
+
+    #[test]
+    fn a_pause_starts_the_count_again() {
+        let (mut judge, now) = (Judge::default(), Instant::now());
+        assert_eq!(wish(&mut judge, now, 4, &[look(DOOR, 100, 90.0)]), None);
+        assert_eq!(wish(&mut judge, now + Duration::from_secs(5), 0, &[look(DOOR, 100, 10.0)]), None);
+        assert_eq!(
+            wish(&mut judge, now + Duration::from_secs(6), 9, &[look(DOOR, 100, 90.0)]),
+            Some((5, Wish::Divide(DOOR)))
+        );
+    }
+
+    #[test]
+    fn there_are_never_more_than_were_asked_for() {
+        let looks = [look(DOOR, 100, 99.0), look(7, 100, 99.0), look(8, 100, 99.0)];
+        assert_eq!(wish(&mut Judge::default(), Instant::now(), 20, &looks), None);
+    }
+
+    #[test]
+    fn with_little_to_do_the_emptiest_daughter_goes() {
+        let looks = [look(DOOR, 1, 10.0), look(7, 9, 20.0), look(8, 4, 20.0)];
+        assert_eq!(wish(&mut Judge::default(), Instant::now(), 20, &looks), Some((5, Wish::Retire(8))));
+        let work_for_two = [look(DOOR, 1, 20.0), look(7, 9, 20.0), look(8, 4, 25.0)];
+        assert_eq!(wish(&mut Judge::default(), Instant::now(), 20, &work_for_two), None);
+        assert_eq!(wish(&mut Judge::default(), Instant::now(), 20, &[look(DOOR, 0, 0.0)]), None, "the first stays");
+        let unknown = [look(DOOR, 1, 1.0), Look { load: None, ..look(7, 9, 0.0) }];
+        assert_eq!(wish(&mut Judge::default(), Instant::now(), 20, &unknown), None, "who does not say may be busy");
+    }
+
+    #[test]
+    fn one_goes_at_a_time_and_stays_when_she_is_needed() {
+        let leaving = Look { leaving: true, ..look(8, 4, 1.0) };
+        let idle = [look(DOOR, 1, 1.0), look(7, 9, 1.0), leaving];
+        assert_eq!(wish(&mut Judge::default(), Instant::now(), 20, &idle), None);
+        let busy = [look(DOOR, 100, 99.0), leaving];
+        assert_eq!(wish(&mut Judge::default(), Instant::now(), 20, &busy), Some((5, Wish::Keep(8))));
+    }
+
+    #[test]
+    fn processor_time_is_found_behind_any_name() {
+        assert_eq!(ticks("41 (a) b) S 1 41 41 0 -1 4194560 100 0 0 0 250 31 7 8 20 0"), Some(281));
+        assert_eq!(ticks("41 (cut"), None);
+    }
+}

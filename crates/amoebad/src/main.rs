@@ -7,6 +7,7 @@ mod divide;
 mod family;
 mod programs;
 mod strays;
+mod tend;
 mod wire;
 
 use std::io::{BufRead, BufReader, Write};
@@ -18,6 +19,7 @@ use anyhow::{Context, Result};
 use clap::Parser;
 use daemon::{Answer, Order, Places, Shown};
 use divide::Division;
+use family::Watch;
 
 /// Divides a running virtax machine in two without dropping its callers
 #[derive(Parser)]
@@ -96,9 +98,19 @@ fn show_division(it: &Division) {
 fn show_family(it: &Shown) {
     let ports: Vec<String> = it.family.ports.iter().map(ToString::to_string).collect();
     println!("the family at {}, ports {}", it.family.address, ports.join(" "));
-    println!("  {:<26} {:<10} {:<15} {:>8}", "MACHINE", "GENERATION", "ADDRESS", "CALLERS");
-    for (member, callers) in it.family.members.iter().zip(&it.connections) {
-        let newcomers = if member.machine == it.newcomers { "  newcomers come here" } else { "" };
-        println!("  {:<26} {:<10} {:<15} {callers:>8}{newcomers}", member.machine, member.generation, member.address);
+    if let Some(watch) = &it.family.watch {
+        let Watch { above, below, seconds, at_most } = watch;
+        println!("  divides above {above}% and shrinks below {below}%, after {seconds} s, up to {at_most} members");
+    }
+    println!("  {:<26} {:<10} {:<15} {:>8} {:>6}", "MACHINE", "GENERATION", "ADDRESS", "CALLERS", "LOAD");
+    let of = it.connections.iter().zip(&it.loads);
+    for (member, (callers, load)) in it.family.members.iter().zip(of) {
+        let callers = callers.map_or("?".into(), |callers| callers.to_string());
+        let load = load.map_or("?".into(), |load| format!("{load:.0}%"));
+        let leaving = if member.leaving { "  leaving: no newcomers" } else { "" };
+        println!(
+            "  {:<26} {:<10} {:<15} {callers:>8} {load:>6}{leaving}",
+            member.machine, member.generation, member.address
+        );
     }
 }

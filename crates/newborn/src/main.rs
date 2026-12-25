@@ -34,7 +34,7 @@ fn main() -> anyhow::Result<()> {
             println!("processes={} wiped={} generators={} ms={ms:.1}", done.processes, done.wiped, done.generators);
         }
         ["sockets"] => {
-            for it in sockets::of(Path::new("/proc/self/net")) {
+            for it in sockets::of(Path::new("/proc/self/net")).live {
                 println!("{}:{} {}:{}", it.here, it.port, it.there, it.there_port);
             }
         }

@@ -10,7 +10,7 @@ use newborn::proto::amoeba::{
     PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer, ReportRequest, SocketsAnswer,
     SocketsRequest,
 };
-use newborn::sockets::Socket;
+use newborn::sockets::{Seen, Socket};
 use prost::Message;
 use tokio_stream::StreamExt;
 use virtax::{Arrival, Block, Client, Device, Machine, Net, Phase, Point};
@@ -147,7 +147,12 @@ impl Cluster {
         self.ask(machine, "Release", ReleaseRequest {}).await
     }
 
+    /// Her live connections.
     pub async fn sockets(&self, machine: &str) -> Result<Vec<Socket>> {
+        Ok(self.seen(machine).await?.live.into_iter().collect())
+    }
+
+    pub async fn seen(&self, machine: &str) -> Result<Seen> {
         let answer: SocketsAnswer = self.ask(machine, "Sockets", SocketsRequest {}).await?;
         let socket = |it: newborn::proto::amoeba::Socket| Socket {
             here: Ipv4Addr::from_bits(it.here),
@@ -155,7 +160,10 @@ impl Cluster {
             there: Ipv4Addr::from_bits(it.there),
             there_port: it.there_port as u16,
         };
-        Ok(answer.sockets.into_iter().map(socket).collect())
+        Ok(Seen {
+            live: answer.sockets.into_iter().map(socket).collect(),
+            passing: answer.passing.into_iter().map(socket).collect(),
+        })
     }
 }
 

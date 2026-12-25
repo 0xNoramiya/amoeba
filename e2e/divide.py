@@ -12,16 +12,8 @@ import re, subprocess, sys, time
 from lab import *
 what = sys.argv[1]; TALKING, QUIET = 150, 50
 
-def judged(lab, d, moved=100):
-    lab.is_('half of them move, and no stray is left', d['moved'] == moved and d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'rounds', 'strays_left', 'remarks')})
-    say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); return d['daughter']
-def spread(lab): f = lab.family(); return dict(zip([m['machine'] for m in f['family']['members']], f['connections']))
-def left_over(lab):
-    """What carries the family's label and belongs to no member."""
-    label = ['--label', f'amoeba.family={lab.mother}', '--json']; members = {m['machine'] for m in lab.family()['family']['members']}
-    machines = [m['id'] for m in json.loads(vx('machine', 'list', *label))['machines'] if m['id'] not in members]
-    used = {d['disk'] for m in members for d in machine(m)['shape']['devices'] if d['kind'] == 'block'}
-    return machines + [p['id'] for p in json.loads(vx('point', 'list', *label))['points']] + [d['id'] for d in json.loads(vx('disk', 'list', *label))['disks'] if d['id'] not in used]
+def judged(lab, d, moved=100): return lab.judged(d, moved)
+spread, left_over = Lab.spread, Lab.left_over
 def daemon(): return sh('systemctl', 'show', '-P', 'MainPID', 'amoeba').strip()
 def killed(lab):
     before = daemon(); sh('sudo', 'kill', '-9', before)
@@ -58,9 +50,8 @@ with Lab('divide-' + what, memory='22GiB' if what == 'no-room' else None) as lab
         final = callers.until('FINAL'); lab.is_('her callers are told so, none waits for ever, and the others notice nothing', re.search(r'lost=100 hung=0 wrong=0', final), final)
         d = judged(lab, amoeba('divide', lab.mother), 0); was = lab.mother; lab.gone(was); time.sleep(2)
         lab.is_('a family without its first machine is none', was not in json.dumps(amoeba('family')), amoeba('family')); lab.gone(d)
-        # OWNERS must hold nothing of hers: a machine that gets her address would lose callers to it.
-        left = [e for e in json.loads(sh('sudo', 'bpftool', '-j', 'map', 'dump', 'pinned', '/sys/fs/bpf/amoeba/OWNERS')) if [int(x, 16) for x in e['key'][:4]] == [int(x) for x in lab.address.split('.')]]
-        lab.is_('nothing is left of her connections', left == [], len(left)); sys.exit(lab.end())
+        # A machine that gets her address would lose callers to what is left in OWNERS.
+        lab.is_('nothing is left of her connections', lab.entries() == 0, lab.entries()); sys.exit(lab.end())
     if what == 'stalled':
         order = subprocess.Popen(['sudo', 'amoeba', 'divide', lab.mother], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); time.sleep(0.12)
         worker = sh('systemctl', 'show', '-P', 'MainPID', 'virtax-worker').strip(); sh('sudo', 'kill', '-STOP', worker)

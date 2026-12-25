@@ -27,6 +27,11 @@ struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 1024);
          __type(key, __u32); __type(value, struct member); } MEMBERS SEC(".maps");
 struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 262144);
          __type(key, struct flow); __type(value, struct owner); } OWNERS SEC(".maps");
+struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 4096);
+         __type(key, struct port); __type(value, __u8); } PORTS SEC(".maps");
+// Not in MEMBERS: this one is written all the time, and a pointer into it may find another door's by then.
+struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 1024);
+         __type(key, __u32); __type(value, struct homes); } HOMES SEC(".maps");
 struct { __uint(type, BPF_MAP_TYPE_RINGBUF); __uint(max_entries, 1 << 20); } STRAYS SEC(".maps");
 struct { __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY); __uint(max_entries, COUNTS);
          __type(key, __u32); __type(value, __u64); } COUNTED SEC(".maps");
@@ -52,6 +57,46 @@ static __always_inline int tcp_of(struct __sk_buff *skb, struct heads *h)
 	return (void *)(h->tcp + 1) <= end;
 }
 
+// The member who gets the next newcomer of this door: whoever has the fewest callers. 0 when nobody is named.
+static __always_inline __u32 home_of(__u32 door)
+{
+	struct homes *homes = bpf_map_lookup_elem(&HOMES, &door);
+	if (!homes) return 0;
+	__u32 least = 0;
+	for (__u32 i = 1; i < MOST_HOMES && homes->of[i].tap; i++)
+		if (homes->of[i].callers < homes->of[least].callers) least = i;
+	struct home *home = &homes->of[least % MOST_HOMES];
+	__u32 tap = home->tap;
+	__sync_fetch_and_add(&home->callers, 1);
+	struct member *member = bpf_map_lookup_elem(&MEMBERS, &tap);
+	return member && member->door == door ? tap : 0;
+}
+
+// linux/icmp.h pulls in the C library's headers, which a BPF target does not have.
+enum { ICMP_DEST_UNREACH = 3, ICMP_TIME_EXCEEDED = 11, ICMP_PARAMETERPROB = 12 };
+struct icmp_head { __u8 type, code; __sum16 checksum; __be32 rest; };
+
+// The connection an ICMP error is about: whoever sends one quotes the packet, which came from the machine. Without
+// this a member never hears that her segments are too large for some link on the way, and a transfer stalls.
+static __always_inline int quoted(struct __sk_buff *skb, struct heads *h, struct flow *flow)
+{
+	void *end = (void *)(long)skb->data_end;
+	h->eth = (void *)(long)skb->data;
+	h->ip = (void *)(h->eth + 1);
+	if ((void *)(h->ip + 1) > end) return 0;
+	if (h->eth->h_proto != bpf_htons(ETH_P_IP) || h->ip->protocol != IPPROTO_ICMP) return 0;
+	if (h->ip->ihl < 5 || h->ip->frag_off & bpf_htons(0x3fff)) return 0;
+	struct icmp_head *icmp = (void *)h->ip + h->ip->ihl * 4;
+	struct iphdr *about = (void *)(icmp + 1);
+	if ((void *)(about + 1) > end) return 0;
+	if (icmp->type != ICMP_DEST_UNREACH && icmp->type != ICMP_TIME_EXCEEDED && icmp->type != ICMP_PARAMETERPROB) return 0;
+	if (about->protocol != IPPROTO_TCP || about->ihl < 5 || about->frag_off & bpf_htons(0x1fff)) return 0;
+	__be16 *ports = (void *)about + about->ihl * 4;
+	if ((void *)(ports + 2) > end) return 0;
+	*flow = (struct flow){ .at = about->saddr, .caller = about->daddr, .caller_port = ports[1], .port = ports[0] };
+	return 1;
+}
+
 SEC("classifier") int to_guest(struct __sk_buff *skb)
 {
 	__u32 here = skb->ifindex;
@@ -59,16 +104,24 @@ SEC("classifier") int to_guest(struct __sk_buff *skb)
 	struct heads h;
 	// What the daemon itself says to a guest goes straight in.
 	if (!door || skb->mark == MARK_DAEMON) return TCX_NEXT;
-	if (bpf_skb_pull_data(skb, 0) || !tcp_of(skb, &h) || h.ip->daddr != door->family) return TCX_NEXT;
+	if (bpf_skb_pull_data(skb, 0)) return TCX_NEXT;
+	struct flow flow = {0};
+	int error = 0;
+	if (tcp_of(skb, &h)) flow = (struct flow){ .at = h.ip->daddr, .caller = h.ip->saddr,
+						   .caller_port = h.tcp->source, .port = h.tcp->dest };
+	else if (!(error = quoted(skb, &h, &flow))) return TCX_NEXT;
+	if (flow.at != door->family || h.ip->daddr != door->family) return TCX_NEXT;
 
-	struct flow flow = { .at = door->family, .caller = h.ip->saddr,
-			     .caller_port = h.tcp->source, .port = h.tcp->dest };
 	struct owner *owner = bpf_map_lookup_elem(&OWNERS, &flow);
+	if (!owner && error) return TCX_NEXT;
 	if (!owner) {
-		// A new caller goes to the member the daemon last named; the door's own machine otherwise.
-		if (!h.tcp->syn || h.tcp->ack || !door->newcomers || door->newcomers == here) return TCX_NEXT;
-		struct owner fresh = { .member = door->newcomers, .state = LIVE };
-		bpf_map_update_elem(&OWNERS, &flow, &fresh, BPF_ANY);
+		struct port port = { .door = here, .port = flow.port };
+		if (!h.tcp->syn || h.tcp->ack || !bpf_map_lookup_elem(&PORTS, &port)) return TCX_NEXT;
+		__u32 home = home_of(here);
+		if (!home) return TCX_NEXT;
+		// Written down for the door's own machine too: one who asks again must not be sent to another.
+		struct owner fresh = { .member = home, .state = LIVE };
+		bpf_map_update_elem(&OWNERS, &flow, &fresh, BPF_NOEXIST);
 		owner = bpf_map_lookup_elem(&OWNERS, &flow);
 		if (!owner) return TCX_NEXT;
 	}

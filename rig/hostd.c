@@ -8,7 +8,7 @@
 //   member TAP OWN DOOR FAMILY       a machine joins a family; the first is her own door
 //   gate|own|free TAP IP:PORT:LOCALPORT AT     a caller's connection: shut, given to a member, or forgotten
 //   provoke TAP IP:PORT:LOCALPORT AT           have a silent copy speak, so that it can be reset
-//   newcomers TAP DOOR               new callers go to this member
+//   newcomers TAP DOOR               new callers on ports 7000 to 7003 go to this member
 //   stat
 #define _GNU_SOURCE
 #include <stdio.h>
@@ -46,7 +46,7 @@ int main(int c,char**v){ setvbuf(stdout,0,_IOLBF,0); if(c!=3) return 2; if(strcm
   while((n=strchr(s,'\n'))){ *n=0; char w[16]="",a[32]="",b[32]="",d[32]="",e[32]=""; sscanf(s,"%15s %31s %31s %31s %31s",w,a,b,d,e); s=n+1; __u32 k=if_nametoindex(a);
    if(!strcmp(w,"tap")&&theirs){ __u32 own=inet_addr(b); bpf_map_update_elem(map(theirs,"TAPS"),&k,&own,0); attach(theirs,"at_the_machine",k,BPF_TCX_INGRESS,BPF_F_AFTER); printf("tap %s %s\n",a,b); }
    else if(!strcmp(w,"member")){ __u32 own=inet_addr(b); struct member m={.door=if_nametoindex(d),.family=inet_addr(e),.own=own,.hardware={2,0}}; memcpy(m.hardware+2,&own,4); bpf_map_update_elem(members,&k,&m,0); attach(ours,"to_guest",k,BPF_TCX_EGRESS,BPF_F_BEFORE); attach(ours,"from_guest",k,BPF_TCX_INGRESS,BPF_F_BEFORE); printf("member %s\n",a); }
-   else if(!strcmp(w,"newcomers")){ __u32 dr=if_nametoindex(b); struct member m; bpf_map_lookup_elem(members,&dr,&m); m.newcomers=k; bpf_map_update_elem(members,&dr,&m,0); printf("newcomers go to %s\n",a); }
+   else if(!strcmp(w,"newcomers")){ __u32 dr=if_nametoindex(b); struct member m; bpf_map_lookup_elem(members,&dr,&m); struct homes hs={{{k,0}}}; bpf_map_update_elem(map(ours,"HOMES"),&dr,&hs,0); for(int q=7000;q<7004;q++){ struct port pt={.door=dr,.port=htons(q)}; __u8 y=1; bpf_map_update_elem(map(ours,"PORTS"),&pt,&y,0); } bpf_map_update_elem(members,&dr,&m,0); printf("newcomers go to %s\n",a); }
    else if(!strcmp(w,"own")||!strcmp(w,"gate")||!strcmp(w,"free")||!strcmp(w,"provoke")){ __u32 ip; int cp,sp; char ips[32]; sscanf(b,"%31[^:]:%d:%d",ips,&cp,&sp); ip=inet_addr(ips); struct flow fl={.at=inet_addr(d),.caller=ip,.caller_port=htons(cp),.port=htons(sp)};
      if(!strcmp(w,"provoke")){ say(k,&fl,htonl(0x11223344),0); provoked++; } else if(!strcmp(w,"free")) bpf_map_delete_elem(owners,&fl); else { struct owner o={.member=k,.state=w[0]=='g'}; bpf_map_update_elem(owners,&fl,&o,0); } }
    else if(!strcmp(w,"stat")){ __u64 per[64]; printf("STAT"); const char*nm[]={"gated_in","gated_out","steered_in","steered_out","strayed","no_member"}; for(__u32 q=0;q<COUNTS;q++){ __u64 t=0; bpf_map_lookup_elem(map(ours,"COUNTED"),&q,per); for(int z=0;z<libbpf_num_possible_cpus();z++) t+=per[z]; printf(" %s=%llu",nm[q],t);} __u64 dr[2]={0}; if(theirs) for(__u32 q=0;q<2;q++) bpf_map_lookup_elem(map(theirs,"DROPS"),&q,&dr[q]); printf(" provoked=%d resets=%d standin_spoofed=%llu standin_arp_refused=%llu\n",provoked,resets_sent,dr[0],dr[1]); }

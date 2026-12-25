@@ -1,0 +1,14 @@
+  9.986s  mother mch_978d9ba16d1db5ae93a6 at 10.64.0.2, callers mch_aeb6a038a1b7cf37b87b
+ 10.069s  mch_978d9ba16d1db5ae93a6 is the first of a family at 10.64.0.2
+ 11.632s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 11.632s  ms: prepare 13, gate 0, capture 2, point ready 212, disks 1, running 335, born 5, admit 47, open 0, reap 775, release 18 | gate shut 604
+ 14.666s  pass: newcomers go to both: {'mch_978d9ba16d1db5ae93a6': 101, 'mch_baf9e883a3beabcfcca0': 99}
+ 15.941s  callers: {'mch_978d9ba16d1db5ae93a6': 105, 'mch_baf9e883a3beabcfcca0': 62, 'mch_35fc18a25be032b9ca16': 33}
+ 15.959s  pass: she is not retired while she has callers: amoeba: mch_35fc18a25be032b9ca16 has 33 callers: wait for them with --drain
+ 23.994s  pass: only who never hangs up is still with her: {'mch_978d9ba16d1db5ae93a6': 111, 'mch_baf9e883a3beabcfcca0': 117, 'mch_35fc18a25be032b9ca16': 12}
+ 42.134s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=501614 ticks=19087 longest_silence=1.024s dialed=817 longest_dial=0.029s
+ 42.142s  pass: nor of the others: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=10843 ticks=1440 longest_silence=0.015s dialed=0 longest_dial=0.000s
+ 43.524s  pass: she goes when the last has hung up: mch_35fc18a25be032b9ca16 is retired
+ 43.597s  pass: nothing is left over: []
+pass
+exit 0

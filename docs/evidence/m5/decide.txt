@@ -1,0 +1,35 @@
+pass: a tap that is no member's is left alone
+to_guest
+pass: what the daemon says goes in, even at the gate
+pass: other addresses are not judged
+pass: an unknown connection goes to the first machine
+pass: a gated one is dropped
+pass: the first machine's own goes in
+pass: the daughter's goes to her, by her hardware address
+pass: also with IP options
+pass: a later fragment is not judged
+pass: a header that is cut short is not judged
+pass: without homes a newcomer is the first machine's, and nothing is written
+pass: a newcomer goes to who has the fewest callers
+pass: only on a named port
+pass: and only with a SYN
+pass: she has one more now, and it was counted once
+pass: a burst of 400 fills up the emptier one, then goes to both
+pass: one who asks again is sent to the same
+pass: a home that is no member is none
+pass: an error about her connection goes to her
+pass: one about the first machine's, or nobody's, goes in
+pass: one about a gated connection is dropped
+pass: an echo request is not an error
+pass: an error that is cut short is not judged
+from_guest
+pass: what was handed over passes the door without its mark
+pass: in her own name she says what she likes
+pass: gated is dropped, and nobody told
+pass: the first machine's own passes
+pass: the daughter's is handed to the door in its name
+pass: a stray at the door is reported, with the number a reset needs
+pass: so is one in the daughter
+pass: and a call her mother made
+pass: a reset from a stray is dropped, and nobody told
+pass
