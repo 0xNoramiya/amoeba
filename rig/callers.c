@@ -4,7 +4,7 @@
 // The quiet ones say nothing at all until the end, then ask once. longest_silence is taken while the others talk.
 // With LIFE each hangs up in good order after about that many seconds, and dials again; a quiet one asks once before.
 // With AWAY it stays away for that many seconds, or up to one more, and then dials from the same port.
-// SIGUSR1 ends the talking early.
+// SIGUSR1 ends the talking early. SIGUSR2 has the longest silence of each talking connection told, by its port.
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <errno.h>
@@ -25,7 +25,7 @@ static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
 static uint64_t fnv(uint64_t h, const uint8_t *p, int l) { for (int i = 0; i < l; i++) { h ^= p[i]; h *= 1099511628211ULL; } return h; }
 static long dropped, wrong, dialed; static unsigned long replies, ticks; static double longest_dial, life, away; static int e, port; static struct in_addr server;
 
-static volatile sig_atomic_t enough; static void stop(int s) { (void)s; enough = 1; }
+static volatile sig_atomic_t enough, tell; static void stop(int s) { if (s == SIGUSR2) tell = 1; else enough = 1; }
 
 static void lose(struct conn *c, const char *why)
 {
@@ -97,10 +97,15 @@ int main(int count, char **v)
 	while (dialed + dropped < all && now() - t0 < 30) step(0.01, t0, 0);
 	if (dialed < all) { printf("only %ld of %d connected\n", dialed, all); return 1; }
 	printf("connected %d\n", all); t0 = now(); longest_dial = 0; dialed = 0; for (int i = 0; i < all; i++) cs[i].heard = t0;
-	signal(SIGUSR1, stop);
+	signal(SIGUSR1, stop); signal(SIGUSR2, stop);
 	while (now() - t0 < secs + 8) {
 		if (enough) { enough = 0; secs = now() - t0; }
 		double t = now(); int talk = t - t0 < secs;
+		if (tell) { // one that is still silent counts up to now
+			tell = 0; printf("silences");
+			for (int i = 0; i < N; i++) if (cs[i].state == TALKING) printf(" %d:%.0f", cs[i].near, 1000 * (t - cs[i].heard > cs[i].silence ? t - cs[i].heard : cs[i].silence));
+			printf(" told\n");
+		}
 		for (int j = 0; j < 4 && N && talk; j++) { struct conn *c = &cs[at++ % N]; if (c->state == TALKING && !c->waiting) ask(c); }
 		if (!talk && !asked) { asked = 1; for (int i = N; i < all; i++) if (cs[i].state == TALKING && !cs[i].waiting) ask(&cs[i]); }
 		if (life && talk) for (int i = 0; i < all; i++) {

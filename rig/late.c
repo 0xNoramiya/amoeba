@@ -53,5 +53,5 @@ int main(int count, char **words)
 		}
 		for (; first != next && waiting[first % MOST].due <= now(); first++) sendto(s, waiting[first % MOST].bytes, waiting[first % MOST].length, 0, (void *)&to, sizeof to);
 	}
-	return 0;
+	snprintf(pair, sizeof pair, "ip link del late%d", tap); return system(pair) != 0; // and its other end with it
 }

@@ -73,6 +73,11 @@ class Lab:
         """How many connections of the family the programs know an owner of."""
         here = [int(x) for x in self.address.split('.')]
         return sum([int(x, 16) for x in e['key'][:4]] == here for e in json.loads(sh('sudo', 'bpftool', '-j', 'map', 'dump', 'pinned', '/sys/fs/bpf/amoeba/OWNERS')))
+    def hers(self, member):
+        """The callers' ports of all connections a member owns."""
+        tap = next(m['tap'] for m in self.family()['family']['members'] if m['machine'] == member)
+        owned = json.loads(sh('sudo', 'bpftool', '-j', 'map', 'dump', 'pinned', '/sys/fs/bpf/amoeba/OWNERS')); whole = lambda b: [int(x, 16) for x in b]
+        return {int.from_bytes(whole(e['key'][8:10]), 'big') for e in owned if int.from_bytes(whole(e['value'][:4]), 'little') == tap and whole(e['key'][:4]) == [int(x) for x in self.address.split('.')]}
     def left_over(self):
         """What carries the family's label and belongs to no member."""
         label = ['--label', f'amoeba.family={self.mother}', '--json']; members = set(self.members())

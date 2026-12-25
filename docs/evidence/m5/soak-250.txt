@@ -1,0 +1,23 @@
+# python3 e2e/soak.py 250 4 1, at 0880033, 2026-12-25, 8 vCPU
+  0.044s  250 divisions in 4 families, seed 1; 0 layers in 0 regions, 0 MiB; the daemon has 12 MiB and 22 files; pool free 48 GiB
+  9.722s  mother mch_7ccfb8d9b9dcc6d5fa65 at 10.64.0.2, callers mch_40e3f2f7f4d8be6db53b
+  9.782s  mch_7ccfb8d9b9dcc6d5fa65 is the first of a family at 10.64.0.2
+  9.896s  mother mch_34f132be845019ee2d67 at 10.64.0.3, callers mch_d595e0a2628b57713482
+  9.966s  mch_34f132be845019ee2d67 is the first of a family at 10.64.0.3
+  9.979s  mother mch_f9af89c45438fbca4973 at 10.64.0.4, callers mch_19bd3e3879bfcf3964a8
+ 10.039s  mch_f9af89c45438fbca4973 is the first of a family at 10.64.0.4
+ 10.322s  mother mch_c30593f9d4076bdc3fff at 10.64.0.8, callers mch_7436a92bfcf731e3408a
+ 10.414s  mch_c30593f9d4076bdc3fff is the first of a family at 10.64.0.8
+ 72.142s  50 divisions, gate p50 675 ms, capture p50 2.8 ms; 72 layers in 26 regions, 1230 MiB; the daemon has 17 MiB and 24 files; pool free 38 GiB
+159.068s  100 divisions, gate p50 702 ms, capture p50 2.6 ms; 80 layers in 27 regions, 1241 MiB; the daemon has 17 MiB and 25 files; pool free 38 GiB
+243.488s  150 divisions, gate p50 673 ms, capture p50 2.5 ms; 97 layers in 27 regions, 1309 MiB; the daemon has 18 MiB and 25 files; pool free 37 GiB
+329.703s  200 divisions, gate p50 649 ms, capture p50 2.6 ms; 110 layers in 27 regions, 1380 MiB; the daemon has 18 MiB and 25 files; pool free 36 GiB
+415.423s  250 divisions, gate p50 637 ms, capture p50 2.6 ms; 105 layers in 24 regions, 1352 MiB; the daemon has 18 MiB and 25 files; pool free 35 GiB
+440.474s  family 3: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=3696439 ticks=273622 longest_silence=1.561s dialed=41823 longest_dial=0.146s
+442.408s  family 1: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=4218694 ticks=275025 longest_silence=1.371s dialed=42116 longest_dial=0.116s
+443.961s  family 2: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=3270079 ticks=276192 longest_silence=1.313s dialed=42304 longest_dial=0.084s
+447.415s  family 0: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=3693935 ticks=278338 longest_silence=2.096s dialed=42586 longest_dial=0.079s
+447.969s  after all: 0 layers in 0 regions, 0 MiB; the daemon has 18 MiB and 22 files; pool free 48 GiB
+447.969s  250 divisions went through; gate shut p50 666 ms, p99 1152 ms, worst 1163 ms
+pass
+exit 0
