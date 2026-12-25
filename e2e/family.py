@@ -5,6 +5,7 @@
   grow       1 to 2 to 4 to 8 with 2,000 connections, none lost; then 800 newcomers
   newcomers  they go to who has the fewest, closed connections are forgotten, "too big" errors reach who has the connection
   slow       a daughter whose packets take 700 ms gets newcomers: they must not be taken for closed connections
+  again      callers hang up, and dial again from the same port just when the entry of the old connection is forgotten
   drain      a daughter leaves while her callers hang up and dial again
   watch      a busy family divides by itself, and shrinks when there is little to do
 """
@@ -45,6 +46,11 @@ with Lab('family-' + what, work=6000 if what == 'watch' else 0) as lab:
         d = lab.judged(amoeba('divide', lab.mother), 0); tap = next(m['tap'] for m in lab.family()['family']['members'] if m['machine'] == d)
         late = slowed(tap, 700); callers = lab.callers(200, 0, 25, life=2); time.sleep(10); s = lab.spread()
         lab.is_('she has callers like her mother', s[d] > 30, s); lab.nothing_lost('no newcomer is lost', callers)
+    if what == 'again':
+        inside(lab.outside, 'sh', '-c', 'echo 0 > /proc/sys/net/ipv4/tcp_max_tw_buckets')  # a port is free as soon as it is closed
+        lab.judged(amoeba('divide', lab.mother), 0); time.sleep(1); callers = lab.callers(400, 0, 30, life=0.5, away=2); most = {}
+        for _ in range(20): time.sleep(0.3); most = {m: max(n, most.get(m, 0)) for m, n in lab.spread().items()}
+        lab.is_('both have callers', len(most) == 2 and min(most.values()) > 20, most); lab.nothing_lost('nobody is lost', callers)
     if what == 'drain':
         callers = lab.callers(150, 50, 24, life=4); d = lab.judged(amoeba('divide', lab.mother), 100); time.sleep(3)
         lab.is_('newcomers go to both', all(v > 60 for v in lab.spread().values()), lab.spread())

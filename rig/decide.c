@@ -88,6 +88,9 @@ int main(int count, char **words)
 	is("without homes a newcomer is the first machine's, and nothing is written", judge("to_guest", door, 0, in(20, SYN)) == NEXT && !owner(20, &o));
 	homes(9, 0);
 	is("a newcomer goes to who has the fewest callers", judge("to_guest", door, 0, in(21, SYN)) == REDIRECT && hardware(0, OWN) && owner(21, &o) && o.member == daughter && o.state == LIVE);
+	is("the first machine's own is not dialed by an ACK", owner(11, &o) && !o.dialed); __u64 dialed = owner(21, &o) ? o.dialed : 0;
+	judge("to_guest", door, 0, in(21, ACK)); is("a newcomer's entry says when it dialed", dialed && owner(21, &o) && o.dialed == dialed);
+	judge("to_guest", door, 0, in(21, SYN)); is("and a SYN from the same port says it anew", owner(21, &o) && o.dialed > dialed && o.member == daughter);
 	is("only on a named port", judge("to_guest", door, 0, tcp(CALLER, 22, FAMILY, 22, SYN)) == NEXT);
 	is("and only with a SYN", judge("to_guest", door, 0, in(23, ACK)) == NEXT && !owner(23, &o));
 	is("she has one more now, and it was counted once", judge("to_guest", door, 0, in(21, SYN)) == REDIRECT && callers(0) == 9 && callers(1) == 1);

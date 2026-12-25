@@ -1,0 +1,61 @@
+# The soak at 5f81c75, before the fix that came out of it. Its 18 lost callers are explained in soak-lost.txt.
+# python3 e2e/soak.py 1000 4 1, at 5f81c75, 2026-12-25, 8 vCPU
+  0.038s  1000 divisions in 4 families, seed 1; 0 layers in 0 regions, 0 MiB; the daemon has 12 MiB and 21 files; pool free 48 GiB
+  9.356s  mother mch_d796f530d9f25164243b at 10.64.0.2, callers mch_0b81b8ca2f50e8906213
+  9.429s  mch_d796f530d9f25164243b is the first of a family at 10.64.0.2
+  9.557s  mother mch_3c8b86f2bae90110da68 at 10.64.0.4, callers mch_ffed3d5e33ca9fbadd25
+  9.567s  mother mch_5415cce05792dc532445 at 10.64.0.3, callers mch_5dc1c850770d80e24ac3
+  9.610s  mch_3c8b86f2bae90110da68 is the first of a family at 10.64.0.4
+  9.675s  mch_5415cce05792dc532445 is the first of a family at 10.64.0.3
+  9.812s  mother mch_56870ad24a8d3423185b at 10.64.0.8, callers mch_38ee7c4efb17797ac704
+  9.877s  mch_56870ad24a8d3423185b is the first of a family at 10.64.0.8
+ 70.757s  50 divisions, gate p50 610 ms, capture p50 2.4 ms; 74 layers in 27 regions, 1240 MiB; the daemon has 16 MiB and 24 files; pool free 38 GiB
+154.519s  100 divisions, gate p50 553 ms, capture p50 2.4 ms; 80 layers in 27 regions, 1250 MiB; the daemon has 16 MiB and 24 files; pool free 38 GiB
+240.342s  150 divisions, gate p50 634 ms, capture p50 2.6 ms; 96 layers in 27 regions, 1316 MiB; the daemon has 17 MiB and 24 files; pool free 37 GiB
+326.485s  200 divisions, gate p50 717 ms, capture p50 2.7 ms; 109 layers in 27 regions, 1369 MiB; the daemon has 18 MiB and 24 files; pool free 36 GiB
+413.473s  250 divisions, gate p50 694 ms, capture p50 2.9 ms; 109 layers in 26 regions, 1375 MiB; the daemon has 18 MiB and 24 files; pool free 35 GiB
+500.689s  300 divisions, gate p50 704 ms, capture p50 2.6 ms; 132 layers in 27 regions, 1478 MiB; the daemon has 18 MiB and 24 files; pool free 34 GiB
+593.115s  350 divisions, gate p50 668 ms, capture p50 2.6 ms; 137 layers in 26 regions, 1489 MiB; the daemon has 18 MiB and 23 files; pool free 34 GiB
+683.823s  400 divisions, gate p50 622 ms, capture p50 2.4 ms; 150 layers in 27 regions, 1548 MiB; the daemon has 18 MiB and 24 files; pool free 33 GiB
+769.125s  450 divisions, gate p50 680 ms, capture p50 2.5 ms; 164 layers in 27 regions, 1612 MiB; the daemon has 19 MiB and 24 files; pool free 32 GiB
+858.087s  500 divisions, gate p50 665 ms, capture p50 2.3 ms; 169 layers in 27 regions, 1630 MiB; the daemon has 19 MiB and 24 files; pool free 32 GiB
+942.876s  550 divisions, gate p50 686 ms, capture p50 2.4 ms; 178 layers in 27 regions, 1679 MiB; the daemon has 19 MiB and 24 files; pool free 30 GiB
+1034.743s  600 divisions, gate p50 692 ms, capture p50 2.6 ms; 178 layers in 27 regions, 1689 MiB; the daemon has 19 MiB and 24 files; pool free 31 GiB
+1122.294s  650 divisions, gate p50 761 ms, capture p50 2.6 ms; 180 layers in 27 regions, 1691 MiB; the daemon has 19 MiB and 24 files; pool free 32 GiB
+1215.824s  700 divisions, gate p50 773 ms, capture p50 2.5 ms; 179 layers in 27 regions, 1701 MiB; the daemon has 19 MiB and 24 files; pool free 31 GiB
+1305.150s  750 divisions, gate p50 776 ms, capture p50 2.6 ms; 180 layers in 27 regions, 1700 MiB; the daemon has 19 MiB and 24 files; pool free 31 GiB
+1394.944s  800 divisions, gate p50 726 ms, capture p50 2.5 ms; 179 layers in 27 regions, 1694 MiB; the daemon has 19 MiB and 24 files; pool free 31 GiB
+1485.314s  850 divisions, gate p50 794 ms, capture p50 2.6 ms; 179 layers in 27 regions, 1701 MiB; the daemon has 19 MiB and 24 files; pool free 31 GiB
+1572.170s  900 divisions, gate p50 797 ms, capture p50 2.7 ms; 180 layers in 27 regions, 1707 MiB; the daemon has 19 MiB and 24 files; pool free 29 GiB
+1667.449s  950 divisions, gate p50 956 ms, capture p50 3.0 ms; 180 layers in 27 regions, 1697 MiB; the daemon has 19 MiB and 24 files; pool free 29 GiB
+1756.786s  1000 divisions, gate p50 917 ms, capture p50 3.1 ms; 173 layers in 24 regions, 1667 MiB; the daemon has 19 MiB and 24 files; pool free 30 GiB
+1782.728s  connection 9 lost: Connection reset by peer; port 40610, talking, talking, asked 1, waiting, 0.020 s old, at 1798221313.470
+1782.728s  connection 96 lost: Connection reset by peer; port 40754, talking, talking, asked 1, waiting, 0.019 s old, at 1798222101.215
+1782.728s  connection 124 lost: Connection reset by peer; port 53358, talking, talking, asked 1, waiting, 0.049 s old, at 1798222421.437
+1782.728s  family 1: FINAL connections=200 lost=3 hung=0 wrong=0 quiet_unanswered=0 replies=9321594 ticks=1120331 longest_silence=1.799s dialed=174270 longest_dial=0.160s
+1783.705s  connection 109 lost: Connection reset by peer; port 49684, talking, talking, asked 2, waiting, 0.039 s old, at 1798220964.141
+1783.705s  connection 24 lost: Connection reset by peer; port 50224, talking, talking, asked 2, waiting, 0.029 s old, at 1798220964.643
+1783.705s  connection 63 lost: Connection reset by peer; port 50216, talking, talking, asked 2, waiting, 0.038 s old, at 1798220964.648
+1783.705s  connection 140 lost: Connection reset by peer; port 51472, talking, talking, asked 2, waiting, 0.029 s old, at 1798220966.643
+1783.705s  connection 39 lost: Connection reset by peer; port 60430, talking, talking, asked 1, waiting, 0.039 s old, at 1798221312.485
+1783.705s  connection 105 lost: Connection reset by peer; port 34486, talking, talking, asked 1, waiting, 0.025 s old, at 1798221351.572
+1783.705s  connection 118 lost: Connection reset by peer; port 36126, talking, talking, asked 2, waiting, 0.020 s old, at 1798221353.559
+1783.705s  connection 12 lost: Connection reset by peer; port 37840, talking, talking, asked 2, waiting, 0.023 s old, at 1798221355.568
+1783.705s  connection 157 lost: Connection reset by peer; port 39178, talking, talking, asked 2, waiting, 0.083 s old, at 1798221745.574
+1783.705s  connection 89 lost: Connection reset by peer; port 60958, talking, talking, asked 1, waiting, 0.052 s old, at 1798222232.731
+1783.705s  connection 127 lost: Connection reset by peer; port 44068, talking, talking, asked 2, waiting, 0.130 s old, at 1798222342.249
+1783.705s  family 3: FINAL connections=200 lost=11 hung=0 wrong=0 quiet_unanswered=0 replies=9708013 ticks=1078241 longest_silence=1.770s dialed=168975 longest_dial=0.135s
+1787.241s  connection 70 lost: Connection reset by peer; port 51408, talking, talking, asked 2, waiting, 0.035 s old, at 1798221043.887
+1787.241s  connection 30 lost: Connection reset by peer; port 35156, talking, talking, asked 1, waiting, 0.014 s old, at 1798221971.354
+1787.241s  connection 145 lost: Connection reset by peer; port 35118, talking, talking, asked 2, waiting, 0.073 s old, at 1798221971.391
+1787.241s  family 2: FINAL connections=200 lost=3 hung=0 wrong=0 quiet_unanswered=0 replies=9573065 ticks=1119917 longest_silence=2.309s dialed=174300 longest_dial=0.125s
+1788.224s  connection 77 lost: Connection reset by peer; port 54080, talking, talking, asked 1, waiting, 0.052 s old, at 1798222142.475
+1788.224s  family 0: FINAL connections=200 lost=1 hung=0 wrong=0 quiet_unanswered=0 replies=9626675 ticks=1129682 longest_silence=2.171s dialed=175451 longest_dial=0.149s
+1788.834s  after all: 0 layers in 0 regions, 0 MiB; the daemon has 19 MiB and 21 files; pool free 48 GiB
+1788.834s  1000 divisions went through; gate shut p50 717 ms, p99 1261 ms, worst 1514 ms
+     18  callers: connection N lost: Connection reset by peer; 
+      2  callers: lost=3 hung=0 wrong=0 quiet_unanswered=0
+      1  callers: lost=11 hung=0 wrong=0 quiet_unanswered=0
+      1  callers: lost=1 hung=0 wrong=0 quiet_unanswered=0
+22 failures of 4 kinds
+exit 1

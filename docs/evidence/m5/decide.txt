@@ -1,3 +1,4 @@
+# make decide, 2026-12-25
 pass: a tap that is no member's is left alone
 to_guest
 pass: what the daemon says goes in, even at the gate
@@ -11,6 +12,9 @@ pass: a later fragment is not judged
 pass: a header that is cut short is not judged
 pass: without homes a newcomer is the first machine's, and nothing is written
 pass: a newcomer goes to who has the fewest callers
+pass: the first machine's own is not dialed by an ACK
+pass: a newcomer's entry says when it dialed
+pass: and a SYN from the same port says it anew
 pass: only on a named port
 pass: and only with a SYN
 pass: she has one more now, and it was counted once

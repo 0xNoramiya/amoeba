@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// callers TALKING QUIET SECONDS [ADDRESS [PORT [LIFE]]]: opens connections and checks every byte the server says on them.
+// callers TALKING QUIET SECONDS [ADDRESS [PORT [LIFE [AWAY]]]]: opens connections and checks every byte the server says on them.
 // PORT is that of the talking ones, 7000 unless given; the quiet ones call two above it.
 // The quiet ones say nothing at all until the end, then ask once. longest_silence is taken while the others talk.
 // With LIFE each hangs up in good order after about that many seconds, and dials again; a quiet one asks once before.
+// With AWAY it stays away for that many seconds, or up to one more, and then dials from the same port.
 // SIGUSR1 ends the talking early.
 #define _GNU_SOURCE
 #include <arpa/inet.h>
@@ -18,11 +19,11 @@
 #include <time.h>
 #include <unistd.h>
 struct msg { uint32_t magic, kind; uint64_t n, hash; uint8_t pad[40]; };
-enum state { TALKING, DIALING, HANGING_UP, DEAD };
+enum state { TALKING, DIALING, HANGING_UP, DEAD, AWAY };
 struct conn { int fd, id, quiet, have, waiting; enum state state; uint8_t in[64]; uint64_t n, hash, push; double heard, until, silence, born; uint64_t was[64]; int near; };
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
 static uint64_t fnv(uint64_t h, const uint8_t *p, int l) { for (int i = 0; i < l; i++) { h ^= p[i]; h *= 1099511628211ULL; } return h; }
-static long dropped, wrong, dialed; static unsigned long replies, ticks; static double longest_dial, life; static int e, port; static struct in_addr server;
+static long dropped, wrong, dialed; static unsigned long replies, ticks; static double longest_dial, life, away; static int e, port; static struct in_addr server;
 
 static volatile sig_atomic_t enough; static void stop(int s) { (void)s; enough = 1; }
 
@@ -41,6 +42,10 @@ static void dial(struct conn *c)
 {
 	int one = 1; struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(c->quiet ? port + 2 : port), .sin_addr = server };
 	c->fd = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK, 0); setsockopt(c->fd, IPPROTO_TCP, TCP_NODELAY, &one, 4);
+	if (away && c->near) { // the same port again, as a router that has few to give would
+		struct sockaddr_in me = { .sin_family = AF_INET, .sin_port = htons(c->near) }; setsockopt(c->fd, SOL_SOCKET, SO_REUSEADDR, &one, 4);
+		if (bind(c->fd, (void *)&me, sizeof me)) { lose(c, strerror(errno)); return; }
+	}
 	c->have = c->waiting = 0; c->n = c->push = 0; c->hash = 14695981039346656037ULL; c->heard = now(); c->state = DIALING;
 	struct epoll_event ev = { .events = EPOLLOUT, .data.ptr = c }; epoll_ctl(e, EPOLL_CTL_ADD, c->fd, &ev);
 	if (connect(c->fd, (void *)&a, sizeof a) && errno != EINPROGRESS) lose(c, strerror(errno));
@@ -63,7 +68,10 @@ static void hear(struct conn *c, double t, int measure)
 {
 	ssize_t r = recv(c->fd, c->in + c->have, 64 - c->have, MSG_DONTWAIT);
 	if (r < 0 && errno == EAGAIN) return;
-	if (r == 0 && c->state == HANGING_UP) { close(c->fd); dial(c); return; }
+	if (r == 0 && c->state == HANGING_UP) {
+		close(c->fd); if (!away) { dial(c); return; }
+		c->state = AWAY; c->until = t + away + rand() / (double)RAND_MAX; return;
+	}
 	if (r <= 0) { lose(c, r ? strerror(errno) : "closed"); return; }
 	if ((c->have += r) < 64) return;
 	c->have = 0; struct msg *m = (void *)c->in;
@@ -82,7 +90,7 @@ static int step(double wait, double t0, double secs)
 int main(int count, char **v)
 {
 	if (count < 4) return 2;
-	inet_pton(AF_INET, count > 4 ? v[4] : "10.64.0.2", &server); port = count > 5 ? atoi(v[5]) : 7000; life = count > 6 ? atof(v[6]) : 0;
+	inet_pton(AF_INET, count > 4 ? v[4] : "10.64.0.2", &server); port = count > 5 ? atoi(v[5]) : 7000; life = count > 6 ? atof(v[6]) : 0; away = count > 7 ? atof(v[7]) : 0;
 	int N = atoi(v[1]), M = atoi(v[2]), all = N + M, at = 0, asked = 0; double secs = atof(v[3]); struct conn *cs = calloc(all, sizeof *cs); setvbuf(stdout, 0, _IOLBF, 0); e = epoll_create1(0);
 	// A few at a time, or the server's queue of new callers runs over.
 	double t0 = now(); for (int i = 0; i < all; i++) { cs[i].id = i; cs[i].quiet = i >= N; dial(&cs[i]); while (i + 1 - dialed - dropped >= 100 && now() - t0 < 30) step(0.01, t0, 0); }
@@ -96,12 +104,13 @@ int main(int count, char **v)
 		for (int j = 0; j < 4 && N && talk; j++) { struct conn *c = &cs[at++ % N]; if (c->state == TALKING && !c->waiting) ask(c); }
 		if (!talk && !asked) { asked = 1; for (int i = N; i < all; i++) if (cs[i].state == TALKING && !cs[i].waiting) ask(&cs[i]); }
 		if (life && talk) for (int i = 0; i < all; i++) {
-			struct conn *c = &cs[i]; if (c->state != TALKING || t < c->until || c->waiting || c->have) continue;
+			struct conn *c = &cs[i]; if (c->state == AWAY && t > c->until) dial(c);
+			if (c->state != TALKING || t < c->until || c->waiting || c->have) continue;
 			if (c->quiet && !c->n) ask(c); else { c->state = HANGING_UP; shutdown(c->fd, SHUT_WR); }
 		}
 		step(0.008, t0, secs);
 	}
 	int hung = 0, unanswered = 0; double worst = 0;
-	for (int i = 0; i < all; i++) { struct conn *c = &cs[i]; if (c->state == DEAD) continue; if (c->quiet && c->state == TALKING) unanswered += c->waiting; else { hung += now() - c->heard > 3; if (c->silence > worst) worst = c->silence; } }
+	for (int i = 0; i < all; i++) { struct conn *c = &cs[i]; if (c->state == DEAD || c->state == AWAY) continue; if (c->quiet && c->state == TALKING) unanswered += c->waiting; else { hung += now() - c->heard > 3; if (c->silence > worst) worst = c->silence; } }
 	printf("FINAL connections=%d lost=%ld hung=%d wrong=%ld quiet_unanswered=%d replies=%lu ticks=%lu longest_silence=%.3fs dialed=%ld longest_dial=%.3fs\n", all, dropped, hung, wrong, unanswered, replies, ticks, worst, dialed, longest_dial);
 }

@@ -120,10 +120,13 @@ SEC("classifier") int to_guest(struct __sk_buff *skb)
 		__u32 home = home_of(here);
 		if (!home) return TCX_NEXT;
 		// Written down for the door's own machine too: one who asks again must not be sent to another.
-		struct owner fresh = { .member = home, .state = LIVE };
+		struct owner fresh = { .member = home, .state = LIVE, .dialed = bpf_ktime_get_ns() };
 		bpf_map_update_elem(&OWNERS, &flow, &fresh, BPF_NOEXIST);
 		owner = bpf_map_lookup_elem(&OWNERS, &flow);
 		if (!owner) return TCX_NEXT;
+	} else if (!error && h.tcp->syn && !h.tcp->ack) {
+		// The entry may be of an earlier connection from the same port, and about to be forgotten.
+		owner->dialed = bpf_ktime_get_ns();
 	}
 	if (owner->state == GATED) { counted(GATED_IN); return TCX_DROP; }
 	__u32 to = owner->member;

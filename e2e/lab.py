@@ -63,8 +63,8 @@ class Lab:
     def __enter__(self): return self
     def __exit__(self, *_): self.clean()
     def made(self, kind, verb, *w): return json.loads(vx(kind, verb, *self.label, '--json', *w))['id']
-    def callers(self, talking, quiet, seconds, life=0):
-        c = Said(self.outside, '/callers', str(talking), str(quiet), str(seconds), self.address, '7000', str(life)); c.until('connected '); return c
+    def callers(self, talking, quiet, seconds, life=0, away=0):
+        c = Said(self.outside, '/callers', str(talking), str(quiet), str(seconds), self.address, '7000', str(life), str(away)); c.until('connected '); return c
     def adopt(self): say(amoeba('adopt', self.mother, '--port', '7000', '--port', '7002', '--port', '7003'))
     def family(self): return amoeba('family', self.mother)[0]
     def members(self): return [m['machine'] for m in self.family()['family']['members']]

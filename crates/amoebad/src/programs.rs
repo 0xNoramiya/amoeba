@@ -4,10 +4,11 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::net::Ipv4Addr;
+use std::os::fd::{AsFd, AsRawFd};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use aya::maps::{HashMap, Map, MapData, PerCpuArray, RingBuf};
+use aya::maps::{HashMap, Map, MapData, MapError, PerCpuArray, RingBuf};
 use aya::programs::links::{FdLink, LinkOrder};
 use aya::programs::{SchedClassifier, TcAttach, TcAttachType};
 use aya::{EbpfLoader, Pod};
@@ -62,10 +63,13 @@ pub struct Flow {
 }
 
 #[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Owner {
     pub member: u32,
     state: u32,
+    /// When the caller last sent a SYN, by the kernel's clock. It tells a connection from an earlier one of the same
+    /// addresses and ports.
+    pub dialed: u64,
 }
 
 #[repr(C)]
@@ -79,7 +83,7 @@ pub struct Stray {
 const _: () = assert!(
     size_of::<Member>() == 20 && size_of::<Homes>() == 256 && size_of::<Flow>() == 12 && size_of::<Port>() == 8
 );
-const _: () = assert!(size_of::<Owner>() == 8 && size_of::<Stray>() == 20);
+const _: () = assert!(size_of::<Owner>() == 16 && size_of::<Stray>() == 20);
 
 // SAFETY: plain numbers and bytes, without padding (`Member` names its own).
 unsafe impl Pod for Member {}
@@ -94,6 +98,9 @@ unsafe impl Pod for Owner {}
 
 pub const MARK_DAEMON: u32 = 0x0a3e_ba01;
 const LIVE: u32 = 0;
+/// From linux/bpf.h.
+const BPF_NOEXIST: u64 = 1;
+const BPF_MAP_LOOKUP_AND_DELETE_ELEM: libc::c_long = 21;
 const GATED: u32 = 1;
 const COUNTS: [&str; 6] = ["gated_in", "gated_out", "steered_in", "steered_out", "strayed", "no_member"];
 
@@ -105,10 +112,10 @@ impl Member {
 
 impl Owner {
     pub fn live(member: u32) -> Self {
-        Self { member, state: LIVE }
+        Self { member, state: LIVE, dialed: 0 }
     }
     fn gated(member: u32) -> Self {
-        Self { member, state: GATED }
+        Self { member, state: GATED, dialed: 0 }
     }
     pub fn is_gated(self) -> bool {
         self.state == GATED
@@ -161,6 +168,8 @@ pub struct Programs {
     pins: PathBuf,
     members: HashMap<MapData, u32, Member>,
     owners: HashMap<MapData, Flow, Owner>,
+    /// The same map, for what aya has no call for.
+    owners_raw: MapData,
     ports: HashMap<MapData, Port, u8>,
     homes: HashMap<MapData, u32, Homes>,
     counted: PerCpuArray<MapData, u64>,
@@ -213,6 +222,7 @@ impl Programs {
         Ok(Self {
             members: HashMap::try_from(Map::HashMap(map("MEMBERS")?))?,
             owners: HashMap::try_from(Map::HashMap(map("OWNERS")?))?,
+            owners_raw: map("OWNERS")?,
             ports: HashMap::try_from(Map::HashMap(map("PORTS")?))?,
             homes: HashMap::try_from(Map::HashMap(map("HOMES")?))?,
             counted: PerCpuArray::try_from(Map::PerCpuArray(map("COUNTED")?))?,
@@ -349,6 +359,49 @@ impl Programs {
 
     pub fn forget(&mut self, flow: &Flow) -> Result<()> {
         Ok(self.owners.remove(flow)?)
+    }
+
+    /// Forgets a closed connection whose entry was `seen`. When the caller has dialed again from the same port since
+    /// then, the entry is the new connection's and stays.
+    pub fn forget_closed(&mut self, flow: &Flow, seen: Owner) -> Result<()> {
+        // Read and removed in one step. A SYN that comes between that and the way back finds no entry and makes one,
+        // which then stands.
+        match self.take(flow)? {
+            Some(taken) if taken != seen => match self.owners.insert(flow, &taken, BPF_NOEXIST) {
+                Err(MapError::SyscallError(error)) if error.io_error.raw_os_error() == Some(libc::EEXIST) => Ok(()),
+                other => Ok(other?),
+            },
+            _ => Ok(()),
+        }
+    }
+
+    /// Takes the entry out and says what it was.
+    fn take(&mut self, flow: &Flow) -> Result<Option<Owner>> {
+        #[repr(C)]
+        struct Attributes {
+            map: u32,
+            key: u64,
+            value: u64,
+            flags: u64,
+        }
+        let mut owner = Owner::live(0);
+        let mut attributes = Attributes {
+            map: self.owners_raw.fd().as_fd().as_raw_fd() as u32,
+            key: std::ptr::from_ref(flow) as u64,
+            value: &raw mut owner as u64,
+            flags: 0,
+        };
+        // SAFETY: the kernel reads a key and writes a value, both as long as the map was made for and alive here.
+        let result = unsafe {
+            libc::syscall(libc::SYS_bpf, BPF_MAP_LOOKUP_AND_DELETE_ELEM, &raw mut attributes, size_of::<Attributes>())
+        };
+        if result == 0 {
+            return Ok(Some(owner));
+        }
+        match std::io::Error::last_os_error() {
+            error if error.raw_os_error() == Some(libc::ENOENT) => Ok(None),
+            error => Err(error).context("taking an entry out of OWNERS"),
+        }
     }
 
     pub fn counts(&self) -> Result<BTreeMap<&'static str, u64>> {

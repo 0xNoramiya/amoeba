@@ -13,7 +13,7 @@ use tokio::task::JoinSet;
 
 use crate::daemon::Daemon;
 use crate::family::{Family, Watch};
-use crate::programs::{Flow, Home, name_of};
+use crate::programs::{Flow, Home, Owner, name_of};
 
 /// How long a watched family is left alone after a division of it was called off.
 const AFTER_A_FAILURE: Duration = Duration::from_secs(30);
@@ -34,20 +34,21 @@ pub struct Tended {
     said: String,
 }
 
-/// Entries their machine did not know at the last look, with who owned them and since when.
+/// Entries their machine did not know at the last look, and since when. An entry says when its caller dialed: another
+/// connection from the same port is another entry.
 #[derive(Debug, Default)]
-struct Missing(BTreeMap<(Flow, u32), Instant>);
+struct Missing(BTreeMap<(Flow, Owner), Instant>);
 
 impl Missing {
     /// Takes what was missing at one look, and returns what is closed. The machines were asked at `asked`; the entries
     /// were read after that, at `read`, so one of them can be of a connection that is newer than the answer.
-    fn closed(&mut self, missing: BTreeSet<(Flow, u32)>, asked: Instant, read: Instant) -> Vec<Flow> {
+    fn closed(&mut self, missing: BTreeSet<(Flow, Owner)>, asked: Instant, read: Instant) -> Vec<(Flow, Owner)> {
         self.0.retain(|entry, _| missing.contains(entry));
         for entry in missing {
             self.0.entry(entry).or_insert(read);
         }
         let closed = self.0.extract_if(.., |_, since| asked.saturating_duration_since(*since) >= LINGER);
-        closed.map(|((flow, _), _)| flow).collect()
+        closed.map(|(entry, _)| entry).collect()
     }
 }
 
@@ -207,7 +208,7 @@ impl Daemon {
             let hers = owned.iter().filter(|(flow, owner)| owner.member == member.tap && flow.at == here);
             missing.extend(
                 hers.filter(|(flow, owner)| !owner.is_gated() && !there.contains(flow))
-                    .map(|(flow, _)| (*flow, member.tap)),
+                    .map(|(flow, owner)| (*flow, *owner)),
             );
             let callers =
                 seen.live.iter().filter(|it| family.is_caller(member.tap, it, owned.get(&Flow::from(**it)).copied()));
@@ -215,8 +216,8 @@ impl Daemon {
         }
         let mut tended = self.tended();
         let tended = tended.entry(family.id().to_owned()).or_default();
-        for flow in tended.missing.closed(missing, asked, read) {
-            programs.forget(&flow)?;
+        for (flow, owner) in tended.missing.closed(missing, asked, read) {
+            programs.forget_closed(&flow, owner)?;
         }
         // Given to a daughter in the moment she was taken out.
         let known: BTreeSet<u32> = family.members.iter().map(|member| member.tap).collect();
@@ -405,7 +406,7 @@ mod tests {
     fn only_what_is_missing_for_long_is_closed() {
         let entry = |port| {
             let flow = Flow { at: [10, 64, 0, 3], caller: [10, 64, 0, 4], caller_port: [0, port], port: [0x1b, 0x58] };
-            (flow, 7)
+            (flow, Owner::live(7))
         };
         let (mut missing, start) = (Missing::default(), Instant::now());
         let at = |ms| start + Duration::from_millis(ms);
@@ -418,6 +419,21 @@ mod tests {
         assert_eq!(look(&[1, 2], 3910, 3920), 1, "the first was gone for two seconds");
         assert_eq!(look(&[2], 5900, 5910), 0);
         assert_eq!(look(&[2], 5920, 5930), 1);
+    }
+
+    #[test]
+    fn a_port_that_is_dialed_from_again_is_another_connection() {
+        let (mut missing, start) = (Missing::default(), Instant::now());
+        let flow = Flow { at: [10, 64, 0, 3], caller: [10, 64, 0, 4], caller_port: [0, 1], port: [0x1b, 0x58] };
+        let mut look = |dialed, second| {
+            let at = start + Duration::from_secs(second);
+            let mut owner = Owner::live(7);
+            owner.dialed = dialed;
+            missing.closed([(flow, owner)].into(), at, at).len()
+        };
+        assert_eq!(look(1, 0), 0);
+        assert_eq!(look(2, 5), 0, "the first has closed, and the second is so new that its machine does not know it");
+        assert_eq!(look(2, 7), 1);
     }
 
     #[test]

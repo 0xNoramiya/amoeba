@@ -20,7 +20,7 @@ install:
 e2e: install
 	bash rig/images.sh > /dev/null
 	python3 e2e/service.py
-	for w in newcomers slow drain watch grow; do echo "== $$w"; python3 e2e/family.py $$w || exit 1; done
+	for w in newcomers slow again drain watch grow; do echo "== $$w"; python3 e2e/family.py $$w || exit 1; done
 	for w in plain no-room killed gone stalled; do echo "== $$w"; python3 e2e/divide.py $$w || exit 1; done
 # A thousand divisions, in four families at once.
 soak: install
