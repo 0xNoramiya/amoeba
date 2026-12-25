@@ -1,0 +1,16 @@
+  5.645s  mother mch_22fa7a70a0b34629b1a3 at 10.64.0.2, callers mch_0b62347b85272b2d78a6
+  5.704s  mch_22fa7a70a0b34629b1a3 is the first of a family at 10.64.0.2
+  8.484s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  8.484s  ms: prepare 12, gate 0, capture 2, point ready 98, disks 2, running 283, born 5, admit 41, open 0, reap 673, release 14 | gate shut 432
+  9.667s  pass: half of them move, and no stray is left: {'moved': 50, 'stayed': 50, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  9.667s  ms: prepare 10, gate 0, capture 2, point ready 56, disks 2, running 271, born 4, admit 41, open 0, reap 699, release 87 | gate shut 376
+  9.703s  callers: {'mch_22fa7a70a0b34629b1a3': 100, 'mch_ec4749d266b0f1dff0a7': 50, 'mch_698e42d8bf7e9cd03cdd': 50}
+  9.747s  pass: everyone is somewhere: {'mch_22fa7a70a0b34629b1a3': 100, 'mch_ec4749d266b0f1dff0a7': 50, 'mch_698e42d8bf7e9cd03cdd': 50}
+  9.757s  pass: the first machine cannot be retired while daughters live
+  9.770s  pass: nor a daughter with callers
+ 27.847s  pass: nothing is lost over two generations: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=431146 ticks=13125 longest_silence=0.824s
+ 28.086s  mch_698e42d8bf7e9cd03cdd is retired
+ 28.333s  mch_ec4749d266b0f1dff0a7 is retired
+ 28.381s  pass: nothing is left over: []
+ 28.389s  mch_22fa7a70a0b34629b1a3 is a machine like any other again
+pass

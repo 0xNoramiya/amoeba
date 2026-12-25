@@ -1,0 +1,9 @@
+ 11.634s  mother mch_301fe78a147b85dae75e at 10.64.0.2, callers mch_a0b19ded2c1915896432
+ 11.701s  mch_301fe78a147b85dae75e is the first of a family at 10.64.0.2
+ 22.680s  pass: the division is called off: amoeba: the division was called off, and nobody lost a connection: her start: no worker has room for the machine
+ 22.773s  pass: the mother has everyone: {'mch_301fe78a147b85dae75e': 200}
+ 22.849s  pass: nothing is left over: []
+ 27.856s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=281085 ticks=9600 longest_silence=0.212s
+sudo amoeba family: amoeba: asking the guest service of mch_f8e99b37ee4021f71c03 to Sockets: no such machine (machine mch_f8e99b37ee4021f71c03)
+
+exit 1

@@ -1,0 +1,11 @@
+  3.011s  mother mch_47639d6fe4f9431f99b4 at 10.64.0.2, callers mch_fc5bf60f97034ba277de
+  3.069s  mch_47639d6fe4f9431f99b4 is the first of a family at 10.64.0.2
+ 17.897s  pass: the division is called off: amoeba: the division was called off, and nobody lost a connection: not ready after 10s
+ 21.120s  pass: the next one works, and nothing is left over: ({'mch_47639d6fe4f9431f99b4': 100, 'mch_8460f6a41ceee9ece954': 100}, [])
+ 37.186s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=687419 ticks=20325 longest_silence=13.756s
+the family at 10.64.0.2, ports 7000 7002 7003
+  MACHINE                    GENERATION ADDRESS          CALLERS
+  mch_47639d6fe4f9431f99b4   0          10.64.0.2              0  newcomers come here
+  mch_8460f6a41ceee9ece954   1          10.64.0.4              0
+pass
+exit 0

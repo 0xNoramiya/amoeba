@@ -1,0 +1,18 @@
+#!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
+# Builds amoeba and runs it as a service on this worker. VIRTAX_API and VIRTAX_API_KEY must be set.
+#   Undo: sudo systemctl disable --now amoeba; sudo rm -rf /sys/fs/bpf/amoeba /var/lib/amoeba /etc/amoeba /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${VIRTAX_API:?}" "${VIRTAX_API_KEY:?}"
+cargo build --release -p amoebad
+sudo install -d -m 700 /etc/amoeba
+printf 'VIRTAX_API=%s\nVIRTAX_API_KEY=%s\n' "$VIRTAX_API" "$VIRTAX_API_KEY" | sudo install -m 600 /dev/stdin /etc/amoeba/env
+sudo install -m 755 target/release/amoeba /usr/local/bin/.amoeba.new
+sudo mv /usr/local/bin/.amoeba.new /usr/local/bin/amoeba
+sudo install -m 644 deploy/amoeba.service /etc/systemd/system/amoeba.service
+sudo systemctl daemon-reload
+sudo systemctl enable -q amoeba
+sudo systemctl restart amoeba
+for _ in $(seq 100); do sudo amoeba family > /dev/null 2>&1 && exit 0; sleep 0.1; done
+sudo journalctl -u amoeba -n 20 --no-pager -o cat; exit 1

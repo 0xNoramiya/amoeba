@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Amoeba, which divides running virtax machines
+After=virtax-worker.service
+
+[Service]
+# VIRTAX_API and VIRTAX_API_KEY
+EnvironmentFile=/etc/amoeba/env
+ExecStart=/usr/local/bin/amoeba serve
+# While it is down no machine divides and no stray is reset. Connections flow, but those behind a gate wait for it.
+Restart=always
+RestartSec=100ms
+StartLimitIntervalSec=0
+RuntimeDirectory=amoeba
+RuntimeDirectoryMode=0700
+StateDirectory=amoeba
+StateDirectoryMode=0700
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+  5.328s  mother mch_dd21ba39a39a4e40b540 at 10.64.0.2, callers mch_5a4886a7e6cceac4a567
+  5.402s  mch_dd21ba39a39a4e40b540 is the first of a family at 10.64.0.2
+  8.146s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  8.146s  ms: prepare 16, gate 0, capture 2, point ready 83, disks 2, running 271, born 6, admit 35, open 0, reap 670, release 14 | gate shut 399
+ 10.381s  pass: the daemon knows she is gone: {'mch_dd21ba39a39a4e40b540': 100}
+ 21.488s  pass: her callers are told so, none waits for ever, and the others notice nothing: FINAL connections=200 lost=100 hung=0 wrong=0 quiet_unanswered=0 replies=191764 ticks=5550 longest_silence=0.112s
+ 22.562s  pass: half of them move, and no stray is left: {'moved': 0, 'stayed': 0, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 22.562s  ms: prepare 7, gate 0, capture 2, point ready 58, disks 2, running 277, born 4, admit 64, open 0, reap 645, release 7 | gate shut 406
+ 24.785s  pass: a family without its first machine is none: []
+ 25.004s  pass: nothing is left of her connections: 0
+pass
+exit 0

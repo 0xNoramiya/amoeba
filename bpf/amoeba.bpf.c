@@ -52,7 +52,7 @@ static __always_inline int tcp_of(struct __sk_buff *skb, struct heads *h)
 	return (void *)(h->tcp + 1) <= end;
 }
 
-SEC("tc") int to_guest(struct __sk_buff *skb)
+SEC("classifier") int to_guest(struct __sk_buff *skb)
 {
 	__u32 here = skb->ifindex;
 	struct member *door = bpf_map_lookup_elem(&MEMBERS, &here);
@@ -82,7 +82,7 @@ SEC("tc") int to_guest(struct __sk_buff *skb)
 	return bpf_redirect(to, 0);
 }
 
-SEC("tc") int from_guest(struct __sk_buff *skb)
+SEC("classifier") int from_guest(struct __sk_buff *skb)
 {
 	__u32 here = skb->ifindex;
 	struct member *self = bpf_map_lookup_elem(&MEMBERS, &here);

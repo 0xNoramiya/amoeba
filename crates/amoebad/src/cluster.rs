@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: Apache-2.0
+//! What the daemon asks of virtax, and of the guest service in a machine.
+
+use std::collections::BTreeSet;
+use std::net::Ipv4Addr;
+use std::time::Duration;
+
+use anyhow::{Context, Result, bail};
+use newborn::proto::amoeba::{
+    PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer, ReportRequest, SocketsAnswer,
+    SocketsRequest,
+};
+use newborn::sockets::Socket;
+use prost::Message;
+use tokio_stream::StreamExt;
+use virtax::{Arrival, Block, Client, Device, Machine, Net, Phase, Point};
+
+/// On every machine, disk and point the daemon makes: the first machine's id.
+pub const FAMILY: &str = "amoeba.family";
+const MOTHER: &str = "amoeba.mother";
+const SERVICE: &str = "amoeba";
+/// How long a guest service has to answer.
+const ANSWER: Duration = Duration::from_secs(5);
+
+#[derive(Clone)]
+pub struct Cluster(Client);
+
+impl Cluster {
+    pub async fn connect() -> Result<Self> {
+        Ok(Self(Client::from_env().await.context("virtax's API, from VIRTAX_API and VIRTAX_API_KEY")?))
+    }
+
+    pub async fn machine(&self, id: &str) -> Result<Machine> {
+        Ok(self.0.machines().get(id).await?)
+    }
+
+    pub async fn capture(&self, mother: &str, family: &str) -> Result<Point> {
+        Ok(self.0.machine(mother).capture().name("amoeba").label(FAMILY, family).label(MOTHER, mother).await?)
+    }
+
+    pub async fn ready(&self, point: &Point) -> Result<Point> {
+        Ok(self.0.point(&point.id).ready().await?)
+    }
+
+    /// A copy of each of the point's disks, by the names the machine has them under.
+    pub async fn copy_disks(&self, point: &Point, family: &str) -> Result<Vec<Block>> {
+        let mut copies = Vec::new();
+        for device in point.shape.blocks() {
+            let frozen = point.disk(&device.name).with_context(|| format!("the point has no disk {}", device.name))?;
+            let copy = self.0.disk(frozen).copy().label(FAMILY, family).wait().await?;
+            let block = Block::new(&device.name, &copy.id);
+            copies.push(match &device.mount_at {
+                Some(path) if !device.is_boot() => block.mount_at(path),
+                _ => block,
+            });
+        }
+        Ok(copies)
+    }
+
+    /// Starts a daughter from the point, on her mother's networks, and waits until she runs. Her hook has run by then.
+    pub async fn birth(&self, mother: &Machine, point: &Point, disks: Vec<Block>, family: &str) -> Result<Machine> {
+        let (boot, others): (Vec<_>, Vec<_>) = disks.into_iter().partition(Block::is_boot);
+        let boot = &boot.first().context("the point has no boot disk")?.disk;
+        let mut daughter = self
+            .0
+            .machines()
+            .create_from_point(&point.id, boot)
+            .label(FAMILY, family)
+            .label(MOTHER, mother.id.to_string());
+        for net in mother.shape.nets() {
+            daughter = daughter.net(Net::new(&net.name, &net.network).egress(net.egress.clone()));
+        }
+        for block in others {
+            daughter = daughter.block(block);
+        }
+        match daughter.wait().await? {
+            Arrival::Arrived(machine) => Ok(machine),
+            other => bail!("the daughter did not start: {other:?}"),
+        }
+    }
+
+    pub async fn remove_point(&self, point: &Point) -> Result<()> {
+        self.0.point(&point.id).remove().await?;
+        Ok(())
+    }
+
+    /// Stops and removes a machine the daemon made, and the disks it made for her. A disk somebody else gave her stays.
+    pub async fn destroy(&self, machine: &str) -> Result<()> {
+        let machine = self.0.machines().get(machine).await?;
+        anyhow::ensure!(machine.labels.contains_key(FAMILY), "{} was not made by Amoeba", machine.id);
+        // One that is still being started counts as stopped, and cannot be removed.
+        if machine.phase != Phase::Stopped || machine.wanted != Phase::Stopped {
+            self.0.machine(&machine.id).stop().force().wait().await?;
+        }
+        for disk in self.0.machine(&machine.id).remove().await?.left {
+            if self.0.disks().get(&disk).await?.labels.contains_key(FAMILY) {
+                self.0.disk(&disk).remove().await?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Removes what a division that was called off left behind: whatever carries the family's label and belongs to
+    /// none of `members`. Returns what it removed.
+    pub async fn sweep(&self, family: &str, members: &BTreeSet<String>) -> Result<Vec<String>> {
+        let mut removed = Vec::new();
+        for machine in self.0.machines().list().label(FAMILY, family).await? {
+            if !members.contains(machine.id.as_str()) {
+                self.destroy(machine.id.as_str()).await?;
+                removed.push(machine.id.to_string());
+            }
+        }
+        for point in self.0.points().list().label(FAMILY, family).await? {
+            self.remove_point(&point).await?;
+            removed.push(point.id.to_string());
+        }
+        for disk in self.0.disks().list().label(FAMILY, family).unused().await? {
+            self.0.disk(&disk.id).remove().await?;
+            removed.push(disk.id.to_string());
+        }
+        Ok(removed)
+    }
+
+    async fn ask<Q: Message, A: Message + Default>(&self, machine: &str, method: &str, question: Q) -> Result<A> {
+        let said = tokio_stream::once(question.encode_to_vec());
+        let answer = async {
+            let mut answers =
+                self.0.machine(machine).call(SERVICE, format!("/amoeba.v1.Newborn/{method}"), said).await?;
+            let answer = answers.next().await.context("no answer")??;
+            Ok::<_, anyhow::Error>(A::decode(answer.as_slice())?)
+        };
+        tokio::time::timeout(ANSWER, answer)
+            .await
+            .unwrap_or_else(|_| bail!("no answer within {ANSWER:?}"))
+            .with_context(|| format!("asking the guest service of {machine} to {method}"))
+    }
+
+    pub async fn prepare(&self, mother: &str, family: Ipv4Addr, generation: u32) -> Result<PrepareAnswer> {
+        self.ask(mother, "Prepare", PrepareRequest { family: family.to_string(), generation, seconds: 0 }).await
+    }
+
+    pub async fn report(&self, daughter: &str) -> Result<ReportAnswer> {
+        self.ask(daughter, "Report", ReportRequest {}).await
+    }
+
+    pub async fn release(&self, machine: &str) -> Result<ReleaseAnswer> {
+        self.ask(machine, "Release", ReleaseRequest {}).await
+    }
+
+    pub async fn sockets(&self, machine: &str) -> Result<Vec<Socket>> {
+        let answer: SocketsAnswer = self.ask(machine, "Sockets", SocketsRequest {}).await?;
+        let socket = |it: newborn::proto::amoeba::Socket| Socket {
+            here: Ipv4Addr::from_bits(it.here),
+            port: it.port as u16,
+            there: Ipv4Addr::from_bits(it.there),
+            there_port: it.there_port as u16,
+        };
+        Ok(answer.sockets.into_iter().map(socket).collect())
+    }
+}
+
+/// The net of `machine` a family lives on: the one named, or her only one. Its name and address.
+pub fn net_of(machine: &Machine, named: Option<&str>) -> Result<(String, Ipv4Addr)> {
+    let nets: Vec<&Net> = machine
+        .shape
+        .devices
+        .iter()
+        .filter_map(|device| match device {
+            Device::Net(net) if named.is_none_or(|name| name == net.name) => Some(net),
+            _ => None,
+        })
+        .collect();
+    let [net] = nets[..] else {
+        bail!("{} has {} such nets: name one with --net", machine.id, nets.len());
+    };
+    let address = net.address.as_deref().with_context(|| format!("{} has no address on {}", machine.id, net.name))?;
+    Ok((net.name.clone(), address.parse()?))
+}
+
+/// Whether the machine is given our guest service.
+pub fn has_service(machine: &Machine) -> bool {
+    machine.inside.as_ref().is_some_and(|inside| inside.services.iter().any(|service| service.service == SERVICE))
+}

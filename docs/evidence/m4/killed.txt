@@ -1,0 +1,30 @@
+  3.217s  mother mch_f8e99b37ee4021f71c03 at 10.64.0.2, callers mch_528949c5f2040480b679
+  3.279s  mch_f8e99b37ee4021f71c03 is the first of a family at 10.64.0.2
+  5.152s  the daemon was 37609 and is 37783
+  6.469s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  6.469s  ms: prepare 12, gate 0, capture 3, point ready 144, disks 6, running 370, born 5, admit 45, open 0, reap 702, release 17 | gate shut 573
+  6.689s  the daemon was 37783 and is 37868
+  6.733s  pass: everyone is where they were: {'mch_f8e99b37ee4021f71c03': 100, 'mch_e5657341a0f272970bc5': 100}
+  7.163s  the daemon was 37868 and is 37953
+  7.163s  whoever asked was told: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+  7.794s  the daemon was 37953 and is 38045
+  7.794s  whoever asked was told: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+    50 connections of mch_6b9e5626b0a6b326b8a7 were behind a gate: they are the mother's again
+    finishing what was under way in mch_6b9e5626b0a6b326b8a7: the machine cannot do this in the phase it is in (phase stopped, toward running)
+    50 connections of mch_6b9e5626b0a6b326b8a7 were behind a gate: they are the mother's again
+    finishing what was under way in mch_6b9e5626b0a6b326b8a7: the machine cannot do this in the phase it is in (phase stopped, toward running)
+    50 connections of mch_f8e99b37ee4021f71c03 were behind a gate: they are the mother's again
+    left behind and removed: ["mch_7f22330ead11f58edafd", "pnt_6b57255b3f15dafac67b"]
+    50 connections of mch_f8e99b37ee4021f71c03 were behind a gate: they are the mother's again
+ 10.828s  pass: the family is whole and everyone is somewhere: {'mch_f8e99b37ee4021f71c03': 100, 'mch_e5657341a0f272970bc5': 100}
+ 10.918s  pass: nothing is left over: []
+ 12.150s  pass: half of them move, and no stray is left: {'moved': 50, 'stayed': 50, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 12.151s  ms: prepare 13, gate 0, capture 2, point ready 86, disks 2, running 379, born 7, admit 39, open 0, reap 680, release 10 | gate shut 516
+ 35.455s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=690462 ticks=19087 longest_silence=1.013s
+the family at 10.64.0.2, ports 7000 7002 7003
+  MACHINE                    GENERATION ADDRESS          CALLERS
+  mch_f8e99b37ee4021f71c03   0          10.64.0.2              0  newcomers come here
+  mch_e5657341a0f272970bc5   1          10.64.0.4              0
+  mch_a8d018991e297d7a383b   1          10.64.0.5              0
+pass
+exit 0

@@ -2,10 +2,11 @@ SUDO ?= sudo
 
 RUST_NEWBORN = target/x86_64-unknown-linux-musl/release/newborn
 
-.PHONY: rig rig-rust ablate twins newborn test same clean
+.PHONY: rig rig-rust ablate twins newborn check same install e2e clean
 newborn:
 	cargo build --release --target x86_64-unknown-linux-musl -p newborn
-test:
+# Format, lint and unit tests.
+check:
 	cargo fmt --all --check
 	cargo clippy --all-targets -- -D warnings
 	cargo test
@@ -13,6 +14,13 @@ same: newborn
 	gcc -O2 -static -o rig/wipes rig/wipes.c
 	gcc -O2 -Wall -Wextra -static -o guest/newborn guest/newborn.c
 	$(SUDO) unshare --net --pid --mount --fork --mount-proc python3 e2e/newborn-same.py guest/newborn $(RUST_NEWBORN)
+# The daemon as a service on this worker, and the tests against the virtax here. They need ~/virtax-one/env.
+install:
+	bash deploy/install.sh
+e2e: install
+	bash rig/images.sh > /dev/null
+	python3 e2e/service.py
+	for w in plain no-room killed gone stalled; do echo "== $$w"; python3 e2e/divide.py $$w || exit 1; done
 rig-rust: newborn
 	NEWBORN=$(RUST_NEWBORN) bash rig/images.sh
 	$(SUDO) python3 rig/divide.py
