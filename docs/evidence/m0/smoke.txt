@@ -1,0 +1,20 @@
+  0.01s  network net_3323d0159173de3988e4
+  0.02s  disk dsk_36271a31c049b4dc15e9
+  3.01s  machine mch_d1b6d0d301105b82a0b4 asked for
+  4.99s  running
+6.18.66
+Fri Dec 25 16:10:06 UTC 2026
+    inet 10.64.0.2/32 scope global eth0
+  5.02s  port 30000 to it
+  7.29s  through the ingress node, from another machine: Fri Dec 25 16:10:06 UTC 2026
+  7.30s  captured pnt_d82448000d1e18f52d34
+  7.41s  point ready
+  7.43s  disk copied dsk_1bc4e71aaafc73723918
+  7.54s  the fork mch_5eefed712f0d9883a1b8 runs
+Fri Dec 25 16:10:06 UTC 2026
+    inet 10.64.0.4/32 scope global eth0
+Fri Dec 25 16:10:06 UTC 2026
+  7.68s  RESULT smoke: pass
+  8.28s  left behind: 0 machines, 0 points, 0 disks, 0 ports
+0.14user 0.13system 0:08.28elapsed 3%CPU (0avgtext+0avgdata 12380maxresident)k
+0inputs+8outputs (0major+39749minor)pagefaults 0swaps
