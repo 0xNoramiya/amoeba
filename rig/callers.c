@@ -4,7 +4,8 @@
 // The quiet ones say nothing at all until the end, then ask once. longest_silence is taken while the others talk.
 // With LIFE each hangs up in good order after about that many seconds, and dials again; a quiet one asks once before.
 // With AWAY it stays away for that many seconds, or up to one more, and then dials from the same port.
-// SIGUSR1 ends the talking early. SIGUSR2 has the longest silence of each talking connection told, by its port.
+// SIGUSR1 ends the talking early. SIGUSR2 has two times told of each talking connection, by its port: its longest
+// silence, and the longest it waited for an answer.
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <errno.h>
@@ -20,7 +21,7 @@
 #include <unistd.h>
 struct msg { uint32_t magic, kind; uint64_t n, hash; uint8_t pad[40]; };
 enum state { TALKING, DIALING, HANGING_UP, DEAD, AWAY };
-struct conn { int fd, id, quiet, have, waiting; enum state state; uint8_t in[64]; uint64_t n, hash, push; double heard, until, silence, born; uint64_t was[64]; int near; };
+struct conn { int fd, id, quiet, have, waiting; enum state state; uint8_t in[64]; uint64_t n, hash, push; double heard, until, silence, born, asked, wait; uint64_t was[64]; int near; };
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
 static uint64_t fnv(uint64_t h, const uint8_t *p, int l) { for (int i = 0; i < l; i++) { h ^= p[i]; h *= 1099511628211ULL; } return h; }
 static long dropped, wrong, dialed; static unsigned long replies, ticks; static double longest_dial, life, away; static int e, port; static struct in_addr server;
@@ -36,7 +37,7 @@ static void ask(struct conn *c)
 {
 	uint8_t m[64]; for (int b = 0; b < 64; b++) m[b] = rand();
 	if (send(c->fd, m, 64, MSG_NOSIGNAL) != 64) { lose(c, strerror(errno)); return; }
-	c->hash = fnv(c->hash, m, 64); c->n++; c->was[c->n % 64] = c->hash; c->waiting = 1;
+	c->hash = fnv(c->hash, m, 64); c->n++; c->was[c->n % 64] = c->hash; c->waiting = 1; c->asked = now();
 }
 static void dial(struct conn *c)
 {
@@ -78,7 +79,7 @@ static void hear(struct conn *c, double t, int measure)
 	if (measure && t - c->heard > c->silence) c->silence = t - c->heard;
 	c->heard = t;
 	if (m->magic != 0x43454c4c) wrong++;
-	else if (m->kind == 1) { replies++; c->waiting = 0; if (m->n != c->n || m->hash != c->hash) wrong_answer(c, m, t); }
+	else if (m->kind == 1) { replies++; c->waiting = 0; if (t - c->asked > c->wait) c->wait = t - c->asked; if (m->n != c->n || m->hash != c->hash) wrong_answer(c, m, t); }
 	else { ticks++; if (m->n != c->push + 1) { wrong++; printf("connection %d: tick %lu after %lu\n", c->id, m->n, c->push); } c->push = m->n; }
 }
 static int step(double wait, double t0, double secs)
@@ -103,7 +104,11 @@ int main(int count, char **v)
 		double t = now(); int talk = t - t0 < secs;
 		if (tell) { // one that is still silent counts up to now
 			tell = 0; printf("silences");
-			for (int i = 0; i < N; i++) if (cs[i].state == TALKING) printf(" %d:%.0f", cs[i].near, 1000 * (t - cs[i].heard > cs[i].silence ? t - cs[i].heard : cs[i].silence));
+			for (int i = 0; i < N; i++) {
+				struct conn *c = &cs[i]; if (c->state != TALKING) continue;
+				double silence = t - c->heard > c->silence ? t - c->heard : c->silence, wait = c->waiting && t - c->asked > c->wait ? t - c->asked : c->wait;
+				printf(" %d:%.0f:%.0f", c->near, 1000 * silence, 1000 * wait);
+			}
 			printf(" told\n");
 		}
 		for (int j = 0; j < 4 && N && talk; j++) { struct conn *c = &cs[at++ % N]; if (c->state == TALKING && !c->waiting) ask(c); }

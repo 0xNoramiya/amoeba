@@ -2,6 +2,7 @@
 //! The daemon: what it knows, what it does on start, and the orders it takes.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::net::Ipv4Addr;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -18,6 +19,7 @@ use tokio::net::{UnixListener, UnixStream};
 use crate::cluster::{self, Cluster};
 use crate::divide::Division;
 use crate::family::{self, Family, Member, Watch};
+use crate::held::{self, Held};
 use crate::programs::{self, Home, MOST_HOMES, Programs, tap_of};
 use crate::strays;
 use crate::tend::Tended;
@@ -125,6 +127,7 @@ pub struct Daemon {
     turns: Mutex<HashMap<String, Turn>>,
     resets: Arc<AtomicU64>,
     tended: Mutex<HashMap<String, Tended>>,
+    held: Mutex<Held>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -139,6 +142,16 @@ impl Daemon {
     /// What is known of the families from the last look at them.
     pub fn tended(&self) -> MutexGuard<'_, HashMap<String, Tended>> {
         lock(&self.tended)
+    }
+
+    /// What callers said behind a gate. Never locked before the programs by the same hand.
+    pub fn held(&self) -> MutexGuard<'_, Held> {
+        lock(&self.held)
+    }
+
+    /// The tap callers of this address come in by.
+    pub fn door_at(&self, address: Ipv4Addr) -> Option<u32> {
+        lock(&self.families).iter().find(|family| family.address == address).map(Family::door)
     }
 
     pub fn ids(&self) -> Vec<String> {
@@ -190,8 +203,9 @@ impl Daemon {
             turns: Mutex::default(),
             resets: Arc::default(),
             tended: Mutex::default(),
+            held: Mutex::default(),
         });
-        let reports = daemon.programs().strays()?;
+        let reports = daemon.programs().reports("STRAYS")?;
         let behind = daemon.clone();
         let resetting = strays::reset(reports, daemon.wire.clone(), daemon.resets.clone(), move |tap| {
             behind.programs().member(tap)
@@ -200,6 +214,11 @@ impl Daemon {
             // Without it strays stay, and a division never ends well: better to start again.
             println!("resetting strays has ended: {:?}", resetting.await);
             std::process::exit(1);
+        });
+        let holding = held::listen(daemon.programs().reports("HELD")?, daemon.clone());
+        tokio::spawn(async move {
+            // Without it callers wait longer, and nothing is lost.
+            println!("holding packets at the gate has ended: {:?}", holding.await);
         });
         daemon.take_up().await?;
         Ok(daemon)
@@ -277,13 +296,15 @@ impl Daemon {
 
     /// Attaches the programs to a member's tap. From here she can answer in the family's name.
     pub fn bring_in(&self, family: &Family, member: &Member) -> Result<()> {
-        let mut programs = self.programs();
-        programs.admit(member.tap, programs::Member::new(family.door(), family.address, member.address))?;
-        if member.tap == family.door() {
-            programs.name_ports(member.tap, family.ports.iter().copied())?;
-            programs.set_homes(member.tap, [Home { tap: member.tap, callers: 0 }])?;
-        }
-        Ok(())
+        let attach = {
+            let mut programs = self.programs();
+            if member.tap == family.door() {
+                programs.name_ports(member.tap, family.ports.iter().copied())?;
+                programs.set_homes(member.tap, [Home { tap: member.tap, callers: 0 }])?;
+            }
+            programs.admit(member.tap, programs::Member::new(family.door(), family.address, member.address))?
+        };
+        attach()
     }
 
     /// Looks after every family, but for one that is dividing: a division looks after its own.
@@ -441,7 +462,7 @@ impl Daemon {
         Ok(Answer::Families(shown))
     }
 
-    async fn obey(&self, order: Order) -> Answer {
+    async fn obey(self: &Arc<Self>, order: Order) -> Answer {
         let done = match order {
             Order::Adopt { machine, ports, net } => self.adopt(&machine, ports, net.as_deref()).await,
             Order::Divide { machine } => self.divide(&machine).await.map(Answer::Divided),

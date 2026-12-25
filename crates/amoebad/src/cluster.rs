@@ -13,7 +13,7 @@ use newborn::proto::amoeba::{
 use newborn::sockets::{Seen, Socket};
 use prost::Message;
 use tokio_stream::StreamExt;
-use virtax::{Arrival, Block, Client, Device, Machine, Net, Phase, Point};
+use virtax::{Block, Client, Device, Machine, Net, Phase, Point};
 
 /// On every machine, disk and point the daemon makes: the first machine's id.
 pub const FAMILY: &str = "amoeba.family";
@@ -57,7 +57,7 @@ impl Cluster {
         Ok(copies)
     }
 
-    /// Starts a daughter from the point, on her mother's networks, and waits until she runs. Her hook has run by then.
+    /// Has a daughter started from the point, on her mother's networks. Her address is known at once.
     pub async fn birth(&self, mother: &Machine, point: &Point, disks: Vec<Block>, family: &str) -> Result<Machine> {
         let (boot, others): (Vec<_>, Vec<_>) = disks.into_iter().partition(Block::is_boot);
         let boot = &boot.first().context("the point has no boot disk")?.disk;
@@ -73,10 +73,22 @@ impl Cluster {
         for block in others {
             daughter = daughter.block(block);
         }
-        match daughter.wait().await? {
-            Arrival::Arrived(machine) => Ok(machine),
-            other => bail!("the daughter did not start: {other:?}"),
+        Ok(daughter.await?)
+    }
+
+    /// Waits until she runs. Her hook has run by then.
+    pub async fn running(&self, daughter: &Machine) -> Result<Machine> {
+        let mut changes = self.0.machine(&daughter.id).watch();
+        while let Some(now) = changes.next().await {
+            let now = now?;
+            match &now.called_off {
+                Some(off) => bail!("the daughter did not start: {}", off.why),
+                None if now.wanted != Phase::Running => bail!("somebody wants the daughter {:?}", now.wanted),
+                None if now.phase == Phase::Running => return Ok(now),
+                None => {}
+            }
         }
+        bail!("the daughter is gone")
     }
 
     pub async fn remove_point(&self, point: &Point) -> Result<()> {

@@ -13,7 +13,10 @@ const GATEWAY: [u8; 6] = [2, 0, 10, 64, 0, 1];
 fn nonsense(round: u32) -> [u8; 4] {
     0x1122_3344_u32.wrapping_add(round << 30).to_be_bytes()
 }
+const FIN: u8 = 0x01;
+const SYN: u8 = 0x02;
 const RST: u8 = 0x04;
+const PSH: u8 = 0x08;
 const ACK: u8 = 0x10;
 
 pub struct Wire(OwnedFd);
@@ -46,7 +49,8 @@ impl Wire {
         self.say(tap, hardware, &segment(hardware, flow, nonsense(round), ACK))
     }
 
-    fn say(&self, tap: u32, hardware: [u8; 6], segment: &[u8]) -> io::Result<()> {
+    /// Puts a frame into a tap, to the machine behind it.
+    pub fn say(&self, tap: u32, hardware: [u8; 6], segment: &[u8]) -> io::Result<()> {
         let mut to = libc::sockaddr_ll {
             sll_family: libc::AF_PACKET as u16,
             sll_protocol: (libc::ETH_P_IP as u16).to_be(),
@@ -93,9 +97,57 @@ fn segment(hardware: [u8; 6], flow: &Flow, sequence: [u8; 4], flags: u8) -> [u8;
     frame
 }
 
+/// Where the headers of a frame end and what it carries begins: the IP header, the TCP header, the payload.
+fn parts(frame: &[u8]) -> Option<(usize, usize, usize)> {
+    let ip = frame.get(14..34)?;
+    let tcp = 14 + usize::from(ip[0] & 15) * 4;
+    let payload = tcp + usize::from(frame.get(tcp + 12)? >> 4) * 4;
+    let end = 14 + usize::from(u16::from_be_bytes([ip[2], ip[3]]));
+    (tcp >= 34 && payload >= tcp + 20 && payload <= end && end <= frame.len()).then_some((tcp, payload, end))
+}
+
+/// Which bytes of its connection a packet carries, and whether it opens, ends or resets it: two packets with the same
+/// place say the same.
+pub fn place(packet: &[u8]) -> Option<([u8; 4], usize, u8)> {
+    let (tcp, payload, end) = parts(packet)?;
+    Some((packet[tcp + 4..tcp + 8].try_into().ok()?, end - payload, packet[tcp + 13] & (FIN | SYN | RST)))
+}
+
+/// A packet as frames of at most `mtu` bytes behind the Ethernet header, to `hardware`. All sums are made anew: a packet
+/// that never left this server comes without one.
+pub fn cut(packet: &[u8], hardware: [u8; 6], mtu: usize) -> Vec<Vec<u8>> {
+    let Some((tcp, payload, end)) = parts(packet) else { return Vec::new() };
+    let (head, bytes) = (&packet[..payload], &packet[payload..end]);
+    let most = mtu - (payload - 14);
+    let first = u32::from_be_bytes([head[tcp + 4], head[tcp + 5], head[tcp + 6], head[tcp + 7]]);
+    let pieces = bytes.len().div_ceil(most).max(1);
+    let piece = |at: usize| {
+        let bytes = &bytes[at * most..bytes.len().min((at + 1) * most)];
+        let mut frame = [head, bytes].concat();
+        frame[..6].copy_from_slice(&hardware);
+        let length = (frame.len() - 14) as u16;
+        frame[16..18].copy_from_slice(&length.to_be_bytes());
+        frame[24..26].fill(0);
+        let checksum = !sum(&frame[14..tcp], 0);
+        frame[24..26].copy_from_slice(&checksum.to_be_bytes());
+        frame[tcp + 4..tcp + 8].copy_from_slice(&first.wrapping_add((at * most) as u32).to_be_bytes());
+        if at + 1 < pieces {
+            frame[tcp + 13] &= !(FIN | PSH);
+        }
+        frame[tcp + 16..tcp + 18].fill(0);
+        let around = u32::from(sum(&frame[26..34], 0)) + libc::IPPROTO_TCP as u32 + (frame.len() - tcp) as u32;
+        let checksum = !sum(&frame[tcp..], around);
+        frame[tcp + 16..tcp + 18].copy_from_slice(&checksum.to_be_bytes());
+        frame
+    };
+    (0..pieces).map(piece).collect()
+}
+
 /// The ones' complement sum of 16-bit words, from `start`.
 fn sum(bytes: &[u8], start: u32) -> u16 {
-    let mut sum = bytes.chunks(2).fold(start, |sum, two| sum + u32::from(u16::from_be_bytes([two[0], two[1]])));
+    // A last byte without a neighbour counts as if a zero followed.
+    let mut sum =
+        bytes.chunks(2).fold(start, |sum, two| sum + (u32::from(two[0]) << 8) + two.get(1).map_or(0, |b| (*b).into()));
     while sum > 0xffff {
         sum = (sum & 0xffff) + (sum >> 16);
     }
@@ -103,11 +155,45 @@ fn sum(bytes: &[u8], start: u32) -> u16 {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
 
-    const FLOW: Flow =
+    pub const FLOW: Flow =
         Flow { at: [10, 64, 0, 3], caller: [10, 64, 0, 4], caller_port: [0xa8, 0xca], port: [0x1b, 0x58] };
+
+    /// A caller's packet as another machine on this server sends it: without checksums.
+    pub fn packet(sequence: u32, acknowledged: u32, payload: &[u8]) -> Vec<u8> {
+        let mut frame = segment([2, 0, 10, 64, 0, 3], &FLOW, sequence.to_be_bytes(), ACK | PSH).to_vec();
+        frame[42..46].copy_from_slice(&acknowledged.to_be_bytes());
+        frame[50..52].fill(0);
+        frame.extend(payload);
+        let length = (frame.len() - 14) as u16;
+        frame[16..18].copy_from_slice(&length.to_be_bytes());
+        frame
+    }
+
+    #[test]
+    fn a_large_packet_is_cut_into_frames_that_say_the_same() {
+        let bytes: Vec<u8> = (0..4001_u32).map(|at| at as u8).collect();
+        let mut whole = packet(u32::MAX - 100, 77, &bytes);
+        whole[47] |= FIN;
+        // What a short frame is filled up with is none of it.
+        let filled = [whole.clone(), vec![9; 5]].concat();
+        let frames = cut(&filled, [2, 0, 10, 64, 0, 9], 1500);
+        assert_eq!(frames.iter().map(|frame| frame.len() - 54).collect::<Vec<_>>(), [1460, 1460, 1081]);
+        assert_eq!(frames.iter().flat_map(|frame| &frame[54..]).copied().collect::<Vec<_>>(), bytes);
+        assert_eq!(frames.iter().map(|frame| frame[47]).collect::<Vec<_>>(), [ACK, ACK, ACK | PSH | FIN]);
+        for (at, frame) in frames.iter().enumerate() {
+            let (ip, tcp) = frame[14..].split_at(20);
+            assert_eq!(frame[..6], [2, 0, 10, 64, 0, 9]);
+            assert_eq!(tcp[4..8], (u32::MAX - 100).wrapping_add(at as u32 * 1460).to_be_bytes());
+            assert_eq!(tcp[8..12], 77_u32.to_be_bytes());
+            assert_eq!(sum(ip, 0), 0xffff);
+            assert_eq!(sum(tcp, u32::from(sum(&ip[12..20], 0)) + 6 + tcp.len() as u32), 0xffff);
+        }
+        assert_eq!(cut(&packet(1, 1, b""), [0; 6], 1500).len(), 1, "a bare acknowledgement is one too");
+        assert!(cut(&whole[..60], [0; 6], 1500).is_empty(), "less than its header says");
+    }
 
     #[test]
     fn both_checksums_hold() {

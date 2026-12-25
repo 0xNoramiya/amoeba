@@ -313,7 +313,7 @@ impl Daemon {
         }
     }
 
-    async fn fulfil(&self, id: &str, wish: Wish) -> Result<()> {
+    async fn fulfil(self: &Arc<Self>, id: &str, wish: Wish) -> Result<()> {
         let family = self.family_of(id)?;
         let machine = |tap| {
             let member = family.members.iter().find(|member| member.tap == tap);

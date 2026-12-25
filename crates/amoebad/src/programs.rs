@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use aya::maps::{HashMap, Map, MapData, MapError, PerCpuArray, RingBuf};
 use aya::programs::links::{FdLink, LinkOrder};
-use aya::programs::{SchedClassifier, TcAttach, TcAttachType};
+use aya::programs::{ProgramFd, ProgramInfo, SchedClassifier, TcAttach, TcAttachType, Xdp};
 use aya::{EbpfLoader, Pod};
 use newborn::sockets::Socket;
 
@@ -101,6 +101,8 @@ const LIVE: u32 = 0;
 /// From linux/bpf.h.
 const BPF_NOEXIST: u64 = 1;
 const BPF_MAP_LOOKUP_AND_DELETE_ELEM: libc::c_long = 21;
+const BPF_PROG_TEST_RUN: libc::c_long = 10;
+const BPF_F_TEST_XDP_LIVE_FRAMES: u32 = 2;
 const GATED: u32 = 1;
 const COUNTS: [&str; 6] = ["gated_in", "gated_out", "steered_in", "steered_out", "strayed", "no_member"];
 
@@ -153,6 +155,12 @@ pub fn tap_of(address: Ipv4Addr) -> Result<u32> {
     Ok(u32::from_ne_bytes([net[16], net[17], net[18], net[19]]))
 }
 
+/// The longest IP packet the machine behind a tap takes at once.
+pub fn mtu_of(tap: u32) -> Option<usize> {
+    let mtu = fs::read_to_string(Path::new("/sys/class/net").join(name_of(tap)?).join("mtu")).ok()?;
+    mtu.trim().parse().ok()
+}
+
 /// The name of a link that is still there. It goes when its machine does, and its number is not given again.
 pub fn name_of(tap: u32) -> Option<String> {
     let mut name = [0; libc::IF_NAMESIZE];
@@ -164,6 +172,18 @@ pub fn name_of(tap: u32) -> Option<String> {
     Some(unsafe { std::ffi::CStr::from_ptr(name.as_ptr()) }.to_string_lossy().into_owned())
 }
 
+/// Attaches a pinned program in front of all others at a tap.
+fn attach(program: &Path, tap: u32, way: TcAttachType, pin: &Path) -> Result<()> {
+    if pin.exists() {
+        fs::remove_file(pin)?;
+    }
+    let mut program = SchedClassifier::from_pin(program)?;
+    let link = program.attach(tap, TcAttach::Tcx { attach_type: way, order: LinkOrder::first() })?;
+    let link: FdLink = program.take_link(link)?.try_into()?;
+    link.pin(pin)?;
+    Ok(())
+}
+
 pub struct Programs {
     pins: PathBuf,
     members: HashMap<MapData, u32, Member>,
@@ -173,8 +193,7 @@ pub struct Programs {
     ports: HashMap<MapData, Port, u8>,
     homes: HashMap<MapData, u32, Homes>,
     counted: PerCpuArray<MapData, u64>,
-    to_guest: SchedClassifier,
-    from_guest: SchedClassifier,
+    as_she_would: ProgramFd,
 }
 
 impl Programs {
@@ -210,8 +229,11 @@ impl Programs {
             program.load()?;
             program.pin(pins.join(name))?;
         }
+        let as_she_would: &mut Xdp = object.program_mut("as_she_would").context("as_she_would")?.try_into()?;
+        as_she_would.load()?;
+        as_she_would.pin(pins.join("as_she_would"))?;
         // OWNERS last: it is what says that the rest is there.
-        for name in ["MEMBERS", "HOMES", "PORTS", "STRAYS", "COUNTED", "OWNERS"] {
+        for name in ["MEMBERS", "HOMES", "PORTS", "STRAYS", "HELD", "COUNTED", "OWNERS"] {
             object.map(name).context(name)?.pin(pins.join(name))?;
         }
         Ok(())
@@ -226,38 +248,34 @@ impl Programs {
             ports: HashMap::try_from(Map::HashMap(map("PORTS")?))?,
             homes: HashMap::try_from(Map::HashMap(map("HOMES")?))?,
             counted: PerCpuArray::try_from(Map::PerCpuArray(map("COUNTED")?))?,
-            to_guest: SchedClassifier::from_pin(pins.join("to_guest"))?,
-            from_guest: SchedClassifier::from_pin(pins.join("from_guest"))?,
+            as_she_would: ProgramInfo::from_pin(pins.join("as_she_would"))?.fd()?,
             pins: pins.to_owned(),
         })
     }
 
-    pub fn strays(&self) -> Result<RingBuf<MapData>> {
-        Ok(RingBuf::try_from(Map::RingBuf(MapData::from_pin(self.pins.join("STRAYS"))?))?)
+    /// What the programs report under this name: `STRAYS`, or packets `HELD` at the gate.
+    pub fn reports(&self, name: &str) -> Result<RingBuf<MapData>> {
+        Ok(RingBuf::try_from(Map::RingBuf(MapData::from_pin(self.pins.join(name))?))?)
     }
 
     fn links(&self, tap: u32) -> [PathBuf; 2] {
         ["to_guest", "from_guest"].map(|name| self.pins.join(format!("links/{tap}-{name}")))
     }
 
-    /// Makes the machine behind `tap` a member. First the map, then the programs: until they are attached, virtax's own
-    /// program drops all she says in the family's name.
-    pub fn admit(&mut self, tap: u32, member: Member) -> Result<()> {
+    /// Makes the machine behind `tap` a member. First the map, then the programs, by whoever calls what this returns:
+    /// until they are attached, virtax's own program drops all she says in the family's name. Attaching takes the
+    /// kernel tens of milliseconds, and nobody else has to wait for that.
+    #[must_use = "she is no member before the programs are attached"]
+    pub fn admit(&mut self, tap: u32, member: Member) -> Result<impl FnOnce() -> Result<()> + Send + use<>> {
         self.members.insert(&tap, &member, 0)?;
-        let [to_guest, from_guest] = self.links(tap);
-        for (program, way, pin) in [
-            (&mut self.to_guest, TcAttachType::Egress, to_guest),
-            (&mut self.from_guest, TcAttachType::Ingress, from_guest),
-        ] {
-            if pin.exists() {
-                fs::remove_file(&pin)?;
-            }
-            let at_the_front = TcAttach::Tcx { attach_type: way, order: LinkOrder::first() };
-            let link = program.attach(tap, at_the_front)?;
-            let link: FdLink = program.take_link(link)?.try_into()?;
-            link.pin(&pin)?;
-        }
-        Ok(())
+        let ([to_guest, from_guest], pins) = (self.links(tap), self.pins.clone());
+        Ok(move || {
+            std::thread::scope(|both| {
+                let other = both.spawn(|| attach(&pins.join("to_guest"), tap, TcAttachType::Egress, &to_guest));
+                attach(&pins.join("from_guest"), tap, TcAttachType::Ingress, &from_guest)?;
+                other.join().unwrap_or_else(|_| anyhow::bail!("attaching to tap {tap} panicked"))
+            })
+        })
     }
 
     pub fn member(&self, tap: u32) -> Option<Member> {
@@ -402,6 +420,56 @@ impl Programs {
             error if error.raw_os_error() == Some(libc::ENOENT) => Ok(None),
             error => Err(error).context("taking an entry out of OWNERS"),
         }
+    }
+
+    /// Has the machine behind `tap` say a frame: the kernel takes it as if it had come in there.
+    pub fn utter(&self, tap: u32, frame: &[u8]) -> Result<()> {
+        /// `struct xdp_md`: where the frame begins and ends, and where it came in.
+        #[repr(C)]
+        struct Packet {
+            data: u32,
+            data_end: u32,
+            data_meta: u32,
+            came_in_at: u32,
+            queue: u32,
+            goes_out_at: u32,
+        }
+        #[repr(C)]
+        #[derive(Default)]
+        struct Attributes {
+            program: u32,
+            result: u32,
+            length: u32,
+            length_after: u32,
+            frame: u64,
+            frame_after: u64,
+            times: u32,
+            took: u32,
+            packet_size: u32,
+            packet_size_after: u32,
+            packet: u64,
+            packet_after: u64,
+            flags: u32,
+            processor: u32,
+            at_once: u32,
+            pad: u32,
+        }
+        let length = frame.len() as u32;
+        let packet = Packet { data: 0, data_end: length, data_meta: 0, came_in_at: tap, queue: 0, goes_out_at: 0 };
+        let mut attributes = Attributes {
+            program: self.as_she_would.as_fd().as_raw_fd() as u32,
+            length,
+            frame: frame.as_ptr() as u64,
+            times: 1,
+            packet_size: size_of::<Packet>() as u32,
+            packet: &raw const packet as u64,
+            flags: BPF_F_TEST_XDP_LIVE_FRAMES,
+            ..Default::default()
+        };
+        // SAFETY: the kernel reads a frame and a packet, both as long as we say and alive here.
+        let result =
+            unsafe { libc::syscall(libc::SYS_bpf, BPF_PROG_TEST_RUN, &raw mut attributes, size_of::<Attributes>()) };
+        if result < 0 { Err(std::io::Error::last_os_error().into()) } else { Ok(()) }
     }
 
     pub fn counts(&self) -> Result<BTreeMap<&'static str, u64>> {

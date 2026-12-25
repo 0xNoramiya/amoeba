@@ -33,6 +33,7 @@ struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 4096);
 struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 1024);
          __type(key, __u32); __type(value, struct homes); } HOMES SEC(".maps");
 struct { __uint(type, BPF_MAP_TYPE_RINGBUF); __uint(max_entries, 1 << 20); } STRAYS SEC(".maps");
+struct { __uint(type, BPF_MAP_TYPE_RINGBUF); __uint(max_entries, 1 << 24); } HELD SEC(".maps");
 struct { __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY); __uint(max_entries, COUNTS);
          __type(key, __u32); __type(value, __u64); } COUNTED SEC(".maps");
 
@@ -97,6 +98,27 @@ static __always_inline int quoted(struct __sk_buff *skb, struct heads *h, struct
 	return 1;
 }
 
+// Hands the daemon a packet the gate stops, to be played when it opens. One that finds no room is only lost: whoever
+// said it says it again.
+#define HOLD(SIZE) do { \
+	struct held *it = bpf_ringbuf_reserve(&HELD, sizeof *it + (SIZE), 0); \
+	if (!it) return; \
+	it->flow = *flow; \
+	it->length = length; \
+	it->said_by = said_by; \
+	if (bpf_skb_load_bytes(skb, 0, it->packet, length)) bpf_ringbuf_discard(it, 0); \
+	else bpf_ringbuf_submit(it, 0); \
+} while (0)
+static __always_inline void hold(struct __sk_buff *skb, struct flow *flow, __u32 said_by)
+{
+	// In 64 bits, and out of clang's sight: else it checks a copy, and the verifier knows no bounds of the original.
+	__u64 length = skb->len;
+	asm volatile("" : "+r"(length));
+	if (length < ETH_HLEN || length > HELD_LARGE) return;
+	if (length <= HELD_SMALL) HOLD(HELD_SMALL);
+	else HOLD(HELD_LARGE);
+}
+
 SEC("classifier") int to_guest(struct __sk_buff *skb)
 {
 	__u32 here = skb->ifindex;
@@ -128,7 +150,11 @@ SEC("classifier") int to_guest(struct __sk_buff *skb)
 		// The entry may be of an earlier connection from the same port, and about to be forgotten.
 		owner->dialed = bpf_ktime_get_ns();
 	}
-	if (owner->state == GATED) { counted(GATED_IN); return TCX_DROP; }
+	if (owner->state == GATED) {
+		if (!error) hold(skb, &flow, 0);
+		counted(GATED_IN);
+		return TCX_DROP;
+	}
 	__u32 to = owner->member;
 	if (to == here) return TCX_NEXT;
 	struct member *there = bpf_map_lookup_elem(&MEMBERS, &to);
@@ -159,7 +185,13 @@ SEC("classifier") int from_guest(struct __sk_buff *skb)
 	struct owner *owner = in_the_familys ? bpf_map_lookup_elem(&OWNERS, &flow) : 0;
 	// The first machine keeps whatever nobody was given: its calls out, and callers never moved.
 	if (!owner && at_the_door) return TCX_NEXT;
-	if (owner && owner->state == GATED) { counted(GATED_OUT); return TCX_DROP; }
+	if (owner && owner->state == GATED) {
+		// The mother's are never said: her daughter says all of it herself. She does so as soon as she lives, and
+		// repeats it only much later.
+		if (owner->member != here) hold(skb, &flow, here);
+		counted(GATED_OUT);
+		return TCX_DROP;
+	}
 	if (owner && owner->member == here) {
 		if (at_the_door) return TCX_NEXT;
 		__u32 door = self->door;
@@ -183,5 +215,9 @@ SEC("classifier") int from_guest(struct __sk_buff *skb)
 	}
 	return TCX_DROP;
 }
+
+// Attached nowhere. The daemon has the kernel run it on a packet as if that came in at a member's tap, and it goes on from
+// there: past from_guest and virtax's own program, like everything she says.
+SEC("xdp") int as_she_would(struct xdp_md *packet) { (void)packet; return XDP_PASS; }
 
 char LICENSE[] SEC("license") = "GPL";

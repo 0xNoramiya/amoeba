@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 cargo build --release -p amoebad
 sudo install -d -m 700 /etc/amoeba
 printf 'VIRTAX_API=%s\nVIRTAX_API_KEY=%s\n' "$VIRTAX_API" "$VIRTAX_API_KEY" | sudo install -m 600 /dev/stdin /etc/amoeba/env
-sudo install -m 755 target/release/amoeba /usr/local/bin/.amoeba.new
+sudo install -m 755 "${CARGO_TARGET_DIR:-target}/release/amoeba" /usr/local/bin/.amoeba.new
 sudo mv /usr/local/bin/.amoeba.new /usr/local/bin/amoeba
 sudo install -m 644 deploy/amoeba.service /etc/systemd/system/amoeba.service
 sudo systemctl daemon-reload

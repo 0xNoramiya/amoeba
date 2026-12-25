@@ -5,6 +5,7 @@ mod cluster;
 mod daemon;
 mod divide;
 mod family;
+mod held;
 mod programs;
 mod strays;
 mod tend;

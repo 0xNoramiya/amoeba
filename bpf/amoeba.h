@@ -23,5 +23,10 @@ struct flow { __u32 at, caller; __u16 caller_port, port; }; /* at: the machine's
 enum { LIVE = 0, GATED = 1 };
 struct owner { __u32 member, state; __u64 dialed; }; /* dialed: when the caller last sent a SYN. A port is used again */
 struct stray { struct flow flow; __u32 member, acknowledged; };
+/* A packet that came while the gate was shut, from its Ethernet header on. In two sizes, since a program has to know how
+ * much it takes: a packet as it is on a wire, and one the host has yet to cut. `said_by` is a machine's tap, or 0 when a
+ * caller said it. */
+struct held { struct flow flow; __u32 length, said_by; __u8 packet[]; };
+enum { HELD_SMALL = 1600, HELD_LARGE = 65600 };
 enum { GATED_IN, GATED_OUT, STEERED_IN, STEERED_OUT, STRAYED, NO_MEMBER, COUNTS };
 #endif
