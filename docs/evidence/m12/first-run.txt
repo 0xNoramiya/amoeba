@@ -1,0 +1,464 @@
+# The commands of "Run it" in the README of 6e31670, printed by e2e/first-run.sh, 26 December 2026. The server is amoeba,
+# the user on it a new one with an empty home. Block 1 is a dry run in a new directory: the cluster was installed from the
+# same file on 25 December, when the server was blank (m0). The line with the API key is left out, ~ stands for the
+# directory on the laptop, and git clone was led to a copy of the repository on the server, since it was private.
+
+## block 1, on the laptop
+SERVER=amoeba.boxd
+AT=$(ssh "$SERVER" ip -4 route get 1.1.1.1 | sed -n 's/.* src \([^ ]*\).*/\1/p')
+CARD=$(ssh "$SERVER" ip -4 route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p')
+mkdir -p ~/virtax-one && cd ~/virtax-one
+curl -fsSL https://storage.googleapis.com/virtax-releases/install-virtax-install.sh | VIRTAX_VERSION=0.1.21 sh
+Installing virtax-install 0.1.21 (linux-x86_64)...
+Installed virtax-install 0.1.21 to ~/virtax-one/virtax-install
+
+This script checks the program against the release's SHA256SUMS only. To check where it was built too, with the GitHub CLI:
+  curl -fsSLO https://storage.googleapis.com/virtax-releases/releases/0.1.21/virtax-install-linux-x86_64
+  gh attestation verify virtax-install-linux-x86_64 --repo boxd-sh/virtax --signer-workflow boxd-sh/virtax/.github/workflows/release.yml --source-ref refs/heads/main
+
+Write a starter cluster file beside it with:
+  ~/virtax-one/virtax-install init
+./virtax-install init --example single-node
+Wrote starter cluster config to cluster.toml
+Edit it with your host, then run:
+  virtax-install up cluster.toml --dry-run
+sed -i "s/ubuntu@192.0.2.10/$SERVER/; s/192.0.2.10/$AT/; s/\"eth0\"/\"$CARD\"/; s/\"latest\"/\"0.1.21\"/" cluster.toml
+./virtax-install up cluster.toml --dry-run
+virtax-install: the cluster file is cluster.toml, and its state is in ./.virtax-state
+virtax-install dry run succeeded!
+  release: https://storage.googleapis.com/virtax-releases (0.1.21)
+  state:   ./.virtax-state
+  control: 1 node(s)
+  worker:  1 node(s)
+  ingress: 1 node(s)
+  firewall: amoeba.boxd: not looked at in a dry run; every node is reached at this one target, and a single node's run says its firewall's lines from its own network
+  forwarding: turned on where it is off on each worker's and ingress node's host (net.ipv4.ip_forward = 1, kept by /etc/sysctl.d/60-virtax-forward.conf); a host that forwards already is left as it is
+virtax-install: a dry run reaches no host: the hosts were not looked at, nor whether each service runs its file's program, and the cluster's rules were not asked, so whether the release can follow them is not known
+
+## block 2, on the server
+sudo apt-get update
+Get:1 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+Hit:2 https://storage.googleapis.com/boxd-releases/apt/guest-kernel noble InRelease
+Hit:3 https://xpra.org noble InRelease
+Get:4 http://security.ubuntu.com/ubuntu noble-security/main amd64 Components [71.4 kB]
+Get:5 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Components [98.4 kB]
+Hit:6 http://archive.ubuntu.com/ubuntu noble InRelease
+Get:7 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+Get:8 http://archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+Get:9 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Components [255 kB]
+Get:10 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Components [536 kB]
+Get:11 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Components [888 B]
+Get:12 http://archive.ubuntu.com/ubuntu noble-backports/main amd64 Components [6348 B]
+Get:13 http://archive.ubuntu.com/ubuntu noble-backports/universe amd64 Components [13.7 kB]
+Fetched 1360 kB in 1s (1476 kB/s)
+Reading package lists...
+sudo apt-get install -y git curl jq make clang gcc libbpf-dev libelf-dev zlib1g-dev libzstd-dev musl-tools golang-go
+Reading package lists...
+Building dependency tree...
+Reading state information...
+git is already the newest version (1:2.43.0-1ubuntu7.5).
+curl is already the newest version (8.5.0-2ubuntu10.17).
+jq is already the newest version (1.7.1-3ubuntu0.24.04.4).
+make is already the newest version (4.3-4.1build2).
+clang is already the newest version (1:18.0-59~exp2).
+gcc is already the newest version (4:13.2.0-7ubuntu1).
+libbpf-dev is already the newest version (1:1.3.0-2ubuntu0.1).
+libelf-dev is already the newest version (0.190-1.1ubuntu0.2).
+zlib1g-dev is already the newest version (1:1.3.dfsg-3.1ubuntu2.3).
+libzstd-dev is already the newest version (1.5.5+dfsg2-2ubuntu0.1).
+musl-tools is already the newest version (1.2.4-2).
+golang-go is already the newest version (2:1.22~2build1).
+The following packages were automatically installed and are no longer required:
+  bridge-utils dns-root-data dnsmasq-base
+Use 'sudo apt autoremove' to remove them.
+0 upgraded, 0 newly installed, 0 to remove and 2 not upgraded.
+curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal -t x86_64-unknown-linux-musl
+info: downloading installer
+info: profile set to minimal
+info: default host tuple is x86_64-unknown-linux-gnu
+info: syncing channel updates for stable-x86_64-unknown-linux-gnu
+info: latest update on 2026-12-24 for version 1.101.0 (4fe83d837 2026-12-22)
+info: downloading 4 components
+info: default toolchain set to stable-x86_64-unknown-linux-gnu
+
+  stable-x86_64-unknown-linux-gnu installed - rustc 1.101.0 (4fe83d837 2026-12-22)
+
+
+Rust is installed now. Great!
+
+To get started you may need to restart your current shell.
+This would reload your PATH environment variable to include
+Cargo's bin directory ($HOME/.cargo/bin).
+
+To configure your current shell, you need to source the
+corresponding env file under $HOME/.cargo.
+
+Consider running the right command for your shell (note the leading DOT):
+. "$HOME/.cargo/env" # For sh/ash/dash/pdksh/bash
+cargo:rerun-if-env-changed=CC_x86_64-unknown-linux-gnu
+CC_x86_64-unknown-linux-gnu = None
+cargo:rerun-if-env-changed=CC_x86_64_unknown_linux_gnu
+CC_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=HOST_CC
+HOST_CC = None
+cargo:rerun-if-env-changed=CC
+CC = None
+cargo:rerun-if-env-changed=CC_ENABLE_DEBUG_OUTPUT
+cargo:rerun-if-env-changed=CPATH
+cargo:rerun-if-env-changed=C_INCLUDE_PATH
+cargo:rerun-if-env-changed=CPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJC_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJCPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=COMPILER_PATH
+cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH
+cargo:rerun-if-env-changed=GCC_EXEC_PREFIX
+cargo:rerun-if-env-changed=CRATE_CC_NO_DEFAULTS
+CRATE_CC_NO_DEFAULTS = None
+cargo:rerun-if-env-changed=CPPFLAGS
+CPPFLAGS = None
+cargo:rerun-if-env-changed=HOST_CPPFLAGS
+HOST_CPPFLAGS = None
+cargo:rerun-if-env-changed=CPPFLAGS_x86_64_unknown_linux_gnu
+CPPFLAGS_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=CPPFLAGS_x86_64-unknown-linux-gnu
+CPPFLAGS_x86_64-unknown-linux-gnu = None
+cargo:rerun-if-env-changed=CFLAGS
+CFLAGS = None
+cargo:rerun-if-env-changed=HOST_CFLAGS
+HOST_CFLAGS = None
+cargo:rerun-if-env-changed=CFLAGS_x86_64_unknown_linux_gnu
+CFLAGS_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=CFLAGS_x86_64-unknown-linux-gnu
+CFLAGS_x86_64-unknown-linux-gnu = None
+curl -fsSL https://storage.googleapis.com/virtax-releases/install-vx.sh | VIRTAX_VERSION=0.1.21 sh
+Installing vx 0.1.21 (linux-x86_64)...
+Installed vx to /home/first/.local/bin/vx
+
+This script checks the archive against the release's SHA256SUMS only. To check where it was built too, with the GitHub CLI:
+  curl -fsSLO https://storage.googleapis.com/virtax-releases/releases/0.1.21/vx-linux-x86_64.tar.gz
+  gh attestation verify vx-linux-x86_64.tar.gz --repo boxd-sh/virtax --signer-workflow boxd-sh/virtax/.github/workflows/release.yml --source-ref refs/heads/main
+
+Add /home/first/.local/bin to your PATH, for example:
+  export PATH="/home/first/.local/bin:$PATH"
+
+Enable shell completions with:
+  vx completion --help
+git clone https://github.com/0xNoramiya/amoeba ~/amoeba
+Cloning into '/home/first/amoeba'...
+done.
+14.73user 2.82system 0:17.65elapsed 99%CPU (0avgtext+0avgdata 673720maxresident)k
+10760inputs+2100880outputs (22major+488460minor)pagefaults 0swaps
+
+## block 3, on the laptop
+SERVER=amoeba.boxd AT=10.45.15.238
+ssh "$SERVER" 'umask 077; cat > virtax.env' <<< "export VIRTAX_API=$AT VIRTAX_API_KEY=$(cat .virtax-state/api-key)"
+IMAGE=$(ssh "$SERVER" '. ~/.cargo/env; bash ~/amoeba/e2e/image.sh')
+go: downloading github.com/google/go-containerregistry v0.20.2
+go: downloading github.com/docker/cli v27.1.1+incompatible
+go: downloading github.com/opencontainers/image-spec v1.1.0-rc3
+go: downloading github.com/spf13/cobra v1.7.0
+go: downloading github.com/mitchellh/go-homedir v1.1.0
+go: downloading golang.org/x/sync v0.2.0
+go: downloading github.com/opencontainers/go-digest v1.0.0
+go: downloading github.com/docker/distribution v2.8.2+incompatible
+go: downloading github.com/containerd/stargz-snapshotter/estargz v0.14.3
+go: downloading github.com/google/go-cmp v0.5.9
+go: downloading github.com/klauspost/compress v1.16.5
+go: downloading github.com/spf13/pflag v1.0.5
+go: downloading github.com/vbatts/tar-split v0.11.3
+go: downloading github.com/pkg/errors v0.9.1
+go: downloading github.com/sirupsen/logrus v1.9.1
+go: downloading github.com/docker/docker-credential-helpers v0.7.0
+go: downloading golang.org/x/sys v0.15.0
+cat >> cluster.toml <<E
+
+[[cluster.guest_services]]
+name = "amoeba"
+image = "$IMAGE"
+command = ["/newborn", "serve"]
+hooks = ["after-start-from-point"]
+E
+./virtax-install up cluster.toml
+virtax-install: the cluster file is cluster.toml, and its state is in ./.virtax-state
+virtax-install: target release 0.1.21 (the host module built on each worker from virtax-host-dkms_0.1.21_all.deb)
+virtax-install: running preflight checks over SSH...
+  ok: ingress-0 (amoeba.boxd)
+  ok: ctl-0 (amoeba.boxd)
+  ok: worker-0 (amoeba.boxd)
+virtax-install: every node is on one host, a single node: each takes an address of its own from 10.255.255.248/29 (worker 10.255.255.249, ingress 10.255.255.250, control 10.255.255.251); the API is reached at 10.45.15.238:7400
+virtax-install: converging control node 'ctl-0' on amoeba.boxd (control.toml changed)...
+  virtax-node[control]: control binaries 0.1.21 are already installed
+  virtax-node[control]: the single node's network is already up to date
+  virtax-node[control]: virtax-control.service restarted
+  virtax-node[control]: virtax-console.service is already up to date
+virtax-install: connected to control plane leader ctl-0
+virtax-install: upgrading worker 'worker-0' on amoeba.boxd (worker.toml changed)...
+  draining worker 'worker-0'...
+  worker 'worker-0' is drained
+  worker 'worker-0' holds nothing of any machine
+  virtax-node[worker]: downloading manifest.json
+  virtax-node[worker]: worker binaries 0.1.21 are already installed
+  virtax-node[worker]: this host forwards packets already: left as it is
+  virtax-node[worker]: guest bundle 0.1.21 is already installed
+  virtax-node[worker]: the single node's network is already up to date
+  virtax-node[worker]: virtax-storage.service is already up to date
+  virtax-node[worker]: virtax-worker.service restarted
+  undrained worker 'worker-0'
+virtax-install: converging ingress node 'ingress-0' on amoeba.boxd (ingress.toml changed)...
+  virtax-node[ingress]: ingress binary 0.1.21 is already installed
+  virtax-node[ingress]: this host forwards packets already: left as it is
+  virtax-node[ingress]: the single node's network is already up to date
+  virtax-node[ingress]: virtax-ingress.service restarted
+
+Virtax 0.1.21 is up!
+  control nodes: 1
+  joined learners: 2
+  state directory: ./.virtax-state
+  operator API key: ./.virtax-state/api-key
+  control API for callers: 10.45.15.238:7400
+  web console: http://10.255.255.251:7480
+
+real	1m22.955s
+user	0m0.299s
+sys	0m0.351s
+
+## blocks 4 and 5, on the server, in one shell
+. ~/virtax.env; . ~/.cargo/env; PATH=~/.local/bin:$PATH; cd ~/amoeba
+#!/bin/sh
+# rustup shell setup
+# affix colons on either side of $PATH to simplify matching
+case ":${PATH}:" in
+    *:"$HOME/.cargo/bin":*)
+        ;;
+    *)
+        # Prepending path in case a system-installed rustc needs to be overridden
+        export PATH="$HOME/.cargo/bin:$PATH"
+        ;;
+esac
+make install                                    # the daemon, as a service
+bash deploy/install.sh
+ Downloading crates ...
+  Downloaded anstream v1.0.1
+  Downloaded anstyle-query v1.1.6
+  Downloaded anstyle v1.0.15
+  Downloaded colorchoice v1.0.6
+  Downloaded anstyle-parse v1.0.1
+  Downloaded clap_lex v1.1.2
+  Downloaded assert_matches v1.5.0
+  Downloaded find-msvc-tools v0.1.18
+  Downloaded is_terminal_polyfill v1.70.2
+  Downloaded autocfg v1.5.2
+  Downloaded foldhash v0.2.0
+  Downloaded clap_derive v4.6.9
+  Downloaded getrandom v0.2.17
+  Downloaded clap v4.6.10
+  Downloaded crc32fast v1.5.6
+  Downloaded clap_builder v4.6.10
+  Downloaded cc v1.16.0
+  Downloaded aya-obj v0.6.0
+  Downloaded aya v0.16.0
+  Downloaded num-traits v0.2.19
+  Downloaded openssl-probe v0.2.2
+  Downloaded object v0.40.0
+  Downloaded ordered-float v2.10.1
+  Downloaded ring v0.17.14
+  Downloaded scopeguard v1.2.0
+  Downloaded serde-value v0.7.0
+  Downloaded rustls-native-certs v0.8.5
+  Downloaded rustls-webpki v0.103.17
+  Downloaded rustls v0.23.49
+  Downloaded rustls-pki-types v1.16.0
+  Downloaded shlex v2.0.1
+  Downloaded subtle v2.6.1
+  Downloaded strsim v0.11.1
+  Downloaded tokio-rustls v0.26.6
+  Downloaded untrusted v0.9.0
+  Downloaded zeroize v1.9.2
+  Downloaded utf8parse v0.2.2
+  Downloaded virtax-machine v0.1.21
+  Downloaded virtax-cluster-proto v0.1.21
+  Downloaded virtax v0.1.21
+  Downloaded virtax-client v0.1.21
+  Downloaded virtax-control-api v0.1.21
+   Compiling bytes v1.12.2
+   Compiling libc v0.2.192
+   Compiling pin-project-lite v0.2.19
+   Compiling futures-core v0.3.34
+   Compiling foldhash v0.2.0
+   Compiling equivalent v1.0.3
+   Compiling itoa v1.0.19
+   Compiling cfg-if v1.0.5
+   Compiling find-msvc-tools v0.1.18
+   Compiling shlex v2.0.1
+   Compiling futures-sink v0.3.34
+   Compiling slab v0.4.12
+   Compiling tracing-core v0.1.37
+   Compiling hashbrown v0.17.2
+   Compiling cc v1.16.0
+   Compiling serde_core v1.0.230
+   Compiling futures-task v0.3.34
+   Compiling zeroize v1.9.2
+   Compiling memchr v2.8.4
+   Compiling sync_wrapper v1.0.3
+   Compiling tower-service v0.3.3
+   Compiling httparse v1.10.1
+   Compiling rustls-pki-types v1.16.0
+   Compiling tracing v0.1.45
+   Compiling indexmap v2.15.0
+   Compiling http v1.6.0
+   Compiling futures-util v0.3.34
+   Compiling atomic-waker v1.1.2
+   Compiling errno v0.3.15
+   Compiling socket2 v0.6.7
+   Compiling mio v1.2.6
+   Compiling signal-hook-registry v1.4.9
+   Compiling tokio v1.55.0
+   Compiling getrandom v0.2.17
+   Compiling log v0.4.35
+   Compiling http-body v1.1.0
+   Compiling untrusted v0.9.0
+   Compiling try-lock v0.2.5
+   Compiling fnv v1.0.7
+   Compiling futures-channel v0.3.34
+   Compiling want v0.3.2
+   Compiling ring v0.17.14
+   Compiling smallvec v1.16.7
+   Compiling rustls v0.23.49
+   Compiling tower-layer v0.3.3
+   Compiling httpdate v1.0.4
+   Compiling once_cell v1.21.4
+   Compiling http-body-util v0.1.5
+   Compiling prost v0.14.6
+   Compiling subtle v2.6.1
+   Compiling mime v0.3.18
+   Compiling thiserror v2.0.24
+   Compiling autocfg v1.5.2
+   Compiling axum-core v0.5.6
+   Compiling percent-encoding v2.3.2
+   Compiling base64 v0.22.1
+   Compiling openssl-probe v0.2.2
+   Compiling matchit v0.8.4
+   Compiling rustls-native-certs v0.8.5
+   Compiling num-traits v0.2.19
+   Compiling pin-project v1.2.0
+   Compiling serde v1.0.230
+   Compiling prost-types v0.14.6
+   Compiling virtax-machine v0.1.21
+   Compiling zmij v1.0.23
+   Compiling virtax-cluster-proto v0.1.21
+   Compiling crc32fast v1.5.6
+   Compiling serde_json v1.0.157
+   Compiling virtax-control-api v0.1.21
+   Compiling ordered-float v2.10.1
+   Compiling utf8parse v0.2.2
+   Compiling anstyle-parse v1.0.1
+   Compiling serde-value v0.7.0
+   Compiling virtax-client v0.1.21
+   Compiling colorchoice v1.0.6
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle v1.0.15
+   Compiling anstyle-query v1.1.6
+   Compiling prost-reflect v0.16.5
+   Compiling anstream v1.0.1
+   Compiling object v0.40.0
+   Compiling anyhow v1.0.105
+   Compiling clap_lex v1.1.2
+   Compiling strsim v0.11.1
+   Compiling clap_builder v4.6.10
+   Compiling newborn v0.1.0 (/home/first/amoeba/crates/newborn)
+   Compiling clap_derive v4.6.9
+   Compiling scopeguard v1.2.0
+   Compiling bitflags v2.13.2
+   Compiling amoebad v0.1.0 (/home/first/amoeba/crates/amoebad)
+   Compiling assert_matches v1.5.0
+   Compiling tokio-util v0.7.20
+   Compiling tokio-stream v0.1.19
+   Compiling h2 v0.4.21
+   Compiling tower v0.5.3
+   Compiling clap v4.6.10
+   Compiling axum v0.8.9
+   Compiling hyper v1.13.1
+   Compiling rustls-webpki v0.103.17
+   Compiling aya-obj v0.6.0
+   Compiling hyper-util v0.1.22
+   Compiling aya v0.16.0
+   Compiling hyper-timeout v0.5.2
+   Compiling tokio-rustls v0.26.6
+   Compiling tonic v0.14.11
+   Compiling tonic-prost v0.14.11
+   Compiling virtax v0.1.21
+    Finished `release` profile [optimized] target(s) in 40.21s
+
+NET=$(vx network create --name first --json | jq -r .id)
+DISK=$(vx disk from-image docker.io/library/busybox:1.37 --json | jq -r .id)
+vx disk wait "$DISK"
+│ Waiting for the disk dsk_8b9cf9c308c1a7bac718…
+The disk dsk_8b9cf9c308c1a7bac718 is ready.
+M=$(vx machine create "$DISK" --net "eth0=$NET" --service amoeba --json -- nc -ll -p 7000 -e cat | jq -r .id)
+vx machine wait "$M" running
+│ Waiting for the machine mch_eb109fbf2b91e3d7257a to be running…
+          ID: mch_eb109fbf2b91e3d7257a
+        Kind: oci
+Architecture: x86-64
+       Phase: running
+      Worker: worker-0
+  Processors: 1 of at most 1
+      Memory: 1 GiB of at most 1 GiB
+     Devices: boot  block  dsk_8b9cf9c308c1a7bac718
+              eth0  net  net_47c22449b4f4bf2b8d01  10.64.0.2  out: everything
+     Command: nc -ll -p 7000 -e cat
+   Variables: PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    Services: amoeba
+
+AT=$(vx machine get "$M" --json | jq -r '.shape.devices[] | select(.kind == "net").address')
+
+exec 3<> "/dev/tcp/$AT/7000" 4<> "/dev/tcp/$AT/7000"
+sudo amoeba adopt "$M" --port 7000              # the connections on port 7000 may move, each by itself
+mch_eb109fbf2b91e3d7257a is the first of a family at 10.64.0.2
+sudo amoeba divide "$M"
+mch_754a6d26c8162ee6d34b is born of mch_eb109fbf2b91e3d7257a
+  1 connections moved to her, 1 stayed
+  the gate was shut for 315 ms
+    searched         21.1 ms
+    written ahead    146.1 ms
+    listed           40.7 ms
+    gate              0.0 ms
+    capture           1.9 ms
+    point ready      64.1 ms
+    disks             2.0 ms
+    placed            2.6 ms
+    running         235.8 ms
+    born              7.8 ms
+    admit             0.9 ms
+    open              0.1 ms
+    reap            658.8 ms
+    release          12.5 ms
+  0 strays left after 1 rounds
+sudo amoeba family                              # two machines, with one caller each
+the family at 10.64.0.2, ports 7000
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_eb109fbf2b91e3d7257a   0          10.64.0.2              1      ?
+  mch_754a6d26c8162ee6d34b   1          10.64.0.3              1      ?
+for caller in 3 4; do echo "caller $caller is still here" >&$caller; read -rt 10 said <&$caller; echo "$said"; done
+caller 3 is still here
+caller 4 is still here
+exec 3>&- 4>&-
+D=$(sudo amoeba --json family "$M" | jq -r '.families[0].family.members[1].machine')
+sudo amoeba retire "$D" --drain
+mch_754a6d26c8162ee6d34b is retired
+sudo amoeba retire "$M"
+mch_eb109fbf2b91e3d7257a is a machine like any other again
+vx machine stop "$M" --force --wait; vx machine remove "$M"; vx disk remove "$DISK"; vx network remove "$NET"
+│ Stopping machine mch_eb109fbf2b91e3d7257a
+The machine mch_eb109fbf2b91e3d7257a is stopped.
+Removed the machine mch_eb109fbf2b91e3d7257a.
+Its disks stay: dsk_8b9cf9c308c1a7bac718.
+Removed the disk dsk_8b9cf9c308c1a7bac718.
+Removed the network net_47c22449b4f4bf2b8d01.
+
+sudo systemctl disable --now amoeba; sudo systemctl stop amoeba-registry
+Removed "/etc/systemd/system/multi-user.target.wants/amoeba.service".
+sudo rm -rf /sys/fs/bpf/amoeba /var/lib/amoeba /etc/amoeba /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
+exit 0
+187.15user 15.01system 0:50.41elapsed 401%CPU (0avgtext+0avgdata 726992maxresident)k
+0inputs+1250016outputs (553major+3890622minor)pagefaults 0swaps
