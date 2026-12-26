@@ -1,0 +1,5 @@
+# python3 /tmp/steps.py 60, at 05e959f, 26 December 2026, on amoeba
+server 0 steps ['end']
+mch_709171f0cd78e0f9aea9 6 steps ['62541.608 +6693 us', '62544.577 +4211 us', '62548.460 +163 us', '62548.461 -164 us', '62569.180 -20225 us', '62572.337 +5537 us', 'end']
+mch_2d701fb96151957fb3b8 4 steps ['62527.649 +125 us', '62527.650 -125 us', '62546.484 +217 us', '62546.485 -217 us', 'end']
+exit 0

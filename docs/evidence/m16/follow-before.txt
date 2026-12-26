@@ -1,0 +1,11 @@
+# python3 e2e/postgres.py follow 1, with the daemon and the guest service of 5756df6
+ 22.233s  Postgres is in mch_5dff360f11e2d7de9a54, at 10.64.0.2
+ 22.304s  mch_5dff360f11e2d7de9a54 is the first of a family at 10.64.0.2
+ 42.786s  NOT well 1: moved 20, stayed 28, gate 515 ms, 1768 writes and 41046 reads, a writer waited 371 ms at most and a reader 576, rows 1768 and 1681: she is behind, and says nothing
+ 44.085s  gate shut, ms: p50 515, worst 515
+ 44.085s  longest wait of a writer, ms: p50 371, worst 371
+ 44.085s  longest wait of a reader, ms: p50 576, worst 576
+ 44.085s  pass: no connection was lost, and no reader saw half a transaction or an older state: 0 runs of 1
+ 44.085s  FAIL: each time both halves had the same rows, and the daughter refused to write: 0 of 1
+1 failed
+exit 1

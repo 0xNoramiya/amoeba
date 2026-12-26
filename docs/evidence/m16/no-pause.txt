@@ -1,0 +1,17 @@
+# python3 e2e/postgres.py no-pause 6, at 05e959f, 26 December 2026, on amoeba
+ 23.282s  Postgres is in mch_709171f0cd78e0f9aea9, at 10.64.0.2
+ 23.371s  mch_709171f0cd78e0f9aea9 is the first of a family at 10.64.0.2
+ 40.894s  well 1: moved 20, stayed 28, gate 888 ms, 3929 writes and 95275 reads, a writer waited 567 ms at most and a reader 902, rows 3929 and 3929
+ 76.312s  well 2: moved 20, stayed 28, gate 667 ms, 8452 writes and 186326 reads, a writer waited 746 ms at most and a reader 681, rows 12381 and 12381
+114.069s  NOT well 3: moved 20, stayed 28, gate 714 ms, 6550 writes and 150559 reads, a writer waited 471 ms at most and a reader 826, rows 18931 and 17192: 2026-12-26 17:23:08.180 UTC [413] ERROR:  duplicate key value violates unique constraint "log_pkey"
+141.332s  well 4: moved 20, stayed 28, gate 827 ms, 6508 writes and 140969 reads, a writer waited 397 ms at most and a reader 918, rows 25439 and 25439
+178.243s  NOT well 5: moved 20, stayed 28, gate 885 ms, 6488 writes and 145821 reads, a writer waited 401 ms at most and a reader 973, rows 31927 and 30204: 2026-12-26 17:24:12.371 UTC [731] ERROR:  duplicate key value violates unique constraint "log_pkey"
+204.881s  well 6: moved 20, stayed 28, gate 1157 ms, 6191 writes and 140282 reads, a writer waited 545 ms at most and a reader 1173, rows 38118 and 38118
+205.295s  gate shut, ms: p50 885, worst 1157
+205.295s  longest wait of a writer, ms: p50 545, worst 746
+205.295s  longest wait of a reader, ms: p50 918, worst 1173
+205.295s  pass: no copy of a connection is left: [0, 0, 0, 0, 0, 0]
+205.296s  pass: no connection was lost, and no reader saw half a transaction or an older state: 0 runs of 6
+205.296s  pass: without the pause some of them end up different: 2 of 6
+pass
+exit 0

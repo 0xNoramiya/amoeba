@@ -1,0 +1,15 @@
+ 26.360s  Postgres is in mch_cb4faa9dcac40d620739, at 10.64.0.2
+ 26.430s  mch_cb4faa9dcac40d620739 is the first of a family at 10.64.0.2
+ 53.188s  NOT well 1: moved 20, stayed 28, gate 949 ms, 2975 writes and 85768 reads, a writer waited 564 ms at most and a reader 963, rows 2975 and 1357: 2026-12-26 16:40:00.597 UTC [268] ERROR:  duplicate key value violates unique constraint "log_pkey"
+ 92.317s  NOT well 2: moved 20, stayed 28, gate 1138 ms, 6156 writes and 171995 reads, a writer waited 971 ms at most and a reader 1249, rows 9131 and 7363: 2026-12-26 16:40:40.048 UTC [503] ERROR:  duplicate key value violates unique constraint "log_pkey"
+126.432s  NOT well 3: moved 20, stayed 28, gate 551 ms, 6873 writes and 156000 reads, a writer waited 486 ms at most and a reader 563, rows 16004 and 13961: 2026-12-26 16:41:14.020 UTC [744] ERROR:  duplicate key value violates unique constraint "log_pkey"
+159.816s  NOT well 4: moved 20, stayed 28, gate 553 ms, 6605 writes and 143552 reads, a writer waited 429 ms at most and a reader 563, rows 22609 and 20662: 2026-12-26 16:41:47.572 UTC [987] ERROR:  duplicate key value violates unique constraint "log_pkey"
+192.748s  NOT well 5: moved 20, stayed 28, gate 535 ms, 6615 writes and 145387 reads, a writer waited 357 ms at most and a reader 653, rows 29224 and 27195: 2026-12-26 16:42:20.414 UTC [1227] ERROR:  duplicate key value violates unique constraint "log_pkey"
+226.305s  NOT well 6: moved 20, stayed 28, gate 591 ms, 6219 writes and 142928 reads, a writer waited 634 ms at most and a reader 673, rows 35443 and 33698: 2026-12-26 16:42:53.911 UTC [1469] ERROR:  duplicate key value violates unique constraint "log_pkey"
+227.008s  gate shut, ms: p50 591, worst 1138
+227.008s  longest wait of a writer, ms: p50 564, worst 971
+227.008s  longest wait of a reader, ms: p50 673, worst 1249
+227.008s  pass: no connection was lost, and no reader saw half a transaction or an older state: 0 runs of 6
+227.008s  pass: without the pause some of them end up different: 6 of 6
+pass
+exit 0

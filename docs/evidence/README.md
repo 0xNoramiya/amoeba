@@ -19,5 +19,6 @@ What the commands said, as they said it. The first line of a file names the comm
 | `m12` | what a review found: each test failing on the code before (`*-before.txt`) and passing after, then everything once more |
 | `m13` | rooms behind one port: what it rests on, each fault with the test that found it (`*-before.txt`), callers from outside, then everything once more |
 | `m14` | help for programs that want it: a command before and after, groups that stay, who moved, calling the first machine (`*-before.txt` without it), then everything once more |
+| `m16` | a Postgres that divides: before the daughter followed (`follow-before.txt`), before two faults were found (`follow-before-fixes.txt`, 84 divisions, and `clock-before.txt`), then the final code. `no-pause-first.txt` is an earlier run of `no-pause.txt` |
 
 A test that failed is here too, where it found something. "The tree of milestone 7" in a first line is the code as it was when `m7` was made.
