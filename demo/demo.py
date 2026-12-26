@@ -25,13 +25,13 @@ with Arena('demo', ROOMS) as demo:
     # Above half a processor: 2,000 players are then too many for four machines, and eight have a third of one to do each.
     say(amoeba('adopt', demo.mother, *(['--port', '7000'] if ROOMS == 1 else ['--group', f'7000-{6999 + ROOMS}'])))
     say(amoeba('watch', demo.mother, '--above', '50', '--below', '10', '--for', '5', '--at-most', str(MOST)))
-    known, since, full = 1, time.monotonic(), None
+    known, since, full = 1, time.monotonic(), None; swarm.longest = 0
     while full is None or time.monotonic() - full < seconds:
         time.sleep(1); spread, seen = demo.spread(), swarm.last
         if len(spread) != known: known = len(spread); say(f'{known} machines with {sorted(spread.values(), reverse=True)} players; {json.dumps(seen)}')
         if known >= MOST and full is None: full = time.monotonic()
         if time.monotonic() - since > 600: say('it is not going to be eight'); demo.bad += 1; break
-    say(f'{known} machines make {rate(swarm, 10)} ticks a second; one made {alone}')
+    say(f'{known} machines make {rate(swarm, 10)} ticks a second; one made {alone}'); say(f'the longest silence of any player since the first division: {swarm.longest} ms')
     demo.is_(f'{MOST} machines, and nobody was cut off' + (', nor a room split' if ROOMS > 1 else ''), known == MOST and swarm.well(), json.dumps(swarm.last))
     if ROOMS > 1: at = demo.where(); demo.is_('each room is in one machine', len(at) == ROOMS and all(len(it) == 1 for it in at.values()), sorted(len(it) for it in at.values()))
     amoeba('watch', demo.mother, '--off'); swarm.leave(); failed = demo.end()

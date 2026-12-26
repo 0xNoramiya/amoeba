@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// node --test demo/arena/
+// node --test demo/arena/arena.test.js
 import assert from 'node:assert';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';

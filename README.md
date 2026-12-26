@@ -124,7 +124,7 @@ Measured again with the code that knows groups, those who move heard nothing for
 | | |
 |---|---|
 | 1,000 divisions and retirements, four families at once | 800 connections and 733,000 short ones: none lost, none hanging, no wrong byte. Gate shut p50 639 ms, p99 1,149, worst 4,786. One division was called off (`make soak`, `m10/soak.txt`) |
-| The arena, from 1 machine to 8 | 2,000 players, nobody cut off, in each of three runs with one room (`m8/demo.txt`) and three with 16, none of which was split (`make demo`, `m11/demo.txt`) |
+| The arena, from 1 machine to 8 | 2,000 players, nobody cut off, in each of three runs with one room (`m8/demo.txt`) and three with 16, none of which was split (`make demo`, `m11/demo.txt`). The longest silence in that output is 1,509 ms, longer than the 1,075 above, which were measured with a small test server. The output has one second for each division and not all of them, so there can have been longer ones |
 | Eight rooms, from 1 machine to 8 while 480 players join | no tick in which a room was not whole. Gate shut 421 to 485 ms (`e2e/rooms.py grow`, `m11/rooms-grow.txt`) |
 | Callers from outside: a laptop, over the internet and a raw TCP forward | 100 connections, three divisions: none lost, none hanging, no wrong byte, longest silence 575 ms (`e2e/outside.py`, `m11/outside.txt`). The laptop's network ends TCP connections itself, so what moved was the connection from there |
 | The model of the gate | 195,777 states, no broken connection (`make model`, `m6/model.txt`) |
