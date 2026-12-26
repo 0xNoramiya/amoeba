@@ -18,5 +18,5 @@ if [ $bad = 0 ]; then
 	wait $first || bad=1; wait $second || bad=1
 fi
 cat "$out"/[1-5]; [ $bad = 0 ] || exit 1
-lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "divide killed" "divide stalled" "divide frozen" "rooms trouble" "asked grow" "asked flood" "asked trouble" "isolate" "alone" || exit 1
+lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "divide killed" "divide stalled" "divide frozen" "rooms trouble" "asked grow" "asked flood" "asked trouble" "asked lossy" "isolate" "alone" || exit 1
 echo "all of them pass"

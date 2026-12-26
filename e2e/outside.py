@@ -8,7 +8,8 @@ ends when they have hung up. What became of them only they can say. On the other
 or with whatever public ports lead to these two. The workflow `outside` does it on a runner of GitHub's. Both ends print
 the first sequence numbers of the connections: where they are the same, nothing in between has ended TCP.
   rooms   sixteen rooms behind one port, divided three times in four minutes, with newcomers all the while. The callers
-          are those of  bash e2e/call.sh ADDRESS 30000 30002 rooms"""
+          are those of  bash e2e/call.sh ADDRESS 30000 30002 rooms 370 30004 . Behind port 30004 is no machine, but the
+          same server as behind 30002 on this computer: what its callers meet too is not Amoeba's doing"""
 import sys, time
 from lab import *
 rooms = sys.argv[1:] == ['rooms']; many = int(sys.argv[1]) if len(sys.argv) > 1 and not rooms else 100
@@ -17,7 +18,7 @@ FIRST, LATER, ROOMS, BY = 320, 740, 16, 'GET /room/([^ /?]+)'
 if rooms:
     with Arena('outside-rooms', ROOMS, by_name=True) as lab:
         first = subprocess.Popen(['bash', 'e2e/first-seq.sh', '30000', '30002'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-        say(amoeba('adopt', lab.mother, '--port', '7000', '--port', '8080', '--group-by', BY)); lab.public(30000, 7000); lab.public(30002, 8080); say('callers may dial ports 30000 and 30002 of this server')
+        say(amoeba('adopt', lab.mother, '--port', '7000', '--port', '8080', '--group-by', BY)); lab.public(30000, 7000); lab.public(30002, 8080); plain = subprocess.Popen(['rig/asks', '30004']); say('callers may dial ports 30000, 30002 and 30004 of this server')
         def players():
             at = {}
             for m in lab.members():
@@ -37,7 +38,7 @@ if rooms:
         at = places(FIRST + LATER); lab.is_('each of the four has some', len({m for it in at.values() for m in it}) == 4)
         say(f"{int(time.time() // 60) - int(start // 60)} changes of the minute by this server's clock"); say('they play on')
         while count(players()): time.sleep(2)
-        say('they have hung up'); time.sleep(2); lab.is_('nothing is left over', lab.left_over() == [], lab.left_over())
+        say('they have hung up'); plain.kill(); time.sleep(2); lab.is_('nothing is left over', lab.left_over() == [], lab.left_over())
     sys.exit(lab.end())
 
 with Lab('outside') as lab:

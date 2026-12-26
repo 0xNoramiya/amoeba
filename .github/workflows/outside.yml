@@ -15,6 +15,8 @@ on:
       rooms:
         description: Callers who say which room they want, for "outside.py rooms". Takes eight minutes
         type: boolean
+      plain:
+        description: With rooms, public port that leads to port 30004 of the server. Callers there meet no machine
 permissions:
   contents: read
 jobs:
@@ -28,4 +30,4 @@ jobs:
       - run: |
           given() { jq -r ".inputs.$1 // empty" "$GITHUB_EVENT_PATH"; }
           [ -z "$(given address)" ] || echo "::add-mask::$(given address)"
-          bash e2e/call.sh "$(given address)" "$(given talking)" "$(given quiet)" $([ "$(given rooms)" != true ] || echo rooms)
+          bash e2e/call.sh "$(given address)" "$(given talking)" "$(given quiet)" $([ "$(given rooms)" != true ] || echo "rooms 370 $(given plain)")
