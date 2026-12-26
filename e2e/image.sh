@@ -3,6 +3,7 @@
 # Puts newborn as an image in a small registry on this server and prints its name for cluster.toml.
 # The registry (crane from go-containerregistry) listens on the address virtax's single node has for itself, which
 # nothing outside this server can reach. It keeps manifests in memory: run this again after it restarts.
+# The images of Docker Hub's that the tests use are copied there too.
 # UNREACHABLE=1 makes the image e2e/unreachable.py needs instead.
 #   Undo: sudo systemctl stop amoeba-registry
 set -euo pipefail
@@ -14,6 +15,11 @@ if ! systemctl is-active -q amoeba-registry; then
 	sudo systemd-run -q --unit amoeba-registry --uid "$(id -u)" "$crane" registry serve --address "$at" --disk "$(mktemp -d)"
 	for _ in $(seq 50); do curl -sf "http://$at/v2/" > /dev/null && break; sleep 0.1; done
 fi
+for image in library/busybox:1.37 library/node:24-alpine; do
+	# Docker publishes its own images here as well, and gives more of them.
+	"$crane" digest --insecure "$at/$image" > /dev/null 2>&1 || "$crane" copy --insecure --platform linux/amd64 "public.ecr.aws/docker/$image" "$at/$image" > /dev/null 2>&1 ||
+		echo "$image could not be copied: the tests will ask Docker Hub for it" >&2
+done
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 mkdir "$work/root"; cp "$program" "$work/root/newborn"; kind=
 if [ -n "${UNREACHABLE:-}" ]; then
