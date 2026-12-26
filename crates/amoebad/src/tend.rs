@@ -13,6 +13,7 @@ use serde_json::Value;
 use tokio::task::JoinSet;
 
 use crate::daemon::Daemon;
+use crate::divide::Who;
 use crate::family::{Family, Watch};
 use crate::programs::{Flow, Home, Owner, name_of};
 
@@ -177,8 +178,10 @@ impl Daemon {
             }
         }
         let loads = self.loads(&family).await?;
-        let looks: Vec<Look> =
-            looks.into_iter().map(|look| Look { load: loads.get(&look.tap).copied(), ..look }).collect();
+        // Who is isolated takes no part in the work.
+        let works = |look: &Look| family.members.iter().any(|it| it.tap == look.tap && !it.isolated);
+        let looks = looks.into_iter().filter(works);
+        let looks: Vec<Look> = looks.map(|look| Look { load: loads.get(&look.tap).copied(), ..look }).collect();
         let mut tended = self.tended();
         let tended = tended.entry(id.to_owned()).or_default();
         tended.loads = loads;
@@ -236,7 +239,8 @@ impl Daemon {
         for (flow, _) in owned.iter().filter(|(flow, owner)| flow.at == here && !known.contains(&owner.member)) {
             programs.forget(flow)?;
         }
-        let answered = looks.iter().filter(|look| !look.leaving && look.callers != usize::MAX);
+        let apart: BTreeSet<u32> = family.members.iter().filter(|it| it.isolated).map(|it| it.tap).collect();
+        let answered = looks.iter().filter(|it| !it.leaving && !apart.contains(&it.tap) && it.callers != usize::MAX);
         let mut homes: Vec<Home> =
             answered.map(|look| Home { tap: look.tap, callers: look.callers.try_into().unwrap_or(u32::MAX) }).collect();
         if homes.is_empty() {
@@ -335,7 +339,7 @@ impl Daemon {
         match wish {
             Wish::Divide(tap) => {
                 println!("{} is busy", machine(tap)?);
-                self.divide(machine(tap)?).await.map(drop)
+                self.divide(machine(tap)?, &Who::Half).await.map(drop)
             }
             Wish::Retire(tap) => {
                 println!(

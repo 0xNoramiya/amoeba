@@ -11,6 +11,7 @@ divide: make two machines of one that runs, and give each half of its callers
 
     amoeba adopt MACHINE --port PORT...
     amoeba divide MACHINE
+    amoeba isolate MACHINE --caller ADDRESS:PORT [--swap FILE]
 
 ## Description
 
@@ -22,7 +23,7 @@ Both halves also hold every TCP connection the mother had. A connection has one 
 - whatever one end was told has arrived was received by the half that keeps the connection;
 - the other half's copy is closed with a reset, as if the caller had gone.
 
-Half of the connections move to the daughter: those to the *family address* on the ports named with `adopt`. The family address is that of the first machine, and all her descendants hold it. Connections that are still being opened or closed stay with the mother, and so does everything else.
+Half of the connections move to the daughter (with `isolate` one of them): those to the *family address* on the ports named with `adopt`. The family address is that of the first machine, and all her descendants hold it. Connections that are still being opened or closed stay with the mother, and so does everything else.
 
 A division goes through these steps. Each is there because of what happens without it; the last column was measured on virtax by leaving it out (`docs/virtax-notes.md`, `docs/evidence/m1/`).
 
@@ -60,7 +61,7 @@ Up to the opening a division can be called off: nothing reached either end of th
 
 `divide` fails, and all callers stay with the mother, when
 
-- the machine belongs to no family, or is leaving hers;
+- the machine belongs to no family, is leaving hers, or is isolated;
 - the family has 32 members;
 - virtax refuses the capture, a disk or the start, for instance because the worker has no memory left;
 - a region of her memory consists of 64 layers already. We have not seen it happen. See Bugs;
@@ -101,4 +102,4 @@ It finds none either when the gate is shut only towards the callers. So that is 
 
 ## See also
 
-`fork(2)`, `virtax` points, `bpf/amoeba.bpf.c`, `model/Division.tla`
+`docs/isolate.md`, for a division that moves one caller. `docs/pause.md`, for how long callers wait. `fork(2)`, `virtax` points, `bpf/amoeba.bpf.c`, `model/Division.tla`

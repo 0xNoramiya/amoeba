@@ -3,12 +3,14 @@
 //! nothing.
 
 use std::collections::BTreeSet;
-use std::net::Ipv4Addr;
+use std::net::{Ipv4Addr, SocketAddrV4};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
 use newborn::sockets::Socket;
+use newborn::swap::{Pair, Swapped};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use virtax::{Machine, Point};
@@ -29,6 +31,25 @@ const WRITTEN_AT_MOST: u32 = 3;
 const BETWEEN_ROUNDS: Duration = Duration::from_millis(600);
 const ROUNDS: u32 = 20;
 
+/// Whose connections move to the daughter.
+pub enum Who {
+    Half,
+    /// One caller, to a daughter who can reach nobody else and has fakes in place of these secrets.
+    One(SocketAddrV4, Vec<Pair>),
+}
+
+impl Who {
+    fn of(&self, movable: Vec<Flow>) -> Vec<Flow> {
+        match self {
+            Self::Half => half(movable),
+            Self::One(caller, _) => movable.into_iter().filter(|flow| flow.is_from(*caller)).collect(),
+        }
+    }
+    fn is_one(&self) -> bool {
+        matches!(self, Self::One(..))
+    }
+}
+
 /// How a division went.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Division {
@@ -42,6 +63,11 @@ pub struct Division {
     /// Rounds it took until no stray was left, and how many were left if it was given up.
     pub rounds: u32,
     pub strays_left: usize,
+    /// Where fakes were put, and where what is said to an isolated daughter is recorded.
+    #[serde(default)]
+    pub swapped: Option<Swapped>,
+    #[serde(default)]
+    pub recording: Option<PathBuf>,
     /// What did not go as it should and was not worth calling the division off.
     pub remarks: Vec<String>,
 }
@@ -75,23 +101,28 @@ struct Born {
     member: Member,
     borrowed: BTreeSet<Ipv4Addr>,
     remarks: Vec<String>,
+    swapped: Option<Swapped>,
+    recording: Option<PathBuf>,
 }
 
 impl Daemon {
     /// Divides `mother`. One division of a family at a time.
-    pub async fn divide(self: &Arc<Self>, mother: &str) -> Result<Division> {
+    pub async fn divide(self: &Arc<Self>, mother: &str, who: &Who) -> Result<Division> {
         let turn = self.turn_of(mother)?;
         let _turn = turn.lock().await;
         let family = self.family_of(mother)?;
         let mother = family.member(mother).context("she is no member any more")?.clone();
         ensure!(family.members.len() < MOST_HOMES, "a family has at most {MOST_HOMES} members");
         ensure!(!mother.leaving, "{} is leaving the family", mother.machine);
+        ensure!(!mother.isolated, "{} is isolated, with one caller", mother.machine);
         println!("dividing {}, generation {}, of the family {}", mother.machine, mother.generation, family.id());
 
         let mut steps = Steps(Instant::now(), Vec::new());
         // What an earlier division left behind when it was called off.
         self.cluster.sweep(family.id(), &family.machines()).await?;
         let machine = self.cluster.machine(&mother.machine).await?;
+        let nets = machine.shape.nets().count();
+        ensure!(!who.is_one() || nets == 1, "{} has {nets} nets, and we watch only the family's", mother.machine);
         // The search of her memory first: after a capture it is many times slower.
         let good_for = 2 * (WRITING + PATIENCE);
         self.cluster.prepare(&mother.machine, family.address, mother.generation + 1, good_for).await?;
@@ -104,8 +135,11 @@ impl Daemon {
             let is_caller =
                 |socket: &&Socket| family.is_caller(mother.tap, socket, programs.owner(&Flow::from(**socket)));
             let movable: Vec<Flow> = sockets.iter().filter(is_caller).map(|socket| Flow::from(*socket)).collect();
-            (movable.len(), half(movable))
+            (movable.len(), who.of(movable))
         };
+        if let Who::One(caller, _) = who {
+            ensure!(!moving.is_empty(), "{caller} is no caller of {}", mother.machine);
+        }
         steps.done("listed");
 
         let (shut, mut tap) = (Instant::now(), None);
@@ -115,12 +149,17 @@ impl Daemon {
             self.dish.tell("gate", &mother.machine, json!(self.dish.numbers(&moving)));
             let birth = async {
                 gated?;
-                self.birth(&family, &mother, &machine, &mut steps, &mut tap).await
+                let mut born = self.birth(&family, &mother, &machine, who.is_one(), &mut steps, &mut tap).await?;
+                if let Who::One(_, pairs) = who {
+                    self.isolate(&mut born, pairs, &mut steps).await?;
+                }
+                Ok(born)
             };
-            let admitted = match tokio::time::timeout(PATIENCE, birth).await {
+            let patience = PATIENCE + if who.is_one() { cluster::SWAP } else { Duration::ZERO };
+            let admitted = match tokio::time::timeout(patience, birth).await {
                 Ok(Ok(born)) => self.admit(&family, &born).map(|()| born),
                 Ok(Err(error)) => Err(error),
-                Err(_) => Err(anyhow::anyhow!("not ready after {PATIENCE:?}")),
+                Err(_) => Err(anyhow::anyhow!("not ready after {patience:?}")),
             };
             match admitted {
                 Ok(born) => born,
@@ -142,6 +181,8 @@ impl Daemon {
             stayed: movable - moving.len(),
             gate_shut_ms,
             remarks: born.remarks.clone(),
+            swapped: born.swapped,
+            recording: born.recording.clone(),
             ..Default::default()
         };
         let family = self.family_of(&mother.machine)?;
@@ -199,6 +240,7 @@ impl Daemon {
         family: &Family,
         mother: &Member,
         machine: &Machine,
+        isolated: bool,
         steps: &mut Steps,
         tap: &mut Option<u32>,
     ) -> Result<Born> {
@@ -208,7 +250,7 @@ impl Daemon {
         steps.done("point ready");
         let disks = self.cluster.copy_disks(&point, family.id()).await.context("her disks")?;
         steps.done("disks");
-        let daughter = self.cluster.birth(machine, &point, disks, family.id()).await.context("her start")?;
+        let daughter = self.cluster.birth(machine, &point, disks, family.id(), isolated).await.context("her start")?;
         steps.done("placed");
         let (_, address) = cluster::net_of(&daughter, Some(&family.net))?;
         let member = |tap| Member {
@@ -218,6 +260,7 @@ impl Daemon {
             generation: mother.generation + 1,
             mother: Some(mother.machine.clone()),
             leaving: false,
+            isolated,
         };
         // Her tap is there long before she runs, and the programs can wait at it for her. Whatever she says before the
         // gate opens is stopped by them then, as virtax's own program would.
@@ -248,7 +291,22 @@ impl Daemon {
         );
         ensure!(report.processes > 0, "her programs still draw what her mother's do: {:?}", report.failed);
         let borrowed = report.borrowed.iter().filter_map(|address| address.parse().ok()).collect();
-        Ok(Born { machine: daughter, point, member, borrowed, remarks: report.failed })
+        let remarks = report.failed;
+        Ok(Born { machine: daughter, point, member, borrowed, remarks, swapped: None, recording: None })
+    }
+
+    /// What has to be done before the caller of an isolated daughter hears from her. Whatever of it fails calls the
+    /// division off: a caller who is moved here is one the owner does not trust.
+    async fn isolate(&self, born: &mut Born, pairs: &[Pair], steps: &mut Steps) -> Result<()> {
+        if !pairs.is_empty() {
+            let swapped = self.cluster.swap(&born.member.machine, pairs).await?;
+            let Swapped { left, passes, .. } = swapped;
+            ensure!(left == 0, "secrets are left in {left} places after {passes} passes");
+            born.swapped = Some(swapped);
+            steps.done("swap");
+        }
+        born.recording = Some(self.record(&born.member)?);
+        Ok(())
     }
 
     /// From here the page shows those who moved with the daughter, also at the next look.

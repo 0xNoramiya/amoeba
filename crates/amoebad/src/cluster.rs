@@ -8,12 +8,13 @@ use std::time::Duration;
 use anyhow::{Context, Result, bail};
 use newborn::proto::amoeba::{
     PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer, ReportRequest, SocketsAnswer,
-    SocketsRequest,
+    SocketsRequest, SwapAnswer, SwapRequest,
 };
 use newborn::sockets::{Seen, Socket};
+use newborn::swap::{Pair, Swapped};
 use prost::Message;
 use tokio_stream::StreamExt;
-use virtax::{Block, Client, Device, Machine, Net, Phase, Point};
+use virtax::{Block, Client, Device, Egress, Machine, Net, Phase, Point};
 
 /// On every machine, disk and point the daemon makes: the first machine's id.
 pub const FAMILY: &str = "amoeba.family";
@@ -23,6 +24,8 @@ const SERVICE: &str = "amoeba";
 const ANSWER: Duration = Duration::from_secs(5);
 /// How long a guest service may search its machine's memory. Nobody waits for that but us.
 const SEARCH: Duration = Duration::from_secs(300);
+/// And to look for secrets, in all files and all memory.
+pub const SWAP: Duration = Duration::from_secs(60);
 
 #[derive(Clone)]
 pub struct Cluster(Client);
@@ -59,8 +62,16 @@ impl Cluster {
         Ok(copies)
     }
 
-    /// Has a daughter started from the point, on her mother's networks. Her address is known at once.
-    pub async fn birth(&self, mother: &Machine, point: &Point, disks: Vec<Block>, family: &str) -> Result<Machine> {
+    /// Has a daughter started from the point, on her mother's networks. Her address is known at once. One who is
+    /// isolated gets no way to the outside from virtax, and none to other machines from our programs.
+    pub async fn birth(
+        &self,
+        mother: &Machine,
+        point: &Point,
+        disks: Vec<Block>,
+        family: &str,
+        isolated: bool,
+    ) -> Result<Machine> {
         let (boot, others): (Vec<_>, Vec<_>) = disks.into_iter().partition(Block::is_boot);
         let boot = &boot.first().context("the point has no boot disk")?.disk;
         let mut daughter = self
@@ -70,7 +81,8 @@ impl Cluster {
             .label(FAMILY, family)
             .label(MOTHER, mother.id.to_string());
         for net in mother.shape.nets() {
-            daughter = daughter.net(Net::new(&net.name, &net.network).egress(net.egress.clone()));
+            let egress = if isolated { Egress::Nothing } else { net.egress.clone() };
+            daughter = daughter.net(Net::new(&net.name, &net.network).egress(egress));
         }
         for block in others {
             daughter = daughter.block(block);
@@ -176,6 +188,18 @@ impl Cluster {
 
     pub async fn release(&self, machine: &str) -> Result<ReleaseAnswer> {
         self.ask(machine, "Release", ReleaseRequest {}).await
+    }
+
+    /// Has every secret in her files and in the memory of her processes replaced.
+    pub async fn swap(&self, daughter: &str, pairs: &[Pair]) -> Result<Swapped> {
+        let pair = |it: &Pair| newborn::proto::amoeba::Pair {
+            mask: it.mask.clone(),
+            masked: it.masked.clone(),
+            fake: it.fake.clone(),
+        };
+        let request = SwapRequest { pairs: pairs.iter().map(pair).collect() };
+        let SwapAnswer { in_files, in_memory, passes, left } = self.ask_for(SWAP, daughter, "Swap", request).await?;
+        Ok(Swapped { in_files, in_memory, passes, left })
     }
 
     /// Her live connections.

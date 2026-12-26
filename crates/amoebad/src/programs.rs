@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::net::Ipv4Addr;
+use std::net::{Ipv4Addr, SocketAddrV4};
 use std::os::fd::{AsFd, AsRawFd};
 use std::path::{Path, PathBuf};
 
@@ -31,7 +31,9 @@ pub struct Member {
     pub family: [u8; 4],
     pub own: [u8; 4],
     pub hardware: [u8; 6],
-    pad: [u8; 2],
+    /// Whether she says nothing but ARP and what callers of hers hear.
+    isolated: u8,
+    pad: u8,
 }
 
 /// Who takes newcomers, and how many callers she has. The program counts up, we set it right.
@@ -104,11 +106,12 @@ const BPF_MAP_LOOKUP_AND_DELETE_ELEM: libc::c_long = 21;
 const BPF_PROG_TEST_RUN: libc::c_long = 10;
 const BPF_F_TEST_XDP_LIVE_FRAMES: u32 = 2;
 const GATED: u32 = 1;
-const COUNTS: [&str; 6] = ["gated_in", "gated_out", "steered_in", "steered_out", "strayed", "no_member"];
+const COUNTS: [&str; 7] = ["gated_in", "gated_out", "steered_in", "steered_out", "strayed", "no_member", "kept_in"];
 
 impl Member {
-    pub fn new(door: u32, family: Ipv4Addr, own: Ipv4Addr) -> Self {
-        Self { door, family: family.octets(), own: own.octets(), hardware: hardware(own), pad: [0; 2] }
+    pub fn new(door: u32, family: Ipv4Addr, own: Ipv4Addr, isolated: bool) -> Self {
+        let (family, own, hardware) = (family.octets(), own.octets(), hardware(own));
+        Self { door, family, own, hardware, isolated: isolated.into(), pad: 0 }
     }
 }
 
@@ -126,6 +129,12 @@ impl Owner {
     /// has whatever nobody was given, so there it goes back to nothing.
     fn lifted(self, door: u32) -> Option<Self> {
         (self.member != door).then_some(Self::live(self.member))
+    }
+}
+
+impl Flow {
+    pub fn is_from(&self, caller: SocketAddrV4) -> bool {
+        self.caller == caller.ip().octets() && self.caller_port == caller.port().to_be_bytes()
     }
 }
 

@@ -122,5 +122,12 @@ int main(int count, char **words)
 	is("so is one in the daughter", judge("from_guest", daughter, 0, out(1, ACK)) == DROP && strays == 1 && last.member == daughter);
 	is("and a call her mother made", judge("from_guest", daughter, 0, tcp("10.64.0.8", 5, CALLER, 6, ACK)) == DROP && strays == 1);
 	is("a reset from a stray is dropped, and nobody told", judge("from_guest", daughter, 0, out(1, RST)) == DROP && !strays);
+	struct packet question = in(1, 0), echo = error(ICMP_ECHO, in(1, ACK)); ((struct ethhdr *)question.bytes)->h_proto = htons(ETH_P_ARP);
+	is("one who is not isolated may call and ask", judge("from_guest", daughter, 0, echo) == NEXT && judge("from_guest", daughter, 0, question) == NEXT);
+	struct member alone; bpf_map_lookup_elem(map("MEMBERS"), &daughter, &alone); alone.isolated = 1; bpf_map_update_elem(map("MEMBERS"), &daughter, &alone, 0);
+	is("one who is isolated calls nobody", judge("from_guest", daughter, 0, tcp(OWN, 5, CALLER, 6, SYN)) == DROP && judge("from_guest", daughter, 0, echo) == DROP && !strays);
+	is("she may ask for a hardware address", judge("from_guest", daughter, 0, question) == NEXT);
+	is("and her caller hears her", judge("from_guest", daughter, 0, out(10, ACK)) == REDIRECT && judge("to_guest", door, 0, in(10, ACK)) == REDIRECT);
+	is("her strays are still found", judge("from_guest", daughter, 0, out(1, ACK)) == DROP && strays == 1);
 	printf(bad ? "%d failed\n" : "pass\n", bad); return bad > 0;
 }

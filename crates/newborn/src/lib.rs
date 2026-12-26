@@ -9,6 +9,7 @@ pub mod links;
 pub mod program;
 pub mod service;
 pub mod sockets;
+pub mod swap;
 
 pub mod proto {
     pub mod amoeba {

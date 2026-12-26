@@ -17,11 +17,11 @@ use tonic::{Request, Response, Status};
 use crate::proto::amoeba::newborn_server::{Newborn, NewbornServer};
 use crate::proto::amoeba::{
     PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer, ReportRequest, Socket, SocketsAnswer,
-    SocketsRequest,
+    SocketsRequest, SwapAnswer, SwapRequest,
 };
 use crate::proto::init::guest_server::{Guest, GuestServer};
 use crate::proto::init::{ConfigureAnswer, ConfigureRequest, HookAnswer, HookRequest, Moment};
-use crate::{fresh, links, program, sockets};
+use crate::{fresh, links, program, sockets, swap};
 
 /// How long a note is good for when `amoebad` does not say.
 const NOTE: Duration = Duration::from_secs(60);
@@ -262,6 +262,20 @@ impl Newborn for Service {
         };
         let borrowed: Vec<Ipv4Addr> = borrowed.iter().filter_map(|address| address.parse().ok()).collect();
         Ok(Response::new(ReleaseAnswer { released: links::release(&borrowed)? }))
+    }
+
+    async fn swap(&self, request: Request<SwapRequest>) -> Result<Response<SwapAnswer>, Status> {
+        let pairs = request.into_inner().pairs.into_iter();
+        let pairs: Option<Vec<_>> = pairs.map(|it| swap::Pair::new(it.mask, it.masked, it.fake)).collect();
+        let pairs = pairs.ok_or_else(|| {
+            Status::invalid_argument("a secret and its fake have one length, and eight bytes or more")
+        })?;
+        let done = tokio::task::spawn_blocking(move || swap::swap(Path::new(PROC), &pairs))
+            .await
+            .map_err(|error| Status::internal(error.to_string()))??;
+        println!("swapped: {done:?}");
+        let swap::Swapped { in_files, in_memory, passes, left } = done;
+        Ok(Response::new(SwapAnswer { in_files, in_memory, passes, left }))
     }
 }
 

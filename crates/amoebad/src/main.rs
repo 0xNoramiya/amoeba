@@ -8,6 +8,7 @@ mod divide;
 mod family;
 mod held;
 mod programs;
+mod record;
 mod strays;
 mod tend;
 mod wire;
@@ -21,7 +22,7 @@ use anyhow::{Context, Result};
 use clap::Parser;
 use daemon::{Answer, Order, Places, Shown};
 use divide::Division;
-use family::Watch;
+use family::{Member, Watch};
 
 /// Divides a running virtax machine in two without dropping its callers
 #[derive(Parser)]
@@ -53,7 +54,9 @@ fn main() -> ExitCode {
             .and_then(|runtime| runtime.block_on(daemon::serve(places, words.socket)))
             .map(|()| ExitCode::SUCCESS),
         Command::Order(Order::Heard { line }) if line == "-" => relay(&words.socket),
-        Command::Order(order) => give(&words.socket, &order).map(|answer| show(&answer, words.json)),
+        Command::Order(mut order) => {
+            order.complete().and_then(|()| give(&words.socket, &order)).map(|answer| show(&answer, words.json))
+        }
     };
     done.unwrap_or_else(|error| {
         eprintln!("amoeba: {error:#}");
@@ -106,7 +109,16 @@ fn show_division(it: &Division) {
     for (step, ms) in &it.steps {
         println!("    {step:<12} {ms:>8.1} ms");
     }
+    if let Some(it) = &it.swapped {
+        println!(
+            "  fakes in {} places in files and {} in memory, after {} passes",
+            it.in_files, it.in_memory, it.passes
+        );
+    }
     println!("  {} strays left after {} rounds", it.strays_left, it.rounds);
+    if let Some(path) = &it.recording {
+        println!("  recorded at {}", path.display());
+    }
     it.remarks.iter().for_each(|remark| println!("  {remark}"));
 }
 
@@ -122,9 +134,13 @@ fn show_family(it: &Shown) {
     for (member, (callers, load)) in it.family.members.iter().zip(of) {
         let callers = callers.map_or("?".into(), |callers| callers.to_string());
         let load = load.map_or("?".into(), |load| format!("{load:.0}%"));
-        let leaving = if member.leaving { "  leaving: no newcomers" } else { "" };
+        let more = match member {
+            Member { leaving: true, .. } => "  leaving: no newcomers",
+            Member { isolated: true, .. } => "  isolated",
+            _ => "",
+        };
         println!(
-            "  {:<26} {:<10} {:<15} {callers:>8} {load:>6}{leaving}",
+            "  {:<26} {:<10} {:<15} {callers:>8} {load:>6}{more}",
             member.machine, member.generation, member.address
         );
     }

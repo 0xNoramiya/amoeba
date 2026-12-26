@@ -22,6 +22,9 @@ pub struct Member {
     /// She gets no newcomers, and is removed when her last caller has left.
     #[serde(default)]
     pub leaving: bool,
+    /// She has one caller, and can reach nobody else.
+    #[serde(default)]
+    pub isolated: bool,
 }
 
 /// When a family divides and shrinks by itself. Loads are percent of a machine's processors.
@@ -123,6 +126,7 @@ mod tests {
             generation,
             mother: None,
             leaving: false,
+            isolated: false,
         }
     }
     fn family() -> Family {

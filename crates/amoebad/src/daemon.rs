@@ -2,9 +2,9 @@
 //! The daemon: what it knows, what it does on start, and the orders it takes.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::net::{Ipv4Addr, SocketAddr};
+use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
 use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -12,16 +12,18 @@ use std::{fs, io};
 
 use anyhow::{Context, Result, bail, ensure};
 use newborn::sockets::Socket;
+use newborn::swap::{Pair, SHORTEST};
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
 
 use crate::cluster::{self, Cluster};
 use crate::dish::Dish;
-use crate::divide::Division;
+use crate::divide::{Division, Who};
 use crate::family::{self, Family, Member, Watch};
 use crate::held::{self, Held};
 use crate::programs::{self, Home, MOST_HOMES, Programs, tap_of};
+use crate::record;
 use crate::strays;
 use crate::tend::Tended;
 use crate::wire::Wire;
@@ -54,6 +56,20 @@ pub enum Order {
     },
     /// Divides a member in two
     Divide { machine: String },
+    /// Moves one caller to a daughter of their own, who can reach nobody else, and records what is said there
+    Isolate {
+        machine: String,
+        /// The caller, as the machine sees them. IP:PORT
+        #[arg(long)]
+        caller: SocketAddrV4,
+        /// Put fakes where secrets are, before the caller hears from her: a file with a secret and a fake of the same
+        /// length on each line
+        #[arg(long)]
+        #[serde(skip)]
+        swap: Option<PathBuf>,
+        #[arg(skip)]
+        pairs: Vec<Pair>,
+    },
     /// Shows the families, or the one a machine belongs to
     Family { machine: Option<String> },
     /// Removes a daughter without callers, or lets go of a first machine without daughters
@@ -89,6 +105,33 @@ pub enum Order {
         #[arg(allow_hyphen_values = true)]
         line: String,
     },
+}
+
+impl Order {
+    /// What has to be done where the order is given, not in the daemon: the secrets are hidden before they are sent.
+    pub fn complete(&mut self) -> Result<()> {
+        if let Self::Isolate { swap: Some(path), pairs, .. } = self {
+            *pairs = secrets(&fs::read(&*path).with_context(|| format!("reading {}", path.display()))?)?;
+        }
+        Ok(())
+    }
+}
+
+/// The secrets of a file, hidden. What is wrong with a line is said without saying the line.
+fn secrets(text: &[u8]) -> Result<Vec<Pair>> {
+    let mut pairs = Vec::new();
+    for (at, line) in text.split(|byte| *byte == b'\n').enumerate() {
+        let words: Vec<&[u8]> = line.split(u8::is_ascii_whitespace).filter(|word| !word.is_empty()).collect();
+        match words[..] {
+            [] => {}
+            [secret, fake] => pairs.push(Pair::hide(secret, fake)?.with_context(|| {
+                format!("line {}: the fake has to differ, and both have one length of {SHORTEST} bytes or more", at + 1)
+            })?),
+            _ => bail!("line {}: a secret and its fake, with a space between them", at + 1),
+        }
+    }
+    ensure!(!pairs.is_empty(), "the file names no secret");
+    Ok(pairs)
 }
 
 fn percent(text: &str) -> Result<u32, String> {
@@ -256,6 +299,11 @@ impl Daemon {
         let families = lock(&self.families).clone();
         for family in families {
             self.look_after(&family).with_context(|| format!("taking up the family {}", family.id()))?;
+            for member in
+                family.members.iter().filter(|member| member.isolated && programs::name_of(member.tap).is_some())
+            {
+                self.record(member)?;
+            }
             let (daemon, id) = (self.clone(), family.id().to_owned());
             tokio::spawn(async move {
                 // Not while virtax is still starting itself.
@@ -318,9 +366,18 @@ impl Daemon {
                 programs.name_ports(member.tap, family.ports.iter().copied())?;
                 programs.set_homes(member.tap, [Home { tap: member.tap, callers: 0 }])?;
             }
-            programs.admit(member.tap, programs::Member::new(family.door(), family.address, member.address))?
+            let she = programs::Member::new(family.door(), family.address, member.address, member.isolated);
+            programs.admit(member.tap, she)?
         };
         attach()
+    }
+
+    /// Records all that passes at a member's tap, for as long as she is there.
+    pub fn record(&self, member: &Member) -> Result<PathBuf> {
+        let path =
+            self.written.parent().unwrap_or(Path::new("/")).join("recorded").join(format!("{}.pcap", member.machine));
+        record::record(member.tap, &path).with_context(|| format!("recording to {}", path.display()))?;
+        Ok(path)
     }
 
     /// Looks after every family, but for one that is dividing: a division looks after its own.
@@ -371,7 +428,15 @@ impl Daemon {
         // Asked before anything is changed: without an answer she could never divide.
         self.cluster.sockets(machine).await?;
         let tap = tap_of(address)?;
-        let first = Member { machine: machine.into(), address, tap, generation: 0, mother: None, leaving: false };
+        let first = Member {
+            machine: machine.into(),
+            address,
+            tap,
+            generation: 0,
+            mother: None,
+            leaving: false,
+            isolated: false,
+        };
         let family = Family { address, net, ports: ports.into_iter().collect(), members: vec![first], watch: None };
         self.bring_in(&family, family.first())?;
         self.replace(|families| families.push(family))?;
@@ -481,7 +546,10 @@ impl Daemon {
     async fn obey(self: &Arc<Self>, order: Order) -> Answer {
         let done = match order {
             Order::Adopt { machine, ports, net } => self.adopt(&machine, ports, net.as_deref()).await,
-            Order::Divide { machine } => self.divide(&machine).await.map(Answer::Divided),
+            Order::Divide { machine } => self.divide(&machine, &Who::Half).await.map(Answer::Divided),
+            Order::Isolate { machine, caller, pairs, .. } => {
+                self.divide(&machine, &Who::One(caller, pairs)).await.map(Answer::Divided)
+            }
             Order::Family { machine } => self.show(machine.as_deref()).await,
             Order::Retire { machine, drain } => self.retire(&machine, drain).await,
             Order::Heard { line } => serde_json::from_str(&line).context("the line is no JSON").map(|said| {
@@ -542,5 +610,23 @@ pub async fn serve(places: Places, socket: PathBuf) -> Result<()> {
                 println!("an order that could not be answered: {error:#}");
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn secrets_are_hidden_and_never_said() {
+        let pairs = secrets(b"hunter2-hunter2 FAKE-FAKE-FAKE-\n\n  another-secret\tanother-faking\n").unwrap();
+        assert_eq!(pairs.len(), 2);
+        assert!(!serde_json::to_string(&pairs).unwrap().contains("hunter2"));
+        let shown = |text: &[u8]| format!("{:#}", secrets(text).unwrap_err());
+        for wrong in ["hunter2-hunter2 short", "hunter2-hunter2", "hunter2-hunter2 hunter2-hunter2", "a b c"] {
+            assert!(shown(wrong.as_bytes()).starts_with("line 1: "));
+            assert!(!shown(wrong.as_bytes()).contains("hunter2"));
+        }
+        assert!(secrets(b"\n").is_err());
     }
 }

@@ -164,6 +164,15 @@ SEC("classifier") int to_guest(struct __sk_buff *skb)
 	return bpf_redirect(to, 0);
 }
 
+// What we do not judge is virtax's to judge. Its egress rules are about the outside, and other machines on the network
+// are not outside: one who is isolated is kept from both here. Without ARP she could not answer her own caller.
+static __always_inline int not_ours(struct __sk_buff *skb, struct member *self)
+{
+	if (!self->isolated || skb->protocol == bpf_htons(ETH_P_ARP)) return TCX_NEXT;
+	counted(KEPT_IN);
+	return TCX_DROP;
+}
+
 SEC("classifier") int from_guest(struct __sk_buff *skb)
 {
 	__u32 here = skb->ifindex;
@@ -174,10 +183,10 @@ SEC("classifier") int from_guest(struct __sk_buff *skb)
 	// No machine can set a mark, so none can pass for one.
 	if (skb->mark == MARK_HANDED) { skb->mark = 0; return TCX_NEXT; }
 	int at_the_door = self->door == here;
-	if (bpf_skb_pull_data(skb, 0) || !tcp_of(skb, &h)) return TCX_NEXT;
+	if (bpf_skb_pull_data(skb, 0) || !tcp_of(skb, &h)) return not_ours(skb, self);
 	// What she says in her own name is hers, and so is whatever the first machine says that is not judged below.
 	int in_the_familys = h.ip->saddr == self->family;
-	if (!in_the_familys && (at_the_door || h.ip->saddr == self->own)) return TCX_NEXT;
+	if (!in_the_familys && (at_the_door || h.ip->saddr == self->own)) return not_ours(skb, self);
 
 	struct flow flow = { .at = h.ip->saddr, .caller = h.ip->daddr,
 			     .caller_port = h.tcp->dest, .port = h.tcp->source };

@@ -12,7 +12,8 @@ struct member {
 	__u32 family;    /* the address every member holds */
 	__u32 own;       /* the address virtax gave this one; the family's, for the first */
 	__u8 hardware[6];
-	__u8 _pad[2];
+	__u8 isolated;   /* says nothing but ARP and what callers of hers hear */
+	__u8 _pad;
 };
 /* Of a door: who takes newcomers, and how many callers each has. The program counts them up, the daemon sets them right. */
 #define MOST_HOMES 32
@@ -28,5 +29,5 @@ struct stray { struct flow flow; __u32 member, acknowledged; };
  * caller said it. */
 struct held { struct flow flow; __u32 length, said_by; __u8 packet[]; };
 enum { HELD_SMALL = 1600, HELD_LARGE = 65600 };
-enum { GATED_IN, GATED_OUT, STEERED_IN, STEERED_OUT, STRAYED, NO_MEMBER, COUNTS };
+enum { GATED_IN, GATED_OUT, STEERED_IN, STEERED_OUT, STRAYED, NO_MEMBER, KEPT_IN, COUNTS };
 #endif

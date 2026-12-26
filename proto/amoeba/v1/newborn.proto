@@ -12,6 +12,8 @@ service Newborn {
   rpc Sockets(SocketsRequest) returns (SocketsAnswer);
   // The daughter, once her strays are reset: lets go of the addresses she borrowed. The mother: forgets the note.
   rpc Release(ReleaseRequest) returns (ReleaseAnswer);
+  // The daughter, before the gate opens: puts fakes where secrets are, in her files and in the memory of her processes.
+  rpc Swap(SwapRequest) returns (SwapAnswer);
 }
 
 message PrepareRequest {
@@ -50,3 +52,17 @@ message SocketsAnswer {
 
 message ReleaseRequest {}
 message ReleaseAnswer { uint32 released = 1; }
+
+// The secret itself is not said: it is `masked` with the bytes of `mask` over it. All three have one length.
+message Pair {
+  bytes mask = 1;
+  bytes masked = 2;
+  bytes fake = 3;
+}
+message SwapRequest { repeated Pair pairs = 1; }
+message SwapAnswer {
+  uint32 in_files = 1;   // places
+  uint32 in_memory = 2;
+  uint32 passes = 3;     // the last one found nothing
+  uint32 left = 4;       // places that could not be written; 0 when all is done
+}
