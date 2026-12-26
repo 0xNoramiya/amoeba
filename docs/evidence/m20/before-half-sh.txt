@@ -1,0 +1,23 @@
+# tests of aa3f860, daemon and half.sh of b8eeff6, started Sat 2026-12-26 21:01:04 UTC, on amoeba
+== helped slow (21:01:55)
+  3.683s  mother mch_9cbfec370b211e0d446e at 10.64.0.2, callers mch_906e18edfbf3bf54511e
+  3.746s  mch_9cbfec370b211e0d446e is the first of a family at 10.64.0.2
+  7.916s  FAIL: newcomers come to a daughter who has not settled yet: 20 callers, then 20
+ 12.826s  the daemon was 1827442 and is 1827879
+ 21.489s  pass: one who does not answer holds nobody up after the daemon has died: 9 s: 
+ 51.894s  pass: nobody was lost: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=523083 ticks=7650 longest_silence=0.541s dialed=0 longest_dial=0.000s
+ 51.915s  pass: nor of those who came later: FINAL connections=20 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=103824 ticks=1830 longest_silence=0.541s dialed=0 longest_dial=0.000s
+ 54.663s  mch_1fa64e0172301dcd642e is retired
+ 55.194s  mch_470e320c54c380bef13d is retired
+ 55.204s  mch_9cbfec370b211e0d446e is a machine like any other again
+ 55.255s  FAIL: the first machine heard of both who are gone, though she was let go of at once: ['gone mch_1fa64e0172301dcd642e']
+2 failed
+exit 1
+== postgres gone (21:02:51)
+ 27.425s  Postgres is in mch_51c92a98215512cfff16, at 10.64.0.2
+ 27.494s  mch_51c92a98215512cfff16 is the first of a family at 10.64.0.2
+ 33.595s  FAIL: a slot of somebody else's stays
+vx machine exec mch_51c92a98215512cfff16 -- sh -c psql -XqAt -h /var/run/postgresql -U "$0" -d app -c "$1" 2>&1 postgres select pg_drop_replication_slot('somebody_elses'): ERROR:  replication slot "somebody_elses" does not exist
+
+exit 1
+end 21:03:26
