@@ -376,7 +376,7 @@ impl Daemon {
 
     /// What has to be done before the caller of an isolated daughter hears from her. Whatever of it fails calls the
     /// division off: a caller who is moved here is one the owner does not trust.
-    async fn isolate(&self, born: &mut Born, pairs: &[Pair], steps: &mut Steps) -> Result<()> {
+    async fn isolate(self: &Arc<Self>, born: &mut Born, pairs: &[Pair], steps: &mut Steps) -> Result<()> {
         // Before the swap, and after her start, when virtax has written the files it had for her.
         self.cluster.without_secrets(&born.machine).await.context("taking virtax's secrets off her")?;
         if !pairs.is_empty() {
@@ -386,7 +386,11 @@ impl Daemon {
             born.swapped = Some(swapped);
             steps.done("swap");
         }
-        born.recording = Some(self.record(&born.member)?);
+        // It is on a disk, which can stand still.
+        let (daemon, she) = (self.clone(), born.member.clone());
+        let recording = tokio::task::spawn_blocking(move || daemon.record(&she));
+        born.recording =
+            Some(tokio::time::timeout(PATIENCE, recording).await.context("the recording does not begin")???);
         Ok(())
     }
 

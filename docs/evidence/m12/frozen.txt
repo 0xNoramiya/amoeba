@@ -1,0 +1,16 @@
+# python3 e2e/divide.py frozen, with the families in /run, amoeba, 2026-12-26
+  5.737s  mother mch_4fee5eab4e0c47c63fed at 10.64.0.2, callers mch_3b8843cab852cbca9012
+  5.802s  mch_4fee5eab4e0c47c63fed is the first of a family at 10.64.0.2
+  9.331s  pass: nobody waits for our own disk: shut for 506 ms
+ 20.742s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 20.742s  ms: searched 52, written ahead 231, listed 62, gate 0, capture 2, point ready 214, disks 2, placed 3, running 281, born 4, admit 0, open 8, reap 702, release 14 | gate shut 506
+ 26.757s  pass: who cannot be recorded is not isolated, and does not wait long to hear more: 5.9 s: amoeba: the division was called off, and nobody lost a connection: the recording does not begin: deadline has elapsed
+ 35.414s  pass: with a disk that answers it works: {'moved': 1, 'gate_shut_ms': 519.167685, 'strays_left': 0}
+ 73.937s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2201380 ticks=40724 longest_silence=6.575s dialed=0 longest_dial=0.000s
+the family at 10.64.0.2, ports 7000 7002 7003
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_4fee5eab4e0c47c63fed   0          10.64.0.2              0      ?
+  mch_2d8f51a3b7245f6e3bde   1          10.64.0.4              0      ?
+  mch_0fc4ae22b8a69004f8fc   1          10.64.0.5              0      ?  isolated
+pass
+exit 0

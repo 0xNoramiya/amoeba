@@ -91,7 +91,7 @@ sudo amoeba retire "$M"
 vx machine stop "$M" --force --wait; vx machine remove "$M"; vx disk remove "$DISK"; vx network remove "$NET"
 
 sudo systemctl disable --now amoeba; sudo systemctl stop amoeba-registry
-sudo rm -rf /sys/fs/bpf/amoeba /var/lib/amoeba /etc/amoeba /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
+sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
 ```
 
 With a server of your own in the machine the rest is the same. `sudo amoeba watch MACHINE --above 85%` has it divide when it is busy, and shrink when it is not.

@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
 use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -34,7 +34,11 @@ pub struct Places {
     /// Where the programs and maps are pinned
     #[arg(long, default_value = "/sys/fs/bpf/amoeba")]
     pub pins: PathBuf,
-    /// Where the families are written down
+    /// Where the families are written down. Give no place on a disk: callers at a gate wait for it, and a disk can stand
+    /// still. Like the pinned maps they are good until the server starts anew
+    #[arg(long, default_value = "/run/amoeba/families.json")]
+    pub families: PathBuf,
+    /// Where recordings are kept
     #[arg(long, default_value = "/var/lib/amoeba")]
     pub state: PathBuf,
     /// Serve the dish here, a page that shows the families to whoever can reach it. ADDRESS:PORT
@@ -185,6 +189,7 @@ pub struct Daemon {
     programs: Mutex<Programs>,
     families: Mutex<Vec<Family>>,
     written: PathBuf,
+    recorded: PathBuf,
     /// One adoption at a time, or a machine could become the first of two families.
     adopting: tokio::sync::Mutex<()>,
     /// One division or retirement of a family at a time, by the first machine.
@@ -261,7 +266,8 @@ impl Daemon {
     /// Takes up what an earlier daemon left: connections kept flowing meanwhile, by the pinned programs.
     async fn start(places: &Places) -> Result<Arc<Self>> {
         fs::create_dir_all(&places.state)?;
-        let written = places.state.join("families.json");
+        let written = places.families.clone();
+        fs::create_dir_all(written.parent().context("the families need a directory")?)?;
         let programs = Programs::open(&places.pins, &places.state.join("programs.o"))?;
         let daemon = Arc::new(Self {
             cluster: Cluster::connect().await?,
@@ -269,6 +275,7 @@ impl Daemon {
             programs: Mutex::new(programs),
             families: Mutex::new(family::load(&written).with_context(|| format!("reading {}", written.display()))?),
             written,
+            recorded: places.state.join("recorded"),
             adopting: tokio::sync::Mutex::default(),
             turns: Mutex::default(),
             resets: Arc::default(),
@@ -418,8 +425,7 @@ impl Daemon {
 
     /// Records all that passes at a member's tap, for as long as she is there.
     pub fn record(&self, member: &Member) -> Result<PathBuf> {
-        let path =
-            self.written.parent().unwrap_or(Path::new("/")).join("recorded").join(format!("{}.pcap", member.machine));
+        let path = self.recorded.join(format!("{}.pcap", member.machine));
         record::record(member.tap, &path).with_context(|| format!("recording to {}", path.display()))?;
         Ok(path)
     }

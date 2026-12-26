@@ -8,8 +8,9 @@
   gone       a daughter is removed behind the daemon's back, then the first machine; another takes her address
   removed    somebody removes the daughter while she is being started, then a mother whose gate is shut
   stalled    virtax stops answering before the gate is shut, then while it is
+  frozen     the disk below /var/lib/amoeba stands still for 12 s, and meanwhile a division and an isolation are ordered
 """
-import re, subprocess, sys, time
+import re, subprocess, sys, threading, time
 from lab import *
 what = sys.argv[1]; TALKING, QUIET = 150, 50
 
@@ -19,8 +20,28 @@ class Stalled:
     def __enter__(self): self.worker = sh('systemctl', 'show', '-P', 'MainPID', 'virtax-worker').strip(); sh('sudo', 'kill', '-STOP', self.worker)
     def __exit__(self, *_): sh('sudo', 'kill', '-CONT', self.worker)
 
+class Disk:
+    """A file system of its own below /var/lib/amoeba, so that it can stand still and the server's own does not. All of
+    it where the daemon sees it: a shell by ssh may have mounts of its own, and does on boxd."""
+    AT = '/var/lib/amoeba'
+    def __enter__(self):
+        self.over(f'truncate -s 128M /run/frozen.img; mkfs.ext4 -q /run/frozen.img; mkdir /run/frozen; mount -o loop /run/frozen.img /run/frozen; cp -a {self.AT}/. /run/frozen/; umount /run/frozen; mount -o loop /run/frozen.img {self.AT}')
+        sh('sudo', 'nsenter', '-t', daemon(), '-m', 'mountpoint', '-q', self.AT); return self
+    def __exit__(self, *_):
+        self.there(f'fsfreeze -u {self.AT} 2> /dev/null || true')
+        self.over(f'cp -a {self.AT}/. /run/frozen/; umount {self.AT}; cp -a /run/frozen/. {self.AT}/; rm -r {self.AT}/lost+found; rm -r /run/frozen /run/frozen.img')
+    def there(self, how): sh('sudo', 'nsenter', '-t', '1', '-m', 'sh', '-ec', how)
+    def over(self, how):
+        """The daemon stops for it. Connections go on."""
+        sh('sudo', 'systemctl', 'stop', 'amoeba'); self.there(how); sh('sudo', 'systemctl', 'start', 'amoeba')
+        while 'no daemon' in str(amoeba('family', check=False)): time.sleep(0.05)
+    def frozen(self, seconds):
+        self.there(f'fsfreeze -f {self.AT}'); self.until = time.monotonic() + seconds
+        threading.Timer(seconds, lambda: self.there(f'fsfreeze -u {self.AT}')).start()
+    def thawed(self): time.sleep(max(0, self.until - time.monotonic()) + 1)
+
 with Lab('divide-' + what, memory='22GiB' if what == 'no-room' else None) as lab:
-    lab.adopt(); callers = lab.callers(TALKING, QUIET, {'plain': 14, 'no-room': 8, 'killed': 26, 'stalled': 45, 'gone': 8, 'removed': 20}[what]); time.sleep(1.5)
+    lab.adopt(); callers = lab.callers(TALKING, QUIET, {'plain': 14, 'no-room': 8, 'killed': 26, 'stalled': 45, 'frozen': 60, 'gone': 8, 'removed': 20}[what]); time.sleep(1.5)
     if what == 'plain':
         d = judged(lab, amoeba('divide', lab.mother)); e = judged(lab, amoeba('divide', d), 50); say('callers:', spread(lab))
         lab.is_('everyone is somewhere', sorted(spread(lab).values()) == [50, 50, 100], spread(lab))
@@ -73,5 +94,16 @@ with Lab('divide-' + what, memory='22GiB' if what == 'no-room' else None) as lab
         why = it.communicate()[0].strip(); lab.is_('behind it, it is called off', 'called off' in why, why)
         time.sleep(2); amoeba('divide', lab.mother); s = spread(lab); lab.is_('the next one works, and nothing is left over', sorted(s.values()) == [50, 50, 100] and left_over(lab) == [], (s, left_over(lab)))
         lab.nothing_lost('nothing is lost', callers)
+    if what == 'frozen':
+        with Disk() as disk:
+            disk.frozen(12); d = amoeba('divide', lab.mother); lab.is_('nobody waits for our own disk', d['gate_shut_ms'] < 2000, f"shut for {d['gate_shut_ms']:.0f} ms"); disk.thawed()
+            judged(lab, d)
+            here, there = next(l.split()[2].split(':') for l in inside(lab.mother, 'cat', '/proc/net/tcp').splitlines() if l.split()[1].endswith(':1B58') and l.split()[3] == '01')
+            caller = '.'.join(str(b) for b in bytes.fromhex(here)[::-1]) + f':{int(there, 16)}'
+            disk.frozen(12); began = time.monotonic(); why = amoeba('isolate', lab.mother, '--caller', caller, check=False); took = time.monotonic() - began
+            lab.is_('who cannot be recorded is not isolated, and does not wait long to hear more', 'called off' in str(why) and took < 10, f'{took:.1f} s: {why if type(why) is str else {k: why[k] for k in ("moved", "gate_shut_ms")}}'); disk.thawed()
+            if 'called off' in str(why):
+                it = amoeba('isolate', lab.mother, '--caller', caller); lab.is_('with a disk that answers it works', it['moved'] == 1 and it['strays_left'] == 0, {k: it[k] for k in ('moved', 'gate_shut_ms', 'strays_left')})
+            lab.nothing_lost('nothing is lost', callers)
     print(sh('sudo', 'amoeba', 'family'), end='')
 sys.exit(lab.end())

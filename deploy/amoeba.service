@@ -13,6 +13,8 @@ RestartSec=100ms
 StartLimitIntervalSec=0
 RuntimeDirectory=amoeba
 RuntimeDirectoryMode=0700
+# The families are written down there, and are still there when it is back.
+RuntimeDirectoryPreserve=yes
 StateDirectory=amoeba
 StateDirectoryMode=0700
 

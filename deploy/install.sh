@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Builds amoeba and runs it as a service on this worker. VIRTAX_API and VIRTAX_API_KEY must be set. With AMOEBA_DISH set
 # to ADDRESS:PORT it serves the dish there, to everybody who can reach that address.
-#   Undo: sudo systemctl disable --now amoeba; sudo rm -rf /sys/fs/bpf/amoeba /var/lib/amoeba /etc/amoeba /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
+#   Undo: sudo systemctl disable --now amoeba; sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${VIRTAX_API:?}" "${VIRTAX_API_KEY:?}"

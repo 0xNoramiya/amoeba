@@ -125,11 +125,10 @@ pub fn load(path: &Path) -> io::Result<Vec<Family>> {
     }
 }
 
-/// Writes them whole or not at all, also when the server stops in the middle.
+/// Writes them whole or not at all. It does not wait for a disk: whoever is behind a gate would wait too.
 pub fn save(path: &Path, families: &[Family]) -> io::Result<()> {
     let beside = path.with_extension("new");
     fs::write(&beside, serde_json::to_vec_pretty(families)?)?;
-    fs::File::open(&beside)?.sync_all()?;
     fs::rename(&beside, path)
 }
 
