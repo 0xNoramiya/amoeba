@@ -33,7 +33,7 @@ if rooms:
         start = time.time(); say('the first are there'); print(first.communicate()[0], end='', flush=True)
         for nth, due in ((0, 60), (0, 150), (1, 240)):
             time.sleep(max(0, start + due - time.time())); d = amoeba('divide', lab.members()[nth]); lab.is_('a division in whole rooms, and no stray is left', d['moved'] > 0 and d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks', 'gate_shut_ms')}); places(FIRST)
-        while count(players()) < FIRST + LATER and time.time() - start < 420: time.sleep(1)
+        while count(players()) < FIRST + LATER and time.time() - start < 395: time.sleep(1)
         at = places(FIRST + LATER); lab.is_('each of the four has some', len({m for it in at.values() for m in it}) == 4)
         say(f"{int(time.time() // 60) - int(start // 60)} changes of the minute by this server's clock"); say('they play on')
         while count(players()): time.sleep(2)

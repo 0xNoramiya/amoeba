@@ -392,9 +392,11 @@ impl Daemon {
             let member = member(tapped(address).await);
             *tap = Some(member.tap);
             let (daemon, family, she) = (self.clone(), family.clone(), member.clone());
-            tokio::task::spawn_blocking(move || daemon.bring_in(&family, &she)).await?.context("her programs")?;
+            // Counted at once: what she says from here on our programs judge, and it is not held against her.
+            let bring_in = move || daemon.bring_in(&family, &she).and_then(|()| said_by(she.tap));
+            let said = tokio::task::spawn_blocking(bring_in).await?.context("her programs")?;
             // On a network of her own she still reaches virtax's name server.
-            ensure!(!isolated || said_by(member.tap)? == 0, "she spoke before our programs could judge it");
+            ensure!(!isolated || said == 0, "she said {said} packets before our programs could judge them");
             Ok(member)
         };
         let running = async { self.cluster.running(&daughter).await.context("her start") };

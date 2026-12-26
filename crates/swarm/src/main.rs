@@ -66,6 +66,8 @@ struct Seen {
     /// How many a second the arena wants to make.
     wants: AtomicU32,
     lost: AtomicU64,
+    /// Those of the lost who were never let in.
+    outside: AtomicU64,
     /// Ticks that did not follow the one before.
     wrong: AtomicU64,
     /// Ticks in which somebody of the player's room was missing.
@@ -198,18 +200,26 @@ async fn main() -> Result<()> {
         while players.len() < words.players.min(due) {
             let me = Arc::new(Player::default());
             let (room, seen, here) = (room(players.len()), seen.clone(), here.clone());
+            let who = players.len();
             players.push(me.clone());
             playing.spawn(async move {
+                let came = start.elapsed().as_secs_f64();
                 let end = play(room, me.clone(), seen.clone(), start, here).await.err();
-                me.heard.store(0, Relaxed);
+                if me.heard.swap(0, Relaxed) == 0 {
+                    seen.outside.fetch_add(1, Relaxed);
+                }
                 seen.lost.fetch_add(1, Relaxed);
                 let mut why = seen.why.lock().unwrap_or_else(|poison| poison.into_inner());
-                if why.len() < 10 {
-                    why.extend(end.map(|end| format!("{end:#}")));
+                if why.len() < 40 {
+                    let after = start.elapsed().as_secs_f64() - came;
+                    why.extend(
+                        end.map(|end| format!("player {who}, came at {came:.1} s, after {after:.1} s: {end:#}")),
+                    );
                 }
             });
         }
-        if full.is_none() && here.load(Relaxed) as usize >= words.players {
+        // Nobody waits for those who were turned away.
+        if full.is_none() && (here.load(Relaxed) + seen.outside.load(Relaxed)) as usize >= words.players {
             full = Some(Instant::now());
         }
         if full.is_some_and(|full: Instant| full.elapsed() > Duration::from_secs(1)) {

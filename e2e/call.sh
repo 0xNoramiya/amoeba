@@ -24,10 +24,10 @@ if [ -n "$rooms" ]; then
 		node demo/arena/arena.js "$talking" 1 > /dev/null & rig/asks "$quiet" > /dev/null & sleep 1
 	fi
 	sleep 20 | bash e2e/first-seq.sh "$talking" "$quiet" > "$said/first" & first=$!
-	sleep 3; play() { "$swarm" "$address:$talking" --rooms 16 --by-name "$@"; }
+	sleep 3; play() { timeout $((seconds + 90)) "$swarm" "$address:$talking" --rooms 16 --by-name "$@"; }
 	# Those who come one after the other are all there at the end, and everybody stays for half a minute more.
-	play --players 320 --seconds $((seconds + 40)) > "$said/early" & a=$!
-	play --players $((2 * seconds)) --ramp 2 --seconds 40 > "$said/late" & b=$!
+	play --players 320 --seconds $((seconds + 50)) > "$said/early" & a=$!
+	play --players $((2 * seconds)) --ramp 2 --seconds 45 > "$said/late" & b=$!
 	node e2e/words.mjs "$address" "$quiet" steady 100 "$seconds" > "$said/steady" & c=$!
 	wait $a $b $c $first; for one in early late; do echo "$one: $(tail -1 "$said/$one")"; done; echo "steady: $(cat "$said/steady")"; cat "$said/first"
 	well() { tail -1 "$said/$1" | jq -e ".players == $2 and .lost == 0 and .wrong == 0 and .apart == 0" > /dev/null; }
