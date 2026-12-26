@@ -39,6 +39,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         hers = {m: len(lab.hers(m) & {it['port'] for it in many[1:]}) for m in lab.members()}; lab.is_('who names no room gets to the first machine', 29999 in lab.hers(lab.mother)); lab.is_('about half of them by each', min(hers.values()) >= 25, list(hers.values()))
         each = {it['way']: it for it in words('each')}; one = 'asked=GET /room/one HTTP/1.1'
         for way in ('at once', 'in pieces', 'byte by byte'): lab.is_(f'said {way}', each[way]['first'] == one and each[way]['bytes'] == len(one) + 20001 and each[way]['end'] == 'closed', each[way])
+        it = each['silent at first']; lab.is_('said after 4.5 s of silence', it['first'] == one and it['end'] == 'closed' and it['ms'] < 6000, it)
         it = each['much at once']; lab.is_('said with much behind it', it['first'].startswith('asked=GET /room/one yyy') and it['end'] == 'closed', it)
         it = each['ends with the name']; lab.is_('the last word is the name', it['first'] == 'asked=GET /room/one' and it['end'] == 'closed', it)
         it = each['no room']; lab.is_('who names no room is served', it['first'] == 'asked=POST /else HTTP/1.1' and it['end'] == 'closed', it)

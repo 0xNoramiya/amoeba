@@ -8,7 +8,7 @@ import { connect } from 'node:net';
 const [address, port, what, ...more] = process.argv.slice(2);
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
-function call(way, pieces, { from, wait = 0, hangs = false } = {}) {
+function call(way, pieces, { from, wait = 0, hangs = false, silent = 0 } = {}) {
   const began = Date.now();
   return new Promise((done) => {
     const it = connect({ host: address, port, localPort: from, allowHalfOpen: true });
@@ -16,6 +16,8 @@ function call(way, pieces, { from, wait = 0, hangs = false } = {}) {
     it.setNoDelay(true).setTimeout(60000, () => { end = 'nothing'; it.destroy(); });
     it.on('connect', async () => {
       local = it.localPort;
+      // Meanwhile their kernel shows once a second that they are still there.
+      if (silent) { it.setKeepAlive(true, 1000); await pause(silent); }
       for (const piece of pieces) { if (it.destroyed) return; it.write(piece); if (wait) await pause(wait); }
       if (hangs) it.end();
     });
@@ -39,6 +41,7 @@ if (what === 'each') {
     call('no room', ['POST /else HTTP/1.1\r\n\r\n'], { from: 41005 }),
     call('no word', [], { from: 41006, hangs: true }),
     call('never finished', ['GET /room/on'], { from: 41007 }),
+    call('silent at first', [one], { from: 41010, silent: 4500 }),
     call('ends with the name', ['GET /room/one'], { from: 41008, hangs: true }),
   ];
   // As soon as the server has hung up, from the same port.
