@@ -49,12 +49,12 @@ class Said:
 
 class Lab:
     """A mother with rig/server in her, and a machine with callers and what the mother calls herself. `holds` is how many
-    MiB of memory the server fills."""
-    def __init__(self, name, memory=None, work=0, holds=0):
+    MiB of memory the server fills, `given` what else vx is told when it makes the mother."""
+    def __init__(self, name, memory=None, work=0, holds=0, given=()):
         self.name, self.label, self.bad = name, ['--label', f'amoeba.family={name}'], 0; self.clean()
         self.network = self.made('network', 'create'); first = self.made('disk', 'from-image', BUSYBOX); vx('disk', 'wait', first)
         second = self.made('disk', 'copy', first); vx('disk', 'wait', second); net = ['--net', f'eth0={self.network}']
-        self.mother = self.made('machine', 'create', first, '--name', 'mother', *net, '--service', 'amoeba', *(['--memory', memory] if memory else []), '--', 'sh', '-c', 'while [ ! -e /go ]; do sleep 0.1; done; [ ! -x /bulk ] || /bulk serve 7003 & exec /server $(cat /go)')
+        self.mother = self.made('machine', 'create', first, '--name', 'mother', *net, '--service', 'amoeba', *(['--memory', memory] if memory else []), *given, '--', 'sh', '-c', 'while [ ! -e /go ]; do sleep 0.1; done; [ ! -x /bulk ] || /bulk serve 7003 & exec /server $(cat /go)')
         self.outside = self.made('machine', 'create', second, '--name', 'callers', *net, '--', 'sleep', '86400')
         for m in (self.mother, self.outside): vx('machine', 'wait', m, 'running')
         write(self.mother, 'rig/server', 'rig/bulk'); write(self.outside, 'rig/callers', 'rig/upstream', 'rig/bulk', 'rig/toobig')

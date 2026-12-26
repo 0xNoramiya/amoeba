@@ -14,7 +14,7 @@ use newborn::sockets::{Seen, Socket};
 use newborn::swap::{Pair, Swapped};
 use prost::Message;
 use tokio_stream::StreamExt;
-use virtax::{Block, Client, Device, Egress, Machine, Net, Phase, Point};
+use virtax::{Block, Client, Device, Egress, EnvValue, Machine, Net, Phase, Point};
 
 /// On every machine, disk and point the daemon makes: the first machine's id.
 pub const FAMILY: &str = "amoeba.family";
@@ -200,6 +200,20 @@ impl Cluster {
         let request = SwapRequest { pairs: pairs.iter().map(pair).collect() };
         let SwapAnswer { in_files, in_memory, passes, left } = self.ask_for(SWAP, daughter, "Swap", request).await?;
         Ok(Swapped { in_files, in_memory, passes, left })
+    }
+
+    /// Takes the secrets virtax gives her mother off her. virtax writes a machine's secret files anew whenever something
+    /// it tells her has changed: over the fakes, and with the value a secret has by then.
+    pub async fn without_secrets(&self, daughter: &Machine) -> Result<()> {
+        let Some(inside) = &daughter.inside else { return Ok(()) };
+        let mut environment = inside.environment.clone();
+        environment.env.retain(|_, value| matches!(value, EnvValue::Text(_)));
+        environment.env_from.clear();
+        environment.files.clear();
+        if environment != inside.environment {
+            self.0.machine(&daughter.id).set_environment(environment).await?;
+        }
+        Ok(())
     }
 
     /// Her live connections.

@@ -303,6 +303,8 @@ impl Daemon {
     /// What has to be done before the caller of an isolated daughter hears from her. Whatever of it fails calls the
     /// division off: a caller who is moved here is one the owner does not trust.
     async fn isolate(&self, born: &mut Born, pairs: &[Pair], steps: &mut Steps) -> Result<()> {
+        // Before the swap, and after her start, when virtax has written the files it had for her.
+        self.cluster.without_secrets(&born.machine).await.context("taking virtax's secrets off her")?;
         if !pairs.is_empty() {
             let swapped = self.cluster.swap(&born.member.machine, pairs).await?;
             let Swapped { left, passes, .. } = swapped;

@@ -2,16 +2,17 @@
 # SPDX-License-Identifier: Apache-2.0
 """Milestone 9: one caller, in a shell with a command running, is moved to a machine of their own.
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/isolate.py
-The terminal shows no break, the secret is a fake there, nothing else can be reached from it, and all of it is recorded."""
+The terminal shows no break, the secret is a fake there and stays one when the real one is changed, nothing else can be
+reached from it, and all of it is recorded."""
 import re, sys, tempfile
 from lab import *
-SECRET, FAKE = 'sk-live-7f3c1e90aa55', 'sk-fake-000000000000'
+SECRET, FAKE, CHANGED = 'sk-live-7f3c1e90aa55', 'sk-fake-000000000000', 'sk-live-changed-1234'
 
 class Shell:
     """A telnet session from the callers' machine, and all that its terminal shows."""
     def __init__(self, lab):
         self.m = lab.outside; inside(self.m, 'sh', '-c', 'mkfifo /in; setsid sleep 86400 > /in 2> /dev/null < /dev/null &')
-        self.shown = Said(self.m, 'sh', '-c', f'"telnet {lab.address} 23 < /in"'); self.shown.until('Escape character')
+        self.shown = Said(self.m, 'sh', '-c', f'"telnet {lab.address} 23 < /in"'); self.shown.until('#')
         self.port = next(int(l.split()[3].rsplit(':', 1)[1]) for l in inside(self.m, 'netstat', '-tn').splitlines() if l.split()[4:5] == [f'{lab.address}:23'])
     def type(self, line): inside(self.m, 'sh', '-c', f"printf '%b' '{line}' > /in")
     def ticks(self): return [int(l.split()[1]) for l in self.shown.read() if re.fullmatch(r'tick \d+', l.strip())]
@@ -21,7 +22,10 @@ class Shell:
         return '\n'.join(self.shown.lines[had:])
 def search(m): return tuple(map(int, re.findall(r'\d+', inside(m, '/find', bytes(255 - b for b in SECRET.encode()).hex()).splitlines()[-1])))
 
-with Lab('isolate') as lab:
+# One secret comes from virtax, which writes the file itself, and again when the secret changes or its worker starts anew.
+for left in json.loads(vx('secret', 'store', 'list', '--label', 'amoeba.family=isolate', '--json'))['stores']: vx('secret', 'store', 'remove', left['id'])
+store = json.loads(vx('secret', 'store', 'create', '--name', 'isolate', '--label', 'amoeba.family=isolate', '--secret', 'KEY=-', '--json', input=SECRET))['id']
+with Lab('isolate', given=['--file', f'/run/secrets/key={store}/KEY:0400']) as lab:
     write(lab.mother, 'rig/find'); inside(lab.mother, 'sh', '-c', f'echo {SECRET} > /secret; echo {SECRET} > /tmp/copy; SECRET={SECRET} setsid sleep 86400 > /dev/null 2>&1 < /dev/null &')
     inside(lab.mother, 'telnetd', '-p', '23', '-l', '/bin/sh'); say(amoeba('adopt', lab.mother, '--port', '7000', '--port', '7002', '--port', '23'))
     others = lab.callers(80, 20, 40); shell = Shell(lab); here = address(lab.outside)
@@ -35,9 +39,13 @@ with Lab('isolate') as lab:
     lab.is_('one connection moved', (it['moved'], it['stayed'], it['strays_left'], it['remarks']) == (1, 100, 0, []), {k: it[k] for k in ('moved', 'stayed', 'strays_left', 'remarks', 'swapped')})
     ticks = shell.ticks(); time.sleep(2); more = shell.ticks()
     lab.is_('the terminal shows no break', len(ticks) > 30 and ticks == list(range(1, len(ticks) + 1)) and more[-1] > ticks[-1] + 10, f'{len(ticks)} ticks')
-    shell.type('\\003'); said = shell.ran('cat /secret /tmp/copy'); lab.is_('the session reads the fake now', said.count(FAKE) == 2 and SECRET not in said)
+    shell.type('\\003'); said = shell.ran('cat /secret /tmp/copy /run/secrets/key'); lab.is_('the session reads the fake now', said.count(FAKE) == 3 and SECRET not in said)
     lab.is_('the secret is nowhere in her files, nor in her processes', search(d) == (0, 0), search(d)); lab.is_('and as it was in the mother', inside(lab.mother, 'cat', '/secret') == SECRET)
     said = shell.ran(f'ping -c 2 -W 1 {here}; ping -c 1 -W 1 1.1.1.1; telnet {here} 7001 < /dev/null & sleep 3; kill %1', 30); lab.is_('she reaches nobody', '100% packet loss' in said and 'Connected' not in said and ' 0% packet loss' not in said)
+    vx('secret', 'set', f'{store}/KEY', input=CHANGED); key = lambda: inside(lab.mother, 'cat', '/run/secrets/key'); t = time.monotonic()
+    while key() != CHANGED and time.monotonic() - t < 15: time.sleep(0.2)
+    lab.is_('the secret is changed, and the mother has the new one', key() == CHANGED); time.sleep(1); said = shell.ran('cat /run/secrets/key'); lab.is_('the session does not', FAKE in said and CHANGED not in said, said.splitlines()[-2:-1])
+    sh('sudo', 'systemctl', 'restart', 'virtax-worker'); time.sleep(5); said = shell.ran('cat /run/secrets/key', 30); lab.is_("nor after virtax's worker has started anew", FAKE in said and CHANGED not in said and SECRET not in said, said.splitlines()[-2:-1])
     second = Said(lab.outside, '/callers', '60', '0', '4', lab.address, '7000'); second.until('connected '); time.sleep(1); s = lab.spread(); lab.is_('no newcomer goes to her', s[d] == 1, s)
     lab.nothing_lost('nor is one lost', second); lab.nothing_lost('nor anybody else', others)
     recorded = it['recording']; film = subprocess.run(['sudo', 'cat', recorded], capture_output=True).stdout; mode = sh('sudo', 'stat', '-c', '%a', recorded).strip()
@@ -45,4 +53,4 @@ with Lab('isolate') as lab:
     why = amoeba('divide', d, check=False); lab.is_('she does not divide', 'is isolated' in str(why), why)
     print(sh('sudo', 'amoeba', 'family', lab.mother), end=''); shell.type('exit\\n'); time.sleep(3)
     why = amoeba('retire', d, '--drain', check=False); lab.is_('she goes when the caller has hung up', 'is retired' in str(why), why); lab.is_('nothing is left over', lab.left_over() == [], lab.left_over()); sh('sudo', 'rm', recorded)
-sys.exit(lab.end())
+vx('secret', 'store', 'remove', store); sys.exit(lab.end())
