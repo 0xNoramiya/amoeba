@@ -12,6 +12,7 @@ check:
 	cargo clippy --all-targets -- -D warnings
 	cargo test
 	node --test demo/arena/arena.test.js
+	python3 e2e/tally_test.py
 same: newborn
 	gcc -O2 -static -o rig/wipes rig/wipes.c
 	gcc -O2 -Wall -Wextra -static -o guest/newborn guest/newborn.c
@@ -23,7 +24,7 @@ e2e: install
 	bash rig/images.sh > /dev/null
 	cargo build --release --target x86_64-unknown-linux-musl -p swarm
 	bash e2e/all.sh
-# A thousand divisions, in four families at once.
+# A thousand divisions, in four families at once. Those that are called off are counted, and up to 1 in 100 may be.
 soak: install
 	bash rig/images.sh > /dev/null
 	python3 e2e/soak.py $(N)

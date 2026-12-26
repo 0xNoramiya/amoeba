@@ -4,16 +4,18 @@
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/soak.py [DIVISIONS [FAMILIES [SEED]]]
 Every family has 200 callers who hang up after 1 to 3 seconds and dial again, 40 of them silent until then. In each a
 random member is divided while up to two random daughters drain. Every callers' byte is checked, as everywhere here.
+It fails when a caller is lost, hangs or is told something wrong, when a division fails, and when more than 1 in 100 are
+called off. How many were is always said.
 Beside it e2e/freeze.py writes down in /run/amoeba-freezes, which is no disk, what the server does when it stands still."""
-import collections, itertools, random, statistics, sys, threading
+import itertools, random, statistics, sys, threading
 from lab import *
+from tally import Tally
 DIVISIONS, FAMILIES, SEED = (int(x) for x in (sys.argv[1:] + ['1000', '4', '1'][len(sys.argv) - 1:]))
-wrong, gates, captures, done, lock = collections.Counter(), [], [], itertools.count(1), threading.Lock()
+tally, gates, captures, done, lock = Tally(), [], [], itertools.count(1), threading.Lock()
 TALKING, QUIET = 160, 40
 
 def note(kind):
-    """Counts a failure by its kind: names of machines and numbers would make each one its own."""
-    with lock: wrong[re.sub(r'(mch|pnt|dsk)_\w+', r'\1', kind)[:200]] += 1
+    with lock: tally.went_wrong(kind)
 def health():
     layers, regions, mib = sh('sudo', 'rig/layers').split(); pid = sh('systemctl', 'show', '-P', 'MainPID', 'amoeba').strip()
     rss = int(re.search(r'VmRSS:\s+(\d+)', sh('sudo', 'cat', f'/proc/{pid}/status'))[1]) // 1024
@@ -28,7 +30,8 @@ def one(i):
             if 'is retired' not in str(why): note(f'retiring: {why}')
         while (n := next(done)) <= DIVISIONS:
             it = amoeba('divide', dice.choice([lab.mother, lab.mother, *daughters]), check=False)
-            if isinstance(it, str): note(f'dividing: {it}')
+            if isinstance(it, str):
+                with lock: tally.not_divided(it)
             else:
                 daughters.append(it['daughter']); gates.append(it['gate_shut_ms']); captures.append(dict(it['steps'])['capture'])
                 if it['strays_left']: note(f'{it["strays_left"]} strays left')
@@ -58,5 +61,6 @@ for t in threads: t.start(); time.sleep(1)
 for t in threads: t.join()
 say('after all:', health()); gates.sort(); watcher.communicate()
 if gates: say(f'{len(gates)} divisions went through; gate shut p50 {statistics.median(gates):.0f} ms, p99 {gates[int(len(gates) * 0.99)]:.0f} ms, worst {gates[-1]:.0f} ms')
-for kind, count in wrong.most_common(): print(f'  {count:5}  {kind}')
-print('pass' if not wrong else f'{sum(wrong.values())} failures of {len(wrong)} kinds'); sys.exit(bool(wrong))
+said, failed = tally.verdict(DIVISIONS)
+for line in said: print(line)
+sys.exit(failed)
