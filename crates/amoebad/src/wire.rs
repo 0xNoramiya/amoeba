@@ -127,7 +127,17 @@ fn parts(frame: &[u8]) -> Option<(usize, usize, usize)> {
 
 /// Which bytes of its connection a packet carries, and whether it opens, ends or resets it: two packets with the same
 /// place say the same.
-pub fn place(packet: &[u8]) -> Option<([u8; 4], usize, u8)> {
+pub type Place = ([u8; 4], usize, u8);
+
+/// Whether a packet arrived as it was sent, going by its sum. One that never left this server has only the part of it in
+/// its place that is about the addresses, and so has one that the kernel put together from several, after it looked.
+pub fn is_sound(packet: &[u8]) -> bool {
+    let Some((tcp, _, end)) = parts(packet) else { return false };
+    let addresses = sum(&packet[26..34], libc::IPPROTO_TCP as u32 + (end - tcp) as u32);
+    sum(&packet[tcp..end], addresses.into()) == 0xffff || packet[tcp + 16..tcp + 18] == addresses.to_be_bytes()
+}
+
+pub fn place(packet: &[u8]) -> Option<Place> {
     let (tcp, payload, end) = parts(packet)?;
     Some((packet[tcp + 4..tcp + 8].try_into().ok()?, end - payload, packet[tcp + 13] & (FIN | SYN | RST)))
 }
@@ -226,6 +236,12 @@ pub fn resets(packet: &[u8]) -> bool {
     parts(packet).is_some_and(|(tcp, ..)| packet[tcp + 13] & RST != 0)
 }
 
+/// Whether a kernel says with it that it knows of no such connection. One that had it and breaks it off acknowledges
+/// something too.
+pub fn refuses(packet: &[u8]) -> bool {
+    parts(packet).is_some_and(|(tcp, ..)| packet[tcp + 13] & (RST | ACK) == RST)
+}
+
 /// Whether a packet opens a connection.
 pub fn dials(packet: &[u8]) -> bool {
     parts(packet).is_some_and(|(tcp, ..)| packet[tcp + 13] & (SYN | ACK) == SYN)
@@ -319,6 +335,23 @@ pub mod tests {
         }
         assert_eq!(cut(&packet(1, 1, b""), [0; 6], 1500).len(), 1, "a bare acknowledgement is one too");
         assert!(cut(&whole[..60], [0; 6], 1500).is_empty(), "less than its header says");
+    }
+
+    #[test]
+    fn a_damaged_packet_is_told_from_one_without_a_sum() {
+        for whole in [&b"GET /room/one "[..], b"GET /room/four ", b""] {
+            let [sent] = &cut(&packet(1000, 77, whole), [0; 6], 1500)[..] else { panic!("one frame") };
+            assert!(is_sound(sent) && is_sound(&[&sent[..], &[7, 7]].concat()), "what fills it up is none of it");
+            for at in 34..sent.len() {
+                let mut damaged = sent.clone();
+                damaged[at] ^= 4;
+                assert!(!is_sound(&damaged), "at byte {at}");
+            }
+            let mut unfinished = sent.clone();
+            let addresses = sum(&sent[26..34], libc::IPPROTO_TCP as u32 + (sent.len() - 34) as u32);
+            unfinished[50..52].copy_from_slice(&addresses.to_be_bytes());
+            assert!(is_sound(&unfinished));
+        }
     }
 
     #[test]

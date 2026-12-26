@@ -1,0 +1,19 @@
+# tests of 1afaa00, daemon and guest service of b8eeff6, started Sat 2026-12-26 21:03:54 UTC, on amoeba
+== helped silent (21:09:05)
+  5.230s  mother mch_25c9de5e228393dd9b95 at 10.64.0.2, callers mch_08f21aca8db1d5b8d456
+  5.312s  mch_25c9de5e228393dd9b95 is the first of a family at 10.64.0.2
+ 29.204s  the daemon was 1829149 and is 1834482
+ 34.281s  pass: the new daughter settles, though a member does not answer: 0 s later
+ 88.403s  pass: nobody was lost: FINAL connections=60 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1036151 ticks=13180 longest_silence=1.492s dialed=0 longest_dial=0.000s
+pass
+exit 0
+== asked silent (21:10:34)
+  5.120s  the arena is mch_0a64a6836b8c5f0b348b, at 10.64.0.2, rooms by their names at port 7000
+  5.239s  mch_0a64a6836b8c5f0b348b is the first of a family at 10.64.0.2
+  8.414s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 820.967753}
+ 10.377s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 710.595761}
+ 23.472s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 925.583057}
+ 23.473s  FAIL: every call was served: {'calls': 401, 'served': 401, 'p50': 10, 'p99': 6057, 'slowest': 6236, 'failed': []}
+1 failed
+exit 1
+end 21:10:59

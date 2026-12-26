@@ -1,0 +1,814 @@
+# make soak, at b8eeff6, 26 December 2026, on amoeba
+bash deploy/install.sh
+    Finished `release` profile [optimized] target(s) in 0.07s
+bash rig/images.sh > /dev/null
+python3 e2e/soak.py 
+# 2026-12-26 18:52:27 UTC, kernel 6.18.0-boxd6, 8 processors; /var/tmp is ext4 on /dev/vda (rw,relatime)
+# dirty_background_ratio 10, dirty_ratio 20, dirty_background_bytes 0, dirty_bytes 0, dirty_expire_centisecs 3000, dirty_writeback_centisecs 500
+# virtax_host 0.1.21, abi=2, copies_outside_locks=Y; put_away in virtax's worker.toml: not set
+  0.046s  1000 divisions in 4 families, seed 1; 0 layers in 0 regions, 0 MiB; the daemon has 43 MiB and 25 files; pool free 48 GiB
+  9.336s  mother mch_bf34c7bc91f8f8c1d327 at 10.64.0.2, callers mch_823ede2b770720795074
+  9.399s  mch_bf34c7bc91f8f8c1d327 is the first of a family at 10.64.0.2
+  9.553s  mother mch_cc8e51136f69d4a152ae at 10.64.0.3, callers mch_0fe2411e887c367ec947
+  9.618s  mch_cc8e51136f69d4a152ae is the first of a family at 10.64.0.3
+ 10.850s  mother mch_831cc44f1edcdd48ad2f at 10.64.0.6, callers mch_5b5c9c9a4950eb7649f3
+ 10.926s  mch_831cc44f1edcdd48ad2f is the first of a family at 10.64.0.6
+ 11.945s  mother mch_43b0e48644e2fc1dab44 at 10.64.0.8, callers mch_6684367f8c933eb569f2
+ 12.035s  mch_43b0e48644e2fc1dab44 is the first of a family at 10.64.0.8
+ 76.174s  50 divisions, gate p50 624 ms, capture p50 3.1 ms; 95 layers in 27 regions, 1343 MiB; the daemon has 54 MiB and 28 files; pool free 35 GiB
+freeze 1: 18:54:05.7 to 18:54:06.0 UTC, 0.4 s. First slow: fsync takes 1.0 s
+  at worst: fsync 1.02 s, a read from the disk 0.00 s, virtax 0.03 s, the clock, late by 0.00 s
+  up to 5 MiB dirty, 0 MiB in writeback; vda: up to 0 in flight, 121 MiB/s, busy 81%, a write 30 ms, a flush 0 ms
+  processors at most 95% busy, iowait 1%, steal 0%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x tokio-rt-worker: __flush_workqueue < kvm_irqfd < kvm_vm_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+165.788s  100 divisions, gate p50 521 ms, capture p50 2.9 ms; 112 layers in 27 regions, 1417 MiB; the daemon has 54 MiB and 28 files; pool free 35 GiB
+258.897s  150 divisions, gate p50 574 ms, capture p50 2.6 ms; 134 layers in 27 regions, 1535 MiB; the daemon has 54 MiB and 28 files; pool free 34 GiB
+347.158s  200 divisions, gate p50 587 ms, capture p50 2.6 ms; 157 layers in 27 regions, 1641 MiB; the daemon has 55 MiB and 28 files; pool free 33 GiB
+441.951s  250 divisions, gate p50 723 ms, capture p50 3.1 ms; 157 layers in 27 regions, 1646 MiB; the daemon has 55 MiB and 28 files; pool free 32 GiB
+538.829s  300 divisions, gate p50 682 ms, capture p50 3.2 ms; 178 layers in 27 regions, 1757 MiB; the daemon has 54 MiB and 28 files; pool free 31 GiB
+632.527s  350 divisions, gate p50 627 ms, capture p50 2.8 ms; 176 layers in 27 regions, 1743 MiB; the daemon has 55 MiB and 28 files; pool free 32 GiB
+freeze 2: 19:03:24.0 to 19:03:24.5 UTC, 0.5 s. First slow: fsync takes 0.5 s
+  at worst: fsync 0.50 s, a read from the disk 0.46 s, virtax 0.03 s, the clock, late by 0.00 s
+  up to 10 MiB dirty, 5 MiB in writeback; vda: up to 2 in flight, 118 MiB/s, busy 89%, a write 70 ms, a flush 0 ms
+  processors at most 99% busy, iowait 7%, steal 2%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.7 s  1 x virtax-worker: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault
+       0.7 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+       0.7 s  1 x tokio-rt-worker: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault
+       0.3 s  1 x host addresses: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault < __put_user_8 < exit_to_user_mode_loop < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-worker: kernel_clone < __do_sys_clone3 < __x64_sys_clone3 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: rtnl_lock < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+freeze 3: 19:03:32.1 to 19:03:39.9 UTC, 7.7 s. First slow: a sleep ended 0.4 s late
+  at worst: fsync 1.16 s, a read from the disk 0.78 s, virtax 1.35 s, the clock, late by 0.78 s
+  up to 12 MiB dirty, 0 MiB in writeback; vda: up to 1 in flight, 74 MiB/s, busy 100%, a write 1 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 38%; 0 waits for memory in one look
+  waiting in virtax_host: 1 tasks, the longest 0.6 s; longest anywhere:
+       1.9 s  2 x sudo: rtnl_dumpit < netlink_dump < __netlink_dump_start < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast < netlink_sendmsg < __sock_sendmsg
+       1.7 s  1 x virtax-worker: rtnl_dumpit < netlink_dump < netlink_recvmsg < sock_recvmsg < __sys_recvfrom < __x64_sys_recvfrom < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       1.7 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < vhost_net_release < __fput < fput_close_sync < __x64_sys_close < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       1.7 s  1 x tokio-rt-worker: rtnl_lock < __tun_chr_ioctl < tun_chr_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       1.3 s  1 x tokio-rt-worker: __synchronize_srcu.part.0 < synchronize_srcu_expedited < kvm_io_bus_unregister_dev < kvm_deassign_ioeventfd_idx < kvm_ioeventfd < kvm_vm_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.6 s  1 x tokio-rt-worker  IN virtax_host: virtax_parallel [virtax_host] < freeze_region__2020 [virtax_host] < virtax_control_ioctl [virtax_host] < virtax_control_unlocked_ioctl [virtax_host] < __x64_sys_ioctl < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+freeze 4: 19:03:43.8 to 19:03:49.1 UTC, 5.4 s. First slow: a sleep ended 0.4 s late
+  at worst: fsync 0.82 s, a read from the disk 0.49 s, virtax 1.35 s, the clock, late by 0.38 s
+  up to 7 MiB dirty, 0 MiB in writeback; vda: up to 194 in flight, 160 MiB/s, busy 100%, a write 239 ms, a flush 0 ms
+  processors at most 100% busy, iowait 7%, steal 4%; 0 waits for memory in one look
+  waiting in virtax_host: 1 tasks, the longest 0.0 s; longest anywhere:
+       0.7 s  1 x nft: __flush_work < flush_work < nft_rcv_nl_event < blocking_notifier_call_chain < netlink_release < __sock_release < sock_close < __fput < fput_close_sync
+       0.7 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.6 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.6 s  1 x pythonN: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  3 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  2 x virtax-order: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+freeze 5: 19:03:54.5 to 19:03:57.3 UTC, 2.9 s. First slow: the daemon: called off: not ready after 5s; Ok(19) connections are mch_145560e08401ecd7c83c's as before
+  at worst: fsync 0.26 s, a read from the disk 0.35 s, virtax 1.56 s, the clock, late by 0.01 s
+  up to 11 MiB dirty, 7 MiB in writeback; vda: up to 83 in flight, 204 MiB/s, busy 28%, a write 2 ms, a flush 0 ms
+  processors at most 98% busy, iowait 1%, steal 7%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  7 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  3 x virtax-order: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-order: rq_qos_wait < wbt_wait < __rq_qos_throttle < blk_mq_submit_bio < __submit_bio < submit_bio_noacct_nocheck < submit_bio_noacct < submit_bio < ext4_io_submit
+       0.0 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x tokio-rt-worker: wait_transaction_locked < add_transaction_credits < start_this_handle < jbd2__journal_start < __ext4_journal_start_sb < ext4_dirty_inode < __mark_inode_dirty < generic_update_time < file_modified
+freeze 6: 19:04:03.1 to 19:04:03.3 UTC, 0.1 s. First slow: the daemon: divided: mch_d30621d757ffbb58149b has 21 of 42, the gate was shut for 2268 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.17 s, a read from the disk 0.31 s, virtax 1.56 s, the clock, late by 0.07 s
+  up to 17 MiB dirty, 0 MiB in writeback; vda: up to 14 in flight, 71 MiB/s, busy 39%, a write 3 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 40%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       1.4 s  7 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.9 s  1 x virtax-push-lyr: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.6 s  1 x virtax-worker: 
+       0.4 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_expedited < synchronize_net < __tun_detach < tun_chr_close < __fput < fput_close_sync < __x64_sys_close < x64_sys_call < do_syscall_64
+freeze 7: 19:04:08.4 to 19:04:08.5 UTC, 0.1 s. First slow: the daemon: called off: not ready after 5s; Ok(21) connections are mch_bf34c7bc91f8f8c1d327's as before; the daemon: called off: not ready after 5s; Ok(29) connections are mch_831cc44f1edcdd48ad2f's as before; the daemon: divided: mch_86572412f38f733edb17 has 25 of 50, the gate was shut for 4867 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.22 s, a read from the disk 0.31 s, virtax 1.56 s, the clock, late by 0.03 s
+  up to 9 MiB dirty, 0 MiB in writeback; vda: up to 1 in flight, 158 MiB/s, busy 38%, a write 4 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 14%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  2 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < vhost_net_release < __fput < fput_close_sync < __x64_sys_close < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_uninstall < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+742.140s  400 divisions, gate p50 842 ms, capture p50 3.0 ms; 176 layers in 27 regions, 1770 MiB; the daemon has 58 MiB and 28 files; pool free 30 GiB
+freeze 8: 19:05:40.1 to 19:05:40.2 UTC, 0.1 s. First slow: the daemon: divided: mch_63d4405369031c0ee7d9 has 17 of 35, the gate was shut for 2018 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.01 s, a read from the disk 0.03 s, virtax 0.01 s, the clock, late by 0.00 s
+  up to 6 MiB dirty, 5 MiB in writeback; vda: up to 80 in flight, 108 MiB/s, busy 45%, a write 2 ms, a flush 0 ms
+  processors at most 99% busy, iowait 0%, steal 56%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x state-keeper: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x pythonN: blk_io_schedule < __iomap_dio_rw < iomap_dio_rw < ext4_file_read_iter < do_iter_readv_writev < vfs_readv < do_preadv < __x64_sys_preadv2 < x64_sys_call
+freeze 9: 19:06:34.3 to 19:06:34.5 UTC, 0.1 s. First slow: the daemon: divided: mch_8bd38d31a9d3f201bed6 has 17 of 34, the gate was shut for 2013 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.01 s, a read from the disk 0.02 s, virtax 0.03 s, the clock, late by 0.00 s
+  up to 7 MiB dirty, 0 MiB in writeback; vda: up to 0 in flight, 72 MiB/s, busy 33%, a write 4 ms, a flush 0 ms
+  processors at most 100% busy, iowait 0%, steal 52%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+857.157s  450 divisions, gate p50 1148 ms, capture p50 5.6 ms; 174 layers in 27 regions, 1770 MiB; the daemon has 58 MiB and 28 files; pool free 30 GiB
+freeze 10: 19:06:51.8 to 19:06:51.9 UTC, 0.1 s. First slow: the daemon: divided: mch_0e70f3fd7d9e20ed6829 has 23 of 47, the gate was shut for 2341 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.09 s, a read from the disk 0.03 s, virtax 0.06 s, the clock, late by 0.06 s
+  up to 3 MiB dirty, 0 MiB in writeback; vda: up to 9 in flight, 74 MiB/s, busy 48%, a write 5 ms, a flush 0 ms
+  processors at most 99% busy, iowait 1%, steal 65%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_uninstall < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: 
+       0.0 s  1 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x state-keeper: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+freeze 11: 19:06:57.5 to 19:07:04.0 UTC, 6.5 s. First slow: the daemon: divided: mch_fd668b1b467330e30c6a has 21 of 43, the gate was shut for 2443 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.04 s, a read from the disk 0.02 s, virtax 0.07 s, the clock, late by 0.02 s
+  up to 11 MiB dirty, 5 MiB in writeback; vda: up to 193 in flight, 89 MiB/s, busy 46%, a write 6 ms, a flush 0 ms
+  processors at most 100% busy, iowait 0%, steal 55%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  7 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-order: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_expedited < synchronize_net < tun_detach_all < tun_net_uninit < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv
+       0.0 s  1 x tokio-rt-worker: rtnl_lock < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+freeze 12: 19:07:07.9 to 19:07:08.0 UTC, 0.1 s. First slow: the daemon: divided: mch_d255ac56ccf7a1c547a3 has 19 of 39, the gate was shut for 2075 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.05 s, a read from the disk 0.01 s, virtax 0.63 s, the clock, late by 0.01 s
+  up to 16 MiB dirty, 0 MiB in writeback; vda: up to 9 in flight, 87 MiB/s, busy 42%, a write 3 ms, a flush 0 ms
+  processors at most 100% busy, iowait 0%, steal 69%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  7 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-worker: rtnl_dumpit < netlink_dump < __netlink_dump_start < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast < netlink_sendmsg < __sock_sendmsg
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_uninstall < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+freeze 13: 19:07:11.6 to 19:07:11.7 UTC, 0.1 s. First slow: the daemon: divided: mch_ef60c910e9a5f8d789ec has 20 of 40, the gate was shut for 2802 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.04 s, a read from the disk 0.01 s, virtax 0.63 s, the clock, late by 0.04 s
+  up to 8 MiB dirty, 0 MiB in writeback; vda: up to 2 in flight, 93 MiB/s, busy 42%, a write 5 ms, a flush 0 ms
+  processors at most 100% busy, iowait 0%, steal 57%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < vhost_net_release < __fput < fput_close_sync < __x64_sys_close < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: rcu_barrier.part.0 < rcu_barrier < netdev_run_todo < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast < netlink_sendmsg
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+freeze 14: 19:07:17.4 to 19:07:17.5 UTC, 0.1 s. First slow: the daemon: divided: mch_effccf673f78b8c696bd has 18 of 37, the gate was shut for 2397 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.12 s, a read from the disk 0.04 s, virtax 0.63 s, the clock, late by 0.01 s
+  up to 9 MiB dirty, 0 MiB in writeback; vda: up to 2 in flight, 41 MiB/s, busy 66%, a write 11 ms, a flush 0 ms
+  processors at most 100% busy, iowait 2%, steal 72%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  3 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  2 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_expedited < synchronize_net < tun_detach_all < tun_net_uninit < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_expedited < synchronize_net < __tun_detach < tun_chr_close < __fput < fput_close_sync < __x64_sys_close < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: __synchronize_srcu.part.0 < synchronize_srcu_expedited < kvm_io_bus_unregister_dev < kvm_deassign_ioeventfd_idx < kvm_ioeventfd < kvm_vm_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+freeze 15: 19:07:21.5 to 19:07:21.6 UTC, 0.1 s. First slow: the daemon: divided: mch_8de647a8bc1ac96a4f15 has 22 of 44, the gate was shut for 2773 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.12 s, a read from the disk 0.02 s, virtax 0.63 s, the clock, late by 0.03 s
+  up to 9 MiB dirty, 8 MiB in writeback; vda: up to 124 in flight, 92 MiB/s, busy 99%, a write 25 ms, a flush 0 ms
+  processors at most 99% busy, iowait 1%, steal 61%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  2 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-push-dsk: jbd2_log_wait_commit < __jbd2_journal_force_commit < jbd2_journal_force_commit < ext4_force_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call
+       0.0 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x tokio-rt-worker: vm_mmap_pgoff < ksys_mmap_pgoff < __x64_sys_mmap < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+freeze 16: 19:07:27.9 to 19:07:35.1 UTC, 7.2 s. First slow: the daemon: divided: mch_fc0430149856531df21f has 19 of 39, the gate was shut for 2354 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.25 s, a read from the disk 0.19 s, virtax 0.63 s, the clock, late by 0.02 s
+  up to 10 MiB dirty, 3 MiB in writeback; vda: up to 5 in flight, 90 MiB/s, busy 87%, a write 19 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 73%; 0 waits for memory in one look
+  waiting in virtax_host: 1 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-order: folio_wait_bit_common < __folio_lock < mpage_prepare_extent_to_map < ext4_do_writepages < ext4_writepages < do_writepages < filemap_fdatawrite_wbc < __filemap_fdatawrite_range < file_write_and_wait_range
+       0.0 s  1 x virtax-cpu-N  IN virtax_host: virtax_bucket_lock [virtax_host] < virtax_fault [virtax_host] < virtax_memory_mkwrite [virtax_host] < do_page_mkwrite < do_wp_page < handle_pte_fault < __handle_mm_fault < handle_mm_fault < __get_user_pages
+       0.0 s  1 x virtax-balloon: vm_mmap_pgoff < ksys_mmap_pgoff < __x64_sys_mmap < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x vhost-N: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault < _copy_to_iter < tun_put_user.isra.0 < tun_do_read < tun_recvmsg < handle_rx
+freeze 17: 19:07:45.1 to 19:07:47.4 UTC, 2.3 s. First slow: the daemon: called off: not ready after 5s; Ok(19) connections are mch_ef60c910e9a5f8d789ec's as before
+  at worst: fsync 0.11 s, a read from the disk 0.07 s, virtax 0.43 s, the clock, late by 0.12 s
+  up to 16 MiB dirty, 22 MiB in writeback; vda: up to 193 in flight, 172 MiB/s, busy 71%, a write 28 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 73%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.5 s  1 x virtax-ingress: rtnl_lock < inet_rtm_delroute < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast < netlink_sendmsg < __sock_sendmsg < __sys_sendto
+       0.0 s  7 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  3 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  2 x virtax-order: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  2 x sudo: rtnl_dumpit < netlink_dump < __netlink_dump_start < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast < netlink_sendmsg < __sock_sendmsg
+       0.0 s  1 x virtax-push-lyr: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+freeze 18: 19:07:56.2 to 19:08:04.0 UTC, 7.8 s. First slow: the daemon: called off: not ready after 5s; Ok(18) connections are mch_43b0e48644e2fc1dab44's as before
+  at worst: fsync 0.26 s, a read from the disk 0.10 s, virtax 0.43 s, the clock, late by 0.05 s
+  up to 16 MiB dirty, 8 MiB in writeback; vda: up to 25 in flight, 105 MiB/s, busy 65%, a write 44 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 70%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.9 s  7 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  3 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  2 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < __jbd2_journal_force_commit < jbd2_journal_force_commit < ext4_force_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call
+freeze 19: 19:08:10.5 to 19:08:13.0 UTC, 2.5 s. First slow: the daemon: divided: mch_86aa2e67e11cff0c22fe has 23 of 47, the gate was shut for 4583 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.08 s, a read from the disk 0.07 s, virtax 0.19 s, the clock, late by 0.03 s
+  up to 17 MiB dirty, 13 MiB in writeback; vda: up to 186 in flight, 100 MiB/s, busy 57%, a write 8 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 61%; 0 waits for memory in one look
+  waiting in virtax_host: 1 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  2 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-push-lyr: jbd2_log_wait_commit < __jbd2_journal_force_commit < jbd2_journal_force_commit < ext4_force_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call
+       0.0 s  1 x tokio-rt-worker  IN virtax_host: virtax_lock [virtax_host] < virtax_control_ioctl [virtax_host] < virtax_control_unlocked_ioctl [virtax_host] < __x64_sys_ioctl < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x systemd-journal: do_get_write_access < jbd2_journal_get_write_access < __ext4_journal_get_write_access < ext4_reserve_inode_write < __ext4_mark_inode_dirty < ext4_dirty_inode < __mark_inode_dirty < generic_update_time < file_update_time
+freeze 20: 19:08:20.5 to 19:08:23.8 UTC, 3.4 s. First slow: the daemon: divided: mch_6863821f4782a62b245b has 25 of 51, the gate was shut for 3703 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.13 s, a read from the disk 0.14 s, virtax 0.40 s, the clock, late by 0.07 s
+  up to 13 MiB dirty, 0 MiB in writeback; vda: up to 18 in flight, 79 MiB/s, busy 69%, a write 9 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 71%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       1.0 s  2 x virtax-order: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.8 s  7 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-push-lyr: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-order: rq_qos_wait < wbt_wait < __rq_qos_throttle < blk_mq_submit_bio < __submit_bio < submit_bio_noacct_nocheck < submit_bio_noacct < submit_bio < ext4_io_submit
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_uninstall < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast
+freeze 21: 19:08:33.9 to 19:08:34.7 UTC, 0.8 s. First slow: the daemon: divided: mch_aeef1fa0a75a70a796af has 21 of 43, the gate was shut for 3476 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.05 s, a read from the disk 0.02 s, virtax 0.07 s, the clock, late by 0.01 s
+  up to 16 MiB dirty, 8 MiB in writeback; vda: up to 107 in flight, 117 MiB/s, busy 52%, a write 16 ms, a flush 0 ms
+  processors at most 100% busy, iowait 2%, steal 46%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  4 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  3 x virtax-order: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  2 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  2 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-balloon: vm_mmap_pgoff < ksys_mmap_pgoff < __x64_sys_mmap < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+freeze 22: 19:08:41.9 to 19:08:44.0 UTC, 2.1 s. First slow: the daemon: divided: mch_c9500dbda0134e4306a5 has 22 of 45, the gate was shut for 2532 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.14 s, a read from the disk 0.09 s, virtax 0.10 s, the clock, late by 0.02 s
+  up to 19 MiB dirty, 7 MiB in writeback; vda: up to 69 in flight, 82 MiB/s, busy 70%, a write 29 ms, a flush 0 ms
+  processors at most 100% busy, iowait 0%, steal 80%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  3 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  2 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x state-keeper: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x pythonN: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+freeze 23: 19:08:50.4 to 19:08:50.5 UTC, 0.1 s. First slow: the daemon: divided: mch_c1ce987d4c8ac0df70ef has 19 of 38, the gate was shut for 2747 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.12 s, a read from the disk 0.12 s, virtax 0.10 s, the clock, late by 0.02 s
+  up to 8 MiB dirty, 0 MiB in writeback; vda: up to 34 in flight, 53 MiB/s, busy 64%, a write 18 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 71%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  2 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x virtax-worker: rtnl_dumpit < netlink_dump < __netlink_dump_start < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast < netlink_sendmsg < __sock_sendmsg
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-push-lyr: jbd2_log_wait_commit < __jbd2_journal_force_commit < jbd2_journal_force_commit < ext4_force_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < vhost_net_release < __fput < fput_close_sync < __x64_sys_close < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+freeze 24: 19:09:01.6 to 19:09:08.2 UTC, 6.6 s. First slow: the daemon: divided: mch_d22c4a6787c14fc793a6 has 19 of 39, the gate was shut for 4355 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.35 s, a read from the disk 0.07 s, virtax 0.16 s, the clock, late by 0.13 s
+  up to 19 MiB dirty, 0 MiB in writeback; vda: up to 3 in flight, 86 MiB/s, busy 53%, a write 11 ms, a flush 0 ms
+  processors at most 100% busy, iowait 4%, steal 72%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x tokio-rt-worker: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  2 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-order: rq_qos_wait < wbt_wait < __rq_qos_throttle < blk_mq_submit_bio < __submit_bio < submit_bio_noacct_nocheck < submit_bio_noacct < submit_bio < ext4_io_submit
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < vhost_net_release < __fput < fput_close_sync < __x64_sys_close < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+freeze 25: 19:09:17.7 to 19:09:18.7 UTC, 0.9 s. First slow: the daemon: divided: mch_b30da774d99e0a4ef048 has 21 of 42, the gate was shut for 4312 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.15 s, a read from the disk 0.05 s, virtax 0.23 s, the clock, late by 0.02 s
+  up to 4 MiB dirty, 8 MiB in writeback; vda: up to 156 in flight, 94 MiB/s, busy 74%, a write 49 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 83%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-vsock: vm_mmap_pgoff < ksys_mmap_pgoff < __x64_sys_mmap < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: do_mprotect_pkey < __x64_sys_mprotect < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x state-keeper: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+freeze 26: 19:09:23.0 to 19:09:23.0 UTC, 0.1 s. First slow: the daemon: called off: not ready after 5s; Ok(21) connections are mch_bf34c7bc91f8f8c1d327's as before; the daemon: called off: not ready after 5s; Ok(21) connections are mch_86aa2e67e11cff0c22fe's as before
+  at worst: fsync 0.12 s, a read from the disk 0.07 s, virtax 0.23 s, the clock, late by 0.01 s
+  up to 16 MiB dirty, 13 MiB in writeback; vda: up to 192 in flight, 56 MiB/s, busy 68%, a write 15 ms, a flush 0 ms
+  processors at most 100% busy, iowait 0%, steal 74%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  7 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_uninstall < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: __flush_workqueue < kvm_irqfd < kvm_vm_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: 
+freeze 27: 19:09:28.1 to 19:09:28.4 UTC, 0.3 s. First slow: the daemon: called off: not ready after 5s; Ok(18) connections are mch_6fc92de618317d0040ff's as before
+  at worst: fsync 0.29 s, a read from the disk 0.03 s, virtax 0.23 s, the clock, late by 0.04 s
+  up to 6 MiB dirty, 0 MiB in writeback; vda: up to 4 in flight, 113 MiB/s, busy 71%, a write 11 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 77%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  3 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  3 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x virtax-vsock: vm_mmap_pgoff < ksys_mmap_pgoff < __x64_sys_mmap < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-pmem: vm_mmap_pgoff < ksys_mmap_pgoff < __x64_sys_mmap < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x vhost-N: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault < _copy_to_iter < tun_put_user.isra.0 < tun_do_read < tun_recvmsg < handle_rx
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+freeze 28: 19:09:31.8 to 19:09:32.0 UTC, 0.2 s. First slow: the daemon: called off: not ready after 5s; Ok(23) connections are mch_a339d026b1cd002bbac1's as before
+  at worst: fsync 0.13 s, a read from the disk 0.07 s, virtax 0.28 s, the clock, late by 0.09 s
+  up to 9 MiB dirty, 0 MiB in writeback; vda: up to 19 in flight, 71 MiB/s, busy 81%, a write 14 ms, a flush 0 ms
+  processors at most 100% busy, iowait 0%, steal 72%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  3 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-push-lyr: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x tokio-rt-worker: vm_mmap_pgoff < ksys_mmap_pgoff < __x64_sys_mmap < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < vhost_net_release < __fput < fput_close_sync < __x64_sys_close < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+freeze 29: 19:09:36.6 to 19:09:38.8 UTC, 2.2 s. First slow: the daemon: called off: not ready after 5s; Ok(21) connections are mch_bf34c7bc91f8f8c1d327's as before
+  at worst: fsync 0.11 s, a read from the disk 0.05 s, virtax 0.28 s, the clock, late by 0.08 s
+  up to 13 MiB dirty, 5 MiB in writeback; vda: up to 75 in flight, 144 MiB/s, busy 94%, a write 16 ms, a flush 0 ms
+  processors at most 100% busy, iowait 2%, steal 70%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  3 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  2 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x virtax-push-lyr: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+freeze 30: 19:09:42.3 to 19:09:42.4 UTC, 0.1 s. First slow: the daemon: divided: mch_7cade044f66a707f4875 has 20 of 41, the gate was shut for 4013 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.12 s, a read from the disk 0.11 s, virtax 0.28 s, the clock, late by 0.01 s
+  up to 11 MiB dirty, 7 MiB in writeback; vda: up to 11 in flight, 150 MiB/s, busy 65%, a write 8 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 57%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x tokio-rt-worker: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x tokio-rt-worker: __synchronize_srcu.part.0 < synchronize_srcu_expedited < kvm_swap_active_memslots < kvm_set_memslot < kvm_set_memory_region.part.0 < kvm_vm_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+1041.498s  500 divisions, gate p50 2564 ms, capture p50 11.4 ms; 181 layers in 29 regions, 1803 MiB; the daemon has 61 MiB and 35 files; pool free 29 GiB
+freeze 31: 19:09:46.6 to 19:09:51.8 UTC, 5.3 s. First slow: the daemon: divided: mch_ab486bd11d2ee22f787d has 32 of 65, the gate was shut for 4188 ms, 0 strays left after 1 rounds
+  at worst: fsync 1.12 s, a read from the disk 1.16 s, virtax 0.79 s, the clock, late by 0.01 s
+  up to 6 MiB dirty, 13 MiB in writeback; vda: up to 78 in flight, 121 MiB/s, busy 100%, a write 298 ms, a flush 0 ms
+  processors at most 100% busy, iowait 4%, steal 75%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.8 s  3 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.8 s  2 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.8 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.8 s  1 x state-keeper: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.8 s  1 x pythonN: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.8 s  1 x pythonN: blk_io_schedule < __iomap_dio_rw < iomap_dio_rw < ext4_file_read_iter < do_iter_readv_writev < vfs_readv < do_preadv < __x64_sys_preadv2 < x64_sys_call
+freeze 32: 19:09:56.7 to 19:09:59.7 UTC, 3.0 s. First slow: the daemon: divided: mch_07fe093235b3d3ee01ca has 24 of 48, the gate was shut for 3370 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.13 s, a read from the disk 0.09 s, virtax 0.79 s, the clock, late by 0.01 s
+  up to 6 MiB dirty, 0 MiB in writeback; vda: up to 2 in flight, 77 MiB/s, busy 78%, a write 6 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 66%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  4 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x virtax-order: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < vhost_net_release < __fput < fput_close_sync < __x64_sys_close < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_uninstall < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast
+freeze 33: 19:10:04.3 to 19:10:08.7 UTC, 4.4 s. First slow: the daemon: divided: mch_2b24f0e7d78d231064a0 has 18 of 36, the gate was shut for 2391 ms, 0 strays left after 1 rounds
+  at worst: fsync 1.38 s, a read from the disk 1.39 s, virtax 1.30 s, the clock, late by 0.01 s
+  up to 15 MiB dirty, 7 MiB in writeback; vda: up to 107 in flight, 102 MiB/s, busy 100%, a write 101 ms, a flush 0 ms
+  processors at most 100% busy, iowait 4%, steal 68%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       1.1 s  3 x state-keeper: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       1.1 s  2 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       1.1 s  1 x virtax-sync-lyr: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       1.1 s  1 x virtax-push-dsk: jbd2_log_wait_commit < __jbd2_journal_force_commit < jbd2_journal_force_commit < ext4_force_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call
+       1.1 s  1 x tokio-rt-worker: do_get_write_access < jbd2_journal_get_write_access < __ext4_journal_get_write_access < ext4_mb_mark_context < ext4_mb_mark_diskspace_used < ext4_mb_new_blocks < ext4_ext_map_blocks < ext4_map_create_blocks < ext4_map_blocks
+       1.1 s  1 x state-keeper: do_get_write_access < jbd2_journal_get_write_access < __ext4_journal_get_write_access < ext4_mb_mark_context < ext4_mb_mark_diskspace_used < ext4_mb_new_blocks < ext4_ext_map_blocks < ext4_map_create_blocks < ext4_map_blocks
+freeze 34: 19:10:12.0 to 19:10:21.9 UTC, 9.9 s. First slow: the daemon: divided: mch_de1240e6e5d6f558968d has 19 of 38, the gate was shut for 3864 ms, 0 strays left after 1 rounds
+  at worst: fsync 3.68 s, a read from the disk 3.64 s, virtax 1.86 s, the clock, late by 0.01 s
+  up to 13 MiB dirty, 1 MiB in writeback; vda: up to 43 in flight, 119 MiB/s, busy 100%, a write 396 ms, a flush 0 ms
+  processors at most 100% busy, iowait 6%, steal 85%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       3.3 s  1 x pythonN: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < filemap_write_and_wait_range.part.0 < kiocb_write_and_wait < __iomap_dio_rw < iomap_dio_rw < ext4_file_read_iter
+       3.3 s  1 x pythonN: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       2.5 s  3 x virtax-push-lyr: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       2.2 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       1.8 s  3 x journal-offline: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.3 s  1 x boxd-automation: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < truncate_inode_partial_folio < truncate_inode_pages_range < truncate_inode_pages_final < ext4_evict_inode < evict < iput
+freeze 35: 19:10:32.2 to 19:10:33.7 UTC, 1.5 s. First slow: the daemon: divided: mch_60e982ab3df14fcd1ae8 has 22 of 44, the gate was shut for 3507 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.06 s, a read from the disk 0.04 s, virtax 0.15 s, the clock, late by 0.12 s
+  up to 3 MiB dirty, 0 MiB in writeback; vda: up to 6 in flight, 77 MiB/s, busy 45%, a write 4 ms, a flush 0 ms
+  processors at most 99% busy, iowait 0%, steal 72%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-push-lyr: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x pythonN: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+freeze 36: 19:10:45.8 to 19:10:49.4 UTC, 3.6 s. First slow: the daemon: divided: mch_022e68e1001fcdea89bc has 21 of 42, the gate was shut for 4005 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.06 s, a read from the disk 0.00 s, virtax 0.15 s, the clock, late by 0.01 s
+  up to 5 MiB dirty, 0 MiB in writeback; vda: up to 10 in flight, 123 MiB/s, busy 34%, a write 2 ms, a flush 0 ms
+  processors at most 99% busy, iowait 0%, steal 59%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  3 x tokio-rt-worker: rtnl_lock < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault
+       0.0 s  1 x pythonN: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x pythonN: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x host addresses: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault
+freeze 37: 19:11:02.0 to 19:11:02.1 UTC, 0.1 s. First slow: the daemon: divided: mch_97f04aa9c8ecfb9abe59 has 20 of 41, the gate was shut for 2158 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.01 s, a read from the disk 0.00 s, virtax 0.07 s, the clock, late by 0.00 s
+  up to 4 MiB dirty, 0 MiB in writeback; vda: up to 5 in flight, 71 MiB/s, busy 23%, a write 2 ms, a flush 0 ms
+  processors at most 97% busy, iowait 1%, steal 25%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_uninstall < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+freeze 38: 19:11:14.1 to 19:11:14.2 UTC, 0.0 s. First slow: the daemon: divided: mch_2aa13ca3c90cd31f3857 has 21 of 43, the gate was shut for 2396 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.01 s, a read from the disk 0.02 s, virtax 0.06 s, the clock, late by 0.00 s
+  up to 6 MiB dirty, 0 MiB in writeback; vda: up to 1 in flight, 37 MiB/s, busy 13%, a write 1 ms, a flush 0 ms
+  processors at most 97% busy, iowait 0%, steal 42%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+freeze 39: 19:11:25.6 to 19:11:33.5 UTC, 7.9 s. First slow: fsync takes 0.5 s
+  at worst: fsync 7.89 s, a read from the disk 7.79 s, virtax 7.16 s, the clock, late by 0.03 s
+  up to 4 MiB dirty, 13 MiB in writeback; vda: up to 162 in flight, 162 MiB/s, busy 100%, a write 1326 ms, a flush 0 ms
+  processors at most 99% busy, iowait 13%, steal 73%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       7.8 s  1 x pythonN: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < filemap_write_and_wait_range.part.0 < kiocb_write_and_wait < __iomap_dio_rw < iomap_dio_rw < ext4_file_read_iter
+       7.8 s  1 x pythonN: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       7.3 s  4 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       5.7 s  1 x boxd-automation: rq_qos_wait < wbt_wait < __rq_qos_throttle < blk_mq_submit_bio < __submit_bio < submit_bio_noacct_nocheck < submit_bio_noacct < submit_bio < ext4_io_submit
+       3.6 s  1 x virtax-push-lyr: rq_qos_wait < wbt_wait < __rq_qos_throttle < blk_mq_submit_bio < __submit_bio < submit_bio_noacct_nocheck < submit_bio_noacct < submit_bio < ext4_io_submit
+       2.5 s  1 x systemd-journal: do_get_write_access < jbd2_journal_get_write_access < __ext4_journal_get_write_access < ext4_orphan_add < ext4_truncate < ext4_setattr < notify_change < do_truncate < do_ftruncate
+freeze 40: 19:11:36.9 to 19:11:44.8 UTC, 7.9 s. First slow: fsync takes 0.5 s
+  at worst: fsync 7.89 s, a read from the disk 7.87 s, virtax 7.16 s, the clock, late by 0.01 s
+  up to 6 MiB dirty, 1 MiB in writeback; vda: up to 87 in flight, 158 MiB/s, busy 100%, a write 844 ms, a flush 0 ms
+  processors at most 99% busy, iowait 13%, steal 26%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       7.7 s  4 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       7.7 s  1 x pythonN: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < filemap_write_and_wait_range.part.0 < kiocb_write_and_wait < __iomap_dio_rw < iomap_dio_rw < ext4_file_read_iter
+       7.7 s  1 x pythonN: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       2.2 s  1 x boxd-automation: do_get_write_access < jbd2_journal_get_write_access < __ext4_journal_get_write_access < ext4_reserve_inode_write < __ext4_mark_inode_dirty < __ext4_ext_dirty < ext4_ext_insert_extent < ext4_ext_map_blocks < ext4_map_create_blocks
+       1.7 s  1 x systemd-journal: do_get_write_access < jbd2_journal_get_write_access < __ext4_journal_get_write_access < ext4_reserve_inode_write < __ext4_mark_inode_dirty < ext4_dirty_inode < __mark_inode_dirty < generic_update_time < file_update_time
+       0.8 s  1 x virtax-blk-io: do_get_write_access < jbd2_journal_get_write_access < __ext4_journal_get_write_access < ext4_reserve_inode_write < __ext4_mark_inode_dirty < ext4_dirty_inode < __mark_inode_dirty < generic_update_time < file_modified
+freeze 41: 19:11:49.2 to 19:12:30.7 UTC, 41.5 s. First slow: fsync takes 0.5 s; a read from the disk takes 0.6 s
+  at worst: fsync 23.85 s, a read from the disk 23.89 s, virtax 23.28 s, the clock, late by 0.01 s
+  up to 9 MiB dirty, 1 MiB in writeback; vda: up to 54 in flight, 136 MiB/s, busy 100%, a write 1455 ms, a flush 0 ms
+  processors at most 100% busy, iowait 15%, steal 28%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+      23.2 s  3 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+      23.2 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+      23.2 s  1 x pythonN: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+      23.2 s  1 x pythonN: blk_io_schedule < __iomap_dio_rw < iomap_dio_rw < ext4_file_read_iter < do_iter_readv_writev < vfs_readv < do_preadv < __x64_sys_preadv2 < x64_sys_call
+      21.4 s  5 x virtax-push-lyr: rq_qos_wait < wbt_wait < __rq_qos_throttle < blk_mq_submit_bio < __submit_bio < submit_bio_noacct_nocheck < submit_bio_noacct < submit_bio < ext4_io_submit
+      21.4 s  1 x boxd-automation: rq_qos_wait < wbt_wait < __rq_qos_throttle < blk_mq_submit_bio < __submit_bio < submit_bio_noacct_nocheck < submit_bio_noacct < submit_bio < ext4_io_submit
+1228.983s  550 divisions, gate p50 1907 ms, capture p50 6.9 ms; 174 layers in 27 regions, 1786 MiB; the daemon has 69 MiB and 28 files; pool free 29 GiB
+freeze 42: 19:13:07.3 to 19:13:11.8 UTC, 4.5 s. First slow: fsync takes 0.5 s; a read from the disk takes 0.6 s
+  at worst: fsync 3.57 s, a read from the disk 3.64 s, virtax 2.69 s, the clock, late by 0.00 s
+  up to 9 MiB dirty, 0 MiB in writeback; vda: up to 7 in flight, 119 MiB/s, busy 100%, a write 31 ms, a flush 0 ms
+  processors at most 100% busy, iowait 16%, steal 16%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       3.2 s  2 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       3.2 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       3.2 s  1 x pythonN: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       3.2 s  1 x pythonN: blk_io_schedule < __iomap_dio_rw < iomap_dio_rw < ext4_file_read_iter < do_iter_readv_writev < vfs_readv < do_preadv < __x64_sys_preadv2 < x64_sys_call
+       1.3 s  1 x virtax-push-lyr: rq_qos_wait < wbt_wait < __rq_qos_throttle < blk_mq_submit_bio < __submit_bio < submit_bio_noacct_nocheck < submit_bio_noacct < submit_bio < ext4_io_submit
+       1.3 s  1 x boxd-automation: rq_qos_wait < wbt_wait < __rq_qos_throttle < blk_mq_submit_bio < __submit_bio < submit_bio_noacct_nocheck < submit_bio_noacct < submit_bio < ext4_io_submit
+1361.873s  600 divisions, gate p50 896 ms, capture p50 3.9 ms; 173 layers in 27 regions, 1794 MiB; the daemon has 69 MiB and 28 files; pool free 31 GiB
+freeze 43: 19:15:33.5 to 19:15:42.5 UTC, 9.0 s. First slow: a read from the disk takes 0.5 s
+  at worst: fsync 9.01 s, a read from the disk 9.02 s, virtax 0.03 s, the clock, late by 0.00 s
+  up to 8 MiB dirty, 0 MiB in writeback; vda: up to 23 in flight, 182 MiB/s, busy 100%, a write 366 ms, a flush 0 ms
+  processors at most 100% busy, iowait 11%, steal 9%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       8.7 s  1 x virtax-push-lyr: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       8.7 s  1 x pythonN: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       8.7 s  1 x pythonN: blk_io_schedule < __iomap_dio_rw < iomap_dio_rw < ext4_file_read_iter < do_iter_readv_writev < vfs_readv < do_preadv < __x64_sys_preadv2 < x64_sys_call
+       8.1 s  3 x virtax-push-lyr: rq_qos_wait < wbt_wait < __rq_qos_throttle < blk_mq_submit_bio < __submit_bio < submit_bio_noacct_nocheck < submit_bio_noacct < submit_bio < ext4_io_submit
+       7.8 s  1 x tokio-rt-worker: rq_qos_wait < wbt_wait < __rq_qos_throttle < blk_mq_submit_bio < __submit_bio < submit_bio_noacct_nocheck < submit_bio_noacct < submit_bio < ext4_io_submit
+       5.6 s  1 x boxd-automation: rq_qos_wait < wbt_wait < __rq_qos_throttle < blk_mq_submit_bio < __submit_bio < submit_bio_noacct_nocheck < submit_bio_noacct < submit_bio < ext4_io_submit
+1499.876s  650 divisions, gate p50 901 ms, capture p50 3.5 ms; 174 layers in 27 regions, 1781 MiB; the daemon has 66 MiB and 28 files; pool free 30 GiB
+1595.578s  700 divisions, gate p50 803 ms, capture p50 3.2 ms; 174 layers in 27 regions, 1793 MiB; the daemon has 66 MiB and 28 files; pool free 30 GiB
+1697.136s  750 divisions, gate p50 978 ms, capture p50 3.7 ms; 173 layers in 27 regions, 1792 MiB; the daemon has 66 MiB and 28 files; pool free 32 GiB
+freeze 44: 19:21:29.5 to 19:21:29.6 UTC, 0.1 s. First slow: the daemon: divided: mch_731cd0fe8fac58496fbf has 20 of 40, the gate was shut for 2005 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.04 s, a read from the disk 0.04 s, virtax 0.07 s, the clock, late by 0.01 s
+  up to 14 MiB dirty, 5 MiB in writeback; vda: up to 95 in flight, 183 MiB/s, busy 77%, a write 8 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 65%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  3 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x virtax-order: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_expedited < synchronize_net < tun_detach_all < tun_net_uninit < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+freeze 45: 19:21:36.4 to 19:21:36.4 UTC, 0.0 s. First slow: the daemon: divided: mch_9e81cd529f5e29000626 has 19 of 38, the gate was shut for 4486 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.15 s, a read from the disk 0.22 s, virtax 0.33 s, the clock, late by 0.02 s
+  up to 5 MiB dirty, 0 MiB in writeback; vda: up to 3 in flight, 68 MiB/s, busy 77%, a write 54 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 76%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: rcu_barrier.part.0 < rcu_barrier < kvm_mmu_uninit_tdp_mmu < kvm_mmu_uninit_vm < kvm_arch_destroy_vm < kvm_destroy_vm < kvm_put_kvm < kvm_vm_release < __fput
+       0.0 s  1 x tokio-rt-worker: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault < __put_user_nocheck_4 < ep_poll < do_epoll_wait < __x64_sys_epoll_wait < x64_sys_call
+       0.0 s  1 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x state-keeper: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+freeze 46: 19:21:41.2 to 19:21:43.7 UTC, 2.6 s. First slow: the daemon: divided: mch_fe40642f0ee648ebaa41 has 21 of 43, the gate was shut for 3809 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.21 s, a read from the disk 0.07 s, virtax 0.33 s, the clock, late by 0.12 s
+  up to 5 MiB dirty, 9 MiB in writeback; vda: up to 105 in flight, 91 MiB/s, busy 62%, a write 17 ms, a flush 0 ms
+  processors at most 100% busy, iowait 0%, steal 82%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_expedited < synchronize_net < dev_deactivate_many < __dev_close_many < netif_close_many < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_expedited < synchronize_net < __tun_detach < tun_chr_close < __fput < fput_close_sync < __x64_sys_close < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x pythonN: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x pythonN: blk_io_schedule < __iomap_dio_rw < iomap_dio_rw < ext4_file_read_iter < do_iter_readv_writev < vfs_readv < do_preadv < __x64_sys_preadv2 < x64_sys_call
+freeze 47: 19:21:51.9 to 19:21:52.8 UTC, 0.9 s. First slow: the daemon: called off: not ready after 5s; Ok(22) connections are mch_13b55b37fc99e0ee3872's as before
+  at worst: fsync 0.13 s, a read from the disk 0.09 s, virtax 0.33 s, the clock, late by 0.05 s
+  up to 13 MiB dirty, 0 MiB in writeback; vda: up to 5 in flight, 156 MiB/s, busy 78%, a write 88 ms, a flush 0 ms
+  processors at most 100% busy, iowait 2%, steal 74%; 0 waits for memory in one look
+  waiting in virtax_host: 1 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  7 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-worker: kernel_clone < __do_sys_clone3 < __x64_sys_clone3 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-worker: do_get_write_access < jbd2_journal_get_write_access < __ext4_journal_get_write_access < ext4_reserve_inode_write < __ext4_mark_inode_dirty < ext4_dirty_inode < __mark_inode_dirty < generic_update_time < file_modified
+       0.0 s  1 x virtax-vsock: vm_mmap_pgoff < ksys_mmap_pgoff < __x64_sys_mmap < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-pmem: vm_mmap_pgoff < ksys_mmap_pgoff < __x64_sys_mmap < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+freeze 48: 19:22:00.0 to 19:22:00.1 UTC, 0.1 s. First slow: the daemon: divided: mch_6f483ed1f84393571ecc has 22 of 44, the gate was shut for 4183 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.13 s, a read from the disk 0.01 s, virtax 0.22 s, the clock, late by 0.02 s
+  up to 6 MiB dirty, 7 MiB in writeback; vda: up to 2 in flight, 152 MiB/s, busy 65%, a write 7 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 61%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  3 x tokio-rt-worker: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault
+       0.0 s  1 x virtax-worker: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: rtnl_lock < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault < __put_user_8 < exit_to_user_mode_loop < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+freeze 49: 19:22:05.3 to 19:22:06.8 UTC, 1.5 s. First slow: the daemon: divided: mch_66743a36226a2ef01fb8 has 19 of 38, the gate was shut for 3062 ms, 0 strays left after 1 rounds; the daemon: divided: mch_eff38ca97c6947ae511a has 26 of 53, the gate was shut for 2954 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.05 s, a read from the disk 0.01 s, virtax 0.22 s, the clock, late by 0.01 s
+  up to 4 MiB dirty, 0 MiB in writeback; vda: up to 13 in flight, 82 MiB/s, busy 36%, a write 3 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 63%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x state-keeper: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+freeze 50: 19:22:15.3 to 19:22:21.0 UTC, 5.8 s. First slow: the daemon: divided: mch_b69215c573a3789fb48f has 25 of 51, the gate was shut for 3936 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.04 s, a read from the disk 0.02 s, virtax 0.08 s, the clock, late by 0.01 s
+  up to 12 MiB dirty, 0 MiB in writeback; vda: up to 16 in flight, 115 MiB/s, busy 44%, a write 4 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 67%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x tokio-rt-worker: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-worker: kernel_clone < __do_sys_clone3 < __x64_sys_clone3 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-order: do_get_write_access < jbd2_journal_get_write_access < __ext4_journal_get_write_access < ext4_reserve_inode_write < __ext4_mark_inode_dirty < __ext4_unlink < ext4_unlink < vfs_unlink < do_unlinkat
+       0.0 s  1 x virtax-cpu-N: get_user_pages_unlocked < hva_to_pfn < kvm_follow_pfn < __kvm_faultin_pfn < __kvm_mmu_faultin_pfn < kvm_mmu_faultin_pfn < kvm_tdp_page_fault < kvm_mmu_do_page_fault < kvm_mmu_page_fault
+       0.0 s  1 x vhost-N: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault < _copy_to_iter < tun_put_user.isra.0 < tun_do_read < tun_recvmsg < handle_rx
+freeze 51: 19:22:26.8 to 19:22:27.2 UTC, 0.4 s. First slow: the daemon: divided: mch_2d5686e57052e3d46302 has 20 of 41, the gate was shut for 2274 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.13 s, a read from the disk 0.04 s, virtax 0.08 s, the clock, late by 0.10 s
+  up to 6 MiB dirty, 0 MiB in writeback; vda: up to 6 in flight, 96 MiB/s, busy 68%, a write 7 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 74%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  3 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  2 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: vhost_task_stop < kvm_mmu_pre_destroy_vm < kvm_arch_pre_destroy_vm < kvm_destroy_vm < kvm_put_kvm < kvm_vm_release < __fput < fput_close_sync < __x64_sys_close
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_expedited < synchronize_net < tun_detach_all < tun_net_uninit < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv
+       0.0 s  1 x tokio-rt-worker: rtnl_lock < __tun_chr_ioctl < tun_chr_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x pythonN: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+freeze 52: 19:22:35.2 to 19:22:37.0 UTC, 1.9 s. First slow: the daemon: divided: mch_9fba5f8e9af7ebc3b8bb has 19 of 38, the gate was shut for 3761 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.13 s, a read from the disk 0.08 s, virtax 0.15 s, the clock, late by 0.03 s
+  up to 13 MiB dirty, 3 MiB in writeback; vda: up to 108 in flight, 99 MiB/s, busy 46%, a write 11 ms, a flush 0 ms
+  processors at most 100% busy, iowait 0%, steal 83%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  4 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x pythonN: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x pythonN: do_get_write_access < jbd2_journal_get_write_access < __ext4_journal_get_write_access < ext4_reserve_inode_write < __ext4_mark_inode_dirty < ext4_dirty_inode < __mark_inode_dirty < generic_update_time < file_modified
+       0.0 s  1 x pythonN: blk_io_schedule < __iomap_dio_rw < iomap_dio_rw < ext4_file_read_iter < do_iter_readv_writev < vfs_readv < do_preadv < __x64_sys_preadv2 < x64_sys_call
+freeze 53: 19:22:41.9 to 19:22:44.2 UTC, 2.3 s. First slow: the daemon: divided: mch_ea75771e5282ab2a1361 has 19 of 39, the gate was shut for 3431 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.10 s, a read from the disk 0.02 s, virtax 0.15 s, the clock, late by 0.01 s
+  up to 6 MiB dirty, 0 MiB in writeback; vda: up to 69 in flight, 108 MiB/s, busy 61%, a write 5 ms, a flush 0 ms
+  processors at most 99% busy, iowait 0%, steal 67%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  2 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-order: 
+       0.0 s  1 x state-keeper: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+freeze 54: 19:22:53.6 to 19:22:53.7 UTC, 0.1 s. First slow: the daemon: divided: mch_260835d5215ea38dbd7d has 21 of 42, the gate was shut for 2001 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.01 s, a read from the disk 0.01 s, virtax 0.15 s, the clock, late by 0.00 s
+  up to 17 MiB dirty, 0 MiB in writeback; vda: up to 1 in flight, 113 MiB/s, busy 33%, a write 2 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 52%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x virtax-worker: rtnl_dumpit < netlink_dump < netlink_recvmsg < sock_recvmsg < __sys_recvfrom < __x64_sys_recvfrom < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < vhost_net_release < __fput < fput_close_sync < __x64_sys_close < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_uninstall < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x tokio-rt-worker: __flush_workqueue < kvm_irqfd < kvm_vm_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+freeze 55: 19:23:00.8 to 19:23:00.9 UTC, 0.1 s. First slow: the daemon: divided: mch_a2219f52bad9cb3b7aa1 has 22 of 44, the gate was shut for 2307 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.03 s, a read from the disk 0.01 s, virtax 0.06 s, the clock, late by 0.00 s
+  up to 6 MiB dirty, 1 MiB in writeback; vda: up to 5 in flight, 130 MiB/s, busy 51%, a write 8 ms, a flush 0 ms
+  processors at most 99% busy, iowait 1%, steal 39%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  4 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  2 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+freeze 56: 19:23:05.3 to 19:23:05.4 UTC, 0.0 s. First slow: the daemon: divided: mch_27154416122ad3506cc1 has 19 of 39, the gate was shut for 2038 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.07 s, a read from the disk 0.09 s, virtax 0.07 s, the clock, late by 0.01 s
+  up to 6 MiB dirty, 0 MiB in writeback; vda: up to 6 in flight, 42 MiB/s, busy 74%, a write 16 ms, a flush 0 ms
+  processors at most 100% busy, iowait 0%, steal 79%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_expedited < synchronize_net < tun_detach_all < tun_net_uninit < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv
+       0.0 s  1 x tokio-rt-worker: rtnl_lock < tun_chr_show_fdinfo < seq_show < seq_read_iter < seq_read < vfs_read < ksys_read < __x64_sys_read < x64_sys_call
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x pythonN: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x pythonN: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+freeze 57: 19:23:14.7 to 19:23:18.1 UTC, 3.4 s. First slow: the daemon: divided: mch_f5c17660122650e9548a has 20 of 40, the gate was shut for 2272 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.02 s, a read from the disk 0.02 s, virtax 0.09 s, the clock, late by 0.06 s
+  up to 4 MiB dirty, 0 MiB in writeback; vda: up to 0 in flight, 89 MiB/s, busy 36%, a write 4 ms, a flush 0 ms
+  processors at most 99% busy, iowait 0%, steal 45%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  2 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x state-keeper: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x pythonN: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+1857.344s  800 divisions, gate p50 1785 ms, capture p50 6.3 ms; 174 layers in 27 regions, 1791 MiB; the daemon has 65 MiB and 28 files; pool free 31 GiB
+freeze 58: 19:23:41.5 to 19:23:41.6 UTC, 0.1 s. First slow: the daemon: divided: mch_82fdd5ff0f5be9389c66 has 22 of 45, the gate was shut for 2831 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.03 s, a read from the disk 0.03 s, virtax 0.13 s, the clock, late by 0.00 s
+  up to 8 MiB dirty, 13 MiB in writeback; vda: up to 192 in flight, 143 MiB/s, busy 47%, a write 18 ms, a flush 0 ms
+  processors at most 100% busy, iowait 2%, steal 48%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x state-keeper: 
+freeze 59: 19:23:46.7 to 19:23:51.2 UTC, 4.6 s. First slow: the daemon: divided: mch_001e16f8a3b41785d753 has 19 of 39, the gate was shut for 2861 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.10 s, a read from the disk 0.04 s, virtax 0.13 s, the clock, late by 0.04 s
+  up to 4 MiB dirty, 0 MiB in writeback; vda: up to 5 in flight, 89 MiB/s, busy 54%, a write 57 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 70%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x tokio-rt-worker: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault
+       0.0 s  1 x virtax-worker: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault
+       0.0 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: rtnl_lock < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault < __put_user_nocheck_4 < ep_poll < do_epoll_wait < __x64_sys_epoll_wait < x64_sys_call
+freeze 60: 19:23:55.7 to 19:23:55.9 UTC, 0.1 s. First slow: the daemon: divided: mch_c09c0b6b83c7d9f3cc95 has 19 of 38, the gate was shut for 2175 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.02 s, a read from the disk 0.01 s, virtax 0.13 s, the clock, late by 0.00 s
+  up to 6 MiB dirty, 8 MiB in writeback; vda: up to 66 in flight, 110 MiB/s, busy 37%, a write 7 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 60%; 0 waits for memory in one look
+  waiting in virtax_host: 1 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x virtax-balloon  IN virtax_host: unmap_mapping_range < virtax_zap [virtax_host] < virtax_fault [virtax_host] < virtax_memory_mkwrite [virtax_host] < do_page_mkwrite < do_wp_page < handle_pte_fault < __handle_mm_fault < handle_mm_fault
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_uninstall < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast
+freeze 61: 19:24:03.8 to 19:24:06.0 UTC, 2.2 s. First slow: the daemon: divided: mch_f35229fb5fd6c052d04a has 19 of 38, the gate was shut for 3028 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.03 s, a read from the disk 0.01 s, virtax 0.08 s, the clock, late by 0.02 s
+  up to 9 MiB dirty, 0 MiB in writeback; vda: up to 11 in flight, 130 MiB/s, busy 33%, a write 2 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 63%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x virtax-worker: rtnl_dumpit < netlink_dump < netlink_recvmsg < sock_recvmsg < __sys_recvfrom < __x64_sys_recvfrom < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_expedited < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast < netlink_sendmsg < __sock_sendmsg
+       0.0 s  1 x tokio-rt-worker: rcu_barrier.part.0 < rcu_barrier < kvm_mmu_uninit_tdp_mmu < kvm_mmu_uninit_vm < kvm_arch_destroy_vm < kvm_destroy_vm < kvm_put_kvm < kvm_vm_release < __fput
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+freeze 62: 19:24:23.7 to 19:24:23.8 UTC, 0.1 s. First slow: the daemon: divided: mch_26b218be51090894c8af has 20 of 40, the gate was shut for 2326 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.02 s, a read from the disk 0.00 s, virtax 0.03 s, the clock, late by 0.00 s
+  up to 6 MiB dirty, 0 MiB in writeback; vda: up to 2 in flight, 116 MiB/s, busy 22%, a write 1 ms, a flush 0 ms
+  processors at most 99% busy, iowait 1%, steal 24%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: rcu_barrier.part.0 < rcu_barrier < kvm_mmu_uninit_tdp_mmu < kvm_mmu_uninit_vm < kvm_arch_destroy_vm < kvm_destroy_vm < kvm_put_kvm < kvm_vm_release < __fput
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+freeze 63: 19:24:46.0 to 19:24:46.4 UTC, 0.4 s. First slow: the daemon: divided: mch_edc4017d5eadd5baac6d has 19 of 39, the gate was shut for 3246 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.02 s, a read from the disk 0.01 s, virtax 0.03 s, the clock, late by 0.00 s
+  up to 15 MiB dirty, 6 MiB in writeback; vda: up to 47 in flight, 191 MiB/s, busy 50%, a write 3 ms, a flush 0 ms
+  processors at most 100% busy, iowait 0%, steal 52%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  3 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  2 x tokio-rt-worker: rtnl_lock < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  2 x tokio-rt-worker: rtnl_lock < __tun_chr_ioctl < tun_chr_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  2 x state-keeper: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x virtax-worker: kernel_clone < __do_sys_clone3 < __x64_sys_clone3 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+freeze 64: 19:24:50.5 to 19:24:50.5 UTC, 0.0 s. First slow: the daemon: divided: mch_7ba71d9677e567204036 has 19 of 39, the gate was shut for 2205 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.03 s, a read from the disk 0.01 s, virtax 0.03 s, the clock, late by 0.00 s
+  up to 8 MiB dirty, 0 MiB in writeback; vda: up to 1 in flight, 100 MiB/s, busy 49%, a write 5 ms, a flush 0 ms
+  processors at most 99% busy, iowait 1%, steal 58%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  2 x virtax-worker: ext4_buffered_write_iter < ext4_file_write_iter < vfs_write < __x64_sys_pwrite64 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  2 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+       0.0 s  1 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+freeze 65: 19:24:55.8 to 19:24:55.9 UTC, 0.1 s. First slow: the daemon: divided: mch_6a18d04dc8a86ff53b85 has 21 of 42, the gate was shut for 2394 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.05 s, a read from the disk 0.01 s, virtax 0.03 s, the clock, late by 0.01 s
+  up to 7 MiB dirty, 0 MiB in writeback; vda: up to 12 in flight, 101 MiB/s, busy 35%, a write 2 ms, a flush 0 ms
+  processors at most 100% busy, iowait 0%, steal 48%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+freeze 66: 19:25:04.2 to 19:25:04.2 UTC, 0.0 s. First slow: the daemon: divided: mch_acb9e1d6aa6c6f4bca1f has 21 of 42, the gate was shut for 2116 ms, 0 strays left after 1 rounds; the daemon: divided: mch_7ee346a1870ddd32eec4 has 20 of 40, the gate was shut for 2195 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.02 s, a read from the disk 0.03 s, virtax 0.05 s, the clock, late by 0.00 s
+  up to 10 MiB dirty, 0 MiB in writeback; vda: up to 1 in flight, 133 MiB/s, busy 44%, a write 4 ms, a flush 0 ms
+  processors at most 100% busy, iowait 0%, steal 37%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x virtax-worker: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault
+       0.0 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: rtnl_lock < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault < __put_user_nocheck_4 < ep_poll < do_epoll_wait < __x64_sys_epoll_wait < x64_sys_call
+       0.0 s  1 x tokio-rt-worker: lock_mm_and_find_vma < do_user_addr_fault < exc_page_fault < asm_exc_page_fault
+freeze 67: 19:25:07.7 to 19:25:07.9 UTC, 0.2 s. First slow: the daemon: divided: mch_a5bc10d93bd72b0920d1 has 19 of 38, the gate was shut for 2123 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.03 s, a read from the disk 0.01 s, virtax 0.09 s, the clock, late by 0.08 s
+  up to 13 MiB dirty, 0 MiB in writeback; vda: up to 7 in flight, 103 MiB/s, busy 40%, a write 2 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 62%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+freeze 68: 19:25:18.4 to 19:25:18.5 UTC, 0.1 s. First slow: the daemon: divided: mch_ebf8cc120ad44b7671b6 has 23 of 46, the gate was shut for 2090 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.01 s, a read from the disk 0.01 s, virtax 0.09 s, the clock, late by 0.00 s
+  up to 4 MiB dirty, 0 MiB in writeback; vda: up to 1 in flight, 135 MiB/s, busy 38%, a write 5 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 59%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x virtax-worker: rtnl_lock < inet_rtm_newroute < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast < netlink_sendmsg < __sock_sendmsg < __sys_sendto
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-pmem: do_mprotect_pkey < __x64_sys_mprotect < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x virtax-balloon: do_mprotect_pkey < __x64_sys_mprotect < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+freeze 69: 19:25:23.1 to 19:25:26.2 UTC, 3.0 s. First slow: the daemon: divided: mch_f30eb735b57409594b83 has 19 of 38, the gate was shut for 2392 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.02 s, a read from the disk 0.01 s, virtax 0.09 s, the clock, late by 0.01 s
+  up to 4 MiB dirty, 0 MiB in writeback; vda: up to 4 in flight, 90 MiB/s, busy 60%, a write 3 ms, a flush 0 ms
+  processors at most 99% busy, iowait 1%, steal 50%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  3 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  3 x state-keeper: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  2 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x virtax-worker: kernel_clone < __do_sys_clone3 < __x64_sys_clone3 < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+freeze 70: 19:25:35.9 to 19:25:37.1 UTC, 1.2 s. First slow: the daemon: divided: mch_22d99fe13903f96f4542 has 22 of 44, the gate was shut for 2203 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.03 s, a read from the disk 0.01 s, virtax 0.08 s, the clock, late by 0.01 s
+  up to 8 MiB dirty, 0 MiB in writeback; vda: up to 5 in flight, 153 MiB/s, busy 33%, a write 2 ms, a flush 0 ms
+  processors at most 98% busy, iowait 0%, steal 64%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x tokio-rt-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x state-keeper: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+2000.130s  850 divisions, gate p50 1885 ms, capture p50 6.0 ms; 173 layers in 26 regions, 1769 MiB; the daemon has 65 MiB and 28 files; pool free 30 GiB
+freeze 71: 19:25:47.5 to 19:25:52.8 UTC, 5.3 s. First slow: the daemon: divided: mch_295b4b676712c42a90fe has 21 of 43, the gate was shut for 2505 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.02 s, a read from the disk 0.02 s, virtax 0.08 s, the clock, late by 0.01 s
+  up to 12 MiB dirty, 0 MiB in writeback; vda: up to 48 in flight, 118 MiB/s, busy 57%, a write 7 ms, a flush 0 ms
+  processors at most 100% busy, iowait 1%, steal 45%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_uninstall < unregister_netdevice_many_notify < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast
+       0.0 s  1 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < tcx_link_prog_attach < tcx_link_attach < link_create < __sys_bpf < __x64_sys_bpf < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.0 s  1 x state-keeper: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+freeze 72: 19:26:40.4 to 19:26:40.6 UTC, 0.1 s. First slow: the daemon: divided: mch_d0114c2dffedbc153997 has 19 of 39, the gate was shut for 2291 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.01 s, a read from the disk 0.01 s, virtax 0.04 s, the clock, late by 0.00 s
+  up to 12 MiB dirty, 0 MiB in writeback; vda: up to 1 in flight, 119 MiB/s, busy 28%, a write 3 ms, a flush 0 ms
+  processors at most 99% busy, iowait 0%, steal 29%; 0 waits for memory in one look
+  waiting in virtax_host: 1 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x virtax-order: rq_qos_wait < wbt_wait < __rq_qos_throttle < blk_mq_submit_bio < __submit_bio < submit_bio_noacct_nocheck < submit_bio_noacct < submit_bio < ext4_bio_write_folio
+       0.0 s  1 x tokio-rt-worker  IN virtax_host: virtax_parallel [virtax_host] < freeze_region__2020 [virtax_host] < virtax_control_ioctl [virtax_host] < virtax_control_unlocked_ioctl [virtax_host] < __x64_sys_ioctl < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+freeze 73: 19:27:02.2 to 19:27:02.2 UTC, 0.1 s. First slow: the daemon: divided: mch_e79e7792b28c05abf86d has 20 of 40, the gate was shut for 2031 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.03 s, a read from the disk 0.00 s, virtax 0.05 s, the clock, late by 0.00 s
+  up to 10 MiB dirty, 0 MiB in writeback; vda: up to 2 in flight, 75 MiB/s, busy 29%, a write 3 ms, a flush 0 ms
+  processors at most 97% busy, iowait 0%, steal 27%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       0.0 s  1 x virtax-worker: call_usermodehelper_exec < __request_module < dev_load < dev_ioctl < sock_do_ioctl < sock_ioctl < __x64_sys_ioctl < x64_sys_call < do_syscall_64
+       0.0 s  1 x tokio-rt-worker: rcu_barrier.part.0 < rcu_barrier < netdev_run_todo < rtnl_dellink < rtnetlink_rcv_msg < netlink_rcv_skb < rtnetlink_rcv < netlink_unicast < netlink_sendmsg
+       0.0 s  1 x tokio-rt-worker: jbd2_log_wait_commit < jbd2_complete_transaction < ext4_fc_commit < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync < x64_sys_call < do_syscall_64
+2114.285s  900 divisions, gate p50 1349 ms, capture p50 4.6 ms; 174 layers in 27 regions, 1794 MiB; the daemon has 65 MiB and 28 files; pool free 30 GiB
+freeze 74: 19:28:15.7 to 19:28:15.7 UTC, 0.1 s. First slow: the daemon: divided: mch_250e499effef34732f51 has 21 of 42, the gate was shut for 2235 ms, 0 strays left after 1 rounds
+  at worst: fsync 0.01 s, a read from the disk 0.00 s, virtax 0.02 s, the clock, late by 0.00 s
+  up to 9 MiB dirty, 0 MiB in writeback; vda: up to 0 in flight, 76 MiB/s, busy 10%, a write 1 ms, a flush 0 ms
+  processors at most 94% busy, iowait 0%, steal 8%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+
+2218.165s  950 divisions, gate p50 1026 ms, capture p50 4.2 ms; 173 layers in 27 regions, 1795 MiB; the daemon has 65 MiB and 28 files; pool free 30 GiB
+2325.733s  1000 divisions, gate p50 1154 ms, capture p50 3.9 ms; 165 layers in 23 regions, 1740 MiB; the daemon has 65 MiB and 28 files; pool free 30 GiB
+2350.817s  family 2: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=8579337 ticks=1474203 longest_silence=8.604s dialed=228723 longest_dial=1.570s
+2352.459s  family 0: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=8433952 ticks=1476559 longest_silence=9.891s dialed=229064 longest_dial=1.727s
+2353.563s  family 3: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=8240699 ticks=1475834 longest_silence=11.234s dialed=229183 longest_dial=1.957s
+2358.396s  family 1: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=8675853 ticks=1480807 longest_silence=10.050s dialed=229656 longest_dial=1.606s
+2359.405s  after all: 0 layers in 0 regions, 0 MiB; the daemon has 65 MiB and 25 files; pool free 48 GiB
+74 freezes in 39.3 minutes
+2359.558s  976 divisions went through; gate shut p50 899 ms, p99 4312 ms, worst 4980 ms
+22 of 1000 divisions were called off, and more than 1 in 100 is a failure
+     22  not ready after 5s
+7 failures of 6 kinds
+      2  remark: the daughter's release: asking the guest service of mch to Release: no answer within 5s
+      1  dividing: a first point of her: no answer came from the control API: code: 'The service is currently unavailable', message: "the connection to a control node broke before it answered": code: 'The serv
+      1  remark: telling the mother's program who moved: asking the guest service of mch to Moved: no answer within 5s
+      1  remark: the mother's release: asking the guest service of mch to Release: no answer came from the control API: code: 'The service is currently unavailable', message: "the connection to a control node 
+      1  remark: reaping: asking the guest service of mch to Sockets: no answer within 5s
+      1  dividing: asking the guest service of mch to Prepare: the machine cannot do this in the phase it is in (phase paused)
+failed
+make: *** [Makefile:30: soak] Error 1
+exit 2

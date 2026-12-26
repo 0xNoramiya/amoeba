@@ -54,7 +54,7 @@ pub const ASKS: u32 = u32::MAX - 1;
 /// The taps of those who hear a newcomer dial at a port that `ASKS`. The first of them answers.
 type Hearing = [u32; MOST_HOMES];
 /// How many groups the programs have room for that were asked for.
-pub const MOST_GROUPS: usize = 65536;
+const MOST_GROUPS: usize = 65536;
 
 /// A port of the family at `door` whose connections may move.
 #[repr(C)]
@@ -166,7 +166,7 @@ impl Owner {
     pub fn asking(self, group: u64) -> Self {
         Self { group, ..self }
     }
-    fn gated(member: u32) -> Self {
+    pub fn gated(member: u32) -> Self {
         Self { state: GATED, ..Self::live(member) }
     }
     /// Of a caller who dials now, by the clock of the programs.
@@ -390,9 +390,7 @@ impl Programs {
         if self.homes.get(&tap, 0).is_ok() {
             self.homes.remove(&tap)?;
         }
-        for port in self.ports.keys().collect::<Result<Vec<_>, _>>()?.iter().filter(|port| port.door == tap) {
-            self.ports.remove(port)?;
-        }
+        self.name_no_port(tap)?;
         // Whoever asks for a group of hers next finds a new home for it.
         let hers: Vec<Group> =
             self.known.iter().filter(|(group, home)| group.door == tap || **home == tap).map(|(it, _)| *it).collect();
@@ -450,6 +448,11 @@ impl Programs {
     pub fn groups_at(&self, door: u32) -> Vec<(u64, u32)> {
         let all = Group { door, pad: 0, group: 0 }..=Group { door, pad: 0, group: u64::MAX };
         self.known.range(all).map(|(it, home)| (it.group, *home)).collect()
+    }
+
+    /// Whether there is hardly room for more groups. All families share it.
+    pub fn is_crowded(&self) -> bool {
+        self.known.len() > MOST_GROUPS / 4 * 3
     }
 
     pub fn give_group(&mut self, door: u32, group: u64, home: u32) -> Result<()> {
@@ -515,6 +518,14 @@ impl Programs {
             self.ports
                 .insert(&Port { door, port: port.to_be_bytes(), pad: [0; 2] }, &to, 0)
                 .context("naming a port")?;
+        }
+        Ok(())
+    }
+
+    /// From here on newcomers go to the machine behind the door, at whatever port.
+    pub fn name_no_port(&mut self, door: u32) -> Result<()> {
+        for port in self.ports.keys().collect::<Result<Vec<_>, _>>()?.iter().filter(|port| port.door == door) {
+            self.ports.remove(port)?;
         }
         Ok(())
     }

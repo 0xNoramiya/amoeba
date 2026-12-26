@@ -61,6 +61,8 @@ with Lab('alone') as lab:
     # until the next division takes her away, or the daemon as it starts.
     for again in (False, True):
         one, port = caller(); known, still = taps(), Halted(); it = isolate(port); still.wait(); d, = daughters(); vx('machine', 'wait', d, 'running')
+        # Until virtax's answer to her start has come too.
+        time.sleep(1)
         with Unheard():
             still.go_on(); said = it.communicate()[0].strip(); say('whoever asked was told:', said[-300:]); kept = taps() - known
             if again: sh('sudo', 'systemctl', 'stop', 'amoeba'); say('the daemon is stopped')

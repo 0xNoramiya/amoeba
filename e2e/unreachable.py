@@ -3,7 +3,8 @@
 """A program in the mother draws random numbers, and the guest service cannot get at its memory: there is no division then.
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh
   bash e2e/install-service.sh ~/virtax-one $(UNREACHABLE=1 bash e2e/image.sh); python3 e2e/unreachable.py
-That guest service is newborn with something beside it that takes the memory out of its reach. Put the usual one back after."""
+That guest service is newborn with something beside it that takes the memory out of its reach. It can also have it answer
+nobody, for `python3 e2e/helped.py silent` and `python3 e2e/asked.py silent`. Put the usual one back after."""
 import sys
 from lab import *
 

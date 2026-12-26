@@ -8,7 +8,8 @@
 //! is not. A copy's clock is behind, so the one who answers has to be the one whose clock is furthest behind.
 
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::hash_map::Entry;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 use std::str::FromStr;
 use std::sync::Arc;
@@ -26,7 +27,7 @@ use serde::{Deserialize, Serialize};
 use crate::daemon::Daemon;
 use crate::family::Family;
 use crate::held::By;
-use crate::programs::{ASKS, Flow, MOST_GROUPS, Programs, WAIT, mtu_of};
+use crate::programs::{ASKS, Flow, Owner, Programs, WAIT, mtu_of};
 use crate::wire::{self, cut};
 
 /// How much a caller may say before it is clear what they want. Nobody acknowledges it until then, and a caller says about
@@ -36,10 +37,20 @@ const MOST_WORDS: usize = 8 << 10;
 const PATIENCE: Duration = Duration::from_secs(30);
 /// All that is kept of callers who have not finished, in bytes.
 const MOST_KEPT: usize = 16 << 20;
-/// How often a member may refuse a caller before we believe that she means it, and not only that she missed something.
+/// What is kept of one of them: so many packets, and bytes.
+const MOST_PACKETS: usize = 64;
+const MOST_OF_ONE: usize = 128 << 10;
+/// What a packet takes beside its own bytes, about.
+pub const BESIDE: usize = 128;
+/// How often a member hears a caller's first words again before we believe that she refuses them, and has not only missed
+/// something.
 const BELIEVED_AFTER: u32 = 3;
+/// How often she hears words again that a caller will not repeat, after she has answered the first of them.
+const TO_BE_SURE: u32 = 2;
 /// How large the table of a pattern may get, in bytes.
 const LARGEST: usize = 4 << 20;
+/// How long the first machine may take for the words of those who were told that we have heard them, when she is let go of.
+const HANDING_OVER: Duration = Duration::from_secs(5);
 /// What the clocks of two members are given for being asked one after the other.
 const MARGIN: Duration = Duration::from_millis(10);
 /// By how much the measure of a clock gets worse from one look to the next, in microseconds: clocks drift.
@@ -64,6 +75,8 @@ enum Wants {
     Group(u64),
     /// Nothing the pattern knows.
     None,
+    /// Whatever it is, it takes them too long to say.
+    TooLong,
 }
 
 /// The number a group goes by. It is written down in the kernel, so another build of the daemon has to find the same:
@@ -78,6 +91,7 @@ fn number_of(name: &[u8]) -> u64 {
 impl Pattern {
     fn read(&self, said: &[u8], ended: bool) -> Wants {
         let Compiled { dfa, names, .. } = &*self.0;
+        let (all, ended) = (said.len() < MOST_WORDS, ended && said.len() <= MOST_WORDS);
         let said = &said[..said.len().min(MOST_WORDS)];
         let input = Input::new(said).anchored(Anchored::Yes);
         // Dead: whatever comes, it matches no more than it does already. A match is seen one byte late, so the state
@@ -88,8 +102,8 @@ impl Pattern {
             let is_dead = |state| dfa.is_dead_state(state) || dfa.is_quit_state(state);
             is_dead(state) || (0..=u8::MAX).all(|byte| is_dead(dfa.next_state(state, byte)))
         };
-        if !ended && said.len() < MOST_WORDS && !clear() {
-            return Wants::Unclear;
+        if !ended && !clear() {
+            return if all { Wants::Unclear } else { Wants::TooLong };
         }
         let mut found = names.create_captures();
         names.captures(&mut names.create_cache(), input, &mut found);
@@ -169,6 +183,8 @@ impl Asks {
 /// A caller who has begun to speak.
 struct Caller {
     since: Instant,
+    /// The door of the family they call.
+    door: u32,
     /// The number of their first byte, and whether we know it. After a flood of callers it may be the first one we saw.
     begins: u32,
     known: bool,
@@ -182,11 +198,55 @@ struct Caller {
     heard: usize,
     /// They were told so, and will not say it again. We have to, until the member has it.
     told: bool,
+    /// How many frames their words made when they were last passed on, and how often they were after she had answered.
+    frames: u32,
+    repeated: u32,
     /// How often the member has refused them.
     refused: u32,
 }
 
+/// What a member's refusal means.
+#[derive(Debug, PartialEq, Eq)]
+enum Refusal {
+    /// She may have missed the beginning. She has to hear it again.
+    Again,
+    /// She has said so before, of another frame of the same words.
+    Known,
+    Meant,
+}
+
 impl Caller {
+    fn bytes(&self) -> usize {
+        self.packets.iter().map(|packet| packet.len() + BESIDE).sum()
+    }
+
+    /// Makes one packet of all that they have said without a gap.
+    fn put_together(&mut self) {
+        let Some(whole) = self.whole() else { return };
+        let said = wire::words(&whole).map_or(0, |(_, words, _)| words.len());
+        let behind =
+            |packet: &Vec<u8>| wire::words(packet).is_some_and(|(at, ..)| at.wrapping_sub(self.begins) as usize > said);
+        self.packets.retain(behind);
+        self.packets.insert(0, whole);
+    }
+
+    /// She refuses every frame for itself. If the first is lost, she refuses all the others.
+    fn is_refused(&mut self) -> Refusal {
+        let (before, frames) = (self.refused, self.frames.max(1));
+        self.refused += 1;
+        match before {
+            _ if before >= BELIEVED_AFTER * frames => Refusal::Meant,
+            _ if before.is_multiple_of(frames) => Refusal::Again,
+            _ => Refusal::Known,
+        }
+    }
+
+    /// Whether their words need to be kept, now that the member has answered. Her answer says that she has the first
+    /// frame. The rest a caller says again, but for what they were told we have heard.
+    fn is_heard(&self) -> bool {
+        !self.told || self.frames <= 1 || self.repeated >= TO_BE_SURE
+    }
+
     /// Whether they wait for a sign that they were heard: they say again what we know. A caller may have only ten packets
     /// on their way before that, however small.
     fn waits_for_a_sign(&mut self, said: usize) -> bool {
@@ -197,12 +257,16 @@ impl Caller {
     /// What the member hears of it. It comes in one piece, and arrives whole or not at all: she would refuse the end
     /// without the beginning. `later` is what she has to hear so that she measures the way by her own clock.
     fn packets(&self, later: Option<i64>) -> Vec<Vec<u8>> {
-        let first = self.packets.iter().find(|packet| wire::words(packet).is_some_and(|(at, ..)| at == self.begins));
-        let (said, ended) = self.words();
-        let whole = first.and_then(|first| wire::saying(first, &said, ended));
-        let heard = whole.map_or_else(|| self.packets.clone(), |whole| vec![whole]);
+        let heard = self.whole().map_or_else(|| self.packets.clone(), |whole| vec![whole]);
         let later = later.map_or(NO_TIME, |later| later as u32);
         heard.into_iter().map(|packet| wire::told_later(packet, later)).collect()
+    }
+
+    /// What they have said without a gap, in one packet. `None` as long as the beginning is missing.
+    fn whole(&self) -> Option<Vec<u8>> {
+        let first = self.packets.iter().find(|packet| wire::words(packet).is_some_and(|(at, ..)| at == self.begins));
+        let (said, ended) = self.words();
+        first.and_then(|first| wire::saying(first, &said, ended))
     }
 
     /// What they have said without a gap, and whether that was all.
@@ -241,6 +305,8 @@ enum Halt {
     /// All she has: it is not decided yet which go.
     Hers(u32),
     These(BTreeSet<u64>),
+    /// Nobody, and nobody needs to say any more what they want: all of it is with the first machine, and will be.
+    Over,
 }
 
 /// Newcomers on their way to the group they ask for.
@@ -248,18 +314,23 @@ enum Halt {
 pub struct Coming {
     callers: HashMap<Flow, Caller>,
     bytes: usize,
+    /// Those of whom it is not clear what they want, the slowest first.
+    unclear: BTreeSet<(Instant, Flow)>,
+    /// Those of them who had to make room for others. Somebody has to hang up on them.
+    given_up: Vec<(Flow, Caller)>,
     /// By the door.
     halted: HashMap<u32, Halt>,
     /// From when on a member's clock is past everything that was answered before she was heard.
     ready: HashMap<u32, Instant>,
-    /// Callers who dial from a port that has an entry, while its owner is asked about it.
-    asked_about: BTreeSet<Flow>,
+    /// Callers who dial from a port that has an entry, by the member who has it: she has to say whether that connection
+    /// is over. There is a list while she is being asked, and one answer is for all who are on it when she is asked.
+    asked_about: HashMap<u32, BTreeMap<Flow, (Owner, Vec<u8>)>>,
 }
 
 impl Coming {
     /// Keeps a packet. `begins` is what the caller's SYN or acknowledgement said: another connection from the same port
     /// begins elsewhere.
-    fn keep(&mut self, flow: Flow, packet: &[u8], begins: Option<u32>, now: Instant) -> Option<&mut Caller> {
+    fn keep(&mut self, door: u32, flow: Flow, packet: &[u8], begins: Option<u32>, now: Instant) -> Option<&mut Caller> {
         let (first, ..) = wire::words(packet)?;
         // What was said before the beginning is of an earlier connection, and came late.
         if begins.is_some_and(|begins| first.wrapping_sub(begins) >= 1 << 20) {
@@ -268,14 +339,23 @@ impl Coming {
         if begins.is_some_and(|begins| self.callers.get(&flow).is_some_and(|caller| caller.begins != begins)) {
             self.forget(&flow);
         }
-        if self.bytes + packet.len() > MOST_KEPT {
-            return None;
+        let size = packet.len() + BESIDE;
+        while self.bytes + size > MOST_KEPT {
+            // The slowest gives way, not whoever comes next. Of whom it is clear what they want, they only wait for a
+            // gate, and that opens soon.
+            let (_, slowest) = *self.unclear.first()?;
+            let caller = self.forget(&slowest)?;
+            self.given_up.push((slowest, caller));
+            if slowest == flow {
+                return None;
+            }
         }
         let known = begins.is_some();
         let begins = begins.unwrap_or(first);
         let packets = Vec::new();
         let fresh = || Caller {
             since: now,
+            door,
             begins,
             known,
             packets,
@@ -283,11 +363,26 @@ impl Coming {
             passed_on: false,
             heard: 0,
             told: false,
+            frames: 0,
+            repeated: 0,
             refused: 0,
         };
         let caller = self.callers.entry(flow).or_insert_with(fresh);
+        if caller.wants.is_none() {
+            self.unclear.insert((caller.since, flow));
+        }
         if !caller.packets.iter().any(|kept| wire::place(kept) == wire::place(packet)) {
-            self.bytes += packet.len();
+            let is_too_much = |it: &Caller| it.packets.len() >= MOST_PACKETS || it.bytes() + size > MOST_OF_ONE;
+            if is_too_much(caller) {
+                self.bytes -= caller.bytes();
+                caller.put_together();
+                self.bytes += caller.bytes();
+            }
+            // Still so much, with a gap in it: no kernel says that before the beginning is acknowledged.
+            if is_too_much(caller) {
+                return None;
+            }
+            self.bytes += size;
             caller.packets.push(packet.to_vec());
         }
         Some(caller)
@@ -295,8 +390,23 @@ impl Coming {
 
     fn forget(&mut self, flow: &Flow) -> Option<Caller> {
         let caller = self.callers.remove(flow)?;
-        self.bytes -= caller.packets.iter().map(Vec::len).sum::<usize>();
+        self.unclear.remove(&(caller.since, *flow));
+        self.bytes -= caller.bytes();
         Some(caller)
+    }
+
+    /// It is clear what this caller wants.
+    fn is_clear(&mut self, flow: &Flow, group: u64) {
+        if let Some(caller) = self.callers.get_mut(flow) {
+            caller.wants = Some(group);
+            self.unclear.remove(&(caller.since, *flow));
+        }
+    }
+
+    /// Whether the first words of this caller are said to a member again and again until she answers. She may be too busy
+    /// to take the connection.
+    pub fn insists(&self, flow: &Flow) -> bool {
+        self.callers.get(flow).is_some_and(|caller| caller.passed_on)
     }
 
     /// Whether newcomers to a group that is with `home` have to wait.
@@ -304,9 +414,23 @@ impl Coming {
         let halted = match self.halted.get(&door) {
             Some(Halt::Hers(mother)) => home == *mother,
             Some(Halt::These(groups)) => groups.contains(&group),
-            None => false,
+            Some(Halt::Over) | None => false,
         };
         halted || self.ready.get(&home).is_some_and(|ready| now < *ready)
+    }
+
+    fn is_over(&self, door: u32) -> bool {
+        matches!(self.halted.get(&door), Some(Halt::Over))
+    }
+
+    /// Of those who have said something, but not yet what they want: nobody waits for that any more.
+    fn enough(&mut self, door: u32) {
+        let begun: Vec<Flow> = self.unclear.iter().map(|(_, flow)| *flow).collect();
+        for flow in begun {
+            if self.callers.get(&flow).is_some_and(|it| it.door == door && !it.words().0.is_empty()) {
+                self.is_clear(&flow, 0);
+            }
+        }
     }
 
     /// Whether somebody is on the way to this group.
@@ -359,16 +483,18 @@ impl Daemon {
                 Some(owner) if owner.is_gated() => {}
                 // Said again by one who is connected by now.
                 Some(_) if programs.begins(&flow).is_some_and(|begins| wire::opens(packet, begins)) => {}
-                Some(_) => self.redials(flow, packet.to_vec()),
+                Some(owner) => self.redials(flow, owner, packet.to_vec()),
             };
         }
         let (mut coming, now) = (self.coming(), Instant::now());
+        self.make_way(&programs, &mut coming);
+        let is_over = coming.is_over(door);
         let Some(caller) = (match owner {
             Some(owner) if owner.is_gated() => return self.held().keep(flow, By::Caller, packet),
             // The member has their first words, or will have them before this.
             Some(owner) => {
                 if coming.callers.contains_key(&flow) {
-                    let caller = coming.keep(flow, packet, programs.begins(&flow), now);
+                    let caller = coming.keep(door, flow, packet, programs.begins(&flow), now);
                     // She has not answered. If their first words got lost at her tap, she would refuse these.
                     if let Some(caller) = caller.filter(|caller| caller.passed_on && !owner.is_live()) {
                         return self.pass_on(&programs, &flow, caller, owner.member);
@@ -377,23 +503,26 @@ impl Daemon {
                 drop((coming, programs));
                 return self.say(&flow, By::Caller, packet);
             }
-            None => coming.keep(flow, packet, programs.begins(&flow), now),
+            None => coming.keep(door, flow, packet, programs.begins(&flow), now),
         }) else {
             return;
         };
         if caller.wants.is_none() {
             let (said, ended) = caller.words();
-            caller.wants = match by.read(&said, ended) {
+            let group = match by.read(&said, ended) {
+                Wants::Unclear if is_over && !said.is_empty() => 0,
                 Wants::Unclear => {
                     if caller.waits_for_a_sign(said.len()) {
-                        self.tell(&programs, caller, door, said.len());
+                        self.tell(&programs, caller, said.len());
                     }
                     return;
                 }
-                Wants::None if said.is_empty() => return self.refuse(&programs, &mut coming, door, &flow),
-                Wants::None => Some(0),
-                Wants::Group(group) => Some(group),
+                Wants::TooLong => return self.refuse(&programs, &mut coming, &flow),
+                Wants::None if said.is_empty() => return self.refuse(&programs, &mut coming, &flow),
+                Wants::None => 0,
+                Wants::Group(group) => group,
             };
+            coming.is_clear(&flow, group);
         }
         self.let_in(&mut programs, &mut coming, door, &flow);
     }
@@ -413,8 +542,12 @@ impl Daemon {
             Some(home) => (home, group),
             None => match programs.give_group(door, group, home) {
                 Ok(()) => (home, group),
-                // Too many groups. This one is where every group is that nobody wrote down.
-                Err(_) => (door, 0),
+                // Too many groups. At a member who is not written down to have it, the group would be split as soon as
+                // there is room again.
+                Err(_) => {
+                    self.turn_away(programs, coming, flow);
+                    return false;
+                }
             },
         };
         if programs.member(home).is_none() || mtu_of(home).is_none() {
@@ -422,10 +555,9 @@ impl Daemon {
         }
         match programs.let_in(flow, home, group) {
             Ok(true) => {}
-            // The table is full. They say it again.
+            // The table is full.
             Ok(false) => {
-                coming.forget(flow);
-                self.turned_away.fetch_add(1, Ordering::Relaxed);
+                self.turn_away(programs, coming, flow);
                 return false;
             }
             Err(error) => {
@@ -440,7 +572,25 @@ impl Daemon {
         true
     }
 
-    fn pass_on(&self, programs: &Programs, flow: &Flow, caller: &Caller, to: u32) {
+    /// There is no room for this caller now. They say their words again, unless they were told that we have heard them.
+    fn turn_away(&self, programs: &Programs, coming: &mut Coming, flow: &Flow) {
+        self.turned_away.fetch_add(1, Ordering::Relaxed);
+        if coming.callers.get(flow).is_some_and(|caller| caller.told) {
+            self.refuse(programs, coming, flow);
+        } else {
+            coming.forget(flow);
+        }
+    }
+
+    /// Hangs up on whoever had to make room for others.
+    fn make_way(&self, programs: &Programs, coming: &mut Coming) {
+        for (flow, caller) in coming.given_up.drain(..) {
+            self.turned_away.fetch_add(1, Ordering::Relaxed);
+            self.hang_up(programs, &flow, &caller);
+        }
+    }
+
+    fn pass_on(&self, programs: &Programs, flow: &Flow, caller: &mut Caller, to: u32) {
         let Some((she, mtu)) = programs.member(to).zip(mtu_of(to)) else { return };
         let answered = programs.hearing(she.door).first().copied().unwrap_or(she.door);
         let clocks = {
@@ -451,7 +601,9 @@ impl Daemon {
         };
         let later =
             clocks.zip(programs.dialed_ago(flow)).map(|((answered, hers), (ago, way))| later(answered, hers, ago, way));
-        for frame in caller.packets(later).iter().flat_map(|packet| cut(packet, she.hardware, mtu)) {
+        let frames: Vec<_> = caller.packets(later).iter().flat_map(|packet| cut(packet, she.hardware, mtu)).collect();
+        caller.frames = frames.len() as u32;
+        for frame in frames {
             if let Err(error) = self.wire.say(to, she.hardware, &frame) {
                 println!("a newcomer's words are lost: {error}");
             }
@@ -465,20 +617,23 @@ impl Daemon {
         if !programs.owner(flow).is_some_and(|owner| owner.is_coming_to(member)) {
             return;
         }
-        if let Some(caller) = coming.callers.get_mut(flow).filter(|caller| caller.refused < BELIEVED_AFTER) {
-            caller.refused += 1;
-            return self.pass_on(&programs, flow, caller, member);
+        if let Some(caller) = coming.callers.get_mut(flow) {
+            match caller.is_refused() {
+                Refusal::Again => return self.pass_on(&programs, flow, caller, member),
+                Refusal::Known => return,
+                Refusal::Meant => {}
+            }
         }
         // Of whom we know no words, they say them again.
-        let door = programs.member(member).map_or(member, |she| she.door);
         match programs.forget(flow) {
-            Ok(()) => self.refuse(&programs, &mut coming, door, flow),
+            Ok(()) => self.refuse(&programs, &mut coming, flow),
             Err(error) => println!("a caller waits for a member who does not want them: {error:#}"),
         }
     }
 
     /// Tells a caller that we have heard this much, in the first machine's name: nobody has the connection yet.
-    fn tell(&self, programs: &Programs, caller: &mut Caller, door: u32, said: usize) {
+    fn tell(&self, programs: &Programs, caller: &mut Caller, said: usize) {
+        let door = caller.door;
         let first = programs.member(door).zip(caller.packets.last());
         let heard = caller.begins.wrapping_add(said as u32);
         let Some(frame) = first.and_then(|(first, last)| wire::heard(last, first.hardware, heard)) else { return };
@@ -515,48 +670,75 @@ impl Daemon {
     }
 
     /// Somebody dials from a port that has an entry. Either that connection is over, and they are a newcomer like any
-    /// other, or its owner still has it, and tells them so.
-    fn redials(self: &Arc<Self>, flow: Flow, packet: Vec<u8>) {
-        if !self.coming().asked_about.insert(flow) {
-            return;
+    /// other, or its owner still has it, and tells them so. If she does not answer us, we believe the caller: with a new
+    /// beginning they say that their own kernel knows of no connection from that port.
+    fn redials(self: &Arc<Self>, flow: Flow, owner: Owner, packet: Vec<u8>) {
+        let member = owner.member;
+        match self.coming().asked_about.entry(member) {
+            Entry::Occupied(mut asked) => return drop(asked.get_mut().insert(flow, (owner, packet))),
+            Entry::Vacant(nobody) => drop(nobody.insert([(flow, (owner, packet))].into())),
         }
         let daemon = self.clone();
         tokio::spawn(async move {
-            let seen = daemon.programs().owner(&flow);
-            let machine = |family: &Family| {
-                family.members.iter().find(|it| Some(it.tap) == seen.map(|it| it.member)).map(|it| it.machine.clone())
-            };
-            let there = match daemon.family_at(flow.at.into(), machine).flatten() {
-                Some(machine) => daemon.cluster.seen(&machine).await.ok(),
-                None => None,
-            };
-            let has = |it: &Seen| it.live.iter().chain(&it.passing).any(|it| Flow::from(*it) == flow);
-            let over = there.as_ref().map(|there| !has(there));
-            let door = daemon.door_at(flow.at.into());
-            let mut programs = daemon.programs();
-            daemon.coming().asked_about.remove(&flow);
-            let (Some(over), Some(door)) = (over, door) else { return };
-            if seen.is_none_or(|seen| programs.owner(&flow) != Some(seen) || seen.is_gated()) {
-                return;
-            }
-            if !over {
-                drop(programs);
-                return daemon.say(&flow, By::Caller, &packet);
-            }
-            daemon.coming().forget(&flow);
-            match programs.forget(&flow) {
-                Ok(()) => daemon.to_everybody(&mut programs, door, &flow, &packet),
-                Err(error) => println!("the entry of a closed connection stays: {error:#}"),
+            loop {
+                // Whoever dials while she is asked may have hung up after she looked: they are for the next question.
+                let dialed = {
+                    let mut coming = daemon.coming();
+                    let dialed = coming.asked_about.get_mut(&member).map(std::mem::take).unwrap_or_default();
+                    if dialed.is_empty() {
+                        coming.asked_about.remove(&member);
+                        return;
+                    }
+                    dialed
+                };
+                let machine = daemon
+                    .families()
+                    .iter()
+                    .find_map(|family| family.members.iter().find(|it| it.tap == member).map(|it| it.machine.clone()));
+                // They dial again after a second.
+                let Some(machine) = machine else { continue };
+                let is_silent = daemon.tended().values().any(|family| family.silent.contains(&member));
+                let seen = if is_silent { None } else { daemon.cluster.seen(&machine).await.ok() };
+                let has: HashSet<Flow> =
+                    seen.iter().flat_map(|seen| seen.live.iter().chain(&seen.passing)).map(|it| (*it).into()).collect();
+                for (flow, (owner, packet)) in dialed {
+                    daemon.dialed_again(&flow, owner, &packet, !has.contains(&flow));
+                }
             }
         });
     }
 
-    /// Hangs up on a caller nobody has, as the one who answered them would.
-    fn refuse(&self, programs: &Programs, coming: &mut Coming, door: u32, flow: &Flow) {
-        let Some(caller) = coming.forget(flow) else { return };
-        let answered = programs.hearing(door).first().and_then(|tap| Some((*tap, programs.member(*tap)?.hardware)));
-        if let (Some((tap, hardware)), Some(last)) = (answered, caller.packets.last())
-            && let Some(frame) = wire::refusal(last, hardware)
+    fn dialed_again(&self, flow: &Flow, asked: Owner, packet: &[u8], is_over: bool) {
+        let Some(door) = self.door_at(flow.at.into()) else { return };
+        let mut programs = self.programs();
+        if asked.is_gated() || programs.owner(flow) != Some(asked) {
+            return;
+        }
+        if !is_over {
+            drop(programs);
+            return self.say(flow, By::Caller, packet);
+        }
+        self.coming().forget(flow);
+        match programs.forget(flow) {
+            Ok(()) => self.to_everybody(&mut programs, door, flow, packet),
+            Err(error) => println!("the entry of a closed connection stays: {error:#}"),
+        }
+    }
+
+    /// Hangs up on a caller nobody has.
+    fn refuse(&self, programs: &Programs, coming: &mut Coming, flow: &Flow) {
+        if let Some(caller) = coming.forget(flow) {
+            self.hang_up(programs, flow, &caller);
+        }
+    }
+
+    /// Says what the one who answered them would.
+    fn hang_up(&self, programs: &Programs, flow: &Flow, caller: &Caller) {
+        // The family may be gone, and another's machine be behind this tap.
+        let answered = programs.hearing(caller.door).first().and_then(|tap| Some((*tap, programs.member(*tap)?)));
+        if let (Some((tap, she)), Some(last)) =
+            (answered.filter(|(_, she)| she.family == flow.at), caller.packets.last())
+            && let Some(frame) = wire::refusal(last, she.hardware)
             && let Err(error) = programs.utter(tap, &frame)
         {
             println!("a caller waits for an answer that does not come: {error:#}");
@@ -565,31 +747,37 @@ impl Daemon {
 
     /// Forgets the words of those who are connected, and refuses those who never came to an end.
     pub fn tidy_up(&self) {
-        let doors: HashMap<[u8; 4], u32> =
-            self.families().iter().map(|family| (family.address.octets(), family.door())).collect();
-        let (programs, mut coming, now) = (self.programs(), self.coming(), Instant::now());
+        let (mut programs, mut coming, now) = (self.programs(), self.coming(), Instant::now());
+        self.make_way(&programs, &mut coming);
         coming.ready.retain(|_, ready| now < *ready);
         let old = |caller: &Caller| now.duration_since(caller.since) > PATIENCE;
-        let connected: Vec<Flow> = coming
-            .callers
-            .iter()
-            .filter(|(flow, it)| it.passed_on && (old(it) || programs.owner(flow).is_none_or(|owner| owner.is_live())))
-            .map(|(flow, _)| *flow)
-            .collect();
-        for flow in connected {
-            coming.forget(&flow);
-        }
-        // They do not say it again themselves.
-        for (flow, caller) in coming.callers.iter().filter(|(_, it)| it.passed_on && it.told) {
-            let Some(owner) = programs.owner(flow).filter(|owner| !owner.is_gated()) else { continue };
-            self.pass_on(&programs, flow, caller, owner.member);
-        }
-        let silent: Vec<Flow> = coming.callers.iter().filter(|(_, it)| old(it)).map(|(flow, _)| *flow).collect();
-        for flow in silent {
-            match doors.get(&flow.at) {
-                Some(door) => self.refuse(&programs, &mut coming, *door, &flow),
-                None => drop(coming.forget(&flow)),
+        let passed_on: Vec<Flow> =
+            coming.callers.iter().filter(|(_, it)| it.passed_on).map(|(flow, _)| *flow).collect();
+        for flow in passed_on {
+            let Some(caller) = coming.callers.get_mut(&flow) else { continue };
+            let owner = programs.owner(&flow);
+            match owner {
+                Some(owner) if owner.is_gated() => {}
+                // They do not say it again themselves.
+                Some(owner) if caller.told && !old(caller) && !(owner.is_live() && caller.is_heard()) => {
+                    caller.repeated += u32::from(owner.is_live());
+                    self.pass_on(&programs, &flow, caller, owner.member);
+                }
+                // She has not taken them in all this time, and they think that they were heard.
+                Some(owner) if caller.told && !owner.is_live() => match programs.forget(&flow) {
+                    Ok(()) => self.refuse(&programs, &mut coming, &flow),
+                    Err(error) => println!("a caller waits for a member who does not take them: {error:#}"),
+                },
+                // The member is gone.
+                None if caller.told => self.refuse(&programs, &mut coming, &flow),
+                Some(owner) if !owner.is_live() && !old(caller) => {}
+                _ => drop(coming.forget(&flow)),
             }
+        }
+        let silent: Vec<Flow> =
+            coming.callers.iter().filter(|(_, it)| !it.passed_on && old(it)).map(|(flow, _)| *flow).collect();
+        for flow in silent {
+            self.refuse(&programs, &mut coming, &flow);
         }
     }
 
@@ -613,6 +801,38 @@ impl Daemon {
             self.coming().halted.remove(&family.door());
             self.let_all_in(family);
         }
+    }
+
+    /// The first machine is about to be one like any other. Whoever has said half of their words to us by now has to have
+    /// them with her before she hears the other half: of that alone she knows no connection.
+    pub async fn hand_over(&self, family: &Family) -> Result<()> {
+        let Some(asks) = &family.asks else { return Ok(()) };
+        let (door, start) = (family.door(), Instant::now());
+        self.coming().halted.insert(door, Halt::Over);
+        loop {
+            self.coming().enough(door);
+            self.let_all_in(family);
+            let is_done = {
+                let (programs, coming) = (self.programs(), self.coming());
+                let has = |flow, it: &Caller| it.is_heard() && programs.owner(flow).is_some_and(Owner::is_live);
+                let is_left =
+                    |flow, it: &Caller| if it.passed_on { it.told && !has(flow, it) } else { it.wants.is_some() };
+                !coming.callers.iter().any(|(flow, it)| it.door == door && is_left(flow, it))
+            };
+            if is_done || start.elapsed() > HANDING_OVER {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        self.programs().name_no_port(door)?;
+        self.play(&self.held().at(family.address, &asks.ports));
+        // What the programs held before that is on its way to us.
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        let mut coming = self.coming();
+        let hers: Vec<Flow> = coming.callers.iter().filter(|(_, it)| it.door == door).map(|(flow, _)| *flow).collect();
+        hers.iter().for_each(|flow| drop(coming.forget(flow)));
+        coming.halted.remove(&door);
+        Ok(())
     }
 
     /// These connections are a daughter's now, and she may not have heard the callers' first words. They wait behind the
@@ -684,15 +904,22 @@ impl Daemon {
 
     /// A daughter is there. Her clock is behind, so it is most likely her who answers newcomers from now on. Her mother's
     /// may have stood still meanwhile.
-    pub async fn take_newcomers(self: &Arc<Self>, family: &Family) -> Result<()> {
+    pub async fn take_newcomers(self: &Arc<Self>, family: &Family, halves: [u32; 2]) -> Result<()> {
         if family.asks.is_none() {
             return Ok(());
         }
-        let seen = self.seen(family).await;
-        // The measures from before are of another clock.
-        self.tended().entry(family.id().to_owned()).or_default().clocks.clear();
+        // Newcomers wait for this. The others' clocks have gone on, and one of them may not answer at all.
+        let seen = self.seen_of(family.members.iter().filter(|member| halves.contains(&member.tap))).await;
+        let mut silent = silent(&seen);
+        {
+            let mut tended = self.tended();
+            let tended = tended.entry(family.id().to_owned()).or_default();
+            // The measures from before are of another clock.
+            tended.clocks.retain(|tap, _| !halves.contains(tap));
+            silent.extend(tended.silent.iter().filter(|tap| !halves.contains(tap)));
+        }
         self.keep_time(family, &seen);
-        self.attend(family, &silent(&seen))
+        self.attend(family, &silent)
     }
 
     /// Remembers how far behind each member's clock is: the best measure so far.
@@ -733,6 +960,17 @@ impl Daemon {
         self.keep_time(family, &[(door, Ok(seen))].into());
         let waited = self.held().at(family.address, &asks.ports);
         self.play(&waited);
+        // Who had been answered when newcomers were halted, and said more only after she was asked, was on no list. What
+        // they acknowledge would be taken for a newcomer's.
+        let seen = self.cluster.seen(family.id()).await?;
+        let mut programs = self.programs();
+        let coming = self.coming();
+        for flow in seen.live.iter().chain(&seen.passing).map(|socket| Flow::from(*socket)) {
+            let is_hers = flow.at == here && asks.ports.contains(&flow.port());
+            if is_hers && programs.owner(&flow).is_none() && !coming.callers.contains_key(&flow) {
+                ensure!(programs.keep(&flow, door)?, "she has more callers than the programs have room for");
+            }
+        }
         Ok(())
     }
 
@@ -743,7 +981,7 @@ impl Daemon {
         let pinned = |group| family.asks.as_ref().is_some_and(|asks| asks.pins(group));
         let groups: Vec<_> = programs.groups_at(family.door()).into_iter().filter(|(it, _)| !pinned(*it)).collect();
         let leaving: BTreeSet<u32> = family.members.iter().filter(|it| it.leaving).map(|it| it.tap).collect();
-        let crowded = groups.len() > MOST_GROUPS / 4 * 3;
+        let crowded = programs.is_crowded();
         if !crowded && !groups.iter().any(|(_, home)| leaving.contains(home)) {
             return Ok(());
         }
@@ -789,7 +1027,11 @@ mod tests {
         for other in ["POST ", "GET /rooms/one ", "\x16\x03\x01", " GET /room/one "] {
             assert_eq!(wants(ROOM, other, false), Wants::None, "{other:?}");
         }
-        assert_eq!(wants("(?s).*Room: (\\w+)\r\n", &"x".repeat(MOST_WORDS), false), Wants::None, "too long");
+        assert_eq!(wants("(?s).*Room: (\\w+)\r\n", &"x".repeat(MOST_WORDS - 1), false), Wants::Unclear);
+        for ended in [false, true] {
+            // They may be in a group, and nobody can say in which.
+            assert_eq!(wants("(?s).*Room: (\\w+)\r\n", &"x".repeat(MOST_WORDS + 1), ended), Wants::TooLong);
+        }
         assert_ne!(number_of(b"one"), number_of(b"two"));
     }
 
@@ -808,24 +1050,101 @@ mod tests {
         let (mut coming, now) = (Coming::default(), Instant::now());
         let begins = u32::MAX - 3;
         let mut heard = |at: u32, words: &str| {
-            let caller = coming.keep(FLOW, &packet(begins.wrapping_add(at), 7, words.as_bytes()), Some(begins), now);
+            let caller =
+                coming.keep(DOOR, FLOW, &packet(begins.wrapping_add(at), 7, words.as_bytes()), Some(begins), now);
             String::from_utf8(caller.unwrap().words().0).unwrap()
         };
         assert_eq!(heard(6, "oom/one "), "", "the second packet came first");
         assert_eq!(heard(0, "GET "), "GET ");
         assert_eq!(heard(0, "GET /r"), "GET /room/one ", "said again, with more");
         assert_eq!(heard(6, "oom/one "), "GET /room/one ");
-        let bytes: usize = coming.callers[&FLOW].packets.iter().map(Vec::len).sum();
+        let bytes: usize = coming.callers[&FLOW].packets.iter().map(|packet| packet.len() + BESIDE).sum();
         assert_eq!(coming.bytes, bytes);
         coming.forget(&FLOW);
         assert_eq!(coming.bytes, 0);
     }
 
     #[test]
+    fn who_never_comes_to_the_point_keeps_nobody_out() {
+        let (mut coming, now) = (Coming::default(), Instant::now());
+        let from = |at: u32| Flow { caller_port: (at as u16).to_be_bytes(), ..FLOW };
+        let long = [b"GET /room/".as_slice(), &[b'x'; 7900]].concat();
+        for at in 0..3000 {
+            coming.keep(DOOR, from(at), &packet(1, 7, &long), Some(1), now + Duration::from_millis(at.into()));
+        }
+        let later = now + Duration::from_secs(4);
+        let whole = [b"GET /room/one ".as_slice(), &long].concat();
+        assert!(coming.keep(DOOR, from(5000), &packet(1, 7, &whole), Some(1), later).is_some());
+        assert!(coming.bytes <= MOST_KEPT);
+        let (kept, given_up) = (coming.callers.len(), coming.given_up.len());
+        assert!(given_up > 0 && kept + given_up == 3001 && coming.given_up[0].0 == from(0), "the slowest first");
+        // Who has come to the point does not give way to who has not.
+        coming.is_clear(&from(5000), 1);
+        for at in 6000..9000 {
+            coming.keep(DOOR, from(at), &packet(1, 7, &long), Some(1), later);
+        }
+        assert!(coming.callers.contains_key(&from(5000)) && coming.bytes <= MOST_KEPT);
+        for flow in coming.callers.keys().copied().collect::<Vec<_>>() {
+            coming.forget(&flow);
+        }
+        assert_eq!((coming.bytes, coming.unclear.len()), (0, 0));
+    }
+
+    #[test]
+    fn a_lost_beginning_is_no_refusal_however_many_frames_follow_it() {
+        let (mut coming, now) = (Coming::default(), Instant::now());
+        let caller = coming.keep(DOOR, FLOW, &packet(1, 7, b"GET /room/one "), Some(1), now).unwrap();
+        caller.frames = 10;
+        // The first of ten was lost, and she refuses the other nine. When they are said again it happens again.
+        let once: Vec<_> = (0..9).map(|_| caller.is_refused()).collect();
+        assert_eq!(once.iter().filter(|it| **it == Refusal::Again).count(), 1);
+        assert!(!once.contains(&Refusal::Meant));
+        let more: Vec<_> = (9..31).map(|_| caller.is_refused()).collect();
+        assert_eq!(more.iter().filter(|it| **it == Refusal::Again).count(), 2);
+        assert_eq!(more.iter().position(|it| *it == Refusal::Meant), Some(21), "after three times");
+        (caller.frames, caller.refused) = (1, 0);
+        let all = [(); 4].map(|()| caller.is_refused());
+        assert_eq!(all, [Refusal::Again, Refusal::Again, Refusal::Again, Refusal::Meant]);
+    }
+
+    #[test]
+    fn who_was_told_is_not_heard_with_the_first_frame() {
+        let (mut coming, now) = (Coming::default(), Instant::now());
+        let caller = coming.keep(DOOR, FLOW, &packet(1, 7, b"GET /room/one "), Some(1), now).unwrap();
+        caller.frames = 2;
+        assert!(caller.is_heard(), "they say it again themselves");
+        caller.told = true;
+        assert!(!caller.is_heard());
+        caller.frames = 1;
+        assert!(caller.is_heard());
+        (caller.frames, caller.repeated) = (2, TO_BE_SURE);
+        assert!(caller.is_heard());
+    }
+
+    #[test]
+    fn many_small_packets_are_not_looked_through_again_and_again() {
+        let (mut coming, now) = (Coming::default(), Instant::now());
+        // The first one never comes.
+        for at in 1..5000 {
+            coming.keep(DOOR, FLOW, &packet(100 + at, 7, b"x"), Some(100), now);
+        }
+        let kept = coming.callers[&FLOW].packets.len();
+        assert!(kept <= 128, "{kept} packets of one caller");
+        // Who types it is heard.
+        let other = Flow { caller_port: [1, 1], ..FLOW };
+        let said = format!("GET /room/{} ", "x".repeat(3000));
+        for (at, byte) in said.bytes().enumerate() {
+            let caller = coming.keep(DOOR, other, &packet(100 + at as u32, 7, &[byte]), Some(100), now).unwrap();
+            assert!(caller.packets.len() <= 128);
+        }
+        assert_eq!(coming.callers[&other].words().0, said.as_bytes());
+    }
+
+    #[test]
     fn who_repeats_themselves_waits_for_a_sign() {
         let (mut coming, now) = (Coming::default(), Instant::now());
         let mut waits = |at: u32, words: &str, begins| {
-            let caller = coming.keep(FLOW, &packet(100 + at, 7, words.as_bytes()), begins, now).unwrap();
+            let caller = coming.keep(DOOR, FLOW, &packet(100 + at, 7, words.as_bytes()), begins, now).unwrap();
             let said = caller.words().0.len();
             caller.waits_for_a_sign(said)
         };
@@ -838,7 +1157,7 @@ mod tests {
         assert_eq!(all.iter().map(|it| wire::words(it).unwrap()).collect::<Vec<_>>(), [(100, &b"GET"[..], false)]);
         coming.forget(&FLOW);
         let mut unknown = || {
-            let caller = coming.keep(FLOW, &packet(105, 7, b"oom"), None, now).unwrap();
+            let caller = coming.keep(DOOR, FLOW, &packet(105, 7, b"oom"), None, now).unwrap();
             let said = caller.words().0.len();
             caller.waits_for_a_sign(said)
         };
@@ -866,7 +1185,7 @@ mod tests {
 
         let (mut coming, now) = (Coming::default(), Instant::now());
         for (at, words) in [(0, &b"GET /ro"[..]), (7, b"om/one ")] {
-            coming.keep(FLOW, &timed(&packet(100 + at, 7, words), 9, 0x65), Some(100), now);
+            coming.keep(DOOR, FLOW, &timed(&packet(100 + at, 7, words), 9, 0x65), Some(100), now);
         }
         let caller = &coming.callers[&FLOW];
         assert_eq!(caller.packets.len(), 2);
@@ -883,13 +1202,15 @@ mod tests {
     #[test]
     fn another_connection_from_the_same_port_starts_anew() {
         let (mut coming, now) = (Coming::default(), Instant::now());
-        coming.keep(FLOW, &packet(100, 7, b"GET /ro"), Some(100), now);
-        let caller = coming.keep(FLOW, &packet(9000, 7, b"GET /room/two "), Some(9000), now).unwrap();
+        coming.keep(DOOR, FLOW, &packet(100, 7, b"GET /ro"), Some(100), now);
+        let caller = coming.keep(DOOR, FLOW, &packet(9000, 7, b"GET /room/two "), Some(9000), now).unwrap();
         assert_eq!(caller.words().0, b"GET /room/two ");
-        let lost = coming.keep(Flow { caller_port: [1, 1], ..FLOW }, &packet(500, 7, b"GET "), None, now).unwrap();
+        let lost =
+            coming.keep(DOOR, Flow { caller_port: [1, 1], ..FLOW }, &packet(500, 7, b"GET "), None, now).unwrap();
         assert_eq!(lost.words().0, b"GET ", "nobody saw where they begin");
-        let late =
-            |coming: &mut Coming, at, begins| coming.keep(FLOW, &packet(at, 7, b"late"), Some(begins), now).is_some();
+        let late = |coming: &mut Coming, at, begins| {
+            coming.keep(DOOR, FLOW, &packet(at, 7, b"late"), Some(begins), now).is_some()
+        };
         assert!(!late(&mut coming, 107, 9000), "a word of the connection before");
         assert_eq!(coming.callers[&FLOW].words().0, b"GET /room/two ");
         coming.forget(&FLOW);

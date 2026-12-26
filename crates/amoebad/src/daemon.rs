@@ -7,7 +7,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use std::{fs, io};
 
 use anyhow::{Context, Result, bail, ensure};
@@ -16,6 +16,7 @@ use newborn::swap::{Pair, SHORTEST};
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
+use tokio::task::JoinSet;
 use virtax::Net;
 
 use crate::asks::{Asks, Coming, Pattern};
@@ -208,10 +209,14 @@ struct Together {
 const MOST_PORTS: usize = 1024;
 
 /// How often the daemon tends its families.
-const UPKEEP: Duration = Duration::from_millis(500);
+pub const UPKEEP: Duration = Duration::from_millis(500);
 
 /// How long after a mother could not be told that a daughter is gone she is told again.
 const TELL_AGAIN: Duration = Duration::from_secs(5);
+/// How often a daemon that has just started tries to finish at once what the one before it left. Then it does so rarely.
+const FINISHING: u32 = 5;
+/// How long whoever lets go of the first machine waits for that.
+const TELLING: Duration = Duration::from_secs(10);
 
 type Turn = Arc<tokio::sync::Mutex<()>>;
 
@@ -237,6 +242,8 @@ pub struct Daemon {
     telling: Mutex<BTreeSet<String>>,
     /// Newcomers who asked for a group when there was no room for another connection. They ask again.
     pub turned_away: AtomicU64,
+    /// Packets that did not arrive as they were sent.
+    pub damaged: AtomicU64,
     pub dish: Dish,
 }
 
@@ -349,6 +356,7 @@ impl Daemon {
             untold: Mutex::new(untold),
             telling: Mutex::default(),
             turned_away: AtomicU64::default(),
+            damaged: AtomicU64::default(),
             dish: Dish::default(),
         });
         let reports = daemon.programs().reports("STRAYS")?;
@@ -409,13 +417,21 @@ impl Daemon {
             }
             let (daemon, id) = (self.clone(), family.id().to_owned());
             tokio::spawn(async move {
-                // Not while virtax is still starting itself.
-                for _ in 0..5 {
-                    match daemon.finish(&id).await {
-                        Ok(()) => break,
-                        Err(error) => println!("finishing what was under way in {id}: {error:#}"),
+                let mut tries = 0;
+                while let Err(error) = daemon.finish(&id).await {
+                    if daemon.family_of(&id).is_err() {
+                        break;
                     }
-                    tokio::time::sleep(Duration::from_secs(2)).await;
+                    tries += 1;
+                    // At first virtax may still be starting itself. Later on it is one who does not answer.
+                    if tries <= FINISHING {
+                        println!("finishing what was under way in {id}: {error:#}");
+                    }
+                    if tries == FINISHING {
+                        daemon.spare_no_more(family.members.iter().map(|member| member.tap));
+                    }
+                    let pause = if tries < FINISHING { 2 } else { 60 };
+                    tokio::time::sleep(Duration::from_secs(pause)).await;
                 }
                 daemon.spare_no_more(family.members.iter().map(|member| member.tap));
             });
@@ -566,52 +582,60 @@ impl Daemon {
         }
     }
 
-    /// Tells the mother of the last division how it ended, if nobody has. Whoever is not that does nothing.
-    async fn tell_the_outcome(&self, family: &Family) {
-        let last = family.members.iter().find(|she| she.mother.is_some() && she.division == family.divisions);
-        for member in family.members.iter().filter(|_| family.divisions > 0) {
+    /// What a division still had to do when the daemon died: tell, reap, release, sweep. Does nothing when there was
+    /// none. Each member is asked by herself: one who does not answer holds up no other.
+    async fn finish(self: &Arc<Self>, id: &str) -> Result<()> {
+        let turn = self.turn_of(id)?;
+        let _turn = turn.lock().await;
+        let family = Arc::new(self.family_of(id)?);
+        let mut finishing = JoinSet::new();
+        for member in family.members.clone() {
+            let (daemon, family) = (self.clone(), family.clone());
+            finishing.spawn(async move {
+                let done = daemon.finish_with(&family, &member).await;
+                done.with_context(|| member.machine)
+            });
+        }
+        let done = finishing.join_all().await;
+        // Last: strays matter to callers, a machine too many does not.
+        let removed = self.cluster.sweep(id, &family.machines()).await?;
+        if !removed.is_empty() {
+            println!("left behind and removed: {removed:?}");
+        }
+        done.into_iter().collect()
+    }
+
+    async fn finish_with(&self, family: &Family, member: &Member) -> Result<()> {
+        // Whether she answers at all shows soon. The owner's command may take its time.
+        let report = self.cluster.report(&member.machine).await?;
+        let last = family.last_born();
+        // Callers may be waiting for it. Nobody knows whose division was called off, and whoever had none does nothing.
+        if family.divisions > 0 {
             let hers = last.filter(|last| last.mother.as_ref() == Some(&member.machine));
             if let Err(error) = self.cluster.after(&member.machine, family.divisions, hers).await {
                 println!("{}, after a division: {error:#}", member.machine);
             }
         }
-    }
-
-    /// What a division still had to do when the daemon died: reap, release, sweep. Does nothing when there was none.
-    async fn finish(&self, id: &str) -> Result<()> {
-        let turn = self.turn_of(id)?;
-        let _turn = turn.lock().await;
-        let family = self.family_of(id)?;
-        // Callers may be waiting for it.
-        self.tell_the_outcome(&family).await;
         // Whoever came last came by the division that was under way, if one was.
-        let last = family.members.last().filter(|last| last.mother.is_some());
-        for member in &family.members {
-            let report = self.cluster.report(&member.machine).await?;
-            let borrowed = report.borrowed.iter().filter_map(|address| address.parse().ok()).collect();
-            if let Some(last) = last
-                && let copies = self.copies(&family, member).await?
-                && !copies.is_empty()
-            {
-                self.tell_who_moved(&family, member, last, &copies).await?;
-            }
-            self.spare_no_more([member.tap]);
-            let (rounds, left) = self.reap(&family, &[(member, &borrowed)]).await?;
-            if rounds > 0 {
-                println!("{} had strays: {left} left after {rounds} rounds", member.machine);
-            }
-            self.cluster.release(&member.machine).await?;
+        if let Some(last) = family.members.last().filter(|last| last.mother.is_some())
+            && let copies = self.copies(family, member).await?
+            && !copies.is_empty()
+            && let Err(error) = self.tell_who_moved(family, member, last, &copies).await
+        {
+            println!("{} does not hear who moved: {error:#}", member.machine);
         }
+        self.spare_no_more([member.tap]);
+        let borrowed = report.borrowed.iter().filter_map(|address| address.parse().ok()).collect();
+        let (rounds, left) = self.reap(family, &[(member, &borrowed)]).await?;
+        if rounds > 0 {
+            println!("{} had strays: {left} left after {rounds} rounds", member.machine);
+        }
+        self.cluster.release(&member.machine).await?;
         // Whoever has settled already does nothing.
-        for daughter in family.members.iter().filter(|member| member.mother.is_some()) {
-            if let Err(error) = self.settled(&family, daughter).await {
-                println!("{} cannot settle: {error:#}", daughter.machine);
-            }
-        }
-        // Last: strays matter to callers, a machine too many does not.
-        let removed = self.cluster.sweep(id, &family.machines()).await?;
-        if !removed.is_empty() {
-            println!("left behind and removed: {removed:?}");
+        if member.mother.is_some()
+            && let Err(error) = self.settled(family, member).await
+        {
+            println!("{} cannot settle: {error:#}", member.machine);
         }
         Ok(())
     }
@@ -681,8 +705,22 @@ impl Daemon {
         Ok(Answer::Said(format!("{machine} is the first of a family at {address}")))
     }
 
+    /// Waits for a while until the mothers of all who are gone have been told, and returns of whom they have not.
+    async fn all_told(self: &Arc<Self>, family: &Family) -> Vec<String> {
+        self.tell_of_the_gone(family);
+        let start = Instant::now();
+        loop {
+            let left = self.family_of(family.id()).map(|family| family.gone).unwrap_or_default();
+            if left.is_empty() || start.elapsed() > TELLING {
+                return left.into_iter().map(|she| she.machine).collect();
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    }
+
     /// A family of one is none any more.
     async fn let_go(&self, family: &Family) -> Result<()> {
+        self.hand_over(family).await?;
         self.programs().dismiss(family.door())?;
         self.replace(|families| families.retain(|other| other.id() != family.id()))?;
         match &family.asks {
@@ -701,7 +739,7 @@ impl Daemon {
         Ok(hers.count())
     }
 
-    async fn retire(&self, machine: &str, drain: bool) -> Result<Answer> {
+    async fn retire(self: &Arc<Self>, machine: &str, drain: bool) -> Result<Answer> {
         let turn = self.turn_of(machine)?;
         let turn = turn.lock().await;
         let family = self.family_of(machine)?;
@@ -711,8 +749,11 @@ impl Daemon {
                 family.members.len() == 1,
                 "{machine} is the first of her family, and has daughters: retire them first"
             );
+            // Afterwards nobody could tell her any more.
+            let untold = self.all_told(&family).await;
             self.let_go(&family).await?;
-            return Ok(Answer::Said(format!("{machine} is a machine like any other again")));
+            let but = if untold.is_empty() { "" } else { ", and her command for these who are gone has failed: " };
+            return Ok(Answer::Said(format!("{machine} is a machine like any other again{but}{}", untold.join(", "))));
         }
         let callers = self.callers(&family, member).await?;
         ensure!(drain || callers == 0, "{machine} has {callers} callers: wait for them with --drain");
@@ -789,6 +830,7 @@ impl Daemon {
                 counts.into_iter().map(|(name, count)| (name.to_owned(), count)).collect();
             counts.insert("resets".into(), self.resets.load(Ordering::Relaxed));
             counts.insert("turned_away".into(), self.turned_away.load(Ordering::Relaxed));
+            counts.insert("damaged".into(), self.damaged.load(Ordering::Relaxed));
             shown.push(Shown { connections, asked, loads, counts, family });
         }
         Ok(Answer::Families(shown))

@@ -1,0 +1,19 @@
+# tests of 2ce27b8, daemon of the same commit, started Sat 2026-12-26 21:13:27 UTC, on amoeba
+== helped silent (21:14:35)
+  4.210s  mother mch_8e8949331b4ba6143207 at 10.64.0.2, callers mch_b9043b3e2e3b51325ad1
+  4.280s  mch_8e8949331b4ba6143207 is the first of a family at 10.64.0.2
+ 19.796s  the daemon was 1837005 and is 1839199
+ 24.859s  pass: the new daughter settles, though a member does not answer: 0 s later
+ 87.393s  pass: nobody was lost: FINAL connections=60 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1115633 ticks=13230 longest_silence=0.961s dialed=0 longest_dial=0.000s
+pass
+exit 0
+== asked silent (21:16:04)
+  4.400s  the arena is mch_dfa840def849775e3414, at 10.64.0.2, rooms by their names at port 7000
+  4.541s  mch_dfa840def849775e3414 is the first of a family at 10.64.0.2
+  6.503s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 934.215467}
+  8.429s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 1009.520004}
+ 15.408s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 505.182722}
+ 76.952s  FAIL: every call was served: {'calls': 401, 'served': 397, 'p50': 7, 'p99': 491, 'slowest': 60007, 'failed': [{'way': 'steady', 'first': '', 'bytes': 0, 'again': None, 'end': 'nothing', 'ms': 60007, 'at': 1798319779556}, {'way': 'steady', 'first': '', 'bytes': 0, 'again': None, 'end': 'nothing', 'ms': 60002, 'at': 1798319780236}, {'way': 'steady', 'first': '', 'bytes': 0, 'again': None, 'end': 'nothing', 'ms': 60001, 'at': 1798319780477}, {'way': 'steady', 'first': '', 'bytes': 0, 'again': None, 'end': 'nothing', 'ms': 60001, 'at': 1798319781076}]}
+1 failed
+exit 1
+end 21:17:23

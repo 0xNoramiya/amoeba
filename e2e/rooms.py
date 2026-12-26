@@ -39,7 +39,9 @@ with Arena('rooms-' + what, ROOMS) as lab:
         print(sh('sudo', 'amoeba', 'family', lab.mother), end='')
         room, she = next((r, m) for r, m in at.items() if m != lab.mother); leaving = subprocess.Popen(['sudo', 'amoeba', 'retire', she, '--drain'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); time.sleep(1.5)
         third = Swarm(lab, 80, '--seats', str(SEATS + 480 // ROOMS + 10)); third.all_there(); whole(third, ' while a daughter is leaving: newcomers still find theirs with her'); lab.is_('her room is with her', places()[room] == she)
-        for swarm in (first, second, third): lab.is_('nobody was lost', swarm.well(), swarm.last); swarm.leave()
+        # All of them first: whoever is left sees the others go.
+        for swarm in (first, second, third): lab.is_('nobody was lost', swarm.well(), swarm.last)
+        for swarm in (first, second, third): swarm.leave()
         lab.is_('she goes when her room is empty', until(10, lambda: she not in lab.members()), leaving.communicate(timeout=10)[0].strip()); last = Swarm(lab, 160); last.all_there(); whole(last, ' in the seven who are left'); at = places(); lab.is_('her room is another\'s', at[room] != she); last.leave()
     if what == 'trouble':
         made = lambda: [m['id'] for m in json.loads(vx('machine', 'list', '--label', f'amoeba.family={lab.mother}', '--json'))['machines']]

@@ -105,6 +105,18 @@ virtax's live Move holds a machine still for 31 ms at the median, by its own fig
 
 **The server's way out is narrow.** `eth0` never passed more than 13,300 packets a second (`m13/disk.txt`). What came faster waited 75 ms in its queue, and when that was full it was dropped. Whoever loses packets there waits for the kernel to send them again.
 
+**A server that shares its processors.** `amoeba` is a virtual machine, and on the evening of 26 December its host gave much of it to others. From 19:03 UTC on up to 85% of the processors' time was missing ("steal"), and one read of 4 KiB from the disk took 23.9 seconds. A soak was under way ([`m19/soak-busy-host.txt`](evidence/m19/soak-busy-host.txt)). Its first 400 divisions were as always. Of all 1,000, 22 were called off since the daughter was not ready within 5 seconds, two never began since virtax did not answer or the machine still stood paused, and five had a step afterwards that took too long. By the rule of the test that is a failure. None of its 800 connections was lost, nor of 916,626 short ones, and nobody was told a wrong byte. The longest silence was 11.2 seconds.
+
+The pause with 2,000 connected was longer that evening too, and to see whether that was our doing it was measured with the older version of `v0.1.0` in turn (`python3 e2e/pause.py 6 2000`, `m19/pause-2000-busy-host.txt`, `m19/busy-host-*.txt`). It was not:
+
+| UTC | Version | Silence of those who moved, p50 | p99 | Gate shut, p50 |
+|---|---|---|---|---|
+| 18:48 | `b8eeff6` | 970 | 1,711 | 724 |
+| 19:32 | `9eefe47`, which is `v0.1.0` | 1,094 | 1,523 | 933 |
+| 19:35 | `b8eeff6` | 894 | 1,102 | 647 |
+| 19:37 | `9eefe47` | 1,019 | 1,208 | 687 |
+| 19:38 | `b8eeff6` | 1,024 | 1,859 | 832 |
+
 **The server's disk sometimes stops.** In a soak on 26 December it did so twice in half an hour, and `e2e/freeze.py` saw it (`docs/evidence/m10/freezes.txt`). The disk had 67 to 151 writes to do, finished none of them for up to 4 seconds, and then all at once. The rest of the server went on: programs ran, sleeps ended in time, virtax's control node answered. Not the causes:
 
 - Too much to write: 2 to 4 MiB were dirty, and 13 to 15 in writeback.

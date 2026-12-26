@@ -124,7 +124,8 @@ if what == 'gone':
         steps = lambda: int(lab.sql(lab.mother, 'select sum(n) from steps')); made = lambda: [m['id'] for m in json.loads(vx('machine', 'list', '--label', f'amoeba.family={lab.mother}', '--json'))['machines']]
         def writes_on(what): was = steps(); time.sleep(1); now = steps(); lab.is_(what, now > was, f'{now - was} writes in a second')
         writers = Bench(lab, WRITER, 'write', 8, 300); time.sleep(1)
-        d = amoeba('divide', lab.mother)['daughter']; lab.is_('she follows', lab.followed(d) == '' and len(lab.slots()) == 1, lab.slots()); lab.gone(d); lab.no_slots('killed: no slot is left')
+        lab.sql(lab.mother, "select pg_create_logical_replication_slot('somebody_elses', 'pgoutput')")
+        d = amoeba('divide', lab.mother)['daughter']; lab.is_("a slot of somebody else's stays", lab.sql(lab.mother, "select count(*) from pg_replication_slots where slot_name = 'somebody_elses'") == '1'); lab.sql(lab.mother, "select pg_drop_replication_slot('somebody_elses')"); lab.is_('she follows', lab.followed(d) == '' and len(lab.slots()) == 1, lab.slots()); lab.gone(d); lab.no_slots('killed: no slot is left')
         d = amoeba('divide', lab.mother)['daughter']; why = str(amoeba('divide', d, check=False)); lab.is_('she who follows does not divide', 'before a division failed' in why and lab.followed(d) == '', why); amoeba('retire', d); lab.no_slots('retired: no slot is left')
         it = at_the_gate(lab.mother)
         while not made(): pass

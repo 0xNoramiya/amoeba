@@ -26,19 +26,32 @@ pub type Before = [String; 2];
 /// Has every network namespace in which somebody listens at one of these ports answer with cookies, and makes the first.
 /// Returns what was set before, by namespace.
 pub fn on(proc: &Path, ports: &[u16]) -> io::Result<BTreeMap<PathBuf, Before>> {
-    let (mut before, mut heard) = (BTreeMap::new(), Vec::new());
+    let (mut theirs, mut heard) = (Vec::new(), Vec::new());
     for (space, nets) in sockets::spaces(proc)? {
-        let Some((net, there)) = nets.iter().find_map(|net| Some((net, listening(net).ok()?))) else { continue };
-        let ours: Vec<u16> = ports.iter().copied().filter(|port| there.contains(port)).collect();
-        if !ours.is_empty() {
-            before.insert(space, within(net, set_and_make_one)?);
-            heard.extend(ours);
+        let Some((net, there)) = nets.into_iter().find_map(|net| listening(&net).ok().map(|there| (net, there))) else {
+            continue;
+        };
+        if ports.iter().any(|port| there.contains(port)) {
+            theirs.push((space, net));
+            heard.extend(there);
         }
     }
-    match ports.iter().find(|port| !heard.contains(port)) {
-        Some(port) => Err(io::Error::other(format!("nobody listens at port {port}: start the program first"))),
-        None => Ok(before),
+    if let Some(port) = ports.iter().find(|port| !heard.contains(port)) {
+        return Err(io::Error::other(format!("nobody listens at port {port}: start the program first")));
     }
+    let mut before = BTreeMap::new();
+    for (space, net) in theirs {
+        let done = within(&net, settings).and_then(|was| {
+            before.insert(space, was);
+            within(&net, set_and_make_one)
+        });
+        if let Err(error) = done {
+            // All of them or none.
+            off(proc, &before)?;
+            return Err(error);
+        }
+    }
+    Ok(before)
 }
 
 /// Sets things back to how they were. A namespace that is gone needs nothing.
@@ -51,8 +64,11 @@ pub fn off(proc: &Path, before: &BTreeMap<PathBuf, Before>) -> io::Result<()> {
     Ok(())
 }
 
-fn set_and_make_one() -> io::Result<Before> {
-    let before = [fs::read_to_string(COOKIES.0)?, fs::read_to_string(CLOSED.0)?];
+fn settings() -> io::Result<Before> {
+    Ok([fs::read_to_string(COOKIES.0)?, fs::read_to_string(CLOSED.0)?])
+}
+
+fn set_and_make_one() -> io::Result<()> {
     for (file, value) in [COOKIES, CLOSED] {
         fs::write(file, value)?;
     }
@@ -60,7 +76,7 @@ fn set_and_make_one() -> io::Result<Before> {
     let made = made()?;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
     TcpStream::connect_timeout(&listener.local_addr()?, Duration::from_secs(1))?;
-    if self::made()? > made { Ok(before) } else { Err(io::Error::other("the kernel answers without SYN cookies")) }
+    if self::made()? > made { Ok(()) } else { Err(io::Error::other("the kernel answers without SYN cookies")) }
 }
 
 /// How many cookies were made in the namespace this thread is in.
@@ -122,6 +138,19 @@ mod tests {
         assert_eq!(ports_of(table), [8080]);
         let table = "header\n 0: 00000000000000000000000000000000:1B58 00000000000000000000000000000000:0000 0A 0:0";
         assert_eq!(ports_of(table), [7000]);
+    }
+
+    #[test]
+    fn nothing_is_set_when_nobody_listens_at_one_of_the_ports() {
+        // A process in a namespace that cannot be entered: whoever tries to set something there fails otherwise.
+        let proc = std::env::temp_dir().join(format!("cookies-{}", std::process::id()));
+        fs::create_dir_all(proc.join("7/net")).unwrap();
+        fs::create_dir_all(proc.join("7/ns")).unwrap();
+        fs::write(proc.join("7/net/tcp"), "header\n 0: 00000000:1F90 00000000:0000 0A 0:0\n").unwrap();
+        std::os::unix::fs::symlink("net:[1]", proc.join("7/ns/net")).unwrap();
+        let why = on(&proc, &[8080, 9999]).unwrap_err().to_string();
+        fs::remove_dir_all(&proc).unwrap();
+        assert!(why.contains("nobody listens at port 9999"), "{why}");
     }
 
     #[test]

@@ -1,0 +1,22 @@
+# python3 e2e/pause.py 6 2000, at b8eeff6, 26 December 2026, on amoeba
+  7.334s  mother mch_468fa9ba213699b82186 at 10.64.0.2, callers mch_c0b2daa7bda7632ce3ce
+  7.403s  mch_468fa9ba213699b82186 is the first of a family at 10.64.0.2
+ 37.199s  pass: nothing divides, 3 times for 5.6 s: everybody tells: 6000
+ 43.212s  pass: run 0: nobody is lost: [1000, 1000, []]
+ 52.680s  pass: run 1: nobody is lost: [1000, 1000, []]
+ 61.396s  pass: run 2: nobody is lost: [1000, 1000, []]
+ 71.234s  pass: run 3: nobody is lost: [1000, 1000, []]
+ 81.107s  pass: run 4: nobody is lost: [1000, 1000, []]
+ 90.647s  pass: run 5: nobody is lost: [1000, 1000, []]
+  milliseconds                 p50     p99   worst   (of)
+  silence, moved               970    1711    1719   (6000)
+  silence, stayed              436    1092    1119   (6000)
+  silence, undivided           151     215     220   (6000)
+  wait, moved                  807    1385    1703   (6000)
+  wait, stayed                 315     925     972   (6000)
+  wait, undivided               83     211     213   (6000)
+  gate shut                    724     944     944   (6)
+  worst silence of each run: 1094 1099 1122 1127 1129 1719
+  steps, p50 and worst: searched 99.4 124.7, written ahead 84.5 158.8, listed 240.1 368.2, gate 2.3 3.6, capture 3.3 4.6, point ready 89.0 143.1, disks 6.1 11.3, placed 3.9 7.5, running 596.9 753.9, born 17.3 27.6, admit 0.1 0.3, open 86.7 152.4, told 195.1 370.8, reap 1049.9 1351.3, release 32.1 47.4
+pass
+exit 0

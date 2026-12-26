@@ -110,6 +110,12 @@ impl Family {
         self.gone.push(she);
     }
 
+    /// Whoever came by the last division, if anybody did. She may be gone again.
+    pub fn last_born(&self) -> Option<&Member> {
+        let all = self.members.iter().chain(&self.gone);
+        all.filter(|she| she.mother.is_some()).find(|she| she.division == self.divisions)
+    }
+
     /// Who hears that a daughter is gone: her mother, or the first machine if she is gone too.
     pub fn mother_of(&self, daughter: &Member) -> &str {
         let mother = daughter.mother.as_deref().and_then(|mother| self.member(mother));
@@ -324,6 +330,17 @@ pub mod tests {
         assert_eq!(family.mother_of(&family.gone[1]), "mch_c");
         family.take_out("mch_x");
         assert_eq!(family.gone.len(), 2);
+    }
+
+    #[test]
+    fn a_division_was_one_also_when_the_daughter_is_gone() {
+        let mut family = family();
+        (family.members[1].division, family.members[1].mother) = (1, Some("mch_a".into()));
+        assert_eq!(family.last_born().map(|she| &*she.machine), Some("mch_b"));
+        family.take_out("mch_b");
+        assert_eq!(family.last_born().map(|she| &*she.machine), Some("mch_b"));
+        family.divisions = 2;
+        assert_eq!(family.last_born(), None, "the last one was called off");
     }
 
     #[test]

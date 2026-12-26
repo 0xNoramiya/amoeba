@@ -1,0 +1,123 @@
+# tests of aa3f860, daemon of b8eeff6, started Sat 2026-12-26 19:40:31 UTC, on amoeba
+== helped hooks (20:53:51)
+  4.926s  mother mch_f715b2d2069c5fce5724 at 10.64.0.2, callers mch_13f228c584beeb73fe9e
+  4.991s  mch_f715b2d2069c5fce5724 is the first of a family at 10.64.0.2
+  7.538s  pass: half of them move, and no stray is left: {'moved': 40, 'stayed': 40, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  7.538s  ms: searched 47, written ahead 834, prepared 207, listed 20, gate 0, capture 8, point ready 193, disks 8, placed 2, running 326, born 18, admit 0, open 7, told 99, reap 646, release 49 | gate shut 556
+  7.629s  pass: both ran in the mother, in this order: ['before 10.64.0.2 1', 'after divided 1 mch_d02ace95ae9e6f52390b 10.64.0.4']
+  7.729s  pass: the daughter was copied between them, and runs neither: ['before 10.64.0.2 1']
+  7.729s  pass: it is one of the steps
+  8.440s  pass: when the first command fails there is no division: amoeba: the owner's command for before a division failed, so there is none: asking the guest service of mch_f715b2d2069c5fce5724 to Before: it ended with exit status: 3
+  8.514s  pass: and the second one ran: ['before 10.64.0.2 1', 'after called-off 1']
+ 10.975s  pass: nor when it takes longer than it may: amoeba: the owner's command for before a division failed, so there is none: asking the guest service of mch_f715b2d2069c5fce5724 to Before: it still ran after 2 s, and was killed
+ 11.071s  pass: it is killed with what it started, and the second one ran: ['before 10.64.0.2 1', 'after called-off 1']
+ 11.125s  pass: in both cases the gate was never shut
+ 13.545s  pass: when it is called off at the gate, the second one says so: ['before 10.64.0.2 1', 'after called-off 1']
+ 15.037s  the daemon was 1823039 and is 1823857
+ 15.132s  pass: when the daemon dies in between, the next one says how it ended: [['before 10.64.0.2 1', 'after called-off 1'], '0 s later']
+ 16.042s  the daemon was 1823857 and is 1823928
+ 17.680s  FAIL: when it dies while the first command runs, the second one waits for its end: [['before 10.64.0.2 1', 'after called-off 1', 'slept'], '2 s later']
+ 53.621s  pass: when none comes, it runs all the same: [['before 10.64.0.2 1', 'after unknown 1'], '35 s later']
+ 54.223s  pass: and once more when one comes after all: [['before 10.64.0.2 1', 'after unknown 1', 'after called-off 1'], '1 s later']
+ 88.127s  pass: no caller noticed any of it: FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1386287 ticks=19889 longest_silence=54.669s dialed=0 longest_dial=0.000s
+1 failed
+exit 1
+== helped slow (20:55:20)
+  3.419s  mother mch_b0233c16aeea76fa9183 at 10.64.0.2, callers mch_a8d80e2114a6b1a9cc7c
+  3.494s  mch_b0233c16aeea76fa9183 is the first of a family at 10.64.0.2
+  7.460s  FAIL: newcomers come to a daughter who has not settled yet: 20 callers, then 20
+ 12.383s  the daemon was 1824110 and is 1824783
+ 21.039s  pass: one who does not answer holds nobody up after the daemon has died: 9 s: 
+ 51.597s  pass: nobody was lost: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1119602 ticks=7650 longest_silence=0.467s dialed=0 longest_dial=0.000s
+ 51.604s  pass: nor of those who came later: FINAL connections=20 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=289961 ticks=1830 longest_silence=0.476s dialed=0 longest_dial=0.000s
+ 54.698s  mch_f328daf2916e4c448e61 is retired
+ 55.173s  mch_4150aa6c4b24799f5e39 is retired
+ 55.184s  mch_b0233c16aeea76fa9183 is a machine like any other again
+ 55.220s  FAIL: the first machine heard of both who are gone, though she was let go of at once: ['gone mch_f328daf2916e4c448e61']
+2 failed
+exit 1
+== asked hard (20:56:15)
+  3.606s  the arena is mch_2b048bac018f97bd73ac, at 10.64.0.2, rooms by their names at port 7000
+  4.723s  mch_2b048bac018f97bd73ac is the first of a family at 10.64.0.2
+  5.587s  mch_2b048bac018f97bd73ac is the first of a family at 10.64.0.2
+  6.462s  mch_2b048bac018f97bd73ac is the first of a family at 10.64.0.2
+  7.351s  mch_2b048bac018f97bd73ac is the first of a family at 10.64.0.2
+  8.248s  mch_2b048bac018f97bd73ac is the first of a family at 10.64.0.2
+  9.140s  mch_2b048bac018f97bd73ac is the first of a family at 10.64.0.2
+ 10.016s  mch_2b048bac018f97bd73ac is the first of a family at 10.64.0.2
+ 10.900s  mch_2b048bac018f97bd73ac is the first of a family at 10.64.0.2
+ 18.030s  FAIL: every call was served: {'calls': 5601, 'served': 5589, 'p50': 5, 'p99': 59, 'slowest': 206, 'failed': [{'way': 'steady', 'port': 36868, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 12, 'at': 1798318581104}, {'way': 'steady', 'port': 39794, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 5, 'at': 1798318581970}, {'way': 'steady', 'port': 42828, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 7, 'at': 1798318582843}, {'way': 'steady', 'port': 46106, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 7, 'at': 1798318583733}, {'way': 'steady', 'port': 46086, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 10, 'at': 1798318583730}, {'way': 'steady', 'port': 49422, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 7, 'at': 1798318584634}, {'way': 'steady', 'port': 49452, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 5, 'at': 1798318584639}, {'way': 'steady', 'port': 52618, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 10, 'at': 1798318585519}, {'way': 'steady', 'port': 52634, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 6, 'at': 1798318585523}, {'way': 'steady', 'port': 55718, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 9, 'at': 1798318586400}]}
+ 18.105s  mch_2b048bac018f97bd73ac is the first of a family at 10.64.0.2
+ 19.646s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 479.254862}
+ 20.881s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 508.83321699999993}
+ 56.481s  FAIL: every call was served: {'calls': 301, 'served': 276, 'p50': 13193, 'p99': 26633, 'slowest': 26801, 'failed': [{'way': 'steady', 'port': 39158, 'first': 'asked=', 'bytes': 20007, 'again': 4230, 'end': 'closed', 'ms': 26016, 'at': 1798318602130}, {'way': 'steady', 'port': 39244, 'first': 'asked=', 'bytes': 20007, 'again': 4233, 'end': 'closed', 'ms': 25818, 'at': 1798318602329}, {'way': 'steady', 'port': 39260, 'first': 'asked=', 'bytes': 20007, 'again': 4230, 'end': 'closed', 'ms': 25780, 'at': 1798318602369}, {'way': 'steady', 'port': 39242, 'first': 'asked=', 'bytes': 20007, 'again': 4233, 'end': 'closed', 'ms': 25840, 'at': 1798318602309}, {'way': 'steady', 'port': 39106, 'first': 'asked=', 'bytes': 20007, 'again': 7056, 'end': 'closed', 'ms': 26106, 'at': 1798318602049}, {'way': 'steady', 'port': 39060, 'first': 'asked=', 'bytes': 20007, 'again': 4095, 'end': 'closed', 'ms': 26626, 'at': 1798318601989}, {'way': 'steady', 'port': 39206, 'first': 'asked=', 'bytes': 20007, 'again': 4095, 'end': 'closed', 'ms': 26367, 'at': 1798318602250}, {'way': 'steady', 'port': 39192, 'first': 'asked=', 'bytes': 20007, 'again': 4098, 'end': 'closed', 'ms': 26388, 'at': 1798318602229}, {'way': 'steady', 'port': 39962, 'first': 'asked=', 'bytes': 20007, 'again': 7059, 'end': 'closed', 'ms': 26173, 'at': 1798318603909}, {'way': 'steady', 'port': 40032, 'first': 'asked=', 'bytes': 20007, 'again': 7059, 'end': 'closed', 'ms': 26033, 'at': 1798318604049}]}
+ 56.526s  FAIL: who never came to the point made way: [0, '{"callers":2600,"refused":0}']
+128.600s  pass: a program that was busy serves who was told to wait: {'way': 'slowly', 'port': 41011, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 295, 'end': 'closed', 'ms': 11913, 'at': 1798318634192}
+128.600s  FAIL: and all who called at once: {'way': 'at once', 'of': 4600, 'served': 3305, 'ends': ['nothing', 'closed', 'ECONNRESET']}
+133.538s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 725.915649}
+137.692s  pass: every call was served: {'calls': 401, 'served': 401, 'p50': 10, 'p99': 553, 'slowest': 1064, 'failed': []}
+137.717s  FAIL: no packet was damaged
+5 failed
+exit 1
+== asked lossy (20:58:35)
+  4.748s  the arena is mch_799aebd9ad5b670087d1, at 10.64.0.2, rooms by their names at port 7000
+  4.851s  mch_799aebd9ad5b670087d1 is the first of a family at 10.64.0.2
+  6.594s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 627.40566}
+ 24.918s  pass: a division in whole rooms, and no stray is left: {'moved': 99, 'stayed': 99, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 630.605046}
+ 49.752s  FAIL: every call was served: {'calls': 2001, 'served': 1989, 'failed': [{'way': 'steady', 'port': 38898, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 211, 'at': 1798318730096}, {'way': 'steady', 'port': 38636, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 204, 'at': 1798318731616}, {'way': 'steady', 'port': 39252, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 204, 'at': 1798318732856}, {'way': 'steady', 'port': 40896, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 204, 'at': 1798318736815}, {'way': 'steady', 'port': 41028, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 207, 'at': 1798318737096}, {'way': 'steady', 'port': 42428, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 203, 'at': 1798318740056}, {'way': 'steady', 'port': 42564, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 204, 'at': 1798318740375}, {'way': 'steady', 'port': 51134, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 206, 'at': 1798318743216}, {'way': 'steady', 'port': 53910, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 204, 'at': 1798318749216}, {'way': 'steady', 'port': 53930, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 204, 'at': 1798318749254}], 'p50': 411, 'p99': 3557, 'slowest': 19947, 'over_a_second': 521, 'over_three': 33, 'seconds': 42}
+ 52.452s  pass: every room is whole: {'second': 45, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 3621, 'rate': 30.37487344505173, 'wants': 30, 'silence': 1212}
+ 54.953s  pass: every room is whole, with those who came meanwhile: {'second': 48, 'players': 160, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 3113, 'rate': 29.867892731742813, 'wants': 30, 'silence': 1458}
+ 55.241s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_85b4050a4f666fd1d21c
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_85b4050a4f666fd1d21c
+1 failed
+exit 1
+== asked words (20:59:31)
+  3.817s  the arena is mch_23b6d5f48cfe1a16393f, at 10.64.0.2, rooms by their names at port 7000
+  3.870s  pass: a port where nobody listens is refused: amoeba: having her answer with SYN cookies: asking the guest service of mch_23b6d5f48cfe1a16393f to Cookies: nobody listens at port 9999: start the program first
+  3.895s  pass: nor one of two: amoeba: having her answer with SYN cookies: asking the guest service of mch_23b6d5f48cfe1a16393f to Cookies: nobody listens at port 9999: start the program first
+  3.913s  FAIL: and nothing is changed
+  3.979s  mch_23b6d5f48cfe1a16393f is the first of a family at 10.64.0.2
+  5.340s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 453.269806}
+  6.133s  pass: 60 rooms of one caller each are served: 61, the slowest after 30 ms
+  6.225s  pass: who names no room gets to the first machine
+  6.225s  pass: about half of them by each: [30, 30]
+ 36.350s  pass: said at once: {'way': 'at once', 'port': 41001, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 247, 'end': 'closed', 'ms': 19, 'at': 1798318777817}
+ 36.350s  pass: said in pieces: {'way': 'in pieces', 'port': 41002, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 271, 'end': 'closed', 'ms': 160, 'at': 1798318777819}
+ 36.350s  pass: said byte by byte: {'way': 'byte by byte', 'port': 41003, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 273, 'end': 'closed', 'ms': 224, 'at': 1798318777820}
+ 36.350s  pass: said after 4.5 s of silence: {'way': 'silent at first', 'port': 41010, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 275, 'end': 'closed', 'ms': 4515, 'at': 1798318777820}
+ 36.350s  pass: said with much behind it: {'way': 'much at once', 'port': 41004, 'first': 'asked=GET /room/one yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy', 'bytes': 20501, 'again': 249, 'end': 'closed', 'ms': 16, 'at': 1798318777820}
+ 36.350s  pass: the last word is the name: {'way': 'ends with the name', 'port': 41008, 'first': 'asked=GET /room/one', 'bytes': 20020, 'again': 251, 'end': 'closed', 'ms': 17, 'at': 1798318777820}
+ 36.350s  pass: who names no room is served: {'way': 'no room', 'port': 41005, 'first': 'asked=POST /else HTTP/1.1', 'bytes': 20026, 'again': 336, 'end': 'closed', 'ms': 16, 'at': 1798318777820}
+ 36.350s  pass: whoever has a caller knows how long the way is, by her own clock: what gets lost is said again after {'at once': 247, 'in pieces': 271, 'byte by byte': 273, 'much at once': 249, 'no room': 336, 'silent at first': 275, 'ends with the name': 251, 'a room each': 378} ms
+ 36.350s  pass: who hangs up without a word is refused: {'way': 'no word', 'port': 41006, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 14, 'at': 1798318777820}
+ 36.350s  pass: who never finishes is refused after half a minute: {'way': 'never finished', 'port': 41007, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 30077, 'at': 1798318777820}
+ 36.350s  pass: 20 times from one port: {'way': 'again', 'port': 41009, 'of': 20, 'served': 20, 'slowest': 16, 'ends': ['closed']}
+ 37.134s  FAIL: let go of, she is as before: ['1', '2048']
+ 37.193s  pass: and serves
+2 failed
+exit 1
+== postgres gone (21:00:09)
+ 23.898s  Postgres is in mch_82bdce20d30c3941b0bd, at 10.64.0.2
+ 23.986s  mch_82bdce20d30c3941b0bd is the first of a family at 10.64.0.2
+ 32.000s  pass: a slot of somebody else's stays
+ 32.965s  pass: she follows: ['half_1']
+ 33.757s  pass: killed: no slot is left: [] 0.5 s later
+ 38.980s  pass: she who follows does not divide: amoeba: the owner's command for before a division failed, so there is none: asking the guest service of mch_6b00faa290300a8935fa to Before: it ended with exit status: 1
+ 40.713s  pass: retired: no slot is left: [] 0.4 s later
+ 43.496s  pass: called off: no slot is left: [] 0.8 s later
+ 44.605s  pass: and the writers go on: 815 writes in a second
+ 44.605s  pass: it was called off: amoeba: the division was called off, and nobody lost a connection: her start: somebody wants the daughter Stopped
+ 46.782s  the daemon was 1824783 and is 1827283
+ 49.954s  pass: the daemon died: no slot is left: [] 0.2 s later
+ 51.093s  pass: and the writers go on: 1365 writes in a second
+ 63.947s  pass: killed while there was no daemon: no slot is left: [] 9.0 s later
+ 75.918s  pass: a transaction that takes longer than the pause may: no division: amoeba: the owner's command for before a division failed, so there is none: asking the guest service of mch_82bdce20d30c3941b0bd to Before: it still ran after 10 s, and was killed
+ 76.039s  pass: and no slot is left: [] 0.1 s later
+ 77.113s  pass: and the writers go on: 833 writes in a second
+ 77.518s  pass: no writer noticed any of it: 39738 writes, one waited 1486 ms
+pass
+exit 0
+end 21:01:27

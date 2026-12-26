@@ -58,7 +58,7 @@ The gate is shut longer than the 0.4 s of the small server in [the pause test](p
 - The copy is behind, usually by a few milliseconds. A reader who has moved can find a row missing that somebody has just written. No reader ever saw an older state than before, or half a transaction.
 - While the daughter follows from the cut, `settled` has to work. If it does not, the division has a remark, and her readers get answers that are ever older until she is retired. She does not follow either after an error, "duplicate key" for instance.
 - Changes of the schema and values of sequences do not follow: that is logical replication's limit. Every table that is updated or deleted from needs a primary key. Large objects do not follow.
-- Only the first machine can be divided. A daughter refuses.
+- Only the first machine can be divided. A daughter refuses. `amoeba watch` divides whoever is busiest, so when that is a daughter it gets nowhere, and leaves the family alone for half a minute each time.
 - Nothing may be written only in a daughter. Her disk is deleted when she retires.
 - A transaction of a writer that takes longer than the 10 seconds `before` has, and there is no division.
 - For writers, prepared statements by name and other things that belong to a session have the limits of PgBouncer's transaction pooling.
