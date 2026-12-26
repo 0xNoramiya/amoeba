@@ -1,0 +1,134 @@
+# The tests of e2e/all.sh that come after helped.py hooks, at 06255fe, 26 December 2026, on amoeba
+== helped moved
+ 11.093s  the arena is mch_c693857756175396c8c5, at 10.64.0.2, rooms at ports 7000 to 7000
+ 11.159s  mch_c693857756175396c8c5 is the first of a family at 10.64.0.2
+ 19.365s  pass: one room is divided, and nobody is lost: {'moved': 100, 'stayed': 100, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 392.2242020000001}
+ 19.365s  pass: nobody is announced as gone: {'second': 8, 'players': 200, 'lost': 0, 'wrong': 0, 'gone': 0, 'dial': 64, 'rate': 29.9858744941303, 'wants': 30, 'silence': 46}
+ 20.013s  pass: the mother knows which half she is, and who went: {'callers': 100, 'family': '10.64.0.2', 'generation': 1, 'half': 'mother'}
+ 20.014s  pass: so does the daughter, of those who stayed: {'callers': 100, 'family': '10.64.0.2', 'generation': 1, 'half': 'daughter'}
+ 23.744s  pass: who really leaves is announced: {'second': 12, 'players': 200, 'lost': 0, 'wrong': 0, 'gone': 15, 'dial': 64, 'rate': 30.02017022215039, 'wants': 30, 'silence': 42}
+ 28.304s  pass: nor is anybody when the daughter divides: {'second': 17, 'players': 200, 'lost': 0, 'wrong': 0, 'gone': 15, 'dial': 64, 'rate': 29.75471371199154, 'wants': 30, 'silence': 40}
+ 31.230s  the daemon was 1619888 and is 1620977
+ 37.230s  pass: nor when the daemon dies during a division: {'second': 26, 'players': 200, 'lost': 0, 'wrong': 0, 'gone': 15, 'dial': 64, 'rate': 29.973183628099477, 'wants': 30, 'silence': 37}
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_ce15448d00c394746d02
+pass
+== postgres follow 2
+ 20.772s  Postgres is in mch_cd9cf0c94fd2e7880a29, at 10.64.0.2
+ 20.833s  mch_cd9cf0c94fd2e7880a29 is the first of a family at 10.64.0.2
+ 35.997s  well 1: moved 20, stayed 28, gate 588 ms, 3255 writes and 93107 reads, a writer waited 1696 ms at most and a reader 683, rows 3255 and 3255
+ 68.563s  well 2: moved 20, stayed 28, gate 701 ms, 8116 writes and 188558 reads, a writer waited 2115 ms at most and a reader 716, rows 11371 and 11371
+ 69.285s  gate shut, ms: p50 701, worst 701
+ 69.285s  longest wait of a writer, ms: p50 2115, worst 2115
+ 69.285s  longest wait of a reader, ms: p50 716, worst 716
+ 69.285s  pass: no copy of a connection is left: [0, 0]
+ 69.285s  pass: no connection was lost, and no reader saw half a transaction or an older state: 0 runs of 2
+ 69.285s  pass: each time both halves had the same rows, and the daughter refused to write: 2 of 2
+pass
+== postgres clock
+ 24.567s  Postgres is in mch_3952c5b46c818209bfee, at 10.64.0.2
+ 24.630s  mch_3952c5b46c818209bfee is the first of a family at 10.64.0.2
+ 33.189s  pass: nobody was lost: []
+pass
+== postgres gone
+ 37.641s  Postgres is in mch_81ca1a73db0075da72b7, at 10.64.0.2
+ 37.708s  mch_81ca1a73db0075da72b7 is the first of a family at 10.64.0.2
+ 42.819s  pass: she follows: ['half_1']
+ 43.578s  pass: killed: no slot is left: [] 0.4 s later
+ 47.628s  pass: she who follows does not divide: amoeba: the owner's command for before a division failed, so there is none: asking the guest service of mch_2a9880aa5b6973d3cb1a to Before: it ended with exit status: 1
+ 48.891s  pass: retired: no slot is left: [] 0.4 s later
+ 51.398s  pass: called off: no slot is left: [] 0.6 s later
+ 52.475s  pass: and the writers go on: 1414 writes in a second
+ 52.475s  pass: it was called off: amoeba: the division was called off, and nobody lost a connection: her start: somebody wants the daughter Stopped
+ 54.518s  the daemon was 1620977 and is 1622432
+ 57.638s  pass: the daemon died: no slot is left: [] 0.1 s later
+ 58.696s  pass: and the writers go on: 1513 writes in a second
+ 71.008s  pass: killed while there was no daemon: no slot is left: [] 9.0 s later
+ 83.423s  pass: a transaction that takes longer than the pause may: no division: amoeba: the owner's command for before a division failed, so there is none: asking the guest service of mch_81ca1a73db0075da72b7 to Before: it still ran after 10 s, and was killed
+ 83.503s  pass: and no slot is left: [] 0.1 s later
+ 84.570s  pass: and the writers go on: 1344 writes in a second
+ 84.637s  pass: no writer noticed any of it: 54422 writes, one waited 1037 ms
+pass
+== isolate
+  5.642s  mother mch_13e1c9cc6402ea6f80b0 at 10.64.0.2, callers mch_105926870930d911728e
+  5.749s  mch_13e1c9cc6402ea6f80b0 is the first of a family at 10.64.0.2
+  8.668s  pass: the secret is in files and in memory: (3, 1)
+  8.692s  pass: the session reads it
+  8.825s  pass: and reaches another machine
+ 11.110s  pass: a caller who is none is refused: amoeba: 10.64.0.3:58147 is no caller of mch_13e1c9cc6402ea6f80b0
+ 12.934s  ms: searched 198, written ahead 65, listed 61, gate 0, capture 2, point ready 52, disks 3, placed 4, running 318, born 5, swap 393, admit 9, open 0, told 69, reap 620, release 14 | gate shut 784
+ 12.934s  pass: one connection moved: {'moved': 1, 'stayed': 100, 'strays_left': 0, 'remarks': [], 'swapped': {'in_files': 3, 'in_memory': 3, 'passes': 2, 'left': 0}}
+ 14.954s  pass: the terminal shows no break: 37 ticks
+ 15.108s  pass: the session reads the fake now
+ 16.145s  pass: the secret is nowhere in her files, nor in her processes: (0, 0)
+ 16.178s  pass: and as it was in the mother
+ 22.257s  pass: she reaches nobody
+ 22.502s  pass: the secret is changed, and the mother has the new one
+ 23.527s  pass: the session does not: ['[1]+  Terminated                 telnet 10.64.0.3 7001 0</dev/null']
+ 28.820s  pass: nor after virtax's worker has started anew: ['sk-fake-000000000000end152298318379460']
+ 29.968s  pass: no newcomer goes to her: {'mch_13e1c9cc6402ea6f80b0': 160, 'mch_f9a1b1669e5079aa92d7': 1}
+ 40.899s  pass: nor is one lost: FINAL connections=60 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=69337 ticks=2880 longest_silence=0.021s dialed=0 longest_dial=0.000s
+ 53.877s  pass: nor anybody else: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1212948 ticks=15360 longest_silence=0.215s dialed=0 longest_dial=0.000s
+ 53.916s  pass: it is recorded, for root alone: 39210 bytes, 485 packets
+ 53.925s  pass: she does not divide: amoeba: mch_f9a1b1669e5079aa92d7 is isolated, with one caller
+the family at 10.64.0.2, ports 23 7000 7002
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_13e1c9cc6402ea6f80b0   0          10.64.0.2              0     2%
+  mch_f9a1b1669e5079aa92d7   1          10.64.0.4              1     2%  isolated
+ 57.415s  pass: she goes when the caller has hung up: mch_f9a1b1669e5079aa92d7 is retired
+ 57.468s  pass: nothing is left over: []
+pass
+== alone
+  5.842s  mother mch_af55c58306ce8a1ab50b at 10.64.0.2, callers mch_cb8d4fc6ccb2edc229d2
+  5.991s  mch_af55c58306ce8a1ab50b is the first of a family at 10.64.0.2
+  6.676s  pass: the daemon stands still before its programs are at her tap
+  8.908s  mch_c6a7ec9ff6737490654d runs at 10.64.0.4, on a network of her own
+  9.206s  whoever asked was told: amoeba: the division was called off, and nobody lost a connection: she said 2027 packets before our programs could judge them
+  9.215s  pass: she is not heard before our programs are there: heard ['10.64.0.2'], the mother is 10.64.0.2
+  9.259s  pass: and the division is called off
+ 17.323s  pass: her caller lost nothing: FINAL connections=1 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1030 ticks=44 longest_silence=0.042s dialed=0 longest_dial=0.000s
+ 32.566s  whoever asked was told: dy lost a connection: her start: no answer came from the control API: code: 'The service is currently unavailable', message: "the connection to a control node broke before it answered": code: 'The service is currently unavailable', message: "the connection to a control node broke before it answered"
+ 34.627s  pass: it is called off, and she still runs: ['running']
+ 34.638s  pass: she is not heard: heard ['10.64.0.2'], the mother is 10.64.0.2
+ 34.658s  pass: our programs stay at her tap: ({11007}, {11004, 11007})
+ 42.781s  pass: her caller lost nothing: FINAL connections=1 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=61874 ticks=101 longest_silence=0.698s dialed=0 longest_dial=0.000s
+ 44.432s    running         285.4 ms
+    born              6.7 ms
+    admit            15.1 ms
+    open              0.3 ms
+    told             71.2 ms
+    reap            618.9 ms
+    release          17.3 ms
+  0 strays left after 1 rounds
+  recorded at /var/lib/amoeba/recorded/mch_a0fe58d76ee8b5b779fa.pcap
+ 46.038s  pass: she is gone, and our programs from her tap: ([], set())
+ 46.054s  pass: the new one is on a network of her own: ['net_9d156261456f0df7e45c']
+ 54.163s  pass: her caller lost nothing: FINAL connections=1 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=13181 ticks=44 longest_silence=0.370s dialed=0 longest_dial=0.000s
+ 56.997s  pass: she is not heard on her way out: heard ['10.64.0.2'], the mother is 10.64.0.2
+ 57.017s  pass: her network goes with her: []
+ 72.134s  whoever asked was told: dy lost a connection: her start: no answer came from the control API: code: 'The service is currently unavailable', message: "the connection to a control node broke before it answered": code: 'The service is currently unavailable', message: "the connection to a control node broke before it answered"
+ 72.200s  the daemon is stopped
+ 74.252s  pass: it is called off, and she still runs: ['running']
+ 74.261s  pass: she is not heard: heard ['10.64.0.2'], the mother is 10.64.0.2
+ 74.279s  pass: our programs stay at her tap: ({11009}, {11009, 11004})
+ 74.680s  pass: nor while the daemon starts and takes her away: heard ['10.64.0.2'], the mother is 10.64.0.2
+ 74.688s  pass: she is gone: []
+ 82.779s  pass: her caller lost nothing: FINAL connections=1 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=63895 ticks=103 longest_silence=0.410s dialed=0 longest_dial=0.000s
+ 84.299s    running         327.8 ms
+    born              5.6 ms
+    admit            13.9 ms
+    open              0.2 ms
+    told             86.3 ms
+    reap            617.6 ms
+    release          19.2 ms
+  0 strays left after 1 rounds
+  recorded at /var/lib/amoeba/recorded/mch_dea4910bc8d123b585a7.pcap
+ 85.891s  pass: she is gone, and our programs from her tap: ([], set())
+ 85.903s  pass: the new one is on a network of her own: ['net_1886baa02cfbc97ab36a']
+ 93.991s  pass: her caller lost nothing: FINAL connections=1 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=13447 ticks=43 longest_silence=0.405s dialed=0 longest_dial=0.000s
+ 97.644s  pass: she is not heard on her way out: heard ['10.64.0.2'], the mother is 10.64.0.2
+ 97.665s  pass: her network goes with her: []
+105.714s  pass: nobody else lost anything: FINAL connections=25 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2434236 ticks=7980 longest_silence=0.079s dialed=0 longest_dial=0.000s
+pass
+all of them pass
+exit 0

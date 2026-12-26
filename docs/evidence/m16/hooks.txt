@@ -1,0 +1,21 @@
+# python3 e2e/helped.py hooks, at 2228b39, 26 December 2026, on amoeba
+ 10.545s  mother mch_28916d260401e6d656ca at 10.64.0.2, callers mch_46aa40b5129d9d65d791
+ 10.600s  mch_28916d260401e6d656ca is the first of a family at 10.64.0.2
+ 12.272s  pass: half of them move, and no stray is left: {'moved': 40, 'stayed': 40, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 12.272s  ms: searched 97, written ahead 134, prepared 119, listed 18, gate 0, capture 3, point ready 58, disks 3, placed 2, running 290, born 6, admit 0, open 3, told 135, reap 629, release 19 | gate shut 363
+ 12.336s  pass: both ran in the mother, in this order: ['before 10.64.0.2 1', 'after divided 1 mch_e4cfa071cba6cf78fd8d 10.64.0.4']
+ 12.423s  pass: the daughter was copied between them, and runs neither: ['before 10.64.0.2 1']
+ 12.423s  pass: it is one of the steps
+ 12.770s  pass: when the first command fails there is no division: amoeba: the owner's command for before a division failed, so there is none: asking the guest service of mch_28916d260401e6d656ca to Before: it ended with exit status: 3
+ 12.838s  pass: and the second one ran: ['before 10.64.0.2 1', 'after called-off 1']
+ 15.135s  pass: nor when it takes longer than it may: amoeba: the owner's command for before a division failed, so there is none: asking the guest service of mch_28916d260401e6d656ca to Before: it still ran after 2 s, and was killed
+ 15.229s  pass: it is killed with what it started, and the second one ran: ['before 10.64.0.2 1', 'after called-off 1']
+ 15.264s  pass: in both cases the gate was never shut
+ 17.507s  pass: when it is called off at the gate, the second one says so: ['before 10.64.0.2 1', 'after called-off 1']
+ 19.056s  the daemon was 1618410 and is 1619692
+ 19.139s  pass: when the daemon dies in between, the next one says how it ended: [['before 10.64.0.2 1', 'after called-off 1'], '0 s later']
+ 55.332s  pass: when none comes, it runs all the same: [['before 10.64.0.2 1', 'after unknown 1'], '35 s later']
+ 55.917s  pass: and once more when one comes after all: [['before 10.64.0.2 1', 'after unknown 1', 'after called-off 1'], '1 s later']
+ 93.725s  pass: no caller noticed any of it: FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2255014 ticks=19890 longest_silence=52.527s dialed=0 longest_dial=0.000s
+pass
+exit 0

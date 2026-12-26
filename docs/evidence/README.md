@@ -20,7 +20,7 @@ What the commands said, as they said it. The first line of a file names the comm
 | `m13` | rooms behind one port: what it rests on, each fault with the test that found it (`*-before.txt`), callers from outside, then everything once more |
 | `m14` | help for programs that want it: a command before and after, groups that stay, who moved, calling the first machine (`*-before.txt` without it), then everything once more |
 | `m15` | a second server: "Run it" on it while it was blank, the pause with a pool that other servers can reach, the network between the two |
-| `m16` | a Postgres that divides: before the daughter followed (`follow-before.txt`), before two faults were found (`follow-before-fixes.txt`, 84 divisions, and `clock-before.txt`), then the final code. `no-pause-first.txt` is an earlier run of `no-pause.txt` |
+| `m16` | a Postgres that divides: before the daughter followed (`follow-before.txt`), before two faults were found (`follow-before-fixes.txt`, 84 divisions, and `clock-before.txt`), then the final code. `no-pause-first.txt` is an earlier run of `no-pause.txt`. `e2e.txt` is every test and stops at one that still expected what a daemon used to do when it came back; `hooks.txt` is that test corrected, `e2e-rest.txt` those after it |
 | `m17` | one room with many watchers: with an arena that does not look whether it is a daughter (`watched-before.txt`), then as it is. `watched-4000-first.txt` failed because the test asked for all of the last five seconds, one of which had 25.7 ticks. Now the middle of ten counts |
 | `m18` | UDP: what virtax and boxd pass on, and what a division does to it. Nothing was built |
 
