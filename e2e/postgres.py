@@ -33,6 +33,8 @@ select 'half a transaction, or an older state' / 0;
 HEAVY = r'''\set a random(1, 95000)
 select sum(balance), count(*) from accounts where id between :a and :a + 5000;
 '''
+# With ten who read this by four connections to Postgres, some are waiting at any moment.
+SLOW = 'select pg_sleep(0.2);'
 SUMS = """select count(*), md5(string_agg(client || ':' || n || ':' || said || at, ',' order by client, n)) from log;
 select md5(string_agg(client || ':' || n, ',' order by client)) from steps; select sum(balance), md5(string_agg(id || ':' || balance, ',' order by id)) from accounts"""
 
@@ -69,7 +71,7 @@ class Halves(Lab):
         self.outside = self.made('machine', 'create', disks[1], '--name', 'callers', '--cpus', '2', '--memory', '1GiB', '--net', f'eth0={self.network}', '--', 'sleep', '86400')
         for m in (self.mother, self.outside): vx('machine', 'wait', m, 'running')
         self.address = address(self.mother); write(self.mother, 'demo/postgres/half.sh'); inside(self.mother, 'mkdir', '/amoeba'); self.put(self.mother, '/amoeba/schema.sql', open('demo/postgres/schema.sql').read())
-        for script, text in (('write', WRITE), ('read', READ), ('heavy', HEAVY)): self.put(self.outside, f'/{script}.sql', text)
+        for script, text in (('write', WRITE), ('read', READ), ('heavy', HEAVY), ('slow', SLOW)): self.put(self.outside, f'/{script}.sql', text)
         t = time.monotonic()
         while '1' not in vx('machine', 'exec', self.outside, '--', 'sh', '-c', f"PGPASSWORD=reader PGCONNECT_TIMEOUT=2 psql -XqAt -h {self.address} -p {READERS[-1]} -U reader app -c 'select 1'", check=False):
             if time.monotonic() - t > 60: sys.exit(f"Postgres does not start: {vx('machine', 'logs', self.mother, check=False)[-1500:]}")
@@ -137,7 +139,7 @@ if what == 'gone':
 
 if what == 'clock':
     with Halves(NAME) as lab:
-        benches = lab.run(100); time.sleep(2)
+        benches = [Bench(lab, WRITER, 'write', 8, 100)] + [Bench(lab, port, 'slow', 10, 100) for port in READERS]; time.sleep(2)
         for _ in range(10): inside(lab.mother, 'sh', '-c', 'date -s @$(date +%s)'); time.sleep(0.5)  # to the last whole second
         ends = Bench.stop(benches); lab.is_('nobody was lost', all(e[0] for e in ends), [e[3] for e in ends if e[3]])
 
