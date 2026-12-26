@@ -144,7 +144,7 @@ If anything fails before the gate opens, it is lifted, the daughter destroyed, a
 
 [`docs/divide.md`](docs/divide.md) is the manual page: what a daughter inherits and what she does not, as `fork(2)` has it for processes.
 
-A program needs to know nothing of all this. One that wants to can: it can have commands run before a division and after it, read in both halves who moved to the other, and call its mother from the daughter ([Help for programs that want it](docs/divide.md#help-for-programs-that-want-it)). The arena reads who moved, so nobody in the room is told that half the players have left.
+A program needs to know nothing of all this. One that wants to can: it can have commands run before a division and after it, read in both halves who moved to the other, and call its mother from the daughter ([Help for programs that want it](docs/divide.md#help-for-programs-that-want-it)). The arena reads who moved, so nobody in the room is told that half the players have left. Two examples need such help: [a Postgres](docs/postgres.md) whose daughter becomes a read-only copy that follows the first machine, and [one room with many watchers](docs/watchers.md), of whom each daughter takes half along.
 
 ## Connections that belong together
 
@@ -195,6 +195,8 @@ Series differ, mostly in the tail. Three earlier ones had 433, 449 and 569 ms at
 | Callers from outside: a runner of GitHub Actions, over the internet and raw TCP forwards | 100 connections, three divisions: none lost, none hanging, no wrong byte, longest silence 450 ms. All 100 begin with the same sequence numbers at both ends, both ways. So nothing in between ended TCP, and it was the callers' own connections that were divided (`e2e/outside.py`, the workflow `outside`, `m12/outside.txt`) |
 | Sixteen rooms behind one port, with callers from outside the same way | 1,060 players, 740 of whom joined while the machine divided three times, over 6 changes of the minute. No room was split, and nobody was lost. Of 3,701 short calls beside them all were served: p50 0.8 s, p99 4.0, slowest 47.6. The same calls to a program on the server itself, without a machine: 6 of 3,701 reset, p50 0.9 s, p99 3.0, slowest 5.2. The gates were shut for 0.6, 2.6 and 3.3 s, and the longest any player heard nothing was 27 s. The arena sends more than the server's way out passes, and [`docs/pause.md`](docs/pause.md#what-is-left) says what that does (`e2e/outside.py rooms`, `m13/outside.txt`) |
 | The same with callers on the server itself | 37,001 of 37,001 short calls served, 100 a second: p50 6 ms, p99 18, slowest 1.4 s. The gates were shut for 771, 461 and 469 ms, and all 1,060 players played on (`e2e/asked.py minutes`, `m13/e2e.txt`) |
+| A Postgres with 8 writers and 40 readers, set up for it | 24 divisions, in each of which 20 readers moved: nobody lost, and the same rows in both halves afterwards. 2,512 reads a second in one half, 4,017 in two. The copy was 3 ms behind at p50 and 600 at worst (`e2e/postgres.py`, `m16/follow-1.txt`, `follow-2.txt`, `rates.txt`) |
+| One room with 50 players and 4,000 who watch, in a program that helps | 20.5 ticks a second in one machine, 30.0 in the four it became. Nobody lost. The longest a watcher heard nothing was 2.5 s, and a player 0.5 s (`e2e/watched.py 50 4000 3`, `m17/watched-4000.txt`) |
 | The model of the gate | 195,777 states, no broken connection (`make model`, `m12/model.txt`) |
 
 ## Limits
