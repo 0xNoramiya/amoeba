@@ -48,7 +48,7 @@ class Bench:
             time.sleep(0.3)
         done = re.search(r'actually processed: (\d+)', said); fine = 'exit 0' in said and 'failed transactions: 0 ' in said and 'abort' not in said
         longest = inside(self.m, 'sh', '-c', f"cat {self.log}.each.* | awk '$3 > m {{ m = $3 }} END {{ print m / 1000 }}'; rm {self.log}.each.*")
-        return fine, int(done[1]) if done else 0, float(longest or 0), [] if fine else [l for l in said.splitlines() if not l.startswith('progress')][-4:]
+        return fine, int(done[1]) if done else 0, float(longest or 0), [] if fine else [l for l in said.splitlines() if re.search('error|fatal|exit|warning', l, re.I)][:6]
     @staticmethod
     def stop(benches):
         """As if their time were over: they finish what they are at, and say how it went."""
