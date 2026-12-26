@@ -1,0 +1,6 @@
+# by hand with vx on amoeba, 2026-12-26: vx machine capture, vx point wait, vx network create, vx disk copy, vx machine create DISK --point POINT --net eth0=OTHER --egress eth0=none
+the machine: {"network":"net_f39990ff0a504561d03f","address":"10.64.0.2","egress":true}
+its copy:    {"network":"net_52505a53a33cc1de238f","address":"10.64.0.3","egress":false}
+in the copy: 5: eth0    inet 10.64.0.3/32 scope global eth0\       valid_lft forever preferred_lft forever;default via 10.64.0.1 dev eth0 onlink ;10.64.0.1 dev eth0 scope link ;
+from the copy to the machine: 2 packets transmitted, 0 packets received, 100% packet loss
+from the copy to the outside: 2 packets transmitted, 0 packets received, 100% packet loss

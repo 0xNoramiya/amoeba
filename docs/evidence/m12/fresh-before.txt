@@ -1,5 +1,5 @@
-$ python3 e2e/newborn-same.py guest/newborn newborn   (26 December 2026, a laptop with Linux 6.6; the new test on both guest services of e3feb5e)
-same: sockets: ['', '10.9.0.3:40081 10.9.0.4:50837', '10.9.0.3:44477 10.9.0.4:48871', '10.9.0.3:46289 10.9.0.4:36927', '10.9.0.4:36927 10.9.0.3:46289', '10.9.0.4:43295 10.9.0.5:44891', '10.9.0.4:48871 10.9.0.3:44477', '10.9.0.4:50837 10.9.0.3:40081', '10.9.0.5:44891 10.9.0.4:43295']
+# newborn-same.py of this commit with the C and the Rust guest service of e3feb5e, on amoeba, 2026-12-26
+same: sockets: ['', '10.9.0.3:36357 10.9.0.4:57785', '10.9.0.3:39393 10.9.0.4:40581', '10.9.0.3:40043 10.9.0.4:59011', '10.9.0.4:36773 10.9.0.5:39745', '10.9.0.4:40581 10.9.0.3:39393', '10.9.0.4:57785 10.9.0.3:36357', '10.9.0.4:59011 10.9.0.3:40043', '10.9.0.5:39745 10.9.0.4:36773']
 same: hold says: 'holds 10.9.0.9 and 1 more for now\n'
 same: hold leaves: (['10.9.0.3/32', '10.9.0.4/32', '10.9.0.5/32', '10.9.0.9/32', '127.0.0.1/8'], '2')
 same: release says and leaves: ('let go of 3\n', (['10.9.0.9/32', '127.0.0.1/8'], '2'))
@@ -12,6 +12,6 @@ same: memory that cannot be read (OpenSSL's) fails: 0
   
 same: memory that cannot be read (a page to be wiped) fails: 0
 same: who may not look says so: 0
-this kernel has no pages a program can forbid to itself
-4 different
+same: a generator behind a page nobody may touch: (0, 'as it was')
+5 different
 exit 1

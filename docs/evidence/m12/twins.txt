@@ -1,0 +1,10 @@
+# timeout 300 python3 e2e/twins.py, on amoeba, 2026-12-26, with virtax 0.1.21 and a real BoringSSL
+node v22.24.0 openssl 3.5.10
+vendor_id	: AuthenticAMD
+newborn: processes=7 wiped=2 generators=2 ms=174.8
+
+| Two machines from one point | same `randomBytes` | same `randomUUID` | same `Math.random` | same from BoringSSL, told of no RDRAND | same from BoringSSL as it is | `/dev/urandom` the same |
+|---|---|---|---|---|---|---|
+| nothing done | 130 of 130 | 130 of 130 | 130 of 130 | 130 of 130 | 130 of 130 | no |
+| `newborn fresh` in the second | 0 of 130 | 125 of 130 | 130 of 130 | 0 of 130 | 0 of 130 | no |
+exit 0

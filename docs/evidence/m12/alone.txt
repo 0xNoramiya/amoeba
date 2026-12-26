@@ -1,0 +1,53 @@
+# timeout 300 python3 e2e/alone.py, on amoeba, 2026-12-26, with the daemon and the guest service of this commit
+  5.724s  mother mch_e064afdbb3592fb1c841 at 10.64.0.2, callers mch_c83c91f36e4e4d5bd293
+  5.909s  mch_e064afdbb3592fb1c841 is the first of a family at 10.64.0.2
+  6.596s  pass: the daemon stands still before its programs are at her tap
+  8.833s  mch_363796e1a1418906f768 runs at 10.64.0.4, on a network of her own
+  9.157s  whoever asked was told: amoeba: the division was called off, and nobody lost a connection: she spoke before our programs could judge it
+  9.166s  pass: she is not heard before our programs are there: heard ['10.64.0.2'], the mother is 10.64.0.2
+  9.213s  pass: and the division is called off
+ 17.275s  pass: her caller lost nothing: FINAL connections=1 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=684 ticks=45 longest_silence=0.042s dialed=0 longest_dial=0.000s
+ 32.597s  whoever asked was told: dy lost a connection: her start: no answer came from the control API: code: 'The service is currently unavailable', message: "the connection to a control node broke before it answered": code: 'The service is currently unavailable', message: "the connection to a control node broke before it answered"
+ 34.646s  pass: it is called off, and she still runs: ['running']
+ 34.656s  pass: she is not heard: heard ['10.64.0.2'], the mother is 10.64.0.2
+ 34.670s  pass: our programs stay at her tap: ({7382}, {7379, 7382})
+ 42.774s  pass: her caller lost nothing: FINAL connections=1 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=47877 ticks=102 longest_silence=0.822s dialed=0 longest_dial=0.000s
+ 44.465s    placed            4.5 ms
+    running         359.1 ms
+    born              5.5 ms
+    admit            13.1 ms
+    open              0.2 ms
+    reap            661.4 ms
+    release          10.9 ms
+  0 strays left after 1 rounds
+  recorded at /var/lib/amoeba/recorded/mch_0b20138d94e19e74d0c6.pcap
+ 46.059s  pass: she is gone, and our programs from her tap: ([], set())
+ 46.070s  pass: the new one is on a network of her own: ['net_e27410e8500384506839']
+ 54.116s  pass: her caller lost nothing: FINAL connections=1 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=13892 ticks=44 longest_silence=0.463s dialed=0 longest_dial=0.000s
+ 57.513s  pass: she is not heard on her way out: heard ['10.64.0.2'], the mother is 10.64.0.2
+ 57.531s  pass: her network goes with her: []
+ 72.738s  whoever asked was told: dy lost a connection: her start: no answer came from the control API: code: 'The service is currently unavailable', message: "the connection to a control node broke before it answered": code: 'The service is currently unavailable', message: "the connection to a control node broke before it answered"
+ 72.787s  the daemon is stopped
+ 74.835s  pass: it is called off, and she still runs: ['running']
+ 74.846s  pass: she is not heard: heard ['10.64.0.2'], the mother is 10.64.0.2
+ 74.862s  pass: our programs stay at her tap: ({7384}, {7384, 7379})
+ 75.254s  pass: nor while the daemon starts and takes her away: heard ['10.64.0.2'], the mother is 10.64.0.2
+ 75.260s  pass: she is gone: []
+ 83.339s  pass: her caller lost nothing: FINAL connections=1 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=52899 ticks=103 longest_silence=0.695s dialed=0 longest_dial=0.000s
+ 84.908s    placed            3.7 ms
+    running         340.0 ms
+    born              7.6 ms
+    admit            25.2 ms
+    open              0.2 ms
+    reap            690.2 ms
+    release          12.7 ms
+  0 strays left after 1 rounds
+  recorded at /var/lib/amoeba/recorded/mch_dbe9249df0ccc7a037ed.pcap
+ 86.499s  pass: she is gone, and our programs from her tap: ([], set())
+ 86.511s  pass: the new one is on a network of her own: ['net_6f8dbe16b7a638928439']
+ 94.571s  pass: her caller lost nothing: FINAL connections=1 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=13377 ticks=44 longest_silence=0.432s dialed=0 longest_dial=0.000s
+ 98.223s  pass: she is not heard on her way out: heard ['10.64.0.2'], the mother is 10.64.0.2
+ 98.242s  pass: her network goes with her: []
+106.340s  pass: nobody else lost anything: FINAL connections=25 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1914434 ticks=8040 longest_silence=0.042s dialed=0 longest_dial=0.000s
+pass
+exit 0

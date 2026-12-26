@@ -1,0 +1,23 @@
+# make same, on amoeba, 2026-12-26
+cargo build --release --target x86_64-unknown-linux-musl -p newborn
+   Compiling newborn v0.1.0 (/home/boxd/amoeba/crates/newborn)
+    Finished `release` profile [optimized] target(s) in 5.51s
+gcc -O2 -static -o rig/wipes rig/wipes.c
+gcc -O2 -Wall -Wextra -static -o guest/newborn guest/newborn.c
+sudo unshare --net --pid --mount --fork --mount-proc python3 e2e/newborn-same.py guest/newborn target/x86_64-unknown-linux-musl/release/newborn
+same: sockets: ['', '10.9.0.3:36305 10.9.0.4:48935', '10.9.0.3:40659 10.9.0.4:38753', '10.9.0.3:45627 10.9.0.4:42621', '10.9.0.4:38753 10.9.0.3:40659', '10.9.0.4:42621 10.9.0.3:45627', '10.9.0.4:48935 10.9.0.3:36305', '10.9.0.4:58077 10.9.0.5:37427', '10.9.0.5:37427 10.9.0.4:58077']
+same: hold says: 'holds 10.9.0.9 and 1 more for now\n'
+same: hold leaves: (['10.9.0.3/32', '10.9.0.4/32', '10.9.0.5/32', '10.9.0.9/32', '127.0.0.1/8'], '2')
+same: release says and leaves: ('let go of 3\n', (['10.9.0.9/32', '127.0.0.1/8'], '2'))
+same: fresh: 'processes=4 wiped=1 generators=2'
+  
+  Error: not fresh: wipes (28): its memory at 7f2bf9c54000: No space left on device (os error 28)
+same: memory that cannot be written (a page to be wiped) fails: 1
+  Error: not fresh: python3 (27): its memory at ba5000: unexpected end of file
+same: memory that cannot be read (OpenSSL's) fails: 1
+  Error: not fresh: wipes (28): its memory at 4ac000: unexpected end of file
+same: memory that cannot be read (a page to be wiped) fails: 1
+same: who may not look says so: 1
+same: a generator behind a page nobody may touch: (0, 'made new')
+all the same
+exit 0

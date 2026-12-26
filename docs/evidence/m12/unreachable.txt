@@ -1,0 +1,11 @@
+# timeout 200 python3 e2e/unreachable.py, on amoeba, 2026-12-26, with the daemon and the guest service of this commit
+  5.885s  mother mch_5d20222e38c955e550ac at 10.64.0.2, callers mch_65fd7833ac176bae5713
+  6.825s  mch_5d20222e38c955e550ac is the first of a family at 10.64.0.2
+  9.173s  pass: she is found out in the daughter, and the division is called off: amoeba: the division was called off, and nobody lost a connection: random numbers may be the mother's in wipes (199): its memory at 7f582519d000: No space left on device (os error 28)
+ 10.264s  pass: the mother has everyone, and nothing is left over: ({'mch_5d20222e38c955e550ac': 100}, [])
+ 10.552s  pass: she is found out before anybody has to wait: amoeba: asking the guest service of mch_5d20222e38c955e550ac to Prepare: a daughter would draw the same random numbers: wipes (199): its memory at 4ac000: unexpected end of file
+ 11.652s  pass: the mother has everyone, and nothing is left over: ({'mch_5d20222e38c955e550ac': 100}, [])
+ 13.724s  pass: with her memory in reach she divides, and the two draw differently: ('f1821964df55103a', '4835b74c7cabe672')
+ 54.902s  pass: nobody lost anything: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1238624 ticks=15320 longest_silence=0.723s dialed=0 longest_dial=0.000s
+pass
+exit 0

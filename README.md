@@ -33,7 +33,7 @@ curl -fsSL https://storage.googleapis.com/virtax-releases/install-virtax-install
 ./virtax-install init --example single-node
 sed -i "s/ubuntu@192.0.2.10/$SERVER/; s/192.0.2.10/$AT/; s/\"eth0\"/\"$CARD\"/; s/\"latest\"/\"0.1.21\"/" cluster.toml
 ./virtax-install up cluster.toml
-ssh "$SERVER" 'umask 077; cat > virtax.env' <<< "export VIRTAX_API=$AT:7400 VIRTAX_API_KEY=$(cat .virtax-state/api-key)"
+ssh "$SERVER" 'umask 077; cat > virtax.env' <<< "export VIRTAX_API=$AT VIRTAX_API_KEY=$(cat .virtax-state/api-key)"
 ```
 
 **On the server:** what Amoeba is built with, virtax's command `vx`, and this repository.

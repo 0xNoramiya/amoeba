@@ -1,0 +1,10 @@
+# timeout 300 python3 e2e/twins.py --service, on amoeba, 2026-12-26, with the guest service of this commit and a real BoringSSL
+node v22.24.0 openssl 3.5.10
+vendor_id	: AuthenticAMD
+mch_f08a5f07f84083c2cad7 {'born': True, 'family': '', 'generation': 0, 'borrowed': [], 'processes': 59, 'wiped': 2, 'generators': 2, 'failed': [], 'fresh': True, 'stale': []}
+mch_59c1fdb46db104e788ef {'born': True, 'family': '', 'generation': 0, 'borrowed': [], 'processes': 59, 'wiped': 2, 'generators': 2, 'failed': [], 'fresh': True, 'stale': []}
+
+| Two machines from one point | same `randomBytes` | same `randomUUID` | same `Math.random` | same from BoringSSL, told of no RDRAND | same from BoringSSL as it is | `/dev/urandom` the same |
+|---|---|---|---|---|---|---|
+| the guest service in both, nothing by hand | 0 of 130 | 125 of 130 | 130 of 130 | 0 of 130 | 0 of 130 | no |
+exit 0

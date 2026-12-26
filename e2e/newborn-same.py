@@ -55,19 +55,19 @@ for what, why in (('/dev/full', 'written'), ('/dev/null', 'read')):
 said = [fresh(p, 'setpriv', '--reuid', '65534', '--regid', '65534', '--clear-groups') for p in (C, RUST)]
 same('who may not look says so', *[r[0] for r in said]); bad += said[1][0] != 1
 # The first of two pages is one the program has forbidden to itself, as below a thread's stack. The generator is in the second.
+# The program says whether it still remembers the process's own id.
 hides = subprocess.Popen([sys.executable, '-c', r'''
 import ctypes, mmap, os, struct, sys, time
 it = mmap.mmap(-1, 8192, mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS); it[0] = 1; at = ctypes.addressof(ctypes.c_char.from_buffer(it))
 for line in sys.stdin:
+    if line == 'look\n': print(int.from_bytes(it[4096:4100], 'little') == os.getpid(), flush=True); continue
     it[4096:4192] = struct.pack('<iHHIIQQQQQQQIIqq', os.getpid(), 0, 0, 256, 0, 1 << 16, 32, 2**31 - 1, 0, 0, 0, 0, 0, 256, int(time.time()), 420)
     print(ctypes.CDLL(None).madvise(ctypes.c_void_p(at), 4096, 102), flush=True)
 '''], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-def hidden(): hides.stdin.write('\n'); hides.stdin.flush(); return hides.stdout.readline().strip() == '0'
-if hidden():
-    drawn(); before = fresh(RUST); said = []
-    for p in (C, RUST): drawn(); hidden(); said.append(fresh(p)[:2])
-    same('a generator behind a page nobody may touch', *said)
-    drawn(); hides.kill(); hides.wait(); without = fresh(RUST)[1]; count = lambda r: int(re.search(r'generators=(\d+)', r)[1])
-    bad += count(said[1][1]) != count(without) + 1; print(f'  {said[1][1]}, and without it {without}')
+def hidden(line='make'): hides.stdin.write(line + '\n'); hides.stdin.flush(); return hides.stdout.readline().strip()
+if hidden() == '0':
+    said = []
+    for p in (C, RUST): drawn(); hidden(); assert hidden('look') == 'True'; said.append((fresh(p)[0], 'as it was' if hidden('look') == 'True' else 'made new'))
+    same('a generator behind a page nobody may touch', *said); bad += said[1] != (0, 'made new'); hides.kill(); hides.wait()
 else: print('this kernel has no pages a program can forbid to itself'); hides.kill()
 [p.kill() for p in (draw, wipes, asleep)]; print('all the same' if not bad else f'{bad} different'); sys.exit(bad > 0)
