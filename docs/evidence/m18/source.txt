@@ -1,0 +1,10 @@
+# sudo unshare --net --mount bash rig/udp-source.sh, 26 December 2026, on a laptop with Linux 6.6.114.1
+as it is:
+  bound to every address: asked at 10.64.0.3, answers from 10.64.0.6
+  answers from where it was asked: asked at 10.64.0.3, answers from 10.64.0.3
+  bound to the address of the family: asked at 10.64.0.3, answers from 10.64.0.3
+with a rule for these ports, whose route has the family's address as its own:
+  bound to every address: asked at 10.64.0.3, answers from 10.64.0.3
+  answers from where it was asked: asked at 10.64.0.3, answers from 10.64.0.3
+  bound to the address of the family: asked at 10.64.0.3, answers from 10.64.0.3
+anything else she says to the same caller: 10.64.0.9 dev eth0 src 10.64.0.6 uid 0 

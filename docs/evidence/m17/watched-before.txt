@@ -1,0 +1,16 @@
+# python3 e2e/watched.py 50 2000 1, at de6d611, 26 December 2026, on amoeba, with an arena that never looks whether it is a daughter
+ 17.111s  the arena is mch_1d2d681ebdf3cec52d20, at 10.64.0.2, rooms at ports 7000 to 7000
+ 17.181s  mch_1d2d681ebdf3cec52d20 is the first of a family at 10.64.0.2
+ 23.385s  pass: 50 players and 2000 watchers are there: {'here': 2000, 'lost': 0, 'why': []}
+ 36.263s  one machine: ticks 28.0 a second for players and 28.2 a second for watchers, a watcher 10.0 ms behind (p50)
+ 46.276s  division 1: 1000 went from the first machine, gate 655 ms, the longest a watcher heard nothing 1142 ms and a player 586, ticks in which some watcher was told of another game: 129
+ 46.276s  pass: nobody is lost, or announced as gone: {'lost': 0, 'wrong': 0, 'gone': 0, 'back': 0, 'why': []}
+ 46.276s  pass: every watcher hears again within 5000 ms: 1142
+ 46.276s  FAIL: a daughter plays on by herself for two ticks at most: 129
+ 56.302s  2 machines: ticks 30.0 a second for players and 30.0 a second for watchers, a watcher 121.5 ms behind (p50)
+ 56.507s  pass: all players are in the first machine: [50, 0]
+ 56.507s  FAIL: and each daughter calls her once: [0]
+ 56.546s  watchers in each: [999, 1000]
+ 56.546s  pass: all are told of every tick now: [29.7, 30.0, 30.0, 29.7, 30.0, 30.0, 30.0, 29.7, 30.0, 29.9]
+2 failed
+exit 1

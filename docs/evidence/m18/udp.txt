@@ -1,0 +1,12 @@
+# python3 e2e/udp.py 300, at ce39e65, 26 December 2026, on amoeba
+ 14.797s  a UDP server is in mch_ee750a4267c48bc324f9, at 10.64.0.2, and at port 30001 of this server
+ 18.259s  a caller on her network, alone with her, hears: {"10.64.0.2:5001 you are 10.64.0.3:33904":1,"10.64.0.2:5001 beat":6}
+ 21.290s  a caller on this server, at its own public port, hears: {}
+ 21.306s  what her kernel knows of her callers (/proc/net/udp): 00000000:1389 00000000:0000 07
+ 21.350s  mch_ee750a4267c48bc324f9 is the first of a family at 10.64.0.2
+ 24.501s  divided, 0 connections moved, gate 351 ms; the daughter is at 10.64.0.4
+ 35.400s  a caller who was there through the division hears: {"10.64.0.2:5001 you are 10.64.0.3:45786":1,"10.64.0.2:5001 beat":28,"10.64.0.4:5001 beat":23}
+ 39.584s  newcomers on her network hear: ['{"10.64.0.2:5001 you are 10.64.0.3:60115":1,"10.64.0.2:5001 beat":2}', '{"10.64.0.2:5001 you are 10.64.0.3:46140":1,"10.64.0.2:5001 beat":2}', '{"10.64.0.2:5001 you are 10.64.0.3:48580":1,"10.64.0.2:5001 beat":2}', '{"10.64.0.2:5001 you are 10.64.0.3:41716":1,"10.64.0.2:5001 beat":2}']
+ 39.584s  waiting for callers from outside
+190.435s  divided
+exit 0

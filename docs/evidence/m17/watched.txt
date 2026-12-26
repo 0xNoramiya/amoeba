@@ -1,0 +1,24 @@
+# python3 e2e/watched.py, at 13e956d, 26 December 2026, on amoeba
+ 14.505s  the arena is mch_f50ff78ae26f5a6afe43, at 10.64.0.2, rooms at ports 7000 to 7000
+ 14.568s  mch_f50ff78ae26f5a6afe43 is the first of a family at 10.64.0.2
+ 20.772s  pass: 50 players and 2000 watchers are there: {'here': 2000, 'lost': 0, 'why': []}
+ 33.657s  one machine: ticks 26.5 a second for players and 26.6 a second for watchers, a watcher 12.5 ms behind (p50)
+ 44.664s  division 1: 1000 went from the first machine, gate 639 ms, the longest a watcher heard nothing 1311 ms and a player 391, ticks in which some watcher was told of another game: 1
+ 44.664s  pass: nobody is lost, or announced as gone: {'lost': 0, 'wrong': 0, 'gone': 0, 'back': 0, 'why': []}
+ 44.664s  pass: every watcher hears again within 5000 ms: 1311
+ 44.664s  pass: a daughter plays on by herself for two ticks at most: 1
+ 54.673s  division 2: 500 went from the first machine, gate 643 ms, the longest a watcher heard nothing 1824 ms and a player 278, ticks in which some watcher was told of another game: 0
+ 54.674s  pass: nobody is lost, or announced as gone: {'lost': 0, 'wrong': 0, 'gone': 0, 'back': 0, 'why': []}
+ 54.674s  pass: every watcher hears again within 5000 ms: 1824
+ 54.674s  pass: a daughter plays on by herself for two ticks at most: 0
+ 64.689s  division 3: 500 went from a daughter, gate 675 ms, the longest a watcher heard nothing 1789 ms and a player 42, ticks in which some watcher was told of another game: 0
+ 64.689s  pass: nobody is lost, or announced as gone: {'lost': 0, 'wrong': 0, 'gone': 0, 'back': 0, 'why': []}
+ 64.689s  pass: every watcher hears again within 5000 ms: 1789
+ 64.689s  pass: a daughter plays on by herself for two ticks at most: 0
+ 74.670s  4 machines: ticks 30.0 a second for players and 30.0 a second for watchers, a watcher 9.0 ms behind (p50)
+ 74.969s  pass: all players are in the first machine: [50, 0, 0, 0]
+ 74.969s  pass: and each daughter calls her once: [1, 1, 1]
+ 75.060s  watchers in each: [500, 500, 500, 500]
+ 75.060s  pass: all are told of every tick now: [30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 29.8, 30.0, 30.0]
+pass
+exit 0
