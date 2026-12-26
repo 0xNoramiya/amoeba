@@ -299,6 +299,8 @@ SEC("classifier") int from_guest(struct __sk_buff *skb)
 	if (owner && owner->member == here) {
 		// Before she has the connection she refuses whatever is not the beginning of it, and that may have got lost.
 		if (owner->state == COMING && h.tcp->rst) { hold(skb, &flow, here); return TCX_DROP; }
+		// One who was held still hears the SYN only now. Another has answered it, and by another clock.
+		if (owner->state == COMING && h.tcp->syn) return TCX_DROP;
 		// Her first answer says that she has it. In one step: the entry may be another's by now, and a gate that has
 		// just shut must not be opened here.
 		if (owner->state == COMING) __sync_val_compare_and_swap(&owner->state, COMING, LIVE);

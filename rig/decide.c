@@ -174,6 +174,7 @@ int main(int count, char **words)
 	struct packet leaves = in(50, ACK | FIN); is("so does the end of one who said nothing", judge("to_guest", door, 0, leaves) == DROP && is_held(0, 50, leaves));
 	give(50, daughter, COMING); is("while the daemon passes them on, what the caller says next waits", judge("to_guest", door, 0, asks) == DROP && is_held(0, 50, asks));
 	struct packet refuses = out(50, RST); is("a refusal of hers goes to the daemon, and changes nothing", judge("from_guest", daughter, 0, refuses) == DROP && is_held(daughter, 50, refuses) && !strays && owner(50, &o) && o.state == COMING);
+	is("her answer to the SYN, when that comes only now, is dropped: they have another's, and it says nothing about the words", judge("from_guest", daughter, 0, out(50, SYN | ACK)) == DROP && !kept && !strays && owner(50, &o) && o.state == COMING);
 	is("her answer passes", judge("from_guest", daughter, 0, out(50, ACK)) == REDIRECT && mark_after == MARK_HANDED);
 	is("and with that she has the connection: the caller reaches her as any other", owner(50, &o) && o.state == LIVE && judge("to_guest", door, 0, asks) == REDIRECT);
 	is("from then on what she refuses is refused", judge("from_guest", daughter, 0, refuses) == REDIRECT && !kept);
