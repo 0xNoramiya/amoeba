@@ -153,6 +153,7 @@ class Swarm:
     def all_there(self):
         while not self.last or self.last['players'] < self.players:
             if self.it.poll() is not None: sys.exit(f'the swarm has ended: {self.last}')
+            if self.last and self.last['players'] + self.last['lost'] >= self.players: sys.exit(f"FAIL: {self.last['lost']} of {self.players} are lost, and nobody else will come: {self.last}")
             time.sleep(0.2)
         return self.last
     def well(self): s = self.last; return s['lost'] == s['wrong'] == s.get('apart', 0) == 0 and s['players'] == self.players
