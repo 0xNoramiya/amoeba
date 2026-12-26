@@ -56,6 +56,8 @@ setup() {
 }
 
 # Readers are readers whatever name they come by.
+# The three timeouts are off: PgBouncer measures them by the wall clock, and hangs up on whoever began to wait at a time
+# that is still to come. virtax sets the clock when a machine goes on after a pause, and that can be a little back.
 bouncer() {
 	cat > $run/$1.ini <<-C
 		[databases]
@@ -70,6 +72,9 @@ bouncer() {
 		pool_mode = transaction
 		default_pool_size = ${POOL:-4}
 		max_client_conn = 5000
+		query_wait_timeout = 0
+		client_login_timeout = 0
+		server_connect_timeout = 0
 		log_connections = 0
 		log_disconnections = 0
 	C
