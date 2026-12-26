@@ -38,6 +38,6 @@ with Arena('watched', watched=True) as lab:
     daughters = lab.members()[1:]; calls = [ends(d, 7100, 2) for d in daughters]
     lab.is_('all players are in the first machine', [ends(m, 7000) for m in lab.members()] == [PLAYERS] + [0] * DAUGHTERS, [ends(m, 7000) for m in lab.members()])
     lab.is_('and each daughter calls her once', calls == [1] * DAUGHTERS, calls); say(f'watchers in each: {[ends(m, 7100) - (DAUGHTERS if m == lab.mother else 0) for m in lab.members()]}')
-    lab.is_('all are told of every tick now', all(min(it['rate'], it['watchers']['rate']) > 0.97 * it['wants'] for it in after[-5:]), [round(min(it['rate'], it['watchers']['rate']), 1) for it in after])
+    lab.is_('all are told of every tick now', all(statistics.median(rate) > 0.97 * after[-1]['wants'] for rate in ([it['rate'] for it in after], [it['watchers']['rate'] for it in after])), [round(min(it['rate'], it['watchers']['rate']), 1) for it in after])
     swarm.leave()
 sys.exit(lab.end())

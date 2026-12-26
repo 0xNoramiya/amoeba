@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //   node udp.mjs serve PORT                        answers, and tells everybody who ever asked something twice a second
 //   node udp.mjs ask ADDRESS PORT SECONDS          one caller, who listens so long and says whom they heard, and how often
-//   node udp.mjs silent ADDRESS PORT SECONDS...    after how long a silence an answer still arrives
+//   node udp.mjs silent ADDRESS PORT SECONDS...    after how long a silence an answer still arrives: to a caller's first
+//                                                  words, and to one who had answers before
 import { createSocket } from 'node:dgram';
 
 const [what, ...words] = process.argv.slice(2), socket = createSocket('udp4');
@@ -24,11 +25,13 @@ if (what === 'serve') {
   setTimeout(() => { console.log(JSON.stringify(heard)); process.exit(); }, seconds * 1000);
 } else {
   const [address, port, ...waits] = words;
-  const answers = await Promise.all(waits.map((seconds) => new Promise((done) => {
+  const heard = (one, wait) => new Promise((done) => { one.once('message', () => done(true)); setTimeout(() => done(false), wait); });
+  const say = async (one, seconds) => { one.send(String(seconds), Number(port), address); return heard(one, seconds * 1000 + 3000); };
+  const answers = await Promise.all([0, 3].flatMap((before) => waits.map(async (seconds) => {
     const one = createSocket('udp4');
-    one.on('message', () => { one.close(); done([seconds, 'arrives']); });
-    one.send(seconds, Number(port), address);
-    setTimeout(() => done([seconds, 'is lost']), seconds * 1000 + 3000);
+    // A wait of nothing would have the server tell this one everything from then on.
+    for (let nth = 0; nth < before; nth++) await say(one, 0.1);
+    return [`${seconds} s${before ? ', known' : ''}`, await say(one, seconds) ? 'arrives' : 'is lost'];
   })));
   console.log(Object.fromEntries(answers));
   process.exit();
