@@ -3,7 +3,8 @@
 """Divisions and retirements without a break, and a count of all that went wrong.
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/soak.py [DIVISIONS [FAMILIES [SEED]]]
 Every family has 200 callers who hang up after 1 to 3 seconds and dial again, 40 of them silent until then. In each a
-random member is divided while up to two random daughters drain. Every callers' byte is checked, as everywhere here."""
+random member is divided while up to two random daughters drain. Every callers' byte is checked, as everywhere here.
+Beside it e2e/freeze.py writes down in /run/amoeba-freezes, which is no disk, what the server does when it stands still."""
 import collections, itertools, random, statistics, sys, threading
 from lab import *
 DIVISIONS, FAMILIES, SEED = (int(x) for x in (sys.argv[1:] + ['1000', '4', '1'][len(sys.argv) - 1:]))
@@ -50,11 +51,12 @@ def one(i):
 def guarded(i):
     try: one(i)
     except BaseException as error: note(f'the test itself: {type(error).__name__}: {error}')
+watcher = subprocess.Popen(['sudo', 'python3', 'e2e/freeze.py', '/run/amoeba-freezes'], stdin=subprocess.PIPE)
 say(f'{DIVISIONS} divisions in {FAMILIES} families, seed {SEED};', health())
 threads = [threading.Thread(target=guarded, args=(i,)) for i in range(FAMILIES)]
 for t in threads: t.start(); time.sleep(1)
 for t in threads: t.join()
-say('after all:', health()); gates.sort()
+say('after all:', health()); gates.sort(); watcher.communicate()
 if gates: say(f'{len(gates)} divisions went through; gate shut p50 {statistics.median(gates):.0f} ms, p99 {gates[int(len(gates) * 0.99)]:.0f} ms, worst {gates[-1]:.0f} ms')
 for kind, count in wrong.most_common(): print(f'  {count:5}  {kind}')
 print('pass' if not wrong else f'{sum(wrong.values())} failures of {len(wrong)} kinds'); sys.exit(bool(wrong))

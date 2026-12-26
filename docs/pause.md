@@ -18,6 +18,8 @@ All numbers are from `e2e/pause.py` on `amoeba`: 8 processors, 32 GiB, itself a 
 
 A connection nothing happens to is silent for 33 ms, from one tick to the next. Two measurements of the same code differ, mostly in the tail: an earlier one of "before" had 452, 786 and 793 (`docs/evidence/m7/before-first.txt`). Nobody was lost in any run on this page.
 
+The same measurement on the finished code, a day later: those who moved were silent for 372 ms at p50, 444 at p99 and 449 at worst, those who stayed for 49, 124 and 129, and the gate was shut for 359, 395 and 395 (`docs/evidence/m10/pause.txt`). These are the figures in the README. Nothing was done to the pause in between: the difference is the server's.
+
 A program that holds 2 GiB of memory could not be divided at all before: her daughter took longer than the 10 seconds a gate may stay shut. Now those who move are silent for 406 ms at p50 and 473 at worst, over 6 divisions.
 
 With 2,000 callers, more than the test server keeps up with on its one processor, those who stay are silent for 380 ms at p50 anyway. Those who move: 841 at p50, 1,029 at worst.
@@ -54,6 +56,20 @@ The last line has one slow run of 20 in it, in which virtax took 471 ms to start
 
 ## What is left
 
-Starting a machine from a point, and waiting for the point to be ready, is virtax's. On a server that is not a virtual machine itself both are probably shorter: virtax's README gives 90 ms for a start from a point, where we see 273. We have not measured it.
+Starting a machine from a point, and waiting for the point to be ready, is virtax's. On a server that is not a virtual machine itself both are probably shorter: virtax's README gives 90 ms for a start from a point, where we see 273. We have not measured it. Three changes that shorten these two steps are in virtax's main branch since 25 December and in no release yet: pull requests 2137, 2140 and 2160 ([`docs/virtax-notes.md`](virtax-notes.md)). We stay with 0.1.21 and have not tried them.
 
-**The server sometimes stands still.** In one of two soaks nothing on it was answered for 5 to 12 seconds, five times within six minutes: neither virtax's control node, nor the guests, nor the next start. Three divisions were called off for it, and four went through with the gate shut for 5 to 9 seconds. Nobody lost a connection, but some waited for 15 seconds. It did not happen again in the second soak, and we do not know the cause (`docs/evidence/m7/soak-stalled.txt`).
+virtax's live Move holds a machine still for 31 ms at the median, by its own figures. Why that is another thing, and measured in another way, is in the [README](../README.md#move-and-amoeba).
+
+**The server's disk sometimes stops.** In the last soak it did so twice in half an hour, and `e2e/freeze.py` saw it. The disk had 67 to 151 writes to do, finished none of them for up to 4 seconds, and then all at once. The rest of the server went on: programs ran, sleeps ended in time, virtax's control node answered. Not the causes:
+
+- Too much to write: 2 to 4 MiB were dirty, and 13 to 15 in writeback.
+- virtax's module: no task waited in it.
+- Memory or processors: nothing waited for memory, and the server above took at most 1% of the processors.
+
+Whoever needed the disk waited: virtax, its storage server, and our probe, which reads and writes a file of its own. The requests had left the kernel of `amoeba`, so what held them is below it, in the disk that boxd gives the machine. Whether that is a fault or a limit cannot be seen from inside.
+
+Without virtax's machines it did not happen, but that proves little. Four programs wrote 13 MiB each, synced it and rested for about a second, over and over, for 12 minutes: no freeze, and the slowest fsync of the probe took 143 ms (`docs/evidence/m10/writes.txt`). At two in 31 minutes, 12 quiet minutes come up almost every second time by chance. So we cannot say whether the disk also stops by itself, or only under what a soak does to it.
+
+What it does to callers: the gate opens once the point is on the disk. One that was shut during the second stop opened after 4.8 seconds. Another reached 5 seconds, so that division was called off, and its callers had heard nothing for 7.6 seconds at worst. A division that has not shut its gate yet waits before it, and nobody notices.
+
+The five times on 25 December, of 5 to 12 seconds, looked the same from outside (`docs/evidence/m7/soak-stalled.txt`). Nothing recorded the disk then, so we do not know that it was the same.

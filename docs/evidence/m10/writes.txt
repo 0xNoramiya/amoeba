@@ -1,0 +1,37 @@
+# The soak's kind of writing without any machine of virtax's, 2026-12-26, 8 vCPU, kernel 6.18.0-boxd6, virtax 0.1.21 installed:
+# python3 e2e/freeze.py DIR --seconds 725, beside this program with 720 as its argument.
+#   # The soak's kind of writing, without virtax: four writers, each 13 MiB and an fdatasync, then a rest, over and over.
+#   import os, random, sys, threading, time
+#   until = time.time() + float(sys.argv[1]); slow = []
+#   def writer(n):
+#       f = os.open(f'/var/tmp/writes-{n}', os.O_RDWR | os.O_CREAT); block = os.urandom(1 << 20); i = 0
+#       while time.time() < until:
+#           for k in range(13): os.pwrite(f, block, ((i * 13 + k) % 1024) << 20)
+#           t = time.time(); os.fdatasync(f); took = time.time() - t; i += 1
+#           if took > 0.5: slow.append((t, took, n))
+#           time.sleep(random.uniform(0.4, 1.4))
+#       os.close(f); os.unlink(f'/var/tmp/writes-{n}')
+#   all_ = [threading.Thread(target=writer, args=(n,)) for n in range(4)]; [t.start() for t in all_]; [t.join() for t in all_]
+#   for t, took, n in sorted(slow): print(time.strftime('%H:%M:%S', time.gmtime(t)), f'writer {n}: fdatasync took {took:.2f} s')
+#   print('done')
+
+# 2026-12-26 02:04:02 UTC, kernel 6.18.0-boxd6, 8 processors; /var/tmp is ext4 on /dev/vda (rw,relatime)
+# dirty_background_ratio 10, dirty_ratio 20, dirty_background_bytes 0, dirty_bytes 0, dirty_expire_centisecs 3000, dirty_writeback_centisecs 500
+# virtax_host 0.1.21, abi=2, copies_outside_locks=Y; put_away in virtax's worker.toml: not set
+done
+0 freezes in 12.1 minutes
+all done
+
+# every minute, from log.txt
+02:05:02.8  a minute: fsync p50 0.5, worst 143 ms; a read from the disk p50 0.2, worst 145 ms; virtax p50 3.7, worst 8 ms; a sleep late by 37 ms; up to 604 MiB dirty, 13 in writeback, 48 in flight, steal 1.3%; in virtax_host at once 0 tasks, the longest 0.0 s
+02:06:02.9  a minute: fsync p50 0.5, worst 138 ms; a read from the disk p50 0.2, worst 137 ms; virtax p50 3.7, worst 46 ms; a sleep late by 89 ms; up to 17 MiB dirty, 34 in writeback, 22 in flight, steal 0.3%; in virtax_host at once 0 tasks, the longest 0.0 s
+02:07:02.9  a minute: fsync p50 0.6, worst 50 ms; a read from the disk p50 0.2, worst 25 ms; virtax p50 3.5, worst 7 ms; a sleep late by 0 ms; up to 6 MiB dirty, 13 in writeback, 6 in flight, steal 0.2%; in virtax_host at once 0 tasks, the longest 0.0 s
+02:08:02.9  a minute: fsync p50 0.5, worst 21 ms; a read from the disk p50 0.2, worst 2 ms; virtax p50 3.7, worst 7 ms; a sleep late by 0 ms; up to 10 MiB dirty, 13 in writeback, 5 in flight, steal 0.7%; in virtax_host at once 0 tasks, the longest 0.0 s
+02:09:03.0  a minute: fsync p50 0.6, worst 43 ms; a read from the disk p50 0.2, worst 52 ms; virtax p50 3.7, worst 7 ms; a sleep late by 0 ms; up to 9 MiB dirty, 13 in writeback, 6 in flight, steal 0.2%; in virtax_host at once 0 tasks, the longest 0.0 s
+02:10:03.1  a minute: fsync p50 0.6, worst 2 ms; a read from the disk p50 0.2, worst 1 ms; virtax p50 3.7, worst 8 ms; a sleep late by 0 ms; up to 9 MiB dirty, 13 in writeback, 4 in flight, steal 0.2%; in virtax_host at once 0 tasks, the longest 0.0 s
+02:11:03.1  a minute: fsync p50 0.6, worst 35 ms; a read from the disk p50 0.2, worst 13 ms; virtax p50 3.7, worst 6 ms; a sleep late by 0 ms; up to 7 MiB dirty, 13 in writeback, 5 in flight, steal 0.2%; in virtax_host at once 0 tasks, the longest 0.0 s
+02:12:03.2  a minute: fsync p50 0.6, worst 26 ms; a read from the disk p50 0.2, worst 1 ms; virtax p50 3.5, worst 7 ms; a sleep late by 0 ms; up to 0 MiB dirty, 13 in writeback, 5 in flight, steal 0.2%; in virtax_host at once 0 tasks, the longest 0.0 s
+02:13:03.2  a minute: fsync p50 0.6, worst 122 ms; a read from the disk p50 0.2, worst 122 ms; virtax p50 3.8, worst 7 ms; a sleep late by 0 ms; up to 10 MiB dirty, 13 in writeback, 6 in flight, steal 0.2%; in virtax_host at once 0 tasks, the longest 0.0 s
+02:14:03.3  a minute: fsync p50 0.6, worst 2 ms; a read from the disk p50 0.2, worst 2 ms; virtax p50 3.6, worst 7 ms; a sleep late by 0 ms; up to 7 MiB dirty, 0 in writeback, 0 in flight, steal 0.0%; in virtax_host at once 0 tasks, the longest 0.0 s
+02:15:03.3  a minute: fsync p50 0.6, worst 33 ms; a read from the disk p50 0.2, worst 2 ms; virtax p50 3.7, worst 6 ms; a sleep late by 0 ms; up to 0 MiB dirty, 13 in writeback, 5 in flight, steal 0.2%; in virtax_host at once 0 tasks, the longest 0.0 s
+02:16:03.4  a minute: fsync p50 0.6, worst 21 ms; a read from the disk p50 0.2, worst 7 ms; virtax p50 3.6, worst 7 ms; a sleep late by 0 ms; up to 5 MiB dirty, 14 in writeback, 8 in flight, steal 0.2%; in virtax_host at once 0 tasks, the longest 0.0 s
