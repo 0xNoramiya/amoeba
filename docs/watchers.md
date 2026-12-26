@@ -24,13 +24,23 @@ It is some twenty lines in [`demo/arena/arena.js`](../demo/arena/arena.js), `isD
 
 ## What was tried
 
-[`e2e/watched.py`](../e2e/watched.py): 2,000 watchers and 50 players, three divisions. Each tick a player is told where they are, and a watcher where everybody is. The swarm adds up the places the players were told and compares them with what each watcher was told in the same tick.
+[`e2e/watched.py`](../e2e/watched.py): 50 players and 2,000 or 4,000 watchers, three divisions. Each tick a player is told where they are, and a watcher where everybody is. The swarm adds up the places the players were told and compares them with what each watcher was told in the same tick.
 
-NUMBERS
+| 26 December 2026, on one server | [2,000 watchers](evidence/m17/watched.txt) | [4,000 watchers](evidence/m17/watched-4000.txt) |
+|---|---|---|
+| Ticks a second in one machine | 26.5 | 20.5 |
+| In the four it became, for players and for watchers | 30.0 and 30.0 | 30.0 and 29.9 |
+| Watchers in each of the four | 500 | 1,000 |
+| Lost, or announced as gone | nobody | nobody |
+| How long a watcher heard nothing, at worst, in each division | 1.3, 1.8 and 1.8 s | 2.5, 2.3 and 0.6 s |
+| How long a player did | 0.4, 0.3 and 0.04 s | 0.08, 0.5 and 0.08 s |
+| How far a watcher is behind the players, p50, in one machine and in four | 13 and 9 ms | 22 and 19 ms |
+
+The game wants to make 30 ticks a second. With an arena that never looks whether it is a daughter, her watchers were told of another game: in 129 ticks by the time the test looked ([`watched-before.txt`](evidence/m17/watched-before.txt)).
 
 ## Limits
 
-- Watchers hear nothing for a second or so when their machine divides: the pause, and until the daughter's program has reached the first machine. What was said meanwhile is not told again. Players hear nothing for as long as the first machine stands still for the capture.
-- The daughter's program goes on a few milliseconds before the word that she is one is there, and may have been copied in the middle of a tick. So she can play one tick by herself, in which her watchers see the players a step from where they are. That was so in ONETICK.
+- Watchers hear nothing for half a second to two and a half when their machine divides: the pause, and until the daughter's program has reached the first machine. What was said meanwhile is not told again. Players hear nothing for as long as the first machine stands still for the capture.
+- The daughter's program goes on a few milliseconds before the word that she is one is there, and may have been copied in the middle of a tick. So she can play one tick by herself, in which her watchers see the players a step from where they are. That was so in one of the nine divisions kept as evidence.
 - Only watching is shared. All players are still in one machine, and one processor.
 - If the first machine is gone, no daughter has anything to pass on.
