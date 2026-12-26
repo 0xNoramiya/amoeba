@@ -56,7 +56,7 @@ Of the 348 ms the gate is shut at p50, 273 are virtax starting the daughter and 
 
 ## One at a time
 
-Each line adds to the one above it, and was measured before the next was begun. The first is commit `1fd4be6`, `both-held.txt` is `9946a20`, `written-ahead.txt` is `6ecd147`, and `after.txt` the commit after that. All files are in `docs/evidence/m7/`.
+Each line adds to the one above it, and was measured before the next was begun. The first is commit `0ea3e53`, `both-held.txt` is `a18e92e`, `written-ahead.txt` is `8274966`, and `after.txt` the commit after that. All files are in `docs/evidence/m7/`.
 
 | | p50 | p99 | worst | |
 |---|---|---|---|---|
