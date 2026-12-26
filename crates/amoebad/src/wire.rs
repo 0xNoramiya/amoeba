@@ -142,8 +142,54 @@ pub fn opens(packet: &[u8], begins: u32) -> bool {
 
 /// What the machine with this hardware address would say to hang up on whoever said `packet`.
 pub fn refusal(packet: &[u8], hardware: [u8; 6]) -> Option<[u8; 54]> {
-    let (tcp, ..) = parts(packet)?;
     let (sequence, said, last) = words(packet)?;
+    let heard = sequence.wrapping_add(said.len() as u32 + u32::from(last));
+    answer(packet, hardware, heard, RST | ACK)
+}
+
+/// What she would say to have heard everything before the number `heard`, to whoever said `packet`.
+pub fn heard(packet: &[u8], hardware: [u8; 6], heard: u32) -> Option<Vec<u8>> {
+    let (tcp, payload, _) = parts(packet)?;
+    let mut frame = answer(packet, hardware, heard, ACK)?.to_vec();
+    // In units nobody but the caller and the member know. Room for a name in any of them, and for no more than a
+    // member has in the usual one, 128 bytes.
+    frame[48..50].copy_from_slice(&512_u16.to_be_bytes());
+    if let Some(times) = times(&packet[tcp + 20..payload]) {
+        // Hers is the one the caller heard last: her clock must not run backwards. No operation, twice, fills the word.
+        frame.extend([1, 1, 8, 10]);
+        frame.extend(&times[4..]);
+        frame.extend(&times[..4]);
+        frame[46] = 8 << 4;
+        frame[17] += 12;
+    }
+    let to = frame[..6].try_into().ok()?;
+    cut(&frame, to, 1500).pop()
+}
+
+/// The clocks in the options of a TCP header: the sender's, and the one they heard last.
+fn times(mut options: &[u8]) -> Option<[u8; 8]> {
+    loop {
+        match *options {
+            [1, ..] => options = &options[1..],
+            [8, 10, ..] => return options.get(2..10)?.try_into().ok(),
+            [kind, length, ..] if kind != 0 && length >= 2 => options = options.get(usize::from(length)..)?,
+            _ => return None,
+        }
+    }
+}
+
+/// A packet that says `words` in place of its own, and hangs up behind them if they are the `last`.
+pub fn saying(packet: &[u8], words: &[u8], last: bool) -> Option<Vec<u8>> {
+    let (tcp, payload, _) = parts(packet)?;
+    let mut packet = [&packet[..payload], words].concat();
+    let length = u16::try_from(packet.len() - 14).ok()?;
+    packet[16..18].copy_from_slice(&length.to_be_bytes());
+    packet[tcp + 13] |= if last { FIN } else { 0 };
+    Some(packet)
+}
+
+fn answer(packet: &[u8], hardware: [u8; 6], heard: u32, flags: u8) -> Option<[u8; 54]> {
+    let (tcp, ..) = parts(packet)?;
     let to: [u8; 6] = packet[6..12].try_into().ok()?;
     let there = Flow {
         at: packet[26..30].try_into().ok()?,
@@ -151,9 +197,8 @@ pub fn refusal(packet: &[u8], hardware: [u8; 6]) -> Option<[u8; 54]> {
         caller_port: packet[tcp + 2..tcp + 4].try_into().ok()?,
         port: packet[tcp..tcp + 2].try_into().ok()?,
     };
-    let heard = sequence.wrapping_add(said.len() as u32 + u32::from(last));
     let expected = packet[tcp + 8..tcp + 12].try_into().ok()?;
-    Some(frame(hardware, to, &there, expected, heard.to_be_bytes(), RST | ACK))
+    Some(frame(hardware, to, &there, expected, heard.to_be_bytes(), flags))
 }
 
 /// Whether a packet opens a connection.
@@ -260,6 +305,27 @@ pub mod tests {
         assert_eq!((&frame[34..36], &frame[36..38]), (&said[36..38], &said[34..36]));
         assert_eq!((&frame[38..42], &frame[42..46]), (&77_u32.to_be_bytes()[..], &1005_u32.to_be_bytes()[..]));
         assert_eq!(frame[47], RST | ACK);
+    }
+
+    #[test]
+    fn who_was_heard_is_told_so_and_the_clock_does_not_run_back() {
+        let plain = packet(1000, 77, b"GET /");
+        let frame = heard(&plain, [2, 0, 10, 64, 0, 9], 1005).unwrap();
+        assert_eq!((&frame[38..42], &frame[42..46]), (&77_u32.to_be_bytes()[..], &1005_u32.to_be_bytes()[..]));
+        assert_eq!((frame[47], frame.len()), (ACK, 54), "no clock is told to one who tells none");
+        let mut timed = plain.clone();
+        timed.splice(54..54, [1, 1, 8, 10, 0, 0, 0, 9, 0, 0, 0, 5]);
+        (timed[46], timed[17]) = (8 << 4, timed[17] + 12);
+        let frame = heard(&timed, [2, 0, 10, 64, 0, 9], 1005).unwrap();
+        assert_eq!((&frame[54..], frame[46], frame[17]), (&[1, 1, 8, 10, 0, 0, 0, 5, 0, 0, 0, 9][..], 0x80, 52));
+        let around = u32::from(sum(&frame[26..34], 0)) + libc::IPPROTO_TCP as u32 + 32;
+        assert_eq!((sum(&frame[14..34], 0), sum(&frame[34..], around)), (0xffff, 0xffff));
+    }
+
+    #[test]
+    fn a_packet_can_say_more_than_it_said() {
+        let more = saying(&packet(1000, 77, b"GET /"), b"GET /room/one ", true).unwrap();
+        assert_eq!(words(&more), Some((1000, &b"GET /room/one "[..], true)));
     }
 
     #[test]

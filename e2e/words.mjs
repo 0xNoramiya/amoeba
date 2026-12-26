@@ -44,7 +44,11 @@ if (what === 'each') {
   // As soon as the server has hung up, from the same port.
   calls.push((async () => {
     const all = [];
-    for (let i = 0; i < 20; i++) all.push(await call('again', [ask('one')], { from: 41009 }));
+    while (all.length < 20) {
+      const it = await call('again', [ask('one')], { from: 41009 });
+      // The caller's own kernel is not done with the connection before: that was no call.
+      if (it.end === 'EADDRNOTAVAIL') await pause(1); else all.push(it);
+    }
     return { way: 'again', port: 41009, of: all.length, served: all.filter((it) => served(it, 'one')).length, slowest: Math.max(...all.map((it) => it.ms)), ends: [...new Set(all.map((it) => it.end))] };
   })());
   (await Promise.all(calls)).forEach(say);

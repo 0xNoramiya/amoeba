@@ -151,17 +151,37 @@ pub struct Asks {
 /// A caller who has begun to speak.
 struct Caller {
     since: Instant,
-    /// The number of their first byte.
+    /// The number of their first byte, and whether we know it: with the acknowledgement lost it is the first one we saw.
     begins: u32,
+    known: bool,
     packets: Vec<Vec<u8>>,
     /// The group, or 0 for none, once it is clear.
     wants: Option<u64>,
     /// The packets were passed on. They are kept until the member has answered: a daughter who is made in this moment may
     /// not have heard them.
     passed_on: bool,
+    /// How much they have said without a gap, when we last looked.
+    heard: usize,
+    /// They were told so, and will not say it again. We have to, until the member has it.
+    told: bool,
 }
 
 impl Caller {
+    /// Whether they wait for a sign that they were heard: they say again what we know. A caller may have only ten packets
+    /// on their way before that, however small.
+    fn waits_for_a_sign(&mut self, said: usize) -> bool {
+        let again = said == std::mem::replace(&mut self.heard, said);
+        again && self.known && said > 0
+    }
+
+    /// What the member hears of it. Words they were told we have come in one piece: it arrives whole or not at all.
+    fn packets(&self) -> Vec<Vec<u8>> {
+        let first = self.packets.iter().find(|packet| wire::words(packet).is_some_and(|(at, ..)| at == self.begins));
+        let (said, ended) = self.words();
+        let whole = first.filter(|_| self.told).and_then(|first| wire::saying(first, &said, ended));
+        whole.map_or_else(|| self.packets.clone(), |whole| vec![whole])
+    }
+
     /// What they have said without a gap, and whether that was all.
     fn words(&self) -> (Vec<u8>, bool) {
         let mut parts: Vec<_> = self.packets.iter().filter_map(|packet| wire::words(packet)).collect();
@@ -211,8 +231,11 @@ impl Coming {
         if self.bytes + packet.len() > MOST_KEPT {
             return None;
         }
+        let known = begins.is_some();
         let begins = begins.unwrap_or(first);
-        let fresh = || Caller { since: now, begins, packets: Vec::new(), wants: None, passed_on: false };
+        let packets = Vec::new();
+        let fresh =
+            || Caller { since: now, begins, known, packets, wants: None, passed_on: false, heard: 0, told: false };
         let caller = self.callers.entry(flow).or_insert_with(fresh);
         if !caller.packets.iter().any(|kept| wire::place(kept) == wire::place(packet)) {
             self.bytes += packet.len();
@@ -309,7 +332,12 @@ impl Daemon {
         if caller.wants.is_none() {
             let (said, ended) = caller.words();
             caller.wants = match by.read(&said, ended) {
-                Wants::Unclear => return,
+                Wants::Unclear => {
+                    if caller.waits_for_a_sign(said.len()) {
+                        self.tell(&programs, caller, door, said.len());
+                    }
+                    return;
+                }
                 Wants::None if said.is_empty() => return self.refuse(&programs, &mut coming, door, &flow),
                 Wants::None => Some(0),
                 Wants::Group(group) => Some(group),
@@ -355,12 +383,27 @@ impl Daemon {
         let caller = coming.callers.get_mut(flow).expect("still there");
         caller.passed_on = true;
         // Nothing may come between the entry and these words: what overtakes them finds no connection.
-        for frame in caller.packets.iter().flat_map(|packet| cut(packet, hardware, mtu)) {
-            if let Err(error) = self.wire.say(home, hardware, &frame) {
+        self.pass_on(caller, home, hardware, mtu);
+        true
+    }
+
+    fn pass_on(&self, caller: &Caller, to: u32, hardware: [u8; 6], mtu: usize) {
+        for frame in caller.packets().iter().flat_map(|packet| cut(packet, hardware, mtu)) {
+            if let Err(error) = self.wire.say(to, hardware, &frame) {
                 println!("a newcomer's words are lost: {error}");
             }
         }
-        true
+    }
+
+    /// Tells a caller that we have heard this much, in the first machine's name: nobody has the connection yet.
+    fn tell(&self, programs: &Programs, caller: &mut Caller, door: u32, said: usize) {
+        let first = programs.member(door).zip(caller.packets.last());
+        let heard = caller.begins.wrapping_add(said as u32);
+        let Some(frame) = first.and_then(|(first, last)| wire::heard(last, first.hardware, heard)) else { return };
+        match programs.utter(door, &frame) {
+            Ok(()) => caller.told = true,
+            Err(error) => println!("a caller does not hear that we have heard them: {error:#}"),
+        }
     }
 
     /// Lets in whoever had to wait and need not any more.
@@ -450,6 +493,13 @@ impl Daemon {
             .collect();
         for flow in connected {
             coming.forget(&flow);
+        }
+        // They do not say it again themselves.
+        for (flow, caller) in coming.callers.iter().filter(|(_, it)| it.passed_on && it.told) {
+            let Some(owner) = programs.owner(flow).filter(|owner| !owner.is_gated()) else { continue };
+            if let Some((member, mtu)) = programs.member(owner.member).zip(mtu_of(owner.member)) {
+                self.pass_on(caller, owner.member, member.hardware, mtu);
+            }
         }
         let silent: Vec<Flow> = coming.callers.iter().filter(|(_, it)| old(it)).map(|(flow, _)| *flow).collect();
         for flow in silent {
@@ -684,6 +734,32 @@ mod tests {
         assert_eq!(coming.bytes, bytes);
         coming.forget(&FLOW);
         assert_eq!(coming.bytes, 0);
+    }
+
+    #[test]
+    fn who_repeats_themselves_waits_for_a_sign() {
+        let (mut coming, now) = (Coming::default(), Instant::now());
+        let mut waits = |at: u32, words: &str, begins| {
+            let caller = coming.keep(FLOW, &packet(100 + at, 7, words.as_bytes()), begins, now).unwrap();
+            let said = caller.words().0.len();
+            caller.waits_for_a_sign(said)
+        };
+        assert!(!waits(0, "G", Some(100)));
+        assert!(!waits(1, "E", Some(100)));
+        assert!(waits(0, "GE", Some(100)), "nothing new in it");
+        assert!(!waits(2, "T", Some(100)));
+        let caller = coming.callers.get_mut(&FLOW).unwrap();
+        assert_eq!(caller.packets().len(), 4);
+        caller.told = true;
+        let all = caller.packets();
+        assert_eq!(all.iter().map(|it| wire::words(it).unwrap()).collect::<Vec<_>>(), [(100, &b"GET"[..], false)]);
+        coming.forget(&FLOW);
+        let mut unknown = || {
+            let caller = coming.keep(FLOW, &packet(105, 7, b"oom"), None, now).unwrap();
+            let said = caller.words().0.len();
+            caller.waits_for_a_sign(said)
+        };
+        assert!(!unknown() && !unknown(), "there may be something before it that nobody heard");
     }
 
     #[test]

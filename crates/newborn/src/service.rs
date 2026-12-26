@@ -285,7 +285,9 @@ impl Newborn for Service {
         if off {
             cookies::off(Path::new(PROC), &std::mem::take(&mut state.before))?;
         } else {
-            for (space, before) in cookies::on(Path::new(PROC), &ports)? {
+            // virtax passes on the words of this status. Of an unknown error it says that nobody answers.
+            let refused = |error: std::io::Error| Status::failed_precondition(error.to_string());
+            for (space, before) in cookies::on(Path::new(PROC), &ports).map_err(refused)? {
                 // Asked twice, the second time finds what we set ourselves.
                 state.before.entry(space).or_insert(before);
             }
