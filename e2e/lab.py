@@ -1,17 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 """What the tests against the virtax on this server share. All a test makes carries the label amoeba.family=NAME, so tests
 with different names can run side by side, and each cleans up after itself."""
-import itertools, json, os, re, socket, subprocess, sys, threading, time, signal, urllib.request
+import itertools, json, os, re, socket, subprocess, sys, threading, time, signal
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 T0 = time.monotonic(); PUBLIC = '10.45.15.238'
-
-def image(name):
-    """An image of Docker Hub's, from the registry on this server if e2e/image.sh has put it there: a run of all tests
-    asks for more images than Docker Hub gives anybody in an hour, and then virtax waits, without an end."""
-    ours, (path, tag) = os.environ.get('REGISTRY', '10.255.255.249:5000'), name.split(':')
-    try: urllib.request.urlopen(urllib.request.Request(f'http://{ours}/v2/{path}/manifests/{tag}', headers={'Accept': '*/*'}), timeout=2).close(); return f'{ours}/{name}'
-    except OSError: return f'docker.io/{name}'
-BUSYBOX, NODE = image('library/busybox:1.37'), image('library/node:24-alpine')
+# Docker's own images where Docker publishes them a second time. Docker Hub gives 100 an hour to whoever has no account,
+# and a run of all tests asks for more: then virtax waits.
+BUSYBOX, NODE = 'public.ecr.aws/docker/library/busybox:1.37', 'public.ecr.aws/docker/library/node:24-alpine'
 
 def say(*w): print(f'{time.monotonic() - T0:7.3f}s ', *w, flush=True)
 def sh(*w, check=True, **k):
