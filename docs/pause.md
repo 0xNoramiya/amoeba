@@ -49,7 +49,7 @@ The last line has one slow run of 20 in it, in which virtax took 471 ms to start
 
 - **A second point for each division**, for the second or so it takes. It holds what the mother changes meanwhile.
 - **The search reads all memory of every process.** For 2 GiB that is 0.7 seconds of the mother's processor the first time. Right after a capture it is 22, because each page is then slow to touch once (`e2e/memory.py`, `docs/evidence/m7/memory.txt`). It takes a quarter of the processor while the program wants all of it, so a division right after another begins later: up to 62 seconds in the runs with 2 GiB. Nobody waits meanwhile. With the lowest priority a busy program starves it, and that is just when machines divide.
-- **A division that is called off** takes longer to be forgotten than the others. What the mother says behind her gate is not held, since her daughter says all of it herself. If there is no daughter in the end, the callers wait for the mother's own timer: after 10 seconds of a shut gate, which is the longest there is, they had heard nothing for 13.3.
+- **A division that is called off** takes longer to be forgotten than the others. What the mother says behind her gate is not held, since her daughter says all of it herself. If there is no daughter in the end, the callers wait for the mother's own timer: after a gate that was shut for 10 seconds they had heard nothing for 13.3. It has been 5 seconds at most since.
 - **Between the search and the capture a program may make a new generator**, in a process or a thread that starts just then. Its copy in the daughter draws the same numbers until a second search in the background has found it.
 
 ## What is left

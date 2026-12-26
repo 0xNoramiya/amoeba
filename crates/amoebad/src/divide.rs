@@ -20,8 +20,9 @@ use crate::daemon::Daemon;
 use crate::family::{Family, Member, half};
 use crate::programs::{self, Flow, MOST_HOMES, name_of, tap_of};
 
-/// How long the gate may stay shut. A caller's TCP outlives this easily; what fails later than this has failed.
-const PATIENCE: Duration = Duration::from_secs(10);
+/// How long the gate may stay shut. Four families that divide at once take 1.5 seconds at p99: what takes longer than
+/// this is stuck, and the callers are better off with the mother.
+const PATIENCE: Duration = Duration::from_secs(5);
 /// How long the mother's memory may take to be written before the gate shuts. Nobody waits for it.
 const WRITING: Duration = Duration::from_secs(120);
 /// A point that took longer than this had much to write, and meanwhile much may have changed again.
@@ -168,7 +169,11 @@ impl Daemon {
         };
         steps.done("admit");
         // The point of no return, for each connection by itself.
-        self.programs().open_gate(&moving, born.member.tap)?;
+        if let Err(error) = self.programs().open_gate(&moving, born.member.tap) {
+            // Some are hers and some still wait. A daemon that starts gives those back to the mother, and ends the rest.
+            println!("the gate opened only in part, starting anew: {error:#}");
+            std::process::exit(1);
+        }
         let gate_shut_ms = shut.elapsed().as_secs_f64() * 1e3;
         self.play(&moving);
         self.show_opened(&family, &mother, &born.member, &moving, gate_shut_ms);
@@ -369,8 +374,16 @@ impl Daemon {
         let mut left = 0;
         for round in 0..=ROUNDS {
             left = 0;
+            let mut failed = None;
             for (member, borrowed) in of {
-                let sockets = self.cluster.sockets(&member.machine).await?;
+                let sockets = match self.cluster.sockets(&member.machine).await {
+                    Ok(sockets) => sockets,
+                    // She may be gone. The strays of the others are reset all the same.
+                    Err(error) => {
+                        failed = Some(error);
+                        continue;
+                    }
+                };
                 let programs = self.programs();
                 for socket in sockets {
                     let flow = Flow::from(socket);
@@ -381,7 +394,7 @@ impl Daemon {
                 }
             }
             if left == 0 {
-                return Ok((round, 0));
+                return failed.map_or(Ok((round, 0)), Err);
             }
             tokio::time::sleep(BETWEEN_ROUNDS).await;
         }

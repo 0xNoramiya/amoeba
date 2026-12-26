@@ -6,6 +6,7 @@
   no-room    the daughter does not fit on the worker, which gives out twice its 31 GiB
   killed     the daemon is killed under load, then while the gate is shut, and divides again after each
   gone       a daughter is removed behind the daemon's back, then the first machine; another takes her address
+  removed    somebody removes the daughter while she is being started, then a mother whose gate is shut
   stalled    virtax stops answering before the gate is shut, then while it is
 """
 import re, subprocess, sys, time
@@ -33,7 +34,7 @@ class Stalled:
     def __exit__(self, *_): sh('sudo', 'kill', '-CONT', self.worker)
 
 with Lab('divide-' + what, memory='22GiB' if what == 'no-room' else None) as lab:
-    lab.adopt(); callers = lab.callers(TALKING, QUIET, {'plain': 14, 'no-room': 8, 'killed': 26, 'stalled': 45, 'gone': 8}[what]); time.sleep(1.5)
+    lab.adopt(); callers = lab.callers(TALKING, QUIET, {'plain': 14, 'no-room': 8, 'killed': 26, 'stalled': 45, 'gone': 8, 'removed': 20}[what]); time.sleep(1.5)
     if what == 'plain':
         d = judged(lab, amoeba('divide', lab.mother)); e = judged(lab, amoeba('divide', d), 50); say('callers:', spread(lab))
         lab.is_('everyone is somewhere', sorted(spread(lab).values()) == [50, 50, 100], spread(lab))
@@ -63,6 +64,21 @@ with Lab('divide-' + what, memory='22GiB' if what == 'no-room' else None) as lab
         lab.is_('a family without its first machine is none', was not in json.dumps(amoeba('family')), amoeba('family')); lab.gone(d)
         # A machine that gets her address would lose callers to what is left in OWNERS.
         lab.is_('nothing is left of her connections', lab.entries() == 0, lab.entries()); sys.exit(lab.end())
+    if what == 'removed':
+        made = lambda: [m['id'] for m in json.loads(vx('machine', 'list', '--label', f'amoeba.family={lab.mother}', '--json'))['machines'] if m['id'] not in known]
+        known = []; it = at_the_gate(lab.mother)
+        while not made(): pass
+        lab.gone(made()[0]); why = it.communicate()[0].strip(); lab.is_('without a daughter the division is called off', 'called off' in why, why)
+        time.sleep(1); lab.is_('the mother has everyone', spread(lab) == {lab.mother: 200}, spread(lab)); lab.is_('nothing is left over', left_over(lab) == [], left_over(lab))
+        d = judged(lab, amoeba('divide', lab.mother)); it = at_the_gate(d); lab.gone(d); say('whoever asked was told:', it.communicate()[0].strip()); time.sleep(3); s = spread(lab)
+        lab.is_('those who moved live on without the mother', len(s) == 2 and d not in s and sorted(s.values()) == [50, 100], s); e = next(m for m in s if m != lab.mother)
+        there = inside(e, 'cat', '/proc/net/tcp').splitlines()
+        # A copy that speaks is reset by itself. Those of the quiet callers, on port 7002, are the ones that stay.
+        copies = sum(l.split()[3] == '01' and l.split()[1][-5:] in (':1B58', ':1B5A') for l in there[1:]) - s[e]
+        lab.is_('no copy of the others is left in her', copies == 0, copies)
+        # vx leaves the disk of a machine it removes.
+        judged(lab, amoeba('divide', lab.mother), 50); lab.is_('the next division takes away what else is left', left_over(lab) == [], left_over(lab))
+        final = callers.until('FINAL'); lab.is_('only the callers of the one who was removed are lost, and none waits for ever', re.search(r'lost=50 hung=0 wrong=0', final), final)
     if what == 'stalled':
         with Stalled(): it = order(lab.mother); time.sleep(5)
         said = it.communicate()[0]; shut = re.search(r'shut for (\d+) ms', said); lab.is_('before the gate a division waits, and nobody else does', shut and int(shut[1]) < 2000, shut and shut[0])

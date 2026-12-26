@@ -176,6 +176,8 @@ pub struct Daemon {
     programs: Mutex<Programs>,
     families: Mutex<Vec<Family>>,
     written: PathBuf,
+    /// One adoption at a time, or a machine could become the first of two families.
+    adopting: tokio::sync::Mutex<()>,
     /// One division or retirement of a family at a time, by the first machine.
     turns: Mutex<HashMap<String, Turn>>,
     resets: Arc<AtomicU64>,
@@ -258,6 +260,7 @@ impl Daemon {
             programs: Mutex::new(programs),
             families: Mutex::new(family::load(&written).with_context(|| format!("reading {}", written.display()))?),
             written,
+            adopting: tokio::sync::Mutex::default(),
             turns: Mutex::default(),
             resets: Arc::default(),
             tended: Mutex::default(),
@@ -416,6 +419,7 @@ impl Daemon {
     }
 
     async fn adopt(&self, machine: &str, ports: Vec<u16>, net: Option<&str>) -> Result<Answer> {
+        let _alone = self.adopting.lock().await;
         // One that is gone may have had the address this one has now.
         self.look_after_all();
         ensure!(self.family_of(machine).is_err(), "{machine} belongs to a family already");

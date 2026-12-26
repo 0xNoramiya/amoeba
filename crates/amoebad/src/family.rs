@@ -103,7 +103,7 @@ pub fn load(path: &Path) -> io::Result<Vec<Family>> {
     }
 }
 
-/// Writes them whole or not at all, and only returns once they would survive a crash.
+/// Writes them whole or not at all, also when the server stops in the middle.
 pub fn save(path: &Path, families: &[Family]) -> io::Result<()> {
     let beside = path.with_extension("new");
     fs::write(&beside, serde_json::to_vec_pretty(families)?)?;
