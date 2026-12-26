@@ -73,7 +73,7 @@ class Callers:
             if data and seq == wanted & 0xffffffff: body += data; wanted += len(data)
             ends = flags & 1 and seq + len(data) & 0xffffffff == wanted & 0xffffffff
             serves.say(self.segment(to, mine, wanted + bool(ends), 0x11 if ends else 0x10, b'\1\1\x08\n' + struct.pack('!II', now(), clock or 0)))
-            if ends: return ('the clock ran back' if back else 'served' if body == f'asked={request.split(bytes([13]))[0].decode()}\n'.encode() + b'x' * 20000 else 'wrong'), said
+            if ends: return ('the clock ran back' if back else 'served' if re.fullmatch(b'asked=' + re.escape(request.split(bytes([13]))[0]) + rb'\nagain=\d+ x+', body) and len(body.split(b'\n')[1]) == 20000 else 'wrong'), said
 def behind(said, one, other): return (said[one][4] - said[other][4] & 0xffffffff ^ 0x80000000) - 0x80000000
 def play(it):
     taps = [Tap(m) for m in it['members']]; callers = Callers(it['family'], it['me'], it['first']); say = lambda *w: print(*w, flush=True); T0 = time.monotonic(); bad = 0

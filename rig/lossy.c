@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // lossy LINK PERCENT: of the packets to and from the machine behind this tap so many are lost, each by chance, until this
-// program ends. For kernels without netem.
+// program ends, and it ends when the tap is gone. For kernels without netem.
 #include <bpf/bpf.h>
 #include <linux/bpf.h>
 #include <net/if.h>
@@ -24,5 +24,5 @@ int main(int count, char **words)
 	LIBBPF_OPTS(bpf_link_create_opts, front, .flags = BPF_F_BEFORE);
 	if (it < 0 || bpf_link_create(it, tap, BPF_TCX_EGRESS, &front) < 0 || bpf_link_create(it, tap, BPF_TCX_INGRESS, &front) < 0) { perror("lossy"); return 1; }
 	printf("lossy\n"); fflush(stdout);
-	for (;;) pause();
+	while (if_nametoindex(words[1]) == (unsigned)tap) sleep(1);
 }
