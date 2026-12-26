@@ -60,6 +60,13 @@ def at_the_gate(m):
         if re.match(r' *(gate:|divided|called off)', line): break
     log.stdout.close(); return it
 
+def silence(m, silent):
+    """Has a machine's guest service answer nobody, or go on. For that it has to be the one of e2e/unreachable.sh."""
+    inside(m, *(['touch', '/silence'] if silent else ['rm', '/silence'])); t = time.monotonic()
+    while (inside(m, 'ls', '/silenced', check=False) == '/silenced') != silent:
+        if time.monotonic() - t > 5: sys.exit('this is not the guest service of e2e/unreachable.sh: see e2e/unreachable.py')
+        time.sleep(0.1)
+
 class Said:
     """A command inside a machine that outlives a restart of virtax's worker, and all it says."""
     n = itertools.count(1)

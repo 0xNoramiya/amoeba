@@ -3,7 +3,8 @@
 """What a program gets that wants to help with its own division.
   . ~/virtax-one/env; bash deploy/install.sh; bash rig/images.sh; cargo build --release --target x86_64-unknown-linux-musl -p swarm; python3 e2e/helped.py WHAT
   hooks     a command before each division and one after it, in the mother: when it divides, when the first command fails or takes too long, when it is called off, and when the daemon dies
-  slow      the family is looked after while a daughter takes long to settle; one member who does not answer holds nobody up after a restart; the first machine is let go of right after her last daughter, and hears that she is gone
+  slow      the family is looked after while a daughter takes long to settle; the first machine is let go of right after her last daughter, and hears that she is gone
+  silent    the daemon dies during a division, and one member's guest service does not answer the next one: the new daughter settles all the same. It needs the guest service of e2e/unreachable.py
   pinned    a group that stays with the first machine however large it is, by its port and by its name
   moved     each half knows who went to the other one before their connections end in it, and the arena announces nobody as gone
   dial      whom a daughter reaches when she calls her mother
@@ -47,20 +48,22 @@ if what == 'slow':
     LOG = '/tmp/hooks'; hook = lambda script, seconds: {'command': ['/bin/sh', '-c', script], 'seconds': seconds}
     config = {'on_settled': hook(f'sleep 7; echo settled >> {LOG}', 9), 'on_gone': hook(f'echo gone $AMOEBA_DAUGHTER >> {LOG}', 5)}
     with Lab('slow', given=['--config', f'amoeba={json.dumps(config)}']) as lab:
-        lab.adopt(); callers = lab.callers(40, 0, 90); said = lambda: inside(lab.mother, 'cat', LOG, check=False).splitlines(); it = order(lab.mother)
+        lab.adopt(); callers = lab.callers(40, 0, 25); said = lambda: inside(lab.mother, 'cat', LOG, check=False).splitlines(); it = order(lab.mother)
         while len(lab.members()) < 2: time.sleep(0.05)
-        d = lab.members()[1]; time.sleep(3); had = len(lab.hers(d)); more = lab.callers(20, 0, 75); has = len(lab.hers(d)); lab.is_('newcomers come to a daughter who has not settled yet', it.poll() is None and has - had >= 10, f'{had} callers, then {has}'); it.communicate()
-        def to_newborn(signal): inside(d, 'sh', '-c', f'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != newborn ] || kill -{signal} ${{p#/proc/}}; done')
-        to_newborn('STOP'); it = order(lab.mother)
-        while len(lab.members()) < 3: time.sleep(0.02)
-        killed(lab); it.communicate(); last = lab.members()[-1]; t = time.monotonic(); settled = lambda: 'settled' in inside(last, 'cat', LOG, check=False)
-        while not settled() and time.monotonic() - t < 60: time.sleep(0.5)
-        lab.is_('the daemon died, and a member does not answer: the new daughter settles all the same', settled() and last != d, f'{time.monotonic() - t:.0f} s later')
-        to_newborn('CONT'); lab.nothing_lost('nobody was lost', callers); lab.nothing_lost('nor of those who came later', more)
+        d = lab.members()[1]; time.sleep(3); had = len(lab.hers(d)); more = lab.callers(20, 0, 10); has = len(lab.hers(d)); lab.is_('newcomers come to a daughter who has not settled yet', it.poll() is None and has - had >= 10, f'{had} callers, then {has}'); it.communicate()
+        lab.nothing_lost('nobody was lost', callers); lab.nothing_lost('nor of those who came later', more); amoeba('divide', lab.mother)
         ds = lab.members()[1:]
         for d in ds: say(sh('sudo', 'amoeba', 'retire', d, '--drain').strip())
         say(sh('sudo', 'amoeba', 'retire', lab.mother).strip()); lab.is_('the first machine heard of both who are gone, though she was let go of at once', sorted(said()) == sorted(f'gone {d}' for d in ds), said())
         sys.exit(lab.end())
+
+if what == 'silent':
+    with Lab('silent', given=['--config', f'amoeba={json.dumps({"on_settled": {"command": ["/bin/sh", "-c", "echo settled >> /tmp/hooks"]}})}']) as lab:
+        lab.adopt(); callers = lab.callers(40, 20, 75); d = amoeba('divide', lab.mother)['daughter']; silence(d, True); it = order(lab.mother)
+        while len(lab.members()) < 3: time.sleep(0.02)
+        killed(lab); it.communicate(); last = lab.members()[-1]; t = time.monotonic(); settled = lambda: 'settled' in inside(last, 'cat', '/tmp/hooks', check=False)
+        while not settled() and time.monotonic() - t < 40: time.sleep(0.5)
+        lab.is_('the new daughter settles, though a member does not answer', settled() and last != d, f'{time.monotonic() - t:.0f} s later'); silence(d, False); lab.nothing_lost('nobody was lost', callers)
 
 if what == 'pinned':
     ROOMS = 4
