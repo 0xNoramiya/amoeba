@@ -1,36 +1,49 @@
 // SPDX-License-Identifier: Apache-2.0
 // asks PORT...   a server who reads one request line, says it back with 20000 bytes behind it, and hangs up. Every
-// connection for itself, and nothing in it knows about Amoeba.
+// connection for itself, all at once, and nothing in it knows about Amoeba. Whoever takes longer than ten seconds for the
+// line gets back what there is of it.
+#define _GNU_SOURCE
 #include <arpa/inet.h>
+#include <errno.h>
 #include <poll.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
-#include <sys/time.h>
+#include <time.h>
 #include <unistd.h>
+enum { MOST = 8192, LINE = 512 };
+static struct pollfd at[MOST]; static struct { char in[LINE]; int have; long until; } who[MOST];
+static long now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec; }
+static void answer(int c, char *in)
+{
+	char out[20600]; in[strcspn(in, "\r\n")] = 0;
+	int all = snprintf(out, 600, "asked=%s\n", in); memset(out + all, 'x', 20000);
+	// All of it fits in what a socket holds.
+	if (write(c, out, all + 20000) < all + 20000) fprintf(stderr, "said in part\n");
+	close(c);
+}
 int main(int count, char **ports)
 {
-	struct pollfd at[16]; int many = 0; signal(SIGPIPE, SIG_IGN);
-	for (int i = 1; i < count && many < 16; i++) {
-		int s = socket(AF_INET, SOCK_STREAM, 0), one = 1; setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+	int listening = 0, many; signal(SIGPIPE, SIG_IGN);
+	for (int i = 1; i < count && listening < 16; i++) {
+		int s = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK, 0), one = 1, room = 1 << 16; setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one); setsockopt(s, SOL_SOCKET, SO_SNDBUF, &room, sizeof room);
 		struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(atoi(ports[i])) };
-		if (bind(s, (void *)&a, sizeof a) || listen(s, 512)) { perror("listen"); return 1; }
-		at[many++] = (struct pollfd){ s, POLLIN, 0 };
+		if (bind(s, (void *)&a, sizeof a) || listen(s, 4096)) { perror("listen"); return 1; }
+		at[listening++] = (struct pollfd){ s, POLLIN, 0 };
 	}
-	for (;;) {
-		poll(at, many, -1);
-		for (int i = 0; i < many; i++) {
-			if (!(at[i].revents & POLLIN)) continue;
-			int c = accept(at[i].fd, 0, 0), have = 0; char in[512] = {0}, out[20600]; struct timeval patience = { 2, 0 };
-			if (c < 0) continue;
-			setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &patience, sizeof patience);
-			while (have < 511 && !memchr(in, '\n', have)) { int l = read(c, in + have, 511 - have); if (l <= 0) break; have += l; }
-			in[strcspn(in, "\r\n")] = 0;
-			int all = snprintf(out, 600, "asked=%s\n", in); memset(out + all, 'x', 20000); all += 20000;
-			for (int done = 0, l; done < all && (l = write(c, out + done, all - done)) > 0;) done += l;
-			close(c);
+	for (many = listening;;) {
+		poll(at, many, 1000);
+		for (int i = many - 1; i >= listening; i--) {
+			int c = at[i].fd, late = now() > who[i].until, l = at[i].revents ? read(c, who[i].in + who[i].have, LINE - 1 - who[i].have) : 1;
+			if (at[i].revents && l > 0) who[i].have += l;
+			if (l > 0 && !late && who[i].have < LINE - 1 && !memchr(who[i].in, '\n', who[i].have)) continue;
+			who[i].in[who[i].have] = 0; answer(c, who[i].in);
+			at[i] = at[--many]; who[i] = who[many];
 		}
+		for (int i = 0; i < listening; i++)
+			for (int c; many < MOST && (at[i].revents & POLLIN) && (c = accept4(at[i].fd, 0, 0, SOCK_NONBLOCK)) >= 0; many++)
+				at[many] = (struct pollfd){ c, POLLIN, 0 }, who[many].have = 0, who[many].until = now() + 10;
 	}
 }

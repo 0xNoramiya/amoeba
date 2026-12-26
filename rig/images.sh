@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 INC=-I/usr/include/$(uname -m)-linux-gnu
 clang -O2 -g -Wall -target bpf -mcpu=v3 $INC -Ibpf -c bpf/amoeba.bpf.c -o bpf/amoeba.bpf.o
 clang -O2 -g -Wall -target bpf -mcpu=v3 $INC -c rig/standin.bpf.c -o rig/standin.bpf.o
-for p in hostd late; do gcc -O2 -static -o rig/$p rig/$p.c -lbpf -lelf -lz -lzstd 2>/dev/null; done
+for p in hostd late lossy; do gcc -O2 -static -o rig/$p rig/$p.c -lbpf -lelf -lz -lzstd 2>/dev/null; done
 for p in server callers upstream bulk toobig layers find knock wipes asks flood; do gcc -O2 -static -o rig/$p rig/$p.c; done
 gcc -O2 -Wall -Wextra -static -o guest/newborn guest/newborn.c
 out=rig/out; rm -rf $out/h $out/g   # out/run is root's, and divide.py clears it

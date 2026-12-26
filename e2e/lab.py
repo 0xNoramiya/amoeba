@@ -25,12 +25,21 @@ def write(m, *files):
 # A test that is told to stop still removes its machines.
 signal.signal(signal.SIGTERM, lambda *_: sys.exit('told to stop'))
 
+def disturbed(how, tap, much):
+    name = next(l['ifname'] for l in json.loads(sh('ip', '-j', 'link')) if l['ifindex'] == tap)
+    it = subprocess.Popen(['sudo', f'rig/{how}', name, str(much)], stdout=subprocess.PIPE, text=True)
+    if it.stdout.readline() != how + '\n': sys.exit(f'rig/{how} did not start')
+    return it
+def tap_at(address):
+    """The tap of the machine at this address, from virtax's own map."""
+    it = json.loads(sh('sudo', 'bpftool', '-j', 'map', 'lookup', 'pinned', '/sys/fs/bpf/virtax-net/VIRTAX_NETS', 'key', *address.split('.')))
+    return int.from_bytes([int(x, 16) for x in it['value'][16:20]], 'little')
 def slowed(tap, ms):
     """Every packet to the machine behind this tap arrives so much later, for as long as she lives."""
-    name = next(l['ifname'] for l in json.loads(sh('ip', '-j', 'link')) if l['ifindex'] == tap)
-    it = subprocess.Popen(['sudo', 'rig/late', name, str(ms)], stdout=subprocess.PIPE, text=True)
-    if it.stdout.readline() != 'late\n': sys.exit('rig/late did not start')
-    return it
+    return disturbed('late', tap, ms)
+def lossy(tap, percent):
+    """So many of the packets to and from this machine are lost, whoever sent them, for as long as she lives."""
+    return disturbed('lossy', tap, percent)
 
 def daemon(): return sh('systemctl', 'show', '-P', 'MainPID', 'amoeba').strip()
 def killed(lab):
