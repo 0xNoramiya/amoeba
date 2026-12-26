@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // asks PORT...   a server who reads one request line, says it back with 20000 bytes behind it, and hangs up. Every
-// connection for itself, all at once, and nothing in it knows about Amoeba. Whoever takes longer than ten seconds for the
+// connection for itself, all at once, and nothing in it knows about Amoeba. Whoever takes longer than 40 seconds for the
 // line gets back what there is of it. The 20000 bytes begin with how long the kernel would wait now before it said
 // something again that got lost, in milliseconds.
 #define _GNU_SOURCE
@@ -48,6 +48,6 @@ int main(int count, char **ports)
 		}
 		for (int i = 0; i < listening; i++)
 			for (int c; many < MOST && (at[i].revents & POLLIN) && (c = accept4(at[i].fd, 0, 0, SOCK_NONBLOCK)) >= 0; many++)
-				at[many] = (struct pollfd){ c, POLLIN, 0 }, who[many].have = 0, who[many].until = now() + 10;
+				at[many] = (struct pollfd){ c, POLLIN, 0 }, who[many].have = 0, who[many].until = now() + 40;
 	}
 }

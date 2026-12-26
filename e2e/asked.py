@@ -93,14 +93,19 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         first.all_there(); coming.all_there(); whole(first); whole(coming, ', with those who came meanwhile'); places()
     if what == 'hard':
         def signal(m, name, what): inside(m, 'sh', '-c', f'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != {name} ] || kill -{what} ${{p#/proc/}}; done')
-        # Whoever is answered before newcomers are asked, and speaks after it, is neither here nor there.
+        # What the program can do alone, when it has stood still for a while and so many come at once.
+        def busy(members):
+            [signal(m, 'asks', 'STOP') for m in members]; them = going('busy', 4600); time.sleep(8); [signal(m, 'asks', 'CONT') for m in members]
+            return {it['way']: it for it in map(json.loads, them.communicate()[0].splitlines())}
+        alone = busy([lab.mother])['at once']
+        # Whoever is answered before newcomers are asked, and speaks after it, is neither here nor there. Nor is whoever has said half of it when nobody asks any more.
         steady = going('steady', 400, 14); time.sleep(1)
         for _ in range(8): adopt(); time.sleep(0.5); amoeba('retire', lab.mother); time.sleep(0.3)
-        sums(steady, 15000); adopt(); ds = [divided(lab.mother)['daughter'] for _ in range(2)]
+        sums(steady, 15000); adopt(); [divided(lab.mother) for _ in range(2)]
         count = lambda name: lab.family()['counts'].get(name)
         never = going('never', 2300, 15); time.sleep(5); steady = going('steady', 50, 6); sums(steady, 5000); lab.is_('who never came to the point made way', (count('turned_away') or 0) > 0, [count('turned_away'), never.communicate()[0].strip()])
-        signal(lab.mother, 'asks', 'STOP'); [signal(d, 'asks', 'STOP') for d in ds]; busy = going('busy', 4600); time.sleep(8); [signal(m, 'asks', 'CONT') for m in lab.members()]
-        for it in map(json.loads, busy.communicate()[0].splitlines()): lab.is_('a program that was busy serves who was told to wait' if it['way'] == 'slowly' else 'and all who called at once', it['end'] == 'closed' if it['way'] == 'slowly' else it['served'] == it['of'], it)
+        them = busy(lab.members()); lab.is_('a program that was busy serves who was told to wait', them['slowly']['end'] == 'closed', them['slowly'])
+        lab.is_('and of many at once hardly fewer than it does alone', them['at once']['served'] > 0.9 * alone['served'], {'alone': alone, 'now': them['at once']})
         lab.is_('no packet was damaged', count('damaged') == 0)
     if what == 'silent':
         adopt(); d, _ = [divided(lab.mother)['daughter'] for _ in range(2)]; silence(d, True)

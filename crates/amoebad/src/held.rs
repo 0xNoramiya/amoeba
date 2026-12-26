@@ -15,7 +15,7 @@ use tokio::io::unix::AsyncFd;
 
 use crate::asks::BESIDE;
 use crate::daemon::Daemon;
-use crate::programs::{ANYBODY, Flow, WAIT, mtu_of};
+use crate::programs::{ANYBODY, Flow, Owner, WAIT, mtu_of};
 use crate::wire::{self, Place, cut};
 
 /// All that is kept at most, in bytes. What does not fit is lost, and whoever said it says it again.
@@ -90,6 +90,12 @@ fn read(report: &[u8]) -> Option<(Flow, By, &[u8])> {
     Some((flow, by, rest.get(..length as usize)?))
 }
 
+/// Whether a member refused these words before she had the connection, and has it by now. The caller must not hear of it.
+/// If she has it no more, she says so again to whatever they say next.
+fn is_past(owner: Option<Owner>, member: u32, packet: &[u8]) -> bool {
+    wire::refuses(packet) && owner.is_some_and(|owner| owner.is_live() && owner.member == member)
+}
+
 /// Reads what the programs held, for ever.
 pub async fn listen(reports: RingBuf<MapData>, daemon: Arc<Daemon>) -> Result<()> {
     // SAFETY: the ring buffer owns its descriptor and keeps it open and the same for as long as it lives.
@@ -125,11 +131,14 @@ impl Daemon {
         if let Some((door, pattern)) = self.asked_at(&flow).filter(|_| by == By::Caller) {
             return self.hear_out(door, &pattern, flow, packet);
         }
-        if let By::Machine(member) = by
-            && wire::resets(packet)
-            && self.programs().owner(&flow).is_some_and(|owner| owner.is_coming_to(member))
-        {
-            return self.refused(&flow, member);
+        if let By::Machine(member) = by {
+            let owner = self.programs().owner(&flow);
+            if wire::resets(packet) && owner.is_some_and(|owner| owner.is_coming_to(member)) {
+                return self.refused(&flow, member);
+            }
+            if is_past(owner, member, packet) {
+                return;
+            }
         }
         let door = self.door_at(flow.at.into()).filter(|_| by == By::Caller && wire::dials(packet));
         // Under the lock of the programs, so that no gate opens between the look and the keeping.
@@ -198,6 +207,18 @@ mod tests {
         assert_eq!(held.take(&FLOW), [his.as_slice(), &[hers]].concat());
         assert_eq!(held.bytes, packet(1, 1, b"another's").len() + BESIDE);
         assert!(held.take(&FLOW).is_empty());
+    }
+
+    #[test]
+    fn a_refusal_from_before_the_answer_is_not_passed_on() {
+        let (mut refuses, mut breaks_off) = (packet(100, 0, b""), packet(100, 7, b""));
+        (refuses[47], breaks_off[47]) = (4, 4 | 16);
+        let she = |owner| is_past(owner, 7, &refuses);
+        assert!(she(Some(Owner::live(7))));
+        assert!(!she(Some(Owner::live(8))), "another has the connection");
+        assert!(!she(Some(Owner::gated(7))) && !she(None));
+        assert!(!is_past(Some(Owner::live(7)), 7, &breaks_off), "she had it");
+        assert!(!is_past(Some(Owner::live(7)), 7, &packet(100, 7, b"words")));
     }
 
     #[test]

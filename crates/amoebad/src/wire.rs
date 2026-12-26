@@ -236,6 +236,12 @@ pub fn resets(packet: &[u8]) -> bool {
     parts(packet).is_some_and(|(tcp, ..)| packet[tcp + 13] & RST != 0)
 }
 
+/// Whether a kernel says with it that it knows of no such connection. One that had it and breaks it off acknowledges
+/// something too.
+pub fn refuses(packet: &[u8]) -> bool {
+    parts(packet).is_some_and(|(tcp, ..)| packet[tcp + 13] & (RST | ACK) == RST)
+}
+
 /// Whether a packet opens a connection.
 pub fn dials(packet: &[u8]) -> bool {
     parts(packet).is_some_and(|(tcp, ..)| packet[tcp + 13] & (SYN | ACK) == SYN)

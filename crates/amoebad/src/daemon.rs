@@ -720,6 +720,7 @@ impl Daemon {
 
     /// A family of one is none any more.
     async fn let_go(&self, family: &Family) -> Result<()> {
+        self.hand_over(family).await?;
         self.programs().dismiss(family.door())?;
         self.replace(|families| families.retain(|other| other.id() != family.id()))?;
         match &family.asks {

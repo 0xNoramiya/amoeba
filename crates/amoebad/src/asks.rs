@@ -49,6 +49,8 @@ const BELIEVED_AFTER: u32 = 3;
 const TO_BE_SURE: u32 = 2;
 /// How large the table of a pattern may get, in bytes.
 const LARGEST: usize = 4 << 20;
+/// How long the first machine may take for the words of those who were told that we have heard them, when she is let go of.
+const HANDING_OVER: Duration = Duration::from_secs(5);
 /// What the clocks of two members are given for being asked one after the other.
 const MARGIN: Duration = Duration::from_millis(10);
 /// By how much the measure of a clock gets worse from one look to the next, in microseconds: clocks drift.
@@ -303,6 +305,8 @@ enum Halt {
     /// All she has: it is not decided yet which go.
     Hers(u32),
     These(BTreeSet<u64>),
+    /// Nobody, and nobody needs to say any more what they want: all of it is with the first machine, and will be.
+    Over,
 }
 
 /// Newcomers on their way to the group they ask for.
@@ -410,9 +414,23 @@ impl Coming {
         let halted = match self.halted.get(&door) {
             Some(Halt::Hers(mother)) => home == *mother,
             Some(Halt::These(groups)) => groups.contains(&group),
-            None => false,
+            Some(Halt::Over) | None => false,
         };
         halted || self.ready.get(&home).is_some_and(|ready| now < *ready)
+    }
+
+    fn is_over(&self, door: u32) -> bool {
+        matches!(self.halted.get(&door), Some(Halt::Over))
+    }
+
+    /// Of those who have said something, but not yet what they want: nobody waits for that any more.
+    fn enough(&mut self, door: u32) {
+        let begun: Vec<Flow> = self.unclear.iter().map(|(_, flow)| *flow).collect();
+        for flow in begun {
+            if self.callers.get(&flow).is_some_and(|it| it.door == door && !it.words().0.is_empty()) {
+                self.is_clear(&flow, 0);
+            }
+        }
     }
 
     /// Whether somebody is on the way to this group.
@@ -470,6 +488,7 @@ impl Daemon {
         }
         let (mut coming, now) = (self.coming(), Instant::now());
         self.make_way(&programs, &mut coming);
+        let is_over = coming.is_over(door);
         let Some(caller) = (match owner {
             Some(owner) if owner.is_gated() => return self.held().keep(flow, By::Caller, packet),
             // The member has their first words, or will have them before this.
@@ -491,6 +510,7 @@ impl Daemon {
         if caller.wants.is_none() {
             let (said, ended) = caller.words();
             let group = match by.read(&said, ended) {
+                Wants::Unclear if is_over && !said.is_empty() => 0,
                 Wants::Unclear => {
                     if caller.waits_for_a_sign(said.len()) {
                         self.tell(&programs, caller, said.len());
@@ -781,6 +801,38 @@ impl Daemon {
             self.coming().halted.remove(&family.door());
             self.let_all_in(family);
         }
+    }
+
+    /// The first machine is about to be one like any other. Whoever has said half of their words to us by now has to have
+    /// them with her before she hears the other half: of that alone she knows no connection.
+    pub async fn hand_over(&self, family: &Family) -> Result<()> {
+        let Some(asks) = &family.asks else { return Ok(()) };
+        let (door, start) = (family.door(), Instant::now());
+        self.coming().halted.insert(door, Halt::Over);
+        loop {
+            self.coming().enough(door);
+            self.let_all_in(family);
+            let is_done = {
+                let (programs, coming) = (self.programs(), self.coming());
+                let has = |flow, it: &Caller| it.is_heard() && programs.owner(flow).is_some_and(Owner::is_live);
+                let is_left =
+                    |flow, it: &Caller| if it.passed_on { it.told && !has(flow, it) } else { it.wants.is_some() };
+                !coming.callers.iter().any(|(flow, it)| it.door == door && is_left(flow, it))
+            };
+            if is_done || start.elapsed() > HANDING_OVER {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        self.programs().name_no_port(door)?;
+        self.play(&self.held().at(family.address, &asks.ports));
+        // What the programs held before that is on its way to us.
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        let mut coming = self.coming();
+        let hers: Vec<Flow> = coming.callers.iter().filter(|(_, it)| it.door == door).map(|(flow, _)| *flow).collect();
+        hers.iter().for_each(|flow| drop(coming.forget(flow)));
+        coming.halted.remove(&door);
+        Ok(())
     }
 
     /// These connections are a daughter's now, and she may not have heard the callers' first words. They wait behind the
