@@ -44,6 +44,7 @@ Up to the opening a division can be called off: nothing reached either end of th
 ### The daughter differs from the mother in the following ways
 
 - She has a virtax id, a name in the cluster and an address of her own. She also holds the family address, on `lo`, and does not answer ARP questions for it.
+- Commands that somebody runs in the mother with `vx machine exec`, terminals included, are ended in her as she starts, and go on in the mother: whoever ran them is connected to the mother. This is how virtax 0.1.21 has it ([measured](evidence/m9/exec.txt)). One that was started apart from its terminal (`setsid`) runs on in both.
 - She has the connections that moved to her, and the mother has those that stayed. To the program in each half, the other half's callers have disconnected.
 - Calls the mother had made herself, to a database say, stay with the mother. The daughter's copies are reset, and her program has to call again.
 - Her kernel's random numbers are new, and her clock is right. virtax does both.
@@ -53,6 +54,8 @@ Up to the opening a division can be called off: nothing reached either end of th
 ### The daughter does not differ in
 
 - Everything else. Processes and their ids, threads, open files and their offsets, locks, mounts, pipes and connections inside the machine: each half has all of them, and neither knows of the other's.
+- What virtax lets the mother reach: the daughter gets the same egress rules. virtax itself would give a copy all of the outside.
+- Secrets virtax gives the mother. The daughter has them too, and gets the new value when one is changed. One who is isolated does not.
 - Listening sockets. Both halves accept. New callers go to whichever member has the fewest.
 - Timers, queues being consumed, cron jobs. What the mother did on her own account, both do from now on.
 - Random numbers a program made before the copy and has not used yet, and generators seeded once in its own code. Node keeps 128 UUIDs ready, and both halves hand out the same ones. `Math.random` goes on the same way in both.

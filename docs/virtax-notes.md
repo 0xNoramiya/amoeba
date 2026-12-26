@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 # Notes on virtax
 
 What we found out about virtax 0.1.21 by trying it, each with the command that showed it. The server is `amoeba`, itself a virtual machine: 8 processors, 32 GiB, kernel 6.18.0-boxd6. Times are from there. Raw output is under `docs/evidence/m1/`.
@@ -72,3 +73,48 @@ The same as in the rig.
 - `virtax-install up` refuses to change a cluster's only worker while a machine runs on it, and changes nothing. A new image of the guest service therefore needs every machine stopped.
 - virtax keeps VMM processes ready before anyone asks for a machine. A `virtax-vmm` without a machine is such a spare, not a leak.
 - An image registry on loopback is refused. A private address works: `e2e/image.sh` uses the one virtax's single node has for itself.
+
+## What virtax's issues and pull requests say
+
+Read on 26 December 2026, all 82 issues and the pull requests that touch points, starts, moves, hooks, the network or the storage server. 0.1.21 was still the newest release. What follows changes something for Amoeba. "Merged" means in the main branch, and in no release. We run 0.1.21 as it was released and have built none of these.
+
+| | What it says | What it means here |
+|---|---|---|
+| 2138, 2139 (merged) | Merging layers of memory read pages back from a file while it held the module's one lock. Everything else that needed the module waited, 3.5 s in virtax's own test | Only with `put_away` set in the cluster. Ours does not set it, so this is not what made our server stand still |
+| 2140 (merged) | A point counts as ready only once the local copy of its frozen disk layers is synced to the server's disk | Two points for each division, and the gate is shut for the second. It is not why the server stood still, but how that reached us: see below |
+| 2137, 2160 (merged) | Two waits less, one until a point is ready, one while a machine is built | Both are in the pause. It should get shorter with them |
+| 2078 (merged) | An answer goes back the way its flow was opened last, by a SYN through the ingress node or directly | This is decided at the door's ingress, where we hand in what daughters say. See "Before an upgrade" |
+| 2070 (open) | On a single node a machine that calls another through its public port and also directly loses direct calls at random | True for callers of a family too, if they are machines on the same network and call both ways. Fixed by 2078 |
+| 2141 (open) | A command run with `vx machine exec` is ended in a machine made from a point, within 30 s | So it is in a daughter, and sooner: at our first look, 0.2 s after a division, it was gone, also one that said nothing. In the README's limits |
+| 2174 (open) | A machine made from a point may reach everything outside, whatever its source could | Not a daughter: we give her the mother's rules, and one who is isolated none (`crates/amoebad/src/cluster.rs`, `birth`) |
+| 2089, 2090 (open) | What becomes of secrets in points and in running machines | Led us to a hole of our own: see below |
+| 2109 (closed) | A page a machine frees reads afterwards as it was at the last capture | Meant to be so. The real secret can come back into free pages of an isolated daughter. In `docs/isolate.md` |
+| 2198 (open) | A guest service that answers a hook with `done: false` counts as having done it | We never relied on it: `amoebad` asks `newborn` for a report, and calls the division off without one |
+| 2050 (open) | A network card that is changed right after a start gets its earlier address back ten seconds later | We never change a card. Do not plug nets into a daughter in her first ten seconds |
+| 2175 (open) | With less than 20 GiB free on the server's disk, machines hang at their first write | In the README's instructions |
+| 2097 (merged) | A machine is made from a point only over that point's own disks | We give her copies of exactly those. Has to be seen after an upgrade |
+
+**The hole.** virtax writes a machine's secret files each time something it tells the machine has changed: a secret, her name, or because its worker started anew. It would have written the real secret over the fakes of an isolated daughter, and after a rotation the new one. Now she is told no secrets before the fakes are put in. `e2e/isolate.py` changes a secret and restarts the worker, and looks.
+
+**When the server stands still.** `e2e/freeze.py` runs beside `make soak`. It times an fsync, a read from the disk, a sleep and a question to virtax's control node, all the time. When one of them takes too long it writes down dirty pages, pages in writeback, the disk's queue, the processors, and every task that waits uninterruptibly, with the functions of the kernel it waits in. Tasks in virtax's module are marked. It changes nothing in virtax.
+
+It saw two freezes in the soak of 26 December (`docs/evidence/m10/freezes.txt`), and in both the server's disk had stopped finishing writes. No task waited in virtax's module, and `put_away` is off, so 2138 and 2139 are ruled out for these two. 2140 is not the cause either: the storage server waited for its fsync like everybody else. With 2140 a point would no longer wait for that one sync. Our pool file is on the same disk, though, so we do not expect it to help much here. More in [`pause.md`](pause.md#what-is-left).
+
+## Before an upgrade
+
+2078 changes the program that comes right after ours at a tap, and 2140, 2137 and 2160 change when a point is ready and how a machine starts. So nothing measured with 0.1.21 is known to hold for the next release until all of this has passed on it:
+
+```sh
+make decide && make e2e                       # the programs packet by packet, and every way a division can go
+python3 e2e/by-hand.py --public --bulk 100    # callers through the ingress node
+python3 e2e/by-hand.py --twice --bulk 100
+python3 e2e/by-hand.py --restart-worker
+python3 e2e/family.py layers
+python3 e2e/isolate.py
+python3 e2e/twins.py
+python3 e2e/pause.py 20                       # and correct docs/pause.md and the README
+make soak
+make demo
+```
+
+And read again what "Is our program before virtax's at a tap?" says at the top: if virtax attaches its own differently, nothing else counts.
