@@ -1,0 +1,26 @@
+# python3 e2e/helped.py dial on amoeba, 2026-12-26, 5756df6
+  5.726s  mother mch_37617a13d10f1832497f at 10.64.0.2, callers mch_178ccfbdcb7919106871
+  5.823s  mch_37617a13d10f1832497f is the first of a family at 10.64.0.2
+  7.459s  pass: half of them move, and no stray is left: {'moved': 40, 'stayed': 40, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  7.459s  ms: searched 102, written ahead 145, listed 64, gate 0, capture 2, point ready 64, disks 2, placed 2, running 279, born 5, admit 0, open 2, told 97, reap 623, release 97 | gate shut 355
+  8.798s  pass: half of them move, and no stray is left: {'moved': 20, 'stayed': 20, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  8.798s  ms: searched 38, written ahead 62, listed 68, gate 0, capture 2, point ready 66, disks 2, placed 4, running 258, born 5, admit 0, open 1, told 95, reap 618, release 85 | gate shut 339
+  8.897s  pass: a daughter who calls the family address reaches herself: daughter
+  8.938s  pass: at her mother's own address she reaches her mother: daughter
+  8.969s  pass: she is told where, and can call at once: [[], {'family': '10.64.0.2', 'first': '', 'generation': 1, 'mother': ''}, '']
+  8.995s  pass: she is told where, and can call at once: [['10.64.0.4'], {'family': '10.64.0.2', 'first': '', 'generation': 2, 'mother': '10.64.0.4'}, 'daughter']
+ 43.906s  pass: no caller noticed: FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1074718 ticks=9090 longest_silence=0.377s dialed=0 longest_dial=0.000s
+ 50.326s  mother mch_f9580a046df7ffbad43d at 10.64.0.2, callers mch_0b05500a9f85ced56843
+ 50.423s  mch_f9580a046df7ffbad43d is the first of a family at 10.64.0.2
+ 52.078s  pass: half of them move, and no stray is left: {'moved': 40, 'stayed': 40, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 52.078s  ms: searched 68, written ahead 133, listed 66, gate 0, capture 2, point ready 57, disks 2, placed 2, running 284, born 6, admit 0, open 1, told 100, reap 616, release 152 | gate shut 353
+ 53.474s  pass: half of them move, and no stray is left: {'moved': 20, 'stayed': 20, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 53.474s  ms: searched 60, written ahead 72, listed 63, gate 0, capture 2, point ready 58, disks 2, placed 1, running 295, born 7, admit 0, open 1, told 100, reap 618, release 80 | gate shut 366
+ 53.562s  pass: a daughter who calls the family address reaches herself: daughter
+ 53.607s  pass: at her mother's own address she reaches her mother: daughter
+ 53.668s  pass: and the first machine at that of her second net: ['first', 'first']
+ 53.700s  pass: she is told where, and can call at once: [['10.64.0.3', '10.64.0.3'], {'family': '10.64.0.2', 'first': '10.64.0.3', 'generation': 1, 'mother': '10.64.0.3'}, 'first']
+ 53.724s  pass: she is told where, and can call at once: [['10.64.0.5', '10.64.0.3'], {'family': '10.64.0.2', 'first': '10.64.0.3', 'generation': 2, 'mother': '10.64.0.5'}, 'daughter']
+ 88.512s  pass: no caller noticed: FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1087214 ticks=9090 longest_silence=0.389s dialed=0 longest_dial=0.000s
+pass
+exit 0

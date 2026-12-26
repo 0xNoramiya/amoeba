@@ -1,0 +1,15 @@
+# python3 e2e/helped.py moved on amoeba, 2026-12-26, with the daemon and the guest service of 7eaed87, which know of no such help
+ 11.911s  the arena is mch_6a8c3465361563a52b6d, at 10.64.0.2, rooms at ports 7000 to 7000
+ 11.957s  mch_6a8c3465361563a52b6d is the first of a family at 10.64.0.2
+ 19.821s  pass: one room is divided, and nobody is lost: {'moved': 100, 'stayed': 100, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 411.665988}
+ 19.821s  FAIL: nobody is announced as gone: {'second': 7, 'players': 200, 'lost': 0, 'wrong': 0, 'gone': 100, 'dial': 41, 'rate': 29.98667838813939, 'wants': 30, 'silence': 40}
+ 20.660s  FAIL: the mother knows which half she is, and who went: {'callers': 0}
+ 20.660s  FAIL: so does the daughter, of those who stayed: {'callers': 0}
+ 24.386s  pass: who really leaves is announced: {'second': 12, 'players': 200, 'lost': 0, 'wrong': 0, 'gone': 115, 'dial': 41, 'rate': 30.01264066396957, 'wants': 30, 'silence': 47}
+ 28.946s  FAIL: nor is anybody when the daughter divides: {'second': 16, 'players': 200, 'lost': 0, 'wrong': 0, 'gone': 165, 'dial': 41, 'rate': 30.0266068465662, 'wants': 30, 'silence': 41}
+ 31.815s  the daemon was 1446528 and is 1448774
+ 37.815s  FAIL: nor when the daemon dies during a division: {'second': 25, 'players': 200, 'lost': 0, 'wrong': 0, 'gone': 165, 'dial': 41, 'rate': 29.995048087516185, 'wants': 30, 'silence': 39}
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_9708b4a716e9bb7836c5
+5 failed
+exit 1

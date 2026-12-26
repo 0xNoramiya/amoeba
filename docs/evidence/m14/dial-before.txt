@@ -1,0 +1,15 @@
+# python3 e2e/helped.py dial on amoeba, 2026-12-26, with the daemon and the guest service of 7eaed87, which know of no such help
+  5.815s  mother mch_bc001c38515caf4c5483 at 10.64.0.2, callers mch_9a2650e4de9b9a0c2ebc
+  5.892s  mch_bc001c38515caf4c5483 is the first of a family at 10.64.0.2
+  7.334s  pass: half of them move, and no stray is left: {'moved': 40, 'stayed': 40, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  7.334s  ms: searched 83, written ahead 108, listed 62, gate 0, capture 2, point ready 55, disks 3, placed 1, running 252, born 7, admit 0, open 1, reap 704, release 12 | gate shut 321
+  8.702s  pass: half of them move, and no stray is left: {'moved': 20, 'stayed': 20, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  8.702s  ms: searched 15, written ahead 69, listed 80, gate 0, capture 2, point ready 73, disks 3, placed 2, running 292, born 8, admit 0, open 1, reap 679, release 15 | gate shut 380
+  8.864s  pass: a daughter who calls the family address reaches herself: daughter
+  8.907s  pass: at her mother's own address she reaches her mother: daughter
+Traceback (most recent call last):
+  File "/home/boxd/amoeba/e2e/helped.py", line 79, in <module>
+    lab.is_('she is told where, and can call at once', got == [x for x in (mother, own) if x] and (word['mother'], word['first']) == (mother, own) and (heard == says or not mother), [got, word, heard])
+                                                                                                   ~~~~^^^^^^^^^^
+KeyError: 'mother'
+exit 1

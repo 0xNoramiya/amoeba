@@ -1,0 +1,19 @@
+# python3 e2e/helped.py hooks on amoeba, 2026-12-26, 5756df6
+  5.458s  mother mch_6e4178dcd651db429981 at 10.64.0.2, callers mch_cc3e934a38206115eb44
+  5.530s  mch_6e4178dcd651db429981 is the first of a family at 10.64.0.2
+  7.140s  pass: half of them move, and no stray is left: {'moved': 40, 'stayed': 40, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  7.140s  ms: searched 54, written ahead 164, prepared 131, listed 17, gate 0, capture 2, point ready 45, disks 2, placed 1, running 247, born 7, admit 0, open 1, told 146, reap 623, release 25 | gate shut 305
+  7.200s  pass: both ran in the mother, in this order: ['before 10.64.0.2 1', 'after divided 1 mch_905c8382563d79a7787b 10.64.0.4']
+  7.277s  pass: the daughter was copied between them, and runs neither: ['before 10.64.0.2 1']
+  7.277s  pass: it is one of the steps
+  7.669s  pass: when the first command fails there is no division: amoeba: the owner's command for before a division failed, so there is none: asking the guest service of mch_6e4178dcd651db429981 to Before: it ended with exit status: 3
+  7.726s  pass: and the second one ran: ['before 10.64.0.2 1', 'after called-off 1']
+ 10.042s  pass: nor when it takes longer than it may: amoeba: the owner's command for before a division failed, so there is none: asking the guest service of mch_6e4178dcd651db429981 to Before: it still ran after 2 s, and was killed
+ 10.111s  pass: it is killed with what it started, and the second one ran: ['before 10.64.0.2 1', 'after called-off 1']
+ 10.155s  pass: in both cases the gate was never shut
+ 12.367s  pass: when it is called off at the gate, the second one says so: ['before 10.64.0.2 1', 'after called-off 1']
+ 13.763s  the daemon was 1460005 and is 1461336
+ 48.263s  pass: when the daemon dies in between, it runs all the same: [['before 10.64.0.2 1', 'after unknown 1'], '35 s later']
+ 88.668s  pass: no caller noticed any of it: FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2658886 ticks=19920 longest_silence=0.825s dialed=0 longest_dial=0.000s
+pass
+exit 0

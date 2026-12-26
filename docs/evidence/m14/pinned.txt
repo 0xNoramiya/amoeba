@@ -1,0 +1,29 @@
+# python3 e2e/helped.py pinned on amoeba, 2026-12-26, 5756df6
+ 11.028s  the arena is mch_b0b8c2497168e3a17f2e, at 10.64.0.2, rooms at ports 7000 to 7003
+ 11.080s  mch_b0b8c2497168e3a17f2e is the first of a family at 10.64.0.2
+ 15.408s  pass: division 1: the pinned room stays, and is by far the largest: {'moved': 30, 'stayed': 130}
+ 15.423s  pass: when she has no other group left she does not divide: amoeba: mch_b0b8c2497168e3a17f2e has one group, and a group is never split
+the family at 10.64.0.2, ports 7000 7001 7002 7003
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_b0b8c2497168e3a17f2e   0          10.64.0.2            130    42%
+    has the groups at 7000 (pinned)
+  mch_59b6721c6ffd71b0adc4   1          10.64.0.4             30      ?
+    has the groups at 7001 7002 7003
+ 17.937s  pass: nobody was lost: [{'second': 6, 'players': 120, 'lost': 0, 'wrong': 0, 'rooms': 1, 'apart': 0, 'gone': 0, 'dial': 26, 'rate': 29.990865322258415, 'wants': 30, 'silence': 43}, {'second': 5, 'players': 40, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 25, 'rate': 29.95898725493053, 'wants': 30, 'silence': 43}]
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_e9186ff0b0c076b7b7ac
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_e9186ff0b0c076b7b7ac
+ 29.359s  the arena is mch_78d36de94570e8e00965, at 10.64.0.2, rooms by their names at port 7000
+ 29.419s  mch_78d36de94570e8e00965 is the first of a family at 10.64.0.2
+ 32.326s  pass: a division: {'moved': 40, 'stayed': 40, 'remarks': []}
+ 33.987s  pass: a division: {'moved': 20, 'stayed': 20, 'remarks': []}
+ 35.472s  pass: a pinned name goes to the first machine though it comes last and others have fewer callers: {0: 1, 2: 1, 3: 1, 4: 1, 1: 1}
+ 37.266s  pass: and stays there: {'moved': 20, 'stayed': 120}
+ 39.766s  pass: nobody was lost: [{'second': 5, 'players': 120, 'lost': 0, 'wrong': 0, 'rooms': 1, 'apart': 0, 'gone': 0, 'dial': 38, 'rate': 29.998155653394118, 'wants': 30, 'silence': 41}, {'second': 10, 'players': 80, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 34, 'rate': 29.9912167122912, 'wants': 30, 'silence': 37}]
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_7c8d1b83d810f6529295
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_7c8d1b83d810f6529295
+pass
+exit 0

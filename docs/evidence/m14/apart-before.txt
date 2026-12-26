@@ -1,0 +1,25 @@
+# e2e/asked.py lossy on amoeba, 2026-12-26, e8fc4e0. One of eight runs that day said that a room was split (`apart`), and in the same second every
+# room was in one machine, by the machines' own word.
+== asked lossy
+ 12.799s  the arena is mch_a8fd512443958116295b, at 10.64.0.2, rooms by their names at port 7000
+ 12.906s  mch_a8fd512443958116295b is the first of a family at 10.64.0.2
+ 13.974s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 373.63871}
+ 31.614s  pass: a division in whole rooms, and no stray is left: {'moved': 96, 'stayed': 119, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 439.779018}
+ 58.005s  pass: every call was served: {'calls': 2001, 'served': 2001, 'failed': [], 'p50': 408, 'p99': 3182, 'slowest': 4701, 'over_a_second': 462, 'over_three': 24, 'seconds': 43}
+ 60.506s  pass: every room is whole: {'second': 46, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 3657, 'rate': 30.03995699476881, 'wants': 30, 'silence': 2806}
+ 63.006s  FAIL: every room is whole, with those who came meanwhile: {'second': 48, 'players': 160, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 2, 'gone': 0, 'dial': 3601, 'rate': 30.387696698503824, 'wants': 30, 'silence': 2271}
+ 63.201s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_5f6bdd8c4086acd04313
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_5f6bdd8c4086acd04313
+1 failed
+exit 1
+
+# What was wrong is the test. A tick that came more than a second after the last player had come was taken for one from after that. On a way
+# this poor one from before arrives later still. Shown on a laptop: an arena that nothing divides, four players in one room who come one a
+# second, and what is said to the first of them is 2,000 ms late. And, so that the test still finds what it is for, one who leaves after 8 s.
+late and leaves: 2000
+at 5756df6: {"second":11,"players":4,"lost":0,"wrong":0,"rooms":1,"apart":27,"gone":0,"dial":2009,"rate":21.81465306205415,"wants":30,"silence":46,"all":{"p50":44,"p99":46,"worst":46,"why":[]}} exit 1
+late and leaves: 0 8000
+at 5756df6: {"second":11,"players":4,"lost":0,"wrong":0,"rooms":1,"apart":360,"gone":1,"dial":4,"rate":23.088607471588823,"wants":30,"silence":46,"all":{"p50":46,"p99":46,"worst":46,"why":[]}} exit 1

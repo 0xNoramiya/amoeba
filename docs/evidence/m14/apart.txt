@@ -1,0 +1,129 @@
+# The swarm goes by the number of the tick now (b39de82). The same on the laptop:
+late and leaves: 2000
+now: {"second":11,"players":4,"lost":0,"wrong":0,"rooms":1,"apart":0,"gone":0,"dial":2009,"rate":21.72561693505375,"wants":30,"silence":44,"all":{"p50":44,"p99":44,"worst":44,"why":[]}} exit 0
+late and leaves: 0 8000
+now: {"second":11,"players":4,"lost":0,"wrong":0,"rooms":1,"apart":4,"gone":1,"dial":5,"rate":23.17870574099697,"wants":30,"silence":47,"all":{"p50":47,"p99":47,"worst":47,"why":[]}} exit 1
+
+# On amoeba, 2026-12-26, with both counts: `apart` is the new one, `old` the one from before. First four runs of e2e/asked.py lossy as it is,
+# where 5 in 100 packets are lost. None of them had a late tick. Then rooms that are split on purpose, and `lossy` once more
+b39de82 The swarm knows a split room by the number of the tick, not by when it came
+Updated 1 path from the index
+== asked lossy, both counts, 1
+ 12.341s  the arena is mch_3692dcadee541b914f85, at 10.64.0.2, rooms by their names at port 7000
+ 12.437s  mch_3692dcadee541b914f85 is the first of a family at 10.64.0.2
+ 13.509s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 395.325244}
+ 31.098s  pass: a division in whole rooms, and no stray is left: {'moved': 97, 'stayed': 98, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 410.842462}
+ 56.520s  pass: every call was served: {'calls': 2001, 'served': 2001, 'failed': [], 'p50': 404, 'p99': 3360, 'slowest': 5376, 'over_a_second': 452, 'over_three': 23, 'seconds': 42}
+ 59.020s  pass: every room is whole: {'second': 45, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'old': 0, 'gone': 0, 'dial': 3594, 'rate': 29.703663654110006, 'wants': 30, 'silence': 1733}
+ 61.520s  pass: every room is whole, with those who came meanwhile: {'second': 47, 'players': 160, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'old': 0, 'gone': 0, 'dial': 2596, 'rate': 30.070759475363577, 'wants': 30, 'silence': 565}
+ 61.739s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_4d95c1169094d8a5fd36
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_4d95c1169094d8a5fd36
+pass
+exit 0
+== asked lossy, both counts, 2
+ 10.526s  the arena is mch_f8a0437b7e952628c3bf, at 10.64.0.2, rooms by their names at port 7000
+ 10.634s  mch_f8a0437b7e952628c3bf is the first of a family at 10.64.0.2
+ 11.747s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 436.018857}
+ 29.349s  pass: a division in whole rooms, and no stray is left: {'moved': 118, 'stayed': 96, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 439.712328}
+ 54.009s  pass: every call was served: {'calls': 2001, 'served': 2001, 'failed': [], 'p50': 408, 'p99': 2921, 'slowest': 7465, 'over_a_second': 477, 'over_three': 20, 'seconds': 41}
+ 58.510s  pass: every room is whole: {'second': 46, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'old': 0, 'gone': 0, 'dial': 3744, 'rate': 29.657759999310258, 'wants': 30, 'silence': 885}
+ 61.010s  pass: every room is whole, with those who came meanwhile: {'second': 49, 'players': 160, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'old': 0, 'gone': 0, 'dial': 4706, 'rate': 30.039088670149386, 'wants': 30, 'silence': 1184}
+ 61.255s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_3d4f46c78456fc60b994
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_3d4f46c78456fc60b994
+pass
+exit 0
+== asked lossy, both counts, 3
+ 12.501s  the arena is mch_ec2baed27b7ae0874fe7, at 10.64.0.2, rooms by their names at port 7000
+ 12.615s  mch_ec2baed27b7ae0874fe7 is the first of a family at 10.64.0.2
+ 13.633s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 396.2770890000001}
+ 31.281s  pass: a division in whole rooms, and no stray is left: {'moved': 99, 'stayed': 99, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 401.325232}
+ 57.290s  pass: every call was served: {'calls': 2001, 'served': 2001, 'failed': [], 'p50': 404, 'p99': 3482, 'slowest': 8806, 'over_a_second': 473, 'over_three': 31, 'seconds': 43}
+ 59.790s  pass: every room is whole: {'second': 45, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'old': 0, 'gone': 0, 'dial': 4284, 'rate': 29.705700424815433, 'wants': 30, 'silence': 2831}
+ 62.290s  pass: every room is whole, with those who came meanwhile: {'second': 48, 'players': 160, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'old': 0, 'gone': 0, 'dial': 2687, 'rate': 29.752153133570125, 'wants': 30, 'silence': 1505}
+ 62.532s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_d4b80bc21a085ae8930b
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_d4b80bc21a085ae8930b
+pass
+exit 0
+== asked lossy, both counts, 4
+ 10.977s  the arena is mch_fa5adfa0331a17596488, at 10.64.0.2, rooms by their names at port 7000
+ 11.086s  mch_fa5adfa0331a17596488 is the first of a family at 10.64.0.2
+ 12.113s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 419.360431}
+ 30.412s  pass: a division in whole rooms, and no stray is left: {'moved': 98, 'stayed': 99, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 457.630284}
+ 54.853s  pass: every call was served: {'calls': 2001, 'served': 2001, 'failed': [], 'p50': 405, 'p99': 3356, 'slowest': 5902, 'over_a_second': 463, 'over_three': 30, 'seconds': 42}
+ 57.353s  pass: every room is whole: {'second': 44, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'old': 0, 'gone': 0, 'dial': 4328, 'rate': 29.654418426532498, 'wants': 30, 'silence': 1885}
+ 59.853s  pass: every room is whole, with those who came meanwhile: {'second': 47, 'players': 160, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'old': 0, 'gone': 0, 'dial': 3744, 'rate': 30.243992224133724, 'wants': 30, 'silence': 3500}
+ 60.107s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_aa36fb1d3d449c112e5a
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_aa36fb1d3d449c112e5a
+pass
+exit 0
+== rooms split
+ 10.440s  the arena is mch_47ae0253937259ceb082, at 10.64.0.2, rooms at ports 7000 to 7007
+ 10.506s  mch_47ae0253937259ceb082 is the first of a family at 10.64.0.2
+ 14.708s  pass: every room is whole: {'second': 4, 'players': 200, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'gone': 0, 'dial': 23, 'rate': 29.721934813202306, 'wants': 30, 'silence': 46}
+ 16.479s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 16.479s  ms: searched 368, written ahead 192, listed 92, gate 0, capture 2, point ready 55, disks 3, placed 3, running 346, born 5, admit 0, open 7, told 53, reap 624, release 12 | gate shut 414
+ 18.979s  pass: the players notice that rooms are split: {'second': 8, 'players': 200, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 200, 'gone': 0, 'dial': 23, 'rate': 29.944324798942063, 'wants': 30, 'silence': 39}
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_088f3ce697e8d8a73542
+pass
+exit 0
+== asked lossy
+ 14.194s  the arena is mch_9f820af0802c095ca922, at 10.64.0.2, rooms by their names at port 7000
+ 14.275s  mch_9f820af0802c095ca922 is the first of a family at 10.64.0.2
+ 15.367s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 419.750548}
+ 33.049s  pass: a division in whole rooms, and no stray is left: {'moved': 119, 'stayed': 97, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 480.794666}
+ 58.548s  pass: every call was served: {'calls': 2001, 'served': 2001, 'failed': [], 'p50': 407, 'p99': 2798, 'slowest': 4708, 'over_a_second': 385, 'over_three': 11, 'seconds': 42}
+ 61.048s  pass: every room is whole: {'second': 45, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 3640, 'rate': 29.993897189245644, 'wants': 30, 'silence': 994}
+ 63.549s  pass: every room is whole, with those who came meanwhile: {'second': 47, 'players': 160, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 3128, 'rate': 30.433205776761316, 'wants': 30, 'silence': 1266}
+ 63.741s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_4ae306baf3cc9a386280
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_4ae306baf3cc9a386280
+pass
+exit 0
+
+# And two with 12 in 100 lost, which e2e/asked.py does not do. No room is split, and the old count says so 76 to 834 times. In these two 3 of the
+# 4,002 short calls had not ended after a minute. Whether they would have without Amoeba was not tried
+== asked lossy with 12 in 100 lost, both counts, 1
+ 11.437s  the arena is mch_1de25c2a4505346ee043, at 10.64.0.2, rooms by their names at port 7000
+ 11.517s  mch_1de25c2a4505346ee043 is the first of a family at 10.64.0.2
+ 12.585s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 383.526506}
+ 30.871s  pass: a division in whole rooms, and no stray is left: {'moved': 99, 'stayed': 100, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 460.089432}
+129.895s  FAIL: every call was served: {'calls': 2001, 'served': 1999, 'failed': [{'way': 'steady', 'port': 53964, 'first': 'asked=GET /room/40 HTTP/1.1', 'bytes': 2576, 'again': 501, 'end': 'nothing', 'ms': 68915, 'at': 1798301334191}, {'way': 'steady', 'port': 54748, 'first': 'asked=GET /room/31 HTTP/1.1', 'bytes': 18032, 'again': 4542, 'end': 'nothing', 'ms': 80938, 'at': 1798301336010}], 'p50': 950, 'p99': 11888, 'slowest': 100644, 'over_a_second': 964, 'over_three': 246, 'seconds': 116}
+132.395s  pass: every room is whole: {'second': 119, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'old': 76, 'gone': 0, 'dial': 9002, 'rate': 30.265671137301023, 'wants': 30, 'silence': 46686}
+134.895s  pass: every room is whole, with those who came meanwhile: {'second': 122, 'players': 160, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'old': 693, 'gone': 0, 'dial': 6362, 'rate': 32.32645398602007, 'wants': 30, 'silence': 48270}
+135.053s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_a807093c84382e489c5a
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_a807093c84382e489c5a
+1 failed
+exit 1
+== asked lossy with 12 in 100 lost, both counts, 2
+ 11.454s  the arena is mch_638af7afcab3aa68952f, at 10.64.0.2, rooms by their names at port 7000
+ 11.545s  mch_638af7afcab3aa68952f is the first of a family at 10.64.0.2
+ 12.501s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 341.488879}
+ 30.654s  pass: a division in whole rooms, and no stray is left: {'moved': 96, 'stayed': 89, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 438.543646}
+ 83.849s  FAIL: every call was served: {'calls': 2001, 'served': 2000, 'failed': [{'way': 'steady', 'port': 45236, 'first': 'asked=GET /room/1 HTTP/1.1', 'bytes': 11592, 'again': 435, 'end': 'nothing', 'ms': 61600, 'at': 1798301446392}], 'p50': 865, 'p99': 8035, 'slowest': 61600, 'over_a_second': 896, 'over_three': 154, 'seconds': 71}
+ 86.350s  pass: every room is whole: {'second': 73, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'old': 109, 'gone': 0, 'dial': 29079, 'rate': 30.604864111150487, 'wants': 30, 'silence': 49719}
+ 88.850s  pass: every room is whole, with those who came meanwhile: {'second': 76, 'players': 160, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'old': 834, 'gone': 0, 'dial': 7507, 'rate': 25.849121395727792, 'wants': 30, 'silence': 20940}
+ 89.046s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_f6cfa791da47879e65b4
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_f6cfa791da47879e65b4
+1 failed
+exit 1

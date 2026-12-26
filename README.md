@@ -158,7 +158,7 @@ sudo amoeba adopt MACHINE --group 7000,7001 --port 80   # one group at two ports
 
 The app itself does not change otherwise, and whoever names no group has it as before: each connection by itself. While a machine divides, newcomers to its groups wait too, 706 ms at most in the test below.
 
-`e2e/rooms.py` shows it with the arena. In every tick a player is told how many are in the room, and the swarm counts the ticks in which somebody was missing. With eight rooms that are not named it counts 13,500 after one division. With the same rooms named it counts 0, from 1 machine to 8, while 480 players join ([`m12/e2e.txt`](docs/evidence/m12/e2e.txt)). The demo checks it too, with 16 rooms and 2,000 players.
+`e2e/rooms.py` shows it with the arena. In every tick a player is told how many are in the room, and the swarm counts the players from whose room somebody was missing. With eight rooms that are not named all 200 players are among them after one division. With the same rooms named it is nobody, from 1 machine to 8, while 480 players join ([`m14/apart.txt`](docs/evidence/m14/apart.txt), [`m14/e2e.txt`](docs/evidence/m14/e2e.txt)). The demo checks it too, with 16 rooms and 2,000 players.
 
 Or all rooms are behind one port, and a group is what a newcomer asks for:
 

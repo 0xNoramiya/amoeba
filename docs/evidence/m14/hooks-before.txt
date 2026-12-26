@@ -1,0 +1,19 @@
+# python3 e2e/helped.py hooks on amoeba, 2026-12-26, with the daemon and the guest service of 7eaed87, which know of no such help
+  5.537s  mother mch_1509f84261835c3bcbcb at 10.64.0.2, callers mch_523bad696a7b3f386412
+  5.591s  mch_1509f84261835c3bcbcb is the first of a family at 10.64.0.2
+  7.145s  pass: half of them move, and no stray is left: {'moved': 40, 'stayed': 40, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  7.145s  ms: searched 55, written ahead 134, listed 76, gate 0, capture 2, point ready 49, disks 3, placed 2, running 277, born 4, admit 0, open 2, reap 728, release 64 | gate shut 337
+  7.243s  FAIL: both ran in the mother, in this order: []
+  7.333s  FAIL: the daughter was copied between them, and runs neither: []
+  7.333s  FAIL: it is one of the steps
+  8.754s  FAIL: when the first command fails there is no division: {'mother': 'mch_1509f84261835c3bcbcb', 'daughter': 'mch_81d3f39b887d0019693a', 'moved': 20, 'stayed': 20, 'steps': [['searched', 118.607363], ['written ahead', 67.73984700000001], ['listed', 72.481064], ['gate', 0.0393], ['capture', 1.741861], ['point ready', 61.556049], ['disks', 2.297693], ['placed', 2.112872], ['running', 301.41706600000003], ['born', 4.698857], ['admit', 0.08818999999999999], ['open', 0.490401], ['reap', 710.25694], ['release', 14.107169]], 'gate_shut_ms': 374.415661, 'rounds': 1, 'strays_left': 0, 'swapped': None, 'recording': None, 'remarks': []}
+  8.835s  FAIL: and the second one ran: []
+ 10.170s  FAIL: nor when it takes longer than it may: {'mother': 'mch_1509f84261835c3bcbcb', 'daughter': 'mch_35435ff520828d0abb64', 'moved': 10, 'stayed': 10, 'steps': [['searched', 64.173933], ['written ahead', 65.045943], ['listed', 92.190798], ['gate', 0.02427], ['capture', 2.219493], ['point ready', 65.749884], ['disks', 2.907354], ['placed', 1.587322], ['running', 312.223841], ['born', 7.8811], ['admit', 0.114981], ['open', 0.63289], ['reap', 668.785438], ['release', 11.983766]], 'gate_shut_ms': 393.105705, 'rounds': 1, 'strays_left': 0, 'swapped': None, 'recording': None, 'remarks': []}
+ 10.262s  FAIL: it is killed with what it started, and the second one ran: []
+ 10.286s  FAIL: in both cases the gate was never shut
+ 13.142s  FAIL: when it is called off at the gate, the second one says so: []
+ 14.198s  the daemon was 1448774 and is 1449796
+ 64.759s  FAIL: when the daemon dies in between, it runs all the same: [[], '51 s later']
+ 88.670s  FAIL: no caller noticed any of it: FINAL connections=80 lost=20 hung=0 wrong=0 quiet_unanswered=0 replies=2217849 ticks=15214 longest_silence=0.455s dialed=0 longest_dial=0.000s
+11 failed
+exit 1
