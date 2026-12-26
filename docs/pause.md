@@ -3,7 +3,7 @@
 
 While a machine divides, the callers who move hear nothing from the moment the gate shuts until their new machine speaks to them. This is how long that takes, what it is made of, and what was tried to shorten it.
 
-All numbers are from `e2e/pause.py` on `amoeba`: 8 processors, 32 GiB, itself a virtual machine, so virtax's machines run one level deeper than they would on a server of your own. 200 callers in a machine on the same server ask without a pause and are sent 30 ticks a second; in each of 20 divisions 100 of them move. Milliseconds, over all callers of all runs, 25 December 2026.
+All numbers are from `e2e/pause.py` on `amoeba`: 8 processors, 32 GiB, itself a virtual machine, so virtax's machines run one level deeper than they would on a server of your own. 200 callers in a machine on the same server ask without a pause, and the server says something of its own on each connection four times a second; in each of 20 divisions 100 of them move. Milliseconds, over all callers of all runs, 25 December 2026.
 
 | | | p50 | p99 | worst |
 |---|---|---|---|---|
@@ -16,9 +16,9 @@ All numbers are from `e2e/pause.py` on `amoeba`: 8 processors, 32 GiB, itself a 
 | Gate shut | before | 424 | 714 | 714 |
 | | after | 348 | 539 | 539 |
 
-A connection nothing happens to is silent for 33 ms, from one tick to the next. Two measurements of the same code differ, mostly in the tail: an earlier one of "before" had 452, 786 and 793 (`docs/evidence/m7/before-first.txt`). Nobody was lost in any run on this page.
+A connection nothing happens to is silent too, between one answer and the next. How long was not measured then, and is in the last table of this section. Two measurements of the same code differ, mostly in the tail: an earlier one of "before" had 452, 786 and 793 (`docs/evidence/m7/before-first.txt`). Nobody was lost in any run on this page.
 
-The same measurement on the finished code, a day later: those who moved were silent for 372 ms at p50, 444 at p99 and 449 at worst, those who stayed for 49, 124 and 129, and the gate was shut for 359, 395 and 395 (`docs/evidence/m10/pause.txt`). These are the figures in the README, for 200 connected. Nothing was done to the pause in between: the difference is the server's.
+The same measurement on the finished code, a day later: those who moved were silent for 372 ms at p50, 444 at p99 and 449 at worst, those who stayed for 49, 124 and 129, and the gate was shut for 359, 395 and 395 (`docs/evidence/m10/pause.txt`). Nothing was done to the pause in between: the difference is the server's.
 
 A program that holds 2 GiB of memory could not be divided at all before: her daughter took longer than the 10 seconds a gate may stay shut. Now those who move are silent for 406 ms at p50 and 473 at worst, over 6 divisions.
 
@@ -36,6 +36,19 @@ Since then a division also looks after groups (`docs/divide.md`). Measured once 
 | | gate shut | 568 | 600 | 600 |
 
 The 569 are one slow division of the 20, in which virtax took 488 ms to start the daughter instead of 276. Without it the worst is 410.
+
+And with the code as it is now, on the same day. These are the figures in the README. Now the test also has 10 runs (3 with 2,000 connected) that are as long as one with a division, and in which nothing divides (`docs/evidence/m12/pause-200.txt`, `pause-2000.txt`):
+
+| | | p50 | p99 | worst |
+|---|---|---|---|---|
+| 200 connected, 100 moving, 20 divisions | moved | 380 | 430 | 433 |
+| | stayed | 49 | 74 | 80 |
+| | nothing divides | 16 | 27 | 27 |
+| | gate shut | 366 | 411 | 411 |
+| 2,000 connected, 1,000 moving, 6 divisions | moved | 842 | 1,014 | 1,017 |
+| | stayed | 332 | 536 | 544 |
+| | nothing divides | 95 | 126 | 201 |
+| | gate shut | 596 | 611 | 611 |
 
 ## What it is made of
 
@@ -55,6 +68,21 @@ Each line adds to the one above it, and was measured before the next was begun. 
 | The mother's memory is searched for generators before the gate; the daughter only writes at the places found | 364 | 561 | 563 | `after.txt` |
 
 Holding what the callers say was the first idea, and by itself did little: the silence of the slowest ended with the daughter's retransmission timer, not with theirs. She lives, and answers, before the gate is open. What she says then was dropped, and she says it again only after 200 ms, then 400. Holding both is what helps. Leaving out the callers' half again made no difference to the silence, but to how long they wait for an answer: 853 ms at worst instead of 631 (`hers-held.txt`). So both stay.
+
+### Opening by itself
+
+The table above adds five changes up. What it is worth today to pass on what was held was measured by itself on 26 December: 20 divisions with the daemon as it is, and 20 right after with one that throws all of it away when the gate opens (`cargo build --release -p amoebad --features without-open`, `docs/evidence/m12/pause-200.txt` and `pause-without-open.txt`).
+
+| | | p50 | p99 | worst |
+|---|---|---|---|---|
+| Longest wait for an answer, those who moved | passed on | 367 | 422 | 423 |
+| | thrown away | 415 | 424 | 446 |
+| Silence, those who moved | passed on | 380 | 430 | 433 |
+| | thrown away | 383 | 463 | 467 |
+| Gate shut | passed on | 366 | 411 | 411 |
+| | thrown away | 345 | 377 | 377 |
+
+Thrown away, a question is asked again when the caller's timer runs out, and those run out about 415 ms after it was first asked. The gate now opens shortly before that, so little is lost by waiting. With a gate that is shut for longer than that, the next timer runs out much later. One series of each: differences of a few milliseconds mean nothing.
 
 What a daughter says is let out by handing the packet to the kernel as if it had just come in at her tap (`BPF_PROG_TEST_RUN` with live frames). It passes our program and virtax's own like everything else she says.
 

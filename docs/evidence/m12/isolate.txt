@@ -1,0 +1,30 @@
+# timeout 400 python3 e2e/isolate.py, on amoeba, 2026-12-26, with the daemon and the guest service of this commit
+  5.814s  mother mch_3fab49e09deb0e0db446 at 10.64.0.2, callers mch_ea1ff8159b8a20624f70
+  5.956s  mch_3fab49e09deb0e0db446 is the first of a family at 10.64.0.2
+  8.540s  pass: the secret is in files and in memory: (3, 1)
+  8.572s  pass: the session reads it
+  8.738s  pass: and reaches another machine
+ 11.013s  pass: a caller who is none is refused: amoeba: 10.64.0.3:36133 is no caller of mch_3fab49e09deb0e0db446
+ 12.773s  ms: searched 116, written ahead 82, listed 43, gate 0, capture 2, point ready 71, disks 3, placed 3, running 358, born 6, swap 374, admit 14, open 1, reap 665, release 14 | gate shut 830
+ 12.773s  pass: one connection moved: {'moved': 1, 'stayed': 100, 'strays_left': 0, 'remarks': [], 'swapped': {'in_files': 3, 'in_memory': 5, 'passes': 2, 'left': 0}}
+ 14.795s  pass: the terminal shows no break: 36 ticks
+ 14.948s  pass: the session reads the fake now
+ 15.923s  pass: the secret is nowhere in her files, nor in her processes: (0, 0)
+ 15.963s  pass: and as it was in the mother
+ 22.031s  pass: she reaches nobody
+ 22.280s  pass: the secret is changed, and the mother has the new one
+ 23.311s  pass: the session does not: ['sk-fake-000000000000end119041316730092']
+ 28.672s  pass: nor after virtax's worker has started anew: ['sk-fake-000000000000end119046682437846']
+ 29.823s  pass: no newcomer goes to her: {'mch_3fab49e09deb0e0db446': 160, 'mch_f084735b8d690b371642': 1}
+ 40.795s  pass: nor is one lost: FINAL connections=60 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=75566 ticks=2880 longest_silence=0.022s dialed=0 longest_dial=0.000s
+ 54.021s  pass: nor anybody else: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1282719 ticks=15360 longest_silence=0.140s dialed=0 longest_dial=0.000s
+ 54.064s  pass: it is recorded, for root alone: 22480 bytes, 258 packets
+ 54.071s  pass: she does not divide: amoeba: mch_f084735b8d690b371642 is isolated, with one caller
+the family at 10.64.0.2, ports 23 7000 7002
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_3fab49e09deb0e0db446   0          10.64.0.2              0     4%
+  mch_f084735b8d690b371642   1          10.64.0.4              1     2%  isolated
+ 57.779s  pass: she goes when the caller has hung up: mch_f084735b8d690b371642 is retired
+ 57.836s  pass: nothing is left over: []
+pass
+exit 0

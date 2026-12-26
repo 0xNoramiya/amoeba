@@ -20,7 +20,7 @@ virtax can fork a machine while it runs. The fork has a new address, so everybod
 
 ## Run it
 
-From an empty server to a machine that is divided, and back. You need an x86-64 server with Ubuntu 24.04 or later, KVM, a kernel of 6.17 or later and 90 GiB of free disk, and a computer with Linux that reaches it over SSH as a user with passwordless `sudo`. The first line of the first block is the only one to change.
+From an empty server to a machine that is divided, and back. You need an x86-64 server with Ubuntu 24.04 or later, KVM, a kernel of 6.17 or later ([how to get one](https://docs.virtax.dev/setup/install/servers#what-you-need)) and 90 GiB of free disk, and a computer with Linux that reaches it over SSH as a user with passwordless `sudo`. The first line of the first block is the only one to change.
 
 **On your own computer:** [virtax](https://docs.virtax.dev/setup/install/one-server) 0.1.21. We have tried no other release ([what to repeat before an upgrade](docs/virtax-notes.md#before-an-upgrade)). Its pool file takes 64 GiB. Leave 20 beside it: with less, machines hang at their first write.
 
@@ -29,7 +29,7 @@ SERVER=ubuntu@203.0.113.10
 AT=$(ssh "$SERVER" ip -4 route get 1.1.1.1 | sed -n 's/.* src \([^ ]*\).*/\1/p')
 CARD=$(ssh "$SERVER" ip -4 route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p')
 mkdir -p ~/virtax-one && cd ~/virtax-one
-curl -fsSL https://storage.googleapis.com/virtax-releases/install-virtax-install.sh | sh
+curl -fsSL https://storage.googleapis.com/virtax-releases/install-virtax-install.sh | VIRTAX_VERSION=0.1.21 sh
 ./virtax-install init --example single-node
 sed -i "s/ubuntu@192.0.2.10/$SERVER/; s/192.0.2.10/$AT/; s/\"eth0\"/\"$CARD\"/; s/\"latest\"/\"0.1.21\"/" cluster.toml
 ./virtax-install up cluster.toml
@@ -42,7 +42,7 @@ ssh "$SERVER" 'umask 077; cat > virtax.env' <<< "export VIRTAX_API=$AT VIRTAX_AP
 sudo apt-get update
 sudo apt-get install -y git curl jq make clang gcc libbpf-dev libelf-dev zlib1g-dev libzstd-dev musl-tools golang-go
 curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal -t x86_64-unknown-linux-musl
-curl -fsSL https://storage.googleapis.com/virtax-releases/install-vx.sh | sh
+curl -fsSL https://storage.googleapis.com/virtax-releases/install-vx.sh | VIRTAX_VERSION=0.1.21 sh
 git clone https://github.com/0xNoramiya/amoeba ~/amoeba
 ```
 
@@ -64,7 +64,7 @@ E
 **On the server**, in one shell of `bash`: a machine whose server repeats what it hears, two callers, and a division.
 
 ```sh
-. ~/virtax.env; . ~/.cargo/env; cd ~/amoeba
+. ~/virtax.env; . ~/.cargo/env; PATH=~/.local/bin:$PATH; cd ~/amoeba
 make install                                    # the daemon, as a service
 
 NET=$(vx network create --name first --json | jq -r .id)
@@ -119,16 +119,16 @@ virtax has a live [Move](https://docs.virtax.dev/build/move): a running machine 
 | Connections | all go along with the machine | both halves remember all of them, and each goes on with exactly one. The other half's copy is reset. Those of a group stay together |
 | Address | goes along | both halves hold it, and packets are led to whoever has the connection |
 | The program | goes on | goes on twice, and in each half the other half's callers have hung up |
-| Pause, p50 and p99 | 31 and 55 ms | 200 callers connected, 100 moving: 372 and 444 ms for those who move, 49 and 124 for those who stay |
-| | | 2,000 connected, 1,000 moving: 841 and 1,019 ms for those who move, 380 and 540 for those who stay |
+| Pause, p50 and p99 | 31 and 55 ms | 200 callers connected, 100 moving: 380 and 430 ms for those who move, 49 and 74 for those who stay |
+| | | 2,000 connected, 1,000 moving: 842 and 1,014 ms for those who move, 332 and 536 for those who stay |
 
-The two pauses are not measured the same way. [virtax's figure](https://docs.virtax.dev/internals/performance) is how long the machine is held still: from stopping its processors until the other server says that it runs, over 390 moves between two servers with an AMD EPYC 9354 each. Ours is the longest silence a caller hears, on one virtual server, over 20 divisions with 200 connected and 6 with 2,000. 33 ms of silence are normal there, from one tick to the next. 2,000 callers are more than the machine's one processor keeps up with, so then those who stay wait long too ([`docs/pause.md`](docs/pause.md)). We have not measured a Move: it takes a second server.
+The two pauses are not measured the same way. [virtax's figure](https://docs.virtax.dev/internals/performance) is how long the machine is held still: from stopping its processors until the other server says that it runs, over 390 moves between two servers with an AMD EPYC 9354 each. Ours is the longest silence a caller hears, on one virtual server, over 20 divisions with 200 connected and 6 with 2,000. With nothing dividing, the longest silence in the same time is 16 ms at p50 and 27 at worst with 200 connected, and 95 and 201 with 2,000. 2,000 callers are more than the machine's one processor keeps up with, so then those who stay wait long too ([`docs/pause.md`](docs/pause.md)). We have not measured a Move: it takes a second server.
 
-We expect ours to be longer on the same servers too. A Move prepares the machine at its new place while the old one runs on, and holds it still only for what it wrote last. We have to stop the moving connections before the copy is made, because the daughter would not know what the mother says on them afterwards, and then wait until there is a second machine. Of the 359 ms the gate is shut at p50 with 200 connected, virtax takes 59 to write the point and 284 to start a machine from it. The mother runs on meanwhile.
+We expect ours to be longer on the same servers too. A Move prepares the machine at its new place while the old one runs on, and holds it still only for what it wrote last. We have to stop the moving connections before the copy is made, because the daughter would not know what the mother says on them afterwards, and then wait until there is a second machine. Of the 366 ms the gate is shut at p50 with 200 connected, virtax takes 63 to write the point and 282 to start a machine from it. The mother runs on meanwhile.
 
 ## How a division goes
 
-Every step is there because of what happens without it. The right column is measured on virtax by leaving the step out, with 60 connections that talk and 20 that are silent, 40 of which move (`e2e/by-hand.py --skip STEP`).
+Every step is there because of what happens without it. The right column is measured on virtax by leaving the step out, with 60 connections that talk and 20 that are silent, 40 of which move (`e2e/by-hand.py --skip STEP`). *Open* was measured by itself, with a daemon that throws away what was held, over 20 divisions with 200 connected.
 
 | Step | Left out |
 |---|---|
@@ -136,7 +136,7 @@ Every step is there because of what happens without it. The right column is meas
 | **Capture** the mother, and start the daughter from the point. | |
 | **Address.** The daughter wakes up holding the family's address. | the same 30 hear nothing more, and the 10 silent ones get no answer |
 | **ARP rule.** She asks for hardware addresses in her own name. | the same: virtax refuses her questions as forged, and she never sends a packet |
-| **Open.** The moving connections are hers from here on, and what was held is passed on. | callers wait for retransmission timers: 1,083 ms at worst, not 563 ([`docs/pause.md`](docs/pause.md)) |
+| **Open.** The moving connections are hers from here on, and what was held is passed on. | callers wait for their own retransmission timer: their answer comes after 415 ms at p50, not 367. Their longest silence hardly differs: 467 ms at worst, not 433 ([`docs/pause.md`](docs/pause.md#opening-by-itself)) |
 | **Reap.** Each half's copies of the other's connections are made to speak, and reset. | callers notice nothing, and 10 dead connections stay in each half |
 
 If anything fails before the gate opens, it is lifted, the daughter destroyed, and the mother goes on with everyone. The gate is also a small TLA+ model (`make model`): TLC goes through all its states and finds no broken connection, and finds one in seven steps when the gate is left out.
@@ -166,12 +166,13 @@ All from one server: a boxd machine with 8 processors and 32 GiB, itself virtual
 
 | | 200 callers connected, 100 moving, 20 divisions | 2,000 connected, 1,000 moving, 6 divisions |
 |---|---|---|
-| How long a caller who moves hears nothing | p50 372 ms, p99 444, worst 449 | p50 841 ms, p99 1,019, worst 1,029 |
-| How long one who stays hears nothing. From one tick to the next it is 33 ms | p50 49 ms, p99 124, worst 129 | p50 380 ms, p99 540, worst 555 |
-| How long the gate is shut | p50 359 ms, worst 395 | p50 571 ms, worst 603 |
-| | `e2e/pause.py 20`, `m10/pause.txt` | `e2e/pause.py 6 2000`, `m7/2000-callers.txt`, 25 December |
+| How long a caller who moves hears nothing | p50 380 ms, p99 430, worst 433 | p50 842 ms, p99 1,014, worst 1,017 |
+| How long one who stays hears nothing | p50 49 ms, p99 74, worst 80 | p50 332 ms, p99 536, worst 544 |
+| The same with nothing dividing | p50 16 ms, p99 27, worst 27 | p50 95 ms, p99 126, worst 201 |
+| How long the gate is shut | p50 366 ms, worst 411 | p50 596 ms, worst 611 |
+| | `e2e/pause.py 20`, `m12/pause-200.txt` | `e2e/pause.py 6 2000`, `m12/pause-2000.txt` |
 
-Measured again with the code that knows groups, those who move heard nothing for 368 ms at p50, 569 at p99 and at worst with 200 connected, and 812, 1,033 and 1,075 with 2,000 (`m11/pause.txt`). The 569 are one of the 20 divisions, in which virtax took 488 ms to start the machine instead of 276.
+Series differ, mostly in the tail. Two earlier ones had 449 and 569 ms at worst for those who move with 200 connected, and 1,029 and 1,075 with 2,000 (`m10/pause.txt`, `m7/2000-callers.txt`, `m11/pause.txt`). The 569 are one of 20 divisions, in which virtax took 488 ms to start the machine instead of 276.
 
 | | |
 |---|---|

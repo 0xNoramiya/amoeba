@@ -1,0 +1,36 @@
+# timeout 560 python3 e2e/pause.py 20, on amoeba, 2026-12-26, with the daemon of be2c517
+  5.733s  mother mch_3bf093e2a7e6db6bb579 at 10.64.0.2, callers mch_1f3829450b525255f280
+  5.784s  mch_3bf093e2a7e6db6bb579 is the first of a family at 10.64.0.2
+ 73.673s  pass: nothing divides, 10 times for 4.8 s: everybody tells: 2000
+ 78.791s  pass: run 0: nobody is lost: [100, 100, []]
+ 86.072s  pass: run 1: nobody is lost: [100, 100, []]
+ 94.079s  pass: run 2: nobody is lost: [100, 100, []]
+102.096s  pass: run 3: nobody is lost: [100, 100, []]
+109.550s  pass: run 4: nobody is lost: [100, 100, []]
+116.732s  pass: run 5: nobody is lost: [100, 100, []]
+124.111s  pass: run 6: nobody is lost: [100, 100, []]
+132.242s  pass: run 7: nobody is lost: [100, 100, []]
+139.774s  pass: run 8: nobody is lost: [100, 100, []]
+147.068s  pass: run 9: nobody is lost: [100, 100, []]
+154.745s  pass: run 10: nobody is lost: [100, 100, []]
+162.732s  pass: run 11: nobody is lost: [100, 100, []]
+170.815s  pass: run 12: nobody is lost: [100, 100, []]
+178.801s  pass: run 13: nobody is lost: [100, 100, []]
+186.337s  pass: run 14: nobody is lost: [100, 100, []]
+193.789s  pass: run 15: nobody is lost: [100, 100, []]
+201.811s  pass: run 16: nobody is lost: [100, 100, []]
+209.258s  pass: run 17: nobody is lost: [100, 100, []]
+217.327s  pass: run 18: nobody is lost: [100, 100, []]
+225.285s  pass: run 19: nobody is lost: [100, 100, []]
+  milliseconds                 p50     p99   worst   (of)
+  silence, moved               380     430     433   (2000)
+  silence, stayed               49      74      80   (2000)
+  silence, undivided            16      27      27   (2000)
+  wait, moved                  367     422     423   (2000)
+  wait, stayed                  12      34      43   (2000)
+  wait, undivided               12      20      23   (2000)
+  gate shut                    366     411     411   (20)
+  worst silence of each run: 358 365 372 374 379 382 385 387 387 388 390 393 397 410 418 418 419 425 431 433
+  steps, p50 and worst: searched 120.0 151.9, written ahead 67.5 269.9, listed 58.1 78.9, gate 0.1 0.3, capture 2.0 2.7, point ready 62.7 100.0, disks 2.8 7.0, placed 1.7 3.3, running 281.8 323.7, born 4.7 17.8, admit 0.8 0.9, open 7.8 12.3, reap 699.8 734.9, release 14.8 22.5
+pass
+exit 0
