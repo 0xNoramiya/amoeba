@@ -11,7 +11,7 @@ def boot(name, image, links, memory, point=None):
            '-kernel', kernel, '-initrd', f'../{image}.cpio.gz', '-append', 'console=ttyS0 quiet mitigations=off', '-serial', f'unix:{name}.ser,server,nowait', '-monitor', f'unix:{name}.mon,server,nowait']
     for i, (mine, other, mac) in enumerate(links):
         cmd += ['-netdev', f'dgram,id=n{i},local.type=unix,local.path={mine},remote.type=unix,remote.path={other}',
-                '-device', f'virtio-net-pci,netdev=n{i},mac={mac},mrg_rxbuf=off,csum=off,gso=off,guest_csum=off,guest_tso4=off,guest_tso6=off,guest_ecn=off,guest_ufo=off']
+                '-device', f'virtio-net-pci,netdev=n{i},mac={mac},mrg_rxbuf=off,csum=off,gso=off,guest_csum=off,guest_tso4=off,guest_tso6=off,guest_ecn=off,guest_ufo=off,guest_announce=off']
     if point: cmd += ['-incoming', f'exec:cat {point}']
     running.append(subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=open(name + '.log', 'w'), stderr=subprocess.STDOUT))
 
