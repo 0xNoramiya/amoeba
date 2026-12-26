@@ -341,7 +341,7 @@ impl Daemon {
         let settled = match self.family_of(&mother.machine) {
             Ok(family) => {
                 let begun = self.begin_again(&unheard, born.member.tap);
-                let attended = self.take_newcomers(&family).await;
+                let attended = self.take_newcomers(&family, [mother.tap, born.member.tap]).await;
                 self.halt_nobody(&family);
                 self.settle(&family, going).and(begun).and(attended)
             }

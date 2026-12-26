@@ -7,6 +7,7 @@
   trouble    while players wait at the gate the division is called off, then the daemon is killed; then a daughter is removed
   flood      300,000 callers dial who are not there: no table fills, and players do not notice
   lossy      a poor way: one packet in twenty is lost at each machine, and what they say takes 100 ms to the callers, while callers come and a machine divides
+  hard       callers come while a family is adopted; 2,300 never come to the point; the program takes nobody for six seconds; and a member does not answer while another divides
   isolate    one caller is taken out of their group, and the others stay together
   minutes    three divisions in six minutes, with newcomers all the while: a cookie holds the minute it was made in
 """
@@ -33,6 +34,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
     before = [inside(lab.mother, 'cat', f) for f in COOKIES]
     if what == 'words':
         why = amoeba('adopt', lab.mother, '--port', '9999', '--group-by', BY, check=False); lab.is_('a port where nobody listens is refused', 'nobody listens at port 9999' in str(why) and 'no family' in str(amoeba('family', lab.mother, check=False)), why)
+        why = amoeba('adopt', lab.mother, '--port', '8080', '--port', '9999', '--group-by', BY, check=False); lab.is_('nor one of two', 'nobody listens at port 9999' in str(why), why)
         lab.is_('and nothing is changed', [inside(lab.mother, 'cat', f) for f in COOKIES] == before)
         adopt(); d = divided(lab.mother)['daughter']
         many = words('many', 60); lab.is_('60 rooms of one caller each are served', all(it['served'] for it in many), f"{sum(it['served'] for it in many)}, the slowest after {max(it['ms'] for it in many)} ms")
@@ -83,9 +85,23 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         mothers = lambda m: next(l.split()[at] for l in [inside(m, 'grep', '^TcpExt', '/proc/net/netstat').splitlines()] for at in [l[0].split().index('SyncookiesSent')] for l in [l[1]]); say('cookies made by each member:', [mothers(m) for m in lab.members()])
     if what == 'lossy':
         adopt(); divided(lab.mother); poor = [lossy(m['tap'], 5) for m in lab.family()['family']['members']] + [slowed(tap_at(address(lab.outside)), 100)]
-        first = Swarm(lab, ROOMS * SEATS); coming = Swarm(lab, 160, '--ramp', '4', '--seats', str(SEATS + 10)); steady = subprocess.Popen(['vx', 'machine', 'exec', lab.outside, '--', 'node', '/words.mjs', lab.address, '8080', 'steady', '50', '40'], stdout=subprocess.PIPE, text=True); time.sleep(15)
+        first = Swarm(lab, ROOMS * SEATS); coming = Swarm(lab, 160, '--ramp', '4', '--seats', str(SEATS + 10)); steady = subprocess.Popen(['vx', 'machine', 'exec', lab.outside, '--', 'node', '/words.mjs', lab.address, '8080', 'steady', '50', '40', '7000'], stdout=subprocess.PIPE, text=True); time.sleep(15)
         divided(lab.mother); sum_ = json.loads(steady.communicate()[0]); lab.is_('every call was served', sum_['served'] == sum_['calls'] > 1900, sum_)
         first.all_there(); coming.all_there(); whole(first); whole(coming, ', with those who came meanwhile'); places()
+    if what == 'hard':
+        def going(*w): return subprocess.Popen(['vx', 'machine', 'exec', lab.outside, '--', 'node', '/words.mjs', lab.address, '8080', *map(str, w)], stdout=subprocess.PIPE, text=True)
+        def signal(m, name, what): inside(m, 'sh', '-c', f'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != {name} ] || kill -{what} ${{p#/proc/}}; done')
+        def sums(it, slowest): it = json.loads(it.communicate()[0]); lab.is_('every call was served', it['served'] == it['calls'] > 0 and it['slowest'] < slowest, {k: it[k] for k in ('calls', 'served', 'p50', 'p99', 'slowest', 'failed')})
+        # Whoever is answered before newcomers are asked, and speaks after it, is neither here nor there.
+        steady = going('steady', 400, 14); time.sleep(1)
+        for _ in range(8): adopt(); time.sleep(0.5); amoeba('retire', lab.mother); time.sleep(0.3)
+        sums(steady, 15000); adopt(); ds = [divided(lab.mother)['daughter'] for _ in range(2)]
+        count = lambda name: lab.family()['counts'].get(name)
+        never = going('never', 2300, 15); time.sleep(5); steady = going('steady', 50, 6); sums(steady, 5000); lab.is_('who never came to the point made way', (count('turned_away') or 0) > 0, [count('turned_away'), never.communicate()[0].strip()])
+        signal(lab.mother, 'asks', 'STOP'); [signal(d, 'asks', 'STOP') for d in ds]; busy = going('busy', 4600); time.sleep(8); [signal(m, 'asks', 'CONT') for m in lab.members()]
+        for it in map(json.loads, busy.communicate()[0].splitlines()): lab.is_('a program that was busy serves who was told to wait' if it['way'] == 'slowly' else 'and all who called at once', it['end'] == 'closed' if it['way'] == 'slowly' else it['served'] == it['of'], it)
+        signal(ds[0], 'newborn', 'STOP'); time.sleep(1); steady = going('steady', 50, 8); time.sleep(2); divided(lab.mother); signal(ds[0], 'newborn', 'CONT'); sums(steady, 3500)
+        lab.is_('no packet was damaged', count('damaged') == 0)
     if what == 'isolate':
         adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first); there = set(lab.hers(lab.mother))
         # A room of one seat, as this swarm sees it. It is room 5, where 20 others are.

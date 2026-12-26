@@ -237,6 +237,8 @@ pub struct Daemon {
     telling: Mutex<BTreeSet<String>>,
     /// Newcomers who asked for a group when there was no room for another connection. They ask again.
     pub turned_away: AtomicU64,
+    /// Packets that did not arrive as they were sent.
+    pub damaged: AtomicU64,
     pub dish: Dish,
 }
 
@@ -349,6 +351,7 @@ impl Daemon {
             untold: Mutex::new(untold),
             telling: Mutex::default(),
             turned_away: AtomicU64::default(),
+            damaged: AtomicU64::default(),
             dish: Dish::default(),
         });
         let reports = daemon.programs().reports("STRAYS")?;
@@ -789,6 +792,7 @@ impl Daemon {
                 counts.into_iter().map(|(name, count)| (name.to_owned(), count)).collect();
             counts.insert("resets".into(), self.resets.load(Ordering::Relaxed));
             counts.insert("turned_away".into(), self.turned_away.load(Ordering::Relaxed));
+            counts.insert("damaged".into(), self.damaged.load(Ordering::Relaxed));
             shown.push(Shown { connections, asked, loads, counts, family });
         }
         Ok(Answer::Families(shown))

@@ -15,13 +15,13 @@
 #include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
-enum { MOST = 8192, LINE = 512 };
+enum { MOST = 8192, LINE = 8192 };
 static struct pollfd at[MOST]; static struct { char in[LINE]; int have; long until; } who[MOST];
 static long now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec; }
 static void answer(int c, char *in)
 {
 	char out[20600]; in[strcspn(in, "\r\n")] = 0;
-	int all = snprintf(out, 600, "asked=%s\n", in); memset(out + all, 'x', 20000);
+	int all = snprintf(out, 600, "asked=%.590s\n", in); memset(out + all, 'x', 20000);
 	struct tcp_info it; socklen_t size = sizeof it;
 	if (!getsockopt(c, IPPROTO_TCP, TCP_INFO, &it, &size)) out[all + sprintf(out + all, "again=%u ", it.tcpi_rto / 1000)] = 'x';
 	// All of it fits in what a socket holds.

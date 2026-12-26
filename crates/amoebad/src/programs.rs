@@ -54,7 +54,7 @@ pub const ASKS: u32 = u32::MAX - 1;
 /// The taps of those who hear a newcomer dial at a port that `ASKS`. The first of them answers.
 type Hearing = [u32; MOST_HOMES];
 /// How many groups the programs have room for that were asked for.
-pub const MOST_GROUPS: usize = 65536;
+const MOST_GROUPS: usize = 65536;
 
 /// A port of the family at `door` whose connections may move.
 #[repr(C)]
@@ -450,6 +450,11 @@ impl Programs {
     pub fn groups_at(&self, door: u32) -> Vec<(u64, u32)> {
         let all = Group { door, pad: 0, group: 0 }..=Group { door, pad: 0, group: u64::MAX };
         self.known.range(all).map(|(it, home)| (it.group, *home)).collect()
+    }
+
+    /// Whether there is hardly room for more groups. All families share it.
+    pub fn is_crowded(&self) -> bool {
+        self.known.len() > MOST_GROUPS / 4 * 3
     }
 
     pub fn give_group(&mut self, door: u32, group: u64, home: u32) -> Result<()> {

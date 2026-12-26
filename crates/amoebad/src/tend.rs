@@ -2,7 +2,7 @@
 //! What a family needs between divisions: entries of closed connections are forgotten, newcomers spread, daughters who
 //! are leaving removed, and members who are watched divided when they are busy.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -15,7 +15,7 @@ use tokio::task::JoinSet;
 use crate::asks::silent;
 use crate::daemon::Daemon;
 use crate::divide::Who;
-use crate::family::{Family, Watch, can_part};
+use crate::family::{Family, Member, Watch, can_part};
 use crate::programs::{ASKS, Flow, Home, Owner, name_of};
 
 /// How long a watched family is left alone after a division of it was called off.
@@ -38,6 +38,8 @@ pub struct Tended {
     pub asked: HashMap<Flow, u64>,
     /// How far behind ours each member's clock is, by her tap.
     pub clocks: HashMap<u32, Clock>,
+    /// Who did not answer at the last look.
+    pub silent: BTreeSet<u32>,
     judge: Judge,
     /// Said once, not at every look.
     said: String,
@@ -184,7 +186,9 @@ impl Daemon {
             if !asks.ports.iter().all(|port| asked(*port)) {
                 self.begin_to_ask(&family).await?;
             }
-            self.attend(&family, &silent(&seen))?;
+            let silent = silent(&seen);
+            self.tended().entry(id.to_owned()).or_default().silent.clone_from(&silent);
+            self.attend(&family, &silent)?;
             self.forget_groups(&family)?;
         }
         self.rehome(&family, &looks)?;
@@ -209,8 +213,12 @@ impl Daemon {
 
     /// The connections of every member, or why one did not say.
     pub async fn seen(&self, family: &Family) -> BTreeMap<u32, Result<Seen>> {
+        self.seen_of(&family.members).await
+    }
+
+    pub async fn seen_of(&self, members: impl IntoIterator<Item = &Member>) -> BTreeMap<u32, Result<Seen>> {
         let mut asked = JoinSet::new();
-        for member in &family.members {
+        for member in members {
             let (cluster, machine, tap) = (self.cluster.clone(), member.machine.clone(), member.tap);
             asked.spawn(async move { (tap, cluster.seen(&machine).await) });
         }
@@ -224,6 +232,12 @@ impl Daemon {
         let (mut missing, mut looks, mut theirs) = (BTreeSet::new(), Vec::new(), HashMap::new());
         let owned = programs.owned()?;
         let read = Instant::now();
+        // She may be too busy to take a connection, and be told of it all the while.
+        let insists: HashSet<Flow> = {
+            let coming = self.coming();
+            let new = owned.iter().filter(|(_, owner)| !owner.is_live() && !owner.is_gated());
+            new.map(|(flow, _)| *flow).filter(|flow| coming.insists(flow)).collect()
+        };
         for member in &family.members {
             let Ok(seen) = &seen[&member.tap] else {
                 let leaving = member.leaving;
@@ -233,7 +247,7 @@ impl Daemon {
             let there: BTreeSet<Flow> = seen.live.iter().chain(&seen.passing).map(|socket| (*socket).into()).collect();
             let hers = owned.iter().filter(|(flow, owner)| owner.member == member.tap && flow.at == here);
             missing.extend(
-                hers.filter(|(flow, owner)| !owner.is_gated() && !there.contains(flow))
+                hers.filter(|(flow, owner)| !owner.is_gated() && !there.contains(flow) && !insists.contains(flow))
                     .map(|(flow, owner)| (*flow, *owner)),
             );
             let live = seen.live.iter().map(|socket| (socket, Flow::from(*socket)));

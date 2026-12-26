@@ -3,7 +3,10 @@
 // port, what came back and how it ended.
 //   node words.mjs ADDRESS PORT each                    every way once, and one who never finishes: takes half a minute
 //   node words.mjs ADDRESS PORT many ROOMS              one call for each room, from ports 30000 on, and before them one that names none
-//   node words.mjs ADDRESS PORT steady A-SECOND SECONDS calls all the while, for 50 rooms. Only the sum is said
+//   node words.mjs ADDRESS PORT steady A-SECOND SECONDS [LONG]  calls all the while, for 50 rooms. Only the sum is said.
+//                                                       With LONG every other one has so many bytes behind the name
+//   node words.mjs ADDRESS PORT never MANY SECONDS      so many callers with a name of 7,900 letters that does not end
+//   node words.mjs ADDRESS PORT busy MANY               so many callers at once, and one who says it slowly after them
 import { connect } from 'node:net';
 const [address, port, what, ...more] = process.argv.slice(2);
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -28,6 +31,8 @@ function call(way, pieces, { from, wait = 0, hangs = false, silent = 0 } = {}) {
   });
 }
 const ask = (room) => `GET /room/${room} HTTP/1.1\r\n\r\n`;
+const long = (room, more) => `GET /room/${room} ${'y'.repeat(more)}\r\n`;
+const heard = (it, room) => it.end === 'closed' && it.first.startsWith(`asked=GET /room/${room} yyy`) && it.bytes > 20000;
 const served = (it, room) => it.end === 'closed' && it.first === `asked=GET /room/${room} HTTP/1.1` && it.bytes === it.first.length + 20001;
 const say = (it) => console.log(JSON.stringify(it));
 
@@ -59,15 +64,29 @@ if (what === 'each') {
   const rooms = Array.from({ length: Number(more[0]) }, (_, at) => at);
   const none = await call('many', ['POST /else HTTP/1.1\r\n\r\n'], { from: 29999 }); say({ room: null, port: none.port, served: none.first === 'asked=POST /else HTTP/1.1', end: none.end, ms: none.ms });
   for (const room of rooms) { const it = await call('many', [ask(room)], { from: 30000 + room }); say({ room, port: it.port, served: served(it, room), again: it.again, end: it.end, ms: it.ms }); }
+} else if (what === 'never') {
+  const [many, seconds] = more.map(Number), sum = { callers: 0, refused: 0 };
+  // The short ones fill what is left when no long one fits.
+  const all = Array.from({ length: many + 300 }, (_, at) => new Promise((done) => {
+    const it = connect({ host: address, port }, () => { sum.callers++; it.write('GET /room/' + 'x'.repeat(at < many ? 7900 : 10)); });
+    it.on('error', () => { sum.refused++; }); it.on('close', done); setTimeout(() => it.destroy(), seconds * 1000);
+  }));
+  await Promise.all(all); say(sum);
+} else if (what === 'busy') {
+  const many = Array.from({ length: Number(more[0]) }, () => call('at once', [ask('one')]));
+  await pause(1500);
+  // Longer than their kernel waits before it says something again: they are told that they were heard.
+  const slow = await call('slowly', ['GET /ro', 'om/one HTTP/1.1\r\n\r\n'], { from: 41011, wait: 700 }), all = await Promise.all(many);
+  say(slow); say({ way: 'at once', of: all.length, served: all.filter((it) => served(it, 'one')).length, ends: [...new Set(all.map((it) => it.end))] });
 } else {
-  const [rate, seconds] = more.map(Number), sum = { calls: 0, served: 0, failed: [] }, took = [], open = new Set();
+  const [rate, seconds, size = 0] = more.map(Number), sum = { calls: 0, served: 0, failed: [] }, took = [], open = new Set();
   const start = Date.now();
   for (let n = 0; Date.now() - start < seconds * 1000; n++) {
     const wait = start + n * 1000 / rate - Date.now(); if (wait > 0) await pause(wait);
     const one = (async () => {
-      const it = await call('steady', n % 2 ? [ask(n % 50)] : ['GET /ro', `om/${n % 50} HTTP/1.1\r\n\r\n`], { wait: n % 2 ? 0 : 5 });
+      const it = await call('steady', n % 2 ? [size ? long(n % 50, size) : ask(n % 50)] : ['GET /ro', `om/${n % 50} HTTP/1.1\r\n\r\n`], { wait: n % 2 ? 0 : 5 });
       sum.calls++; took.push(it.ms);
-      if (served(it, n % 50)) sum.served++; else if (sum.failed.length < 10) sum.failed.push(it);
+      if (n % 2 && size ? heard(it, n % 50) : served(it, n % 50)) sum.served++; else if (sum.failed.length < 10) sum.failed.push(it);
     })();
     open.add(one); one.then(() => open.delete(one));
   }

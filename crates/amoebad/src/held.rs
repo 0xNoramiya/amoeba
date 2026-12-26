@@ -2,18 +2,21 @@
 //! What is said while the gate is shut, by the callers and by the daughter. It is kept, and played when the gate opens.
 //! Without it everybody waits for their own retransmission timer, which has doubled a few times by then.
 
+use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap};
 use std::net::Ipv4Addr;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 use anyhow::Result;
 use aya::maps::{MapData, RingBuf};
 use tokio::io::Interest;
 use tokio::io::unix::AsyncFd;
 
+use crate::asks::BESIDE;
 use crate::daemon::Daemon;
 use crate::programs::{ANYBODY, Flow, WAIT, mtu_of};
-use crate::wire::{self, cut};
+use crate::wire::{self, Place, cut};
 
 /// All that is kept at most, in bytes. What does not fit is lost, and whoever said it says it again.
 const MOST: usize = 64 << 20;
@@ -21,16 +24,23 @@ const MOST: usize = 64 << 20;
 const HEAD: usize = size_of::<Flow>() + 8;
 
 /// A caller, or the machine behind a tap.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum By {
     Caller,
     Machine(u32),
 }
 
-/// Packets by their connection, in the order they came.
+/// What was said on one connection, in the order it came, and where in it the packet is that says the same.
+#[derive(Default)]
+struct Said {
+    packets: Vec<(By, Vec<u8>)>,
+    places: HashMap<(By, Place), usize>,
+}
+
+/// Packets by their connection.
 #[derive(Default)]
 pub struct Held {
-    packets: HashMap<Flow, Vec<(By, Vec<u8>)>>,
+    said: HashMap<Flow, Said>,
     bytes: usize,
 }
 
@@ -38,29 +48,33 @@ impl Held {
     /// Keeps a packet. One that says the same bytes again replaces the earlier one: it acknowledges as much or more.
     pub fn keep(&mut self, flow: Flow, by: By, packet: &[u8]) {
         let Some(place) = wire::place(packet) else { return };
-        if self.bytes + packet.len() > MOST {
+        if self.bytes + packet.len() + BESIDE > MOST {
             return;
         }
-        let packets = self.packets.entry(flow).or_default();
-        self.bytes += packet.len();
-        match packets.iter_mut().find(|(who, kept)| *who == by && wire::place(kept) == Some(place)) {
-            Some((_, kept)) => {
-                self.bytes -= kept.len();
+        let Said { packets, places } = self.said.entry(flow).or_default();
+        self.bytes += packet.len() + BESIDE;
+        match places.entry((by, place)) {
+            Entry::Occupied(at) => {
+                let (_, kept) = &mut packets[*at.get()];
+                self.bytes -= kept.len() + BESIDE;
                 *kept = packet.to_vec();
             }
-            None => packets.push((by, packet.to_vec())),
+            Entry::Vacant(at) => {
+                at.insert(packets.len());
+                packets.push((by, packet.to_vec()));
+            }
         }
     }
 
     /// The connections to these ports of `address` of which something is kept.
     pub fn at(&self, address: Ipv4Addr, ports: &BTreeSet<u16>) -> Vec<Flow> {
         let there = |flow: &&Flow| flow.at == address.octets() && ports.contains(&flow.port());
-        self.packets.keys().filter(there).copied().collect()
+        self.said.keys().filter(there).copied().collect()
     }
 
     fn take(&mut self, flow: &Flow) -> Vec<(By, Vec<u8>)> {
-        let packets = self.packets.remove(flow).unwrap_or_default();
-        self.bytes -= packets.iter().map(|(_, packet)| packet.len()).sum::<usize>();
+        let packets = self.said.remove(flow).unwrap_or_default().packets;
+        self.bytes -= packets.iter().map(|(_, packet)| packet.len() + BESIDE).sum::<usize>();
         packets
     }
 }
@@ -103,6 +117,11 @@ impl Daemon {
     /// Keeps a packet while its gate is shut, or a newcomer's while the group is moving. That may be over since the
     /// program saw it: then it is played now.
     fn hold(self: &Arc<Self>, flow: Flow, by: By, packet: &[u8]) {
+        // Whatever we pass on gets new sums, and then nobody could tell any more.
+        if by == By::Caller && !wire::is_sound(packet) {
+            self.damaged.fetch_add(1, Ordering::Relaxed);
+            return;
+        }
         if let Some((door, pattern)) = self.asked_at(&flow).filter(|_| by == By::Caller) {
             return self.hear_out(door, &pattern, flow, packet);
         }
@@ -177,8 +196,19 @@ mod tests {
         let his = [packet(100, 8, b"one"), packet(103, 7, b"two"), packet(106, 8, b"")].map(|it| (By::Caller, it));
         let hers = (By::Machine(7), packet(100, 7, b"one"));
         assert_eq!(held.take(&FLOW), [his.as_slice(), &[hers]].concat());
-        assert_eq!(held.bytes, packet(1, 1, b"another's").len());
+        assert_eq!(held.bytes, packet(1, 1, b"another's").len() + BESIDE);
         assert!(held.take(&FLOW).is_empty());
+    }
+
+    #[test]
+    fn many_small_packets_take_no_time() {
+        let (mut held, began) = (Held::default(), std::time::Instant::now());
+        for at in 0..40_000 {
+            held.keep(FLOW, By::Caller, &packet(at, 7, b"x"));
+        }
+        let took = began.elapsed();
+        assert!(took.as_secs_f64() < 1.0, "{took:?}");
+        assert_eq!(held.take(&FLOW).len(), 40_000);
     }
 
     #[test]
