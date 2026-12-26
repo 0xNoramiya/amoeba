@@ -1,0 +1,94 @@
+# make decide, at b8eeff6, 26 December 2026, on amoeba
+clang -O2 -g -Wall -Werror -target bpf -mcpu=v3 -I/usr/include/$(uname -m)-linux-gnu -Ibpf -c bpf/amoeba.bpf.c -o bpf/amoeba.bpf.o
+gcc -O2 -fno-strict-aliasing -Wall -static -o rig/decide rig/decide.c -lbpf -lelf -lz -lzstd 2>/dev/null
+sudo unshare -n sh -c "for i in door daughter; do ip link add \$i type dummy; ip link set \$i up; done; rig/decide bpf/amoeba.bpf.o"
+pass: a tap that is no member's is left alone
+to_guest
+pass: what the daemon says goes in, even at the gate
+pass: other addresses are not judged
+pass: an unknown connection goes to the first machine
+pass: a gated one is dropped
+pass: and the daemon gets it whole, a small one and a large one
+pass: the first machine's own goes in
+pass: the daughter's goes to her, by her hardware address
+pass: also with IP options
+pass: a later fragment is not judged
+pass: a header that is cut short is not judged
+pass: without homes a newcomer is the first machine's, and nothing is written
+pass: a newcomer goes to who has the fewest callers
+pass: the first machine's own is not dialed by an ACK
+pass: a newcomer's entry says when it dialed
+pass: and a SYN from the same port says it anew
+pass: only on a named port
+pass: and only with a SYN
+pass: she has one more now, and it was counted once
+pass: a burst of 400 fills up the emptier one, then goes to both
+pass: one who asks again is sent to the same
+pass: a home that is no member is none
+pass: a group's newcomer goes where the group is, though another has fewer
+pass: also when that is the first machine
+pass: who dials again from a port whose entry is older than the group's move is a newcomer too
+pass: one who is connected stays where they are
+pass: while the group moves a newcomer waits, and the daemon has the packet
+pass: so does one with an old entry
+pass: nobody else does
+pass: a SYN does not lift a gate
+pass: a group whose member is gone has no newcomers
+pass: an error about her connection goes to her
+pass: one about the first machine's, or nobody's, goes in
+pass: one about a gated connection is dropped
+pass: an echo request is not an error
+pass: an error that is cut short is not judged
+from_guest
+pass: what was handed over passes the door without its mark
+pass: in her own name she says what she likes
+pass: gated is dropped, and nobody told
+pass: what the mother says there is lost
+pass: what her daughter says there is held
+pass: the first machine's own passes
+pass: the daughter's is handed to the door in its name
+pass: a stray at the door is reported, with the number a reset needs
+pass: so is one in the daughter
+pass: and a call her mother made
+pass: a reset from a stray is dropped, and nobody told
+pass: one who is not isolated may call and ask
+pass: one who is isolated calls nobody
+pass: she may ask for a hardware address
+pass: and her caller hears her
+pass: her strays are still found
+a port whose newcomers say what they want
+pass: a SYN goes to every member
+pass: and is written down nowhere, but counted
+pass: the one who is furthest behind answers, in the family's name
+pass: the others' answers are dropped, and nobody told
+pass: also when that is the first machine
+pass: one who refuses is heard only if she answers
+pass: where a caller's words will begin is known from their SYN
+pass: an ACK that says nothing goes to nobody
+pass: nor does it change that number: one that only shows they are still there has the one before
+pass: but the first one says how long the way is, and what comes later does not
+pass: when a flood has pushed it out it is known from an ACK
+pass: nor does a reset
+pass: the first words go to the daemon
+pass: so does the end of one who said nothing
+pass: while the daemon passes them on, what the caller says next waits
+pass: a refusal of hers goes to the daemon, and changes nothing
+pass: her answer to the SYN, when that comes only now, is dropped: they have another's, and it says nothing about the words
+pass: her answer passes
+pass: and with that she has the connection: the caller reaches her as any other
+pass: from then on what she refuses is refused
+pass: who has an owner is led to her
+pass: one who dials from a port that has an entry is the daemon's to look at
+pass: a stray is found here too
+pass: another port is as it was
+pass: a member who is gone hears nothing, and the others do
+a full table
+pass: a newcomer to a daughter's group is dropped, not left with the mother
+pass: and counted
+pass: who is connected stays connected
+pass: one to a group the mother has is hers all the same
+pass: one who dials again from a port that has an entry needs no other
+pass: one without a group stays with the mother
+pass: once there is room, the one who was dropped asks again and is led to the group
+pass
+exit 0
