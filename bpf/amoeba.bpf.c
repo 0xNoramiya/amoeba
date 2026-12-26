@@ -36,10 +36,10 @@ struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 1024);
          __type(key, __u32); __type(value, struct hearing); } HEARING SEC(".maps");
 struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 65536); __uint(map_flags, BPF_F_NO_PREALLOC);
          __type(key, struct group); __type(value, __u32); } GROUPS SEC(".maps");
-// The number the first byte of a caller has who has said nothing yet. An LRU: whoever is pushed out of it is only read
-// with less certainty, and a flood of callers fills nothing.
+// Callers who have said nothing yet. An LRU: whoever is pushed out of it is only read with less certainty, and a flood of
+// callers fills nothing.
 struct { __uint(type, BPF_MAP_TYPE_LRU_HASH); __uint(max_entries, 65536);
-         __type(key, struct flow); __type(value, __be32); } BEGINS SEC(".maps");
+         __type(key, struct flow); __type(value, struct begins); } BEGINS SEC(".maps");
 struct { __uint(type, BPF_MAP_TYPE_RINGBUF); __uint(max_entries, 1 << 20); } STRAYS SEC(".maps");
 struct { __uint(type, BPF_MAP_TYPE_RINGBUF); __uint(max_entries, 1 << 24); } HELD SEC(".maps");
 struct { __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY); __uint(max_entries, COUNTS);
@@ -140,7 +140,7 @@ static __always_inline int to_everybody(struct __sk_buff *skb, struct heads *h, 
 {
 	struct hearing *all = bpf_map_lookup_elem(&HEARING, &here);
 	// The acknowledgement and the first words may both get lost. What comes after them must not pass for the first.
-	__be32 begins = bpf_htonl(bpf_ntohl(h->tcp->seq) + 1);
+	struct begins begins = { .dialed = bpf_ktime_get_ns(), .number = bpf_htonl(bpf_ntohl(h->tcp->seq) + 1) };
 	int here_too = !all;
 	bpf_map_update_elem(&BEGINS, flow, &begins, BPF_ANY);
 	counted(DIALED);
@@ -162,11 +162,14 @@ static __always_inline int first_words(struct __sk_buff *skb, struct heads *h, s
 {
 	int said = bpf_ntohs(h->ip->tot_len) - h->ip->ihl * 4 - h->tcp->doff * 4;
 	if (h->tcp->rst) return TCX_DROP;
+	struct begins *known = bpf_map_lookup_elem(&BEGINS, flow);
+	// What comes later than the first one counts their silence too.
+	if (known && known->dialed && !known->way) known->way = (bpf_ktime_get_ns() - known->dialed) / 1000 ?: 1;
 	if (!said && !h->tcp->fin) {
 		// Only if their SYN's was pushed out. Who has said nothing for long may show that they are still there, and
 		// that is an ACK of the number before.
-		__be32 begins = h->tcp->seq;
-		bpf_map_update_elem(&BEGINS, flow, &begins, BPF_NOEXIST);
+		struct begins begins = { .number = h->tcp->seq };
+		if (!known) bpf_map_update_elem(&BEGINS, flow, &begins, BPF_NOEXIST);
 		return TCX_DROP;
 	}
 	hold(skb, flow, 0);

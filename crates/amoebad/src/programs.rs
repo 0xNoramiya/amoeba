@@ -12,7 +12,7 @@ use aya::maps::{HashMap, Map, MapData, MapError, PerCpuArray, RingBuf};
 use aya::programs::links::{FdLink, LinkOrder};
 use aya::programs::{ProgramFd, ProgramInfo, SchedClassifier, TcAttach, TcAttachType, Xdp};
 use aya::{EbpfLoader, Pod};
-use newborn::sockets::Socket;
+use newborn::sockets::{Socket, clock};
 
 const OBJECT: &[u8] = aya::include_bytes_aligned!(concat!(env!("OUT_DIR"), "/amoeba.bpf.o"));
 /// `struct Net` of virtax by the four bytes of an address: network u64, at u64, place u32, kind u8, padding.
@@ -74,6 +74,17 @@ struct Group {
     group: u64,
 }
 
+/// A caller who has said nothing yet at a port that `ASKS`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+struct Begins {
+    /// By the kernel's clock, in nanoseconds. 0 if nobody knows.
+    dialed: u64,
+    /// How long they took to acknowledge our answer, in microseconds. 0 if they have not.
+    way: u32,
+    number: [u8; 4],
+}
+
 /// A connection, by its machine's end and its caller's.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -108,6 +119,7 @@ const _: () = assert!(
     size_of::<Member>() == 20 && size_of::<Homes>() == 256 && size_of::<Flow>() == 12 && size_of::<Port>() == 8
 );
 const _: () = assert!(size_of::<Owner>() == 24 && size_of::<Stray>() == 20 && size_of::<Group>() == 16);
+const _: () = assert!(size_of::<Begins>() == 16);
 
 // SAFETY: plain numbers and bytes, without padding (`Member` names its own).
 unsafe impl Pod for Member {}
@@ -121,6 +133,8 @@ unsafe impl Pod for Flow {}
 unsafe impl Pod for Owner {}
 // SAFETY: as above.
 unsafe impl Pod for Group {}
+// SAFETY: as above.
+unsafe impl Pod for Begins {}
 
 pub const MARK_DAEMON: u32 = 0x0a3e_ba01;
 const LIVE: u32 = 0;
@@ -157,10 +171,7 @@ impl Owner {
     }
     /// Of a caller who dials now, by the clock of the programs.
     fn dialed_now(member: u32) -> Self {
-        let mut now = libc::timespec { tv_sec: 0, tv_nsec: 0 };
-        // SAFETY: writes the time to where it is told.
-        unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &raw mut now) };
-        Self { dialed: now.tv_sec as u64 * 1_000_000_000 + now.tv_nsec as u64, ..Self::live(member) }
+        Self { dialed: clock() * 1_000, ..Self::live(member) }
     }
     pub fn is_gated(self) -> bool {
         self.state == GATED
@@ -254,7 +265,7 @@ pub struct Programs {
     ports: HashMap<MapData, Port, u32>,
     homes: HashMap<MapData, u32, Homes>,
     hearing: HashMap<MapData, u32, Hearing>,
-    begins: HashMap<MapData, Flow, [u8; 4]>,
+    begins: HashMap<MapData, Flow, Begins>,
     groups: HashMap<MapData, Group, u32>,
     /// The same as in `groups`. Only we write there, and we ask at every newcomer.
     known: BTreeMap<Group, u32>,
@@ -411,13 +422,21 @@ impl Programs {
 
     /// The number of the first byte of a caller who has said nothing yet, from their SYN or their acknowledgement.
     pub fn begins(&self, flow: &Flow) -> Option<u32> {
-        self.begins.get(flow, 0).ok().map(u32::from_be_bytes)
+        self.begins.get(flow, 0).ok().map(|begins| u32::from_be_bytes(begins.number))
+    }
+
+    /// How long ago a caller dialed who has said their first words, and how long the way to them and back takes, both in
+    /// microseconds.
+    pub fn dialed_ago(&self, flow: &Flow) -> Option<(i64, i64)> {
+        let begins = self.begins.get(flow, 0).ok().filter(|begins| begins.dialed != 0 && begins.way != 0)?;
+        Some((clock().saturating_sub(begins.dialed / 1_000) as i64, begins.way.into()))
     }
 
     /// Writes that number down for a SYN that the programs did not hand round themselves.
     pub fn dialed(&mut self, flow: &Flow, syn: &[u8]) -> Result<()> {
         if let Some((sequence, ..)) = crate::wire::words(syn) {
-            self.begins.insert(flow, &sequence.wrapping_add(1).to_be_bytes(), 0)?;
+            let number = sequence.wrapping_add(1).to_be_bytes();
+            self.begins.insert(flow, &Begins { dialed: clock() * 1_000, way: 0, number }, 0)?;
         }
         Ok(())
     }

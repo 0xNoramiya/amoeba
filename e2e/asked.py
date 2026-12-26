@@ -43,7 +43,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         it = each['much at once']; lab.is_('said with much behind it', it['first'].startswith('asked=GET /room/one yyy') and it['end'] == 'closed', it)
         it = each['ends with the name']; lab.is_('the last word is the name', it['first'] == 'asked=GET /room/one' and it['end'] == 'closed', it)
         it = each['no room']; lab.is_('who names no room is served', it['first'] == 'asked=POST /else HTTP/1.1' and it['end'] == 'closed', it)
-        again = {it['way']: it['again'] for it in each.values() if it.get('again')} | {'a room each': max(it['again'] for it in many[1:])}; lab.is_('nobody who has a caller takes the way for longer than anyone would who knows nothing of it: a second', max(again.values()) <= 1000, f'what gets lost is said again after {again} ms')
+        again = {it['way']: it['again'] for it in each.values() if it.get('again')} | {'a room each': max(it['again'] for it in many[1:])}; lab.is_('whoever has a caller knows how long the way is, by her own clock', max(again.values()) <= 400, f'what gets lost is said again after {again} ms')
         it = each['no word']; lab.is_('who hangs up without a word is refused', it['bytes'] == 0 and it['ms'] < 5000, it)
         it = each['never finished']; lab.is_('who never finishes is refused after half a minute', it['bytes'] == 0 and it['end'] == 'ECONNRESET' and 28000 < it['ms'] < 40000, it)
         it = each['again']; lab.is_('20 times from one port', it['served'] == it['of'] == 20, it)

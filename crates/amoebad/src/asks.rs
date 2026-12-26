@@ -179,13 +179,14 @@ impl Caller {
     }
 
     /// What the member hears of it. It comes in one piece, and arrives whole or not at all: she would refuse the end
-    /// without the beginning.
-    fn packets(&self) -> Vec<Vec<u8>> {
+    /// without the beginning. `later` is what she has to hear so that she measures the way by her own clock.
+    fn packets(&self, later: Option<i64>) -> Vec<Vec<u8>> {
         let first = self.packets.iter().find(|packet| wire::words(packet).is_some_and(|(at, ..)| at == self.begins));
         let (said, ended) = self.words();
         let whole = first.and_then(|first| wire::saying(first, &said, ended));
         let heard = whole.map_or_else(|| self.packets.clone(), |whole| vec![whole]);
-        heard.into_iter().map(wire::unmeasured).collect()
+        let later = later.map_or(NO_TIME, |later| later as u32);
+        heard.into_iter().map(|packet| wire::told_later(packet, later)).collect()
     }
 
     /// What they have said without a gap, and whether that was all.
@@ -202,6 +203,21 @@ impl Caller {
         }
         (said, ended)
     }
+}
+
+/// Half the circle of a TCP clock. What a caller was told so far from now is no time a kernel measures by.
+const NO_TIME: u32 = 1 << 31;
+const SAME: Clock = Clock { behind: 0, unsure: 0 };
+
+/// How much later, in milliseconds, a caller has to have been told the time by the clock of the one who `answered`, for the
+/// member who gets them now. Her kernel takes what went by since then for the way there and back, and waits three times
+/// that before it says something again that got lost. But the clock of the one who answered is behind `hers`, perhaps by
+/// seconds, and the caller may have been silent for a while since they dialed so long `ago`. What is to be left of it is
+/// the `way`, and at most 64 ms more: the last six bits hold what the caller's SYN had offered. All but the result in
+/// microseconds.
+fn later(answered: Clock, hers: Clock, ago: i64, way: i64) -> i64 {
+    let ahead = answered.behind - hers.behind - answered.unsure - hers.unsure;
+    (ago - way + ahead).div_euclid(1_000) & !63
 }
 
 /// Newcomers of which groups have to wait, while a member divides.
@@ -338,10 +354,8 @@ impl Daemon {
                 if coming.callers.contains_key(&flow) {
                     let caller = coming.keep(flow, packet, programs.begins(&flow), now);
                     // She has not answered. If their first words got lost at her tap, she would refuse these.
-                    if let Some(caller) = caller.filter(|caller| caller.passed_on && !owner.is_live())
-                        && let Some((member, mtu)) = programs.member(owner.member).zip(mtu_of(owner.member))
-                    {
-                        return self.pass_on(caller, owner.member, member.hardware, mtu);
+                    if let Some(caller) = caller.filter(|caller| caller.passed_on && !owner.is_live()) {
+                        return self.pass_on(&programs, &flow, caller, owner.member);
                     }
                 }
                 drop((coming, programs));
@@ -387,8 +401,9 @@ impl Daemon {
                 Err(_) => (door, 0),
             },
         };
-        let to = programs.member(home).and_then(|member| Some((member.hardware, mtu_of(home)?)));
-        let Some((hardware, mtu)) = to else { return false };
+        if programs.member(home).is_none() || mtu_of(home).is_none() {
+            return false;
+        }
         match programs.let_in(flow, home, group) {
             Ok(true) => {}
             // The table is full. They say it again.
@@ -405,13 +420,23 @@ impl Daemon {
         let caller = coming.callers.get_mut(flow).expect("still there");
         caller.passed_on = true;
         // Nothing may come between the entry and these words: what overtakes them finds no connection.
-        self.pass_on(caller, home, hardware, mtu);
+        self.pass_on(programs, flow, caller, home);
         true
     }
 
-    fn pass_on(&self, caller: &Caller, to: u32, hardware: [u8; 6], mtu: usize) {
-        for frame in caller.packets().iter().flat_map(|packet| cut(packet, hardware, mtu)) {
-            if let Err(error) = self.wire.say(to, hardware, &frame) {
+    fn pass_on(&self, programs: &Programs, flow: &Flow, caller: &Caller, to: u32) {
+        let Some((she, mtu)) = programs.member(to).zip(mtu_of(to)) else { return };
+        let answered = programs.hearing(she.door).first().copied().unwrap_or(she.door);
+        let clocks = {
+            let tended = self.tended();
+            let clock = |tap| tended.values().find_map(|tended| tended.clocks.get(&tap).copied());
+            // Nothing is unsure about one clock.
+            if to == answered { Some((SAME, SAME)) } else { clock(answered).zip(clock(to)) }
+        };
+        let later =
+            clocks.zip(programs.dialed_ago(flow)).map(|((answered, hers), (ago, way))| later(answered, hers, ago, way));
+        for frame in caller.packets(later).iter().flat_map(|packet| cut(packet, she.hardware, mtu)) {
+            if let Err(error) = self.wire.say(to, she.hardware, &frame) {
                 println!("a newcomer's words are lost: {error}");
             }
         }
@@ -424,11 +449,9 @@ impl Daemon {
         if !programs.owner(flow).is_some_and(|owner| owner.is_coming_to(member)) {
             return;
         }
-        if let Some(caller) = coming.callers.get_mut(flow).filter(|caller| caller.refused < BELIEVED_AFTER)
-            && let Some((she, mtu)) = programs.member(member).zip(mtu_of(member))
-        {
+        if let Some(caller) = coming.callers.get_mut(flow).filter(|caller| caller.refused < BELIEVED_AFTER) {
             caller.refused += 1;
-            return self.pass_on(caller, member, she.hardware, mtu);
+            return self.pass_on(&programs, flow, caller, member);
         }
         // Of whom we know no words, they say them again.
         let door = programs.member(member).map_or(member, |she| she.door);
@@ -543,9 +566,7 @@ impl Daemon {
         // They do not say it again themselves.
         for (flow, caller) in coming.callers.iter().filter(|(_, it)| it.passed_on && it.told) {
             let Some(owner) = programs.owner(flow).filter(|owner| !owner.is_gated()) else { continue };
-            if let Some((member, mtu)) = programs.member(owner.member).zip(mtu_of(owner.member)) {
-                self.pass_on(caller, owner.member, member.hardware, mtu);
-            }
+            self.pass_on(&programs, flow, caller, owner.member);
         }
         let silent: Vec<Flow> = coming.callers.iter().filter(|(_, it)| old(it)).map(|(flow, _)| *flow).collect();
         for flow in silent {
@@ -795,7 +816,7 @@ mod tests {
         assert!(waits(0, "GE", Some(100)), "nothing new in it");
         assert!(!waits(2, "T", Some(100)));
         let caller = coming.callers.get_mut(&FLOW).unwrap();
-        let all = caller.packets();
+        let all = caller.packets(None);
         assert_eq!(all.iter().map(|it| wire::words(it).unwrap()).collect::<Vec<_>>(), [(100, &b"GET"[..], false)]);
         coming.forget(&FLOW);
         let mut unknown = || {
@@ -807,20 +828,38 @@ mod tests {
     }
 
     #[test]
-    fn a_member_does_not_measure_the_way_by_the_clock_of_another() {
+    fn a_member_measures_the_way_by_her_own_clock() {
+        let clock = |behind, unsure| Clock { behind, unsure };
+        // By the clock of the one who answered, 2.4 s behind hers, they were told 101 (and what is in the last six bits).
+        // They took 75 ms to hear that and say so, and were silent for a second.
+        let (dialed, now, way) = (5_000_000, 6_075_000, 75_000);
+        let later = later(clock(3_000_000, 0), clock(600_000, 0), now - dialed, way);
+        let her_time = 101 + 2_400 + 1_075;
+        let measured = her_time - (101 + later);
+        assert!((75..75 + 64).contains(&measured), "{measured} ms");
+        assert_eq!(later % 64, 0);
+        let unsure = super::later(clock(3_000_000, 30_000), clock(600_000, 40_000), now - dialed, way);
+        assert_eq!(later - unsure, 64, "rather too long than too short");
+        assert_eq!(
+            super::later(clock(0, 0), clock(5_000_000, 0), 1_000, 1_000),
+            -5_056,
+            "she is behind the one who answered"
+        );
+
         let (mut coming, now) = (Coming::default(), Instant::now());
         for (at, words) in [(0, &b"GET /ro"[..]), (7, b"om/one ")] {
-            coming.keep(FLOW, &timed(&packet(100 + at, 7, words), 9, 0x8000_0065), Some(100), now);
+            coming.keep(FLOW, &timed(&packet(100 + at, 7, words), 9, 0x65), Some(100), now);
         }
         let caller = &coming.callers[&FLOW];
         assert_eq!(caller.packets.len(), 2);
-        let [whole] = &caller.packets()[..] else { panic!("one piece") };
-        assert_eq!(wire::words(whole), Some((100, &b"GET /room/one "[..], false)));
-        assert_eq!(
-            whole[58..66],
-            [[0, 0, 0, 9], [0, 0, 0, 0x65]].concat(),
-            "half the circle away, the last bits as they were"
-        );
+        let heard = |later| {
+            let [whole] = &caller.packets(later)[..] else { panic!("one piece") };
+            assert_eq!(wire::words(whole), Some((100, &b"GET /room/one "[..], false)));
+            assert_eq!(whole[58..62], [0, 0, 0, 9]);
+            u32::from_be_bytes(whole[62..66].try_into().unwrap())
+        };
+        assert_eq!((heard(Some(640)), heard(Some(-128))), (0x65 + 640, 0x65_u32.wrapping_sub(128)));
+        assert_eq!(heard(None), 0x8000_0065, "no time she could measure by");
     }
 
     #[test]

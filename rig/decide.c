@@ -163,12 +163,13 @@ int main(int count, char **words)
 	is("the others' answers are dropped, and nobody told", judge("from_guest", door, 0, out(50, SYN | ACK)) == DROP && !strays);
 	hear(door, daughter); is("also when that is the first machine", judge("from_guest", door, 0, out(50, SYN | ACK)) == NEXT && judge("from_guest", daughter, 0, out(50, SYN | ACK)) == DROP && !strays);
 	is("one who refuses is heard only if she answers", judge("from_guest", door, 0, out(50, RST | ACK)) == NEXT && judge("from_guest", daughter, 0, out(50, RST | ACK)) == DROP && !strays);
-	__u32 begins = 0; struct flow silent = flow(50), older = flow(50);
-	is("where a caller's words will begin is known from their SYN", !bpf_map_lookup_elem(map("BEGINS"), &older, &begins) && begins == htonl(1235));
+	struct begins begins = {0}; struct flow silent = flow(50), older = flow(50);
+	is("where a caller's words will begin is known from their SYN", !bpf_map_lookup_elem(map("BEGINS"), &older, &begins) && begins.number == htonl(1235) && begins.dialed && !begins.way);
 	is("an ACK that says nothing goes to nobody", judge("to_guest", door, 0, in(50, ACK)) == DROP && !kept && !owner(50, &o));
-	is("nor does it change that number: one that only shows they are still there has the one before", !bpf_map_lookup_elem(map("BEGINS"), &silent, &begins) && begins == htonl(1235));
+	is("nor does it change that number: one that only shows they are still there has the one before", !bpf_map_lookup_elem(map("BEGINS"), &silent, &begins) && begins.number == htonl(1235));
+	__u32 way = begins.way; usleep(2000); judge("to_guest", door, 0, in(50, ACK)); is("but the first one says how long the way is, and what comes later does not", way && way < 1000000 && !bpf_map_lookup_elem(map("BEGINS"), &silent, &begins) && begins.way == way);
 	bpf_map_delete_elem(map("BEGINS"), &silent); judge("to_guest", door, 0, in(50, ACK));
-	is("when a flood has pushed it out it is known from an ACK", !bpf_map_lookup_elem(map("BEGINS"), &silent, &begins) && begins == htonl(1234));
+	is("when a flood has pushed it out it is known from an ACK", !bpf_map_lookup_elem(map("BEGINS"), &silent, &begins) && begins.number == htonl(1234) && !begins.dialed && !begins.way);
 	is("nor does a reset", judge("to_guest", door, 0, in(50, RST)) == DROP && !kept);
 	struct packet asks = with(in(50, ACK), 30); is("the first words go to the daemon", judge("to_guest", door, 0, asks) == DROP && is_held(0, 50, asks) && !owner(50, &o));
 	struct packet leaves = in(50, ACK | FIN); is("so does the end of one who said nothing", judge("to_guest", door, 0, leaves) == DROP && is_held(0, 50, leaves));

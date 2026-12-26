@@ -188,16 +188,12 @@ fn times_at(options: &[u8]) -> Option<usize> {
     }
 }
 
-/// The same packet for a member who has not answered this caller herself. Her kernel would take the time since the clock
-/// they were told for the way there and back, wait three times that before it says something again that got lost, and
-/// longer each time. But that clock is another member's, perhaps seconds behind hers, and they may have been silent for a
-/// while. Half the circle away it is no time her kernel measures by, and it begins with a second as for anybody it knows
-/// nothing about. The last bits stay: they hold what the caller's SYN had offered.
-pub fn unmeasured(mut packet: Vec<u8>) -> Vec<u8> {
-    if let Some(at) =
-        parts(&packet).and_then(|(tcp, payload, _)| Some(tcp + 20 + times_at(&packet[tcp + 20..payload])?))
-    {
-        packet[at + 4] ^= 0x80;
+/// The same packet of a caller who was told a time so much later, in milliseconds.
+pub fn told_later(mut packet: Vec<u8>, later: u32) -> Vec<u8> {
+    let times = |(tcp, payload, _): (usize, usize, usize)| Some(tcp + 20 + times_at(&packet[tcp + 20..payload])? + 4);
+    if let Some(at) = parts(&packet).and_then(times) {
+        let told = packet[at..].first_chunk().map_or(0, |told| u32::from_be_bytes(*told));
+        packet[at..at + 4].copy_from_slice(&told.wrapping_add(later).to_be_bytes());
     }
     packet
 }

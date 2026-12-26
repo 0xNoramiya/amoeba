@@ -29,6 +29,9 @@ enum { ANYBODY = 0 };
  * is furthest behind. All of them share the secret of the answer, and none has to know who was asked. */
 struct hearing { __u32 tap[MOST_HOMES]; };
 struct flow { __u32 at, caller; __u16 caller_port, port; }; /* at: the machine's end */
+/* A caller who has said nothing yet at a port that ASKS. dialed: when, or 0 if nobody knows. way: how many microseconds
+ * they took to acknowledge the answer, which is the way there and back. number: that of their first byte. */
+struct begins { __u64 dialed; __u32 way; __be32 number; };
 /* COMING: the daemon has passed on what the caller said first, and the member has not answered yet. What the caller says
  * meanwhile goes through the daemon too: whatever overtakes the first words finds no connection, and is refused. So does
  * the refusal: the daemon says the first words again before it believes it. */
