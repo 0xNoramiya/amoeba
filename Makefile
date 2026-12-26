@@ -59,4 +59,4 @@ decide:
 	$(SUDO) unshare -n sh -c "ip link add door type dummy; ip link add daughter type dummy; rig/decide bpf/amoeba.bpf.o"
 clean:
 	$(SUDO) rm -rf rig/out
-	rm -f bpf/*.o rig/*.o rig/hostd rig/server rig/callers rig/upstream rig/bulk rig/decide rig/wipes rig/reseed rig/find rig/knock rig/boring guest/newborn
+	rm -f bpf/*.o rig/*.o rig/hostd rig/server rig/callers rig/upstream rig/bulk rig/decide rig/wipes rig/reseed rig/find rig/knock rig/asks rig/boring guest/newborn
