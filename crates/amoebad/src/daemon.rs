@@ -226,6 +226,9 @@ pub struct Daemon {
     tended: Mutex<HashMap<String, Tended>>,
     held: Mutex<Held>,
     coming: Mutex<Coming>,
+    /// Taps whose machines have not been told yet who moved: until then the copies in them are not reset, or a program
+    /// would take half its callers for gone.
+    untold: Mutex<BTreeSet<u32>>,
     /// Newcomers who asked for a group when there was no room for another connection. They ask again.
     pub turned_away: AtomicU64,
     pub dish: Dish,
@@ -253,6 +256,17 @@ impl Daemon {
     /// Newcomers who have not been given to anybody. Never locked before the programs by the same hand.
     pub fn coming(&self) -> MutexGuard<'_, Coming> {
         lock(&self.coming)
+    }
+
+    /// Lets the copies in these machines be until their programs know who moved.
+    pub fn spare(&self, taps: impl IntoIterator<Item = u32>) {
+        lock(&self.untold).extend(taps);
+    }
+
+    /// From here on copies in these machines are reset.
+    pub fn spare_no_more(&self, taps: impl IntoIterator<Item = u32>) {
+        let taps: BTreeSet<u32> = taps.into_iter().collect();
+        lock(&self.untold).retain(|tap| !taps.contains(tap));
     }
 
     /// Something of the family at this address.
@@ -310,11 +324,14 @@ impl Daemon {
         let written = places.families.clone();
         fs::create_dir_all(written.parent().context("the families need a directory")?)?;
         let programs = Programs::open(&places.pins, &places.state.join("programs.o"))?;
+        let families = family::load(&written).with_context(|| format!("reading {}", written.display()))?;
+        // A division may have been under way: `finish` tells them.
+        let untold = families.iter().flat_map(|family| family.members.iter().map(|member| member.tap)).collect();
         let daemon = Arc::new(Self {
             cluster: Cluster::connect().await?,
             wire: Arc::new(Wire::new().context("a raw socket: is this root?")?),
             programs: Mutex::new(programs),
-            families: Mutex::new(family::load(&written).with_context(|| format!("reading {}", written.display()))?),
+            families: Mutex::new(families),
             written,
             recorded: places.state.join("recorded"),
             adopting: tokio::sync::Mutex::default(),
@@ -323,13 +340,14 @@ impl Daemon {
             tended: Mutex::default(),
             held: Mutex::default(),
             coming: Mutex::default(),
+            untold: Mutex::new(untold),
             turned_away: AtomicU64::default(),
             dish: Dish::default(),
         });
         let reports = daemon.programs().reports("STRAYS")?;
         let behind = daemon.clone();
         let resetting = strays::reset(reports, daemon.wire.clone(), daemon.resets.clone(), move |tap| {
-            behind.programs().member(tap)
+            if lock(&behind.untold).contains(&tap) { None } else { behind.programs().member(tap) }
         });
         tokio::spawn(async move {
             // Without it strays stay, and a division never ends well: better to start again.
@@ -387,11 +405,12 @@ impl Daemon {
                 // Not while virtax is still starting itself.
                 for _ in 0..5 {
                     match daemon.finish(&id).await {
-                        Ok(()) => return,
+                        Ok(()) => break,
                         Err(error) => println!("finishing what was under way in {id}: {error:#}"),
                     }
                     tokio::time::sleep(Duration::from_secs(2)).await;
                 }
+                daemon.spare_no_more(family.members.iter().map(|member| member.tap));
             });
         }
         // One who is isolated is left to the upkeep: she may still run.
@@ -493,19 +512,57 @@ impl Daemon {
         }
     }
 
+    /// Where others can call a member and mean her alone. The first machine's own address is the family's, and every
+    /// daughter holds that herself: with one net only, she cannot be called by her daughters.
+    async fn alone_at(&self, family: &Family, member: &str) -> Result<Option<Ipv4Addr>> {
+        let member = family.member(member).with_context(|| format!("{member} is no member any more"))?;
+        if member.tap != family.door() {
+            return Ok(Some(member.address));
+        }
+        let first = self.cluster.machine(&member.machine).await?;
+        let others = first.shape.nets().filter(|net| net.name != family.net);
+        Ok(others.filter_map(|net| net.address.as_deref()?.parse().ok()).next())
+    }
+
+    /// The last thing in a division: her daughter can call her now.
+    pub async fn settled(&self, family: &Family, daughter: &Member) -> Result<()> {
+        // Her mother may be gone by now, if the daemon died meanwhile.
+        let mother = match &daughter.mother {
+            Some(mother) if !daughter.isolated => self.alone_at(family, mother).await.ok().flatten(),
+            _ => None,
+        };
+        let first = if daughter.isolated { None } else { self.alone_at(family, family.id()).await? };
+        self.cluster.settled(&daughter.machine, mother, first).await.map(drop)
+    }
+
     /// What a division still had to do when the daemon died: reap, release, sweep. Does nothing when there was none.
     async fn finish(&self, id: &str) -> Result<()> {
         let turn = self.turn_of(id)?;
         let _turn = turn.lock().await;
         let family = self.family_of(id)?;
+        // Whoever came last came by the division that was under way, if one was.
+        let last = family.members.last().filter(|last| last.mother.is_some());
         for member in &family.members {
             let report = self.cluster.report(&member.machine).await?;
             let borrowed = report.borrowed.iter().filter_map(|address| address.parse().ok()).collect();
+            if let Some(last) = last
+                && let copies = self.copies(&family, member).await?
+                && !copies.is_empty()
+            {
+                self.tell_who_moved(&family, member, last, &copies).await?;
+            }
+            self.spare_no_more([member.tap]);
             let (rounds, left) = self.reap(&family, &[(member, &borrowed)]).await?;
             if rounds > 0 {
                 println!("{} had strays: {left} left after {rounds} rounds", member.machine);
             }
             self.cluster.release(&member.machine).await?;
+        }
+        // Whoever has settled already does nothing.
+        for daughter in family.members.iter().filter(|member| member.mother.is_some()) {
+            if let Err(error) = self.settled(&family, daughter).await {
+                println!("{} cannot settle: {error:#}", daughter.machine);
+            }
         }
         // Last: strays matter to callers, a machine too many does not.
         let removed = self.cluster.sweep(id, &family.machines()).await?;

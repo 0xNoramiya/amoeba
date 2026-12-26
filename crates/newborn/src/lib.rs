@@ -6,6 +6,7 @@
 
 pub mod cookies;
 pub mod fresh;
+pub mod hooks;
 pub mod links;
 mod memory;
 pub mod program;

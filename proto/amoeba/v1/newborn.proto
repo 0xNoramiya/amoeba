@@ -17,6 +17,18 @@ service Newborn {
   // The first machine, when her newcomers are led to where what they ask for is: has her kernel answer them with SYN
   // cookies, and makes one, so that all her descendants have her secret. Or sets things back to how they were.
   rpc Cookies(CookiesRequest) returns (CookiesAnswer);
+  // The mother, before anybody has to wait: runs the command her owner wants run before a division. If it fails there
+  // is no division.
+  rpc Before(BeforeRequest) returns (BeforeAnswer);
+  // The mother, as soon as it is settled whether there is a daughter: runs the command for afterwards. Once for each
+  // Before, and by herself when nobody asks for it in time.
+  rpc After(AfterRequest) returns (AfterAnswer);
+  // Either half, as soon as it is settled which callers each has and before the copies of the other's are reset: leaves
+  // word of it for the program, in /run/amoeba/moved.
+  rpc Moved(MovedRequest) returns (MovedAnswer);
+  // The daughter, after Release: leaves word of where she can call the machines she comes from, in /run/amoeba/born,
+  // and runs the command her owner wants run then. Only the first time.
+  rpc Settled(SettledRequest) returns (SettledAnswer);
 }
 
 message PrepareRequest {
@@ -40,6 +52,7 @@ message ReportAnswer {
   double fresh_ms = 10;
   bool fresh = 11;             // no program in her draws what her mother's do, as far as we know how to tell
   repeated string stale = 12;  // those that may, and what was in the way
+  bool prepared = 13;          // she was copied between her mother's two commands, before and after a division
 }
 
 message SocketsRequest {}
@@ -62,6 +75,19 @@ message CookiesRequest {
 }
 message CookiesAnswer {}
 
+message BeforeRequest {
+  string family = 1;
+  uint32 generation = 2;  // the daughter's
+  uint32 seconds = 3;     // how long After may take to come once the command has ended
+}
+message BeforeAnswer { bool ran = 1; }  // false when she has no such command, nor one for afterwards
+message AfterRequest {
+  string outcome = 1;   // divided, called-off
+  string daughter = 2;  // her id, when there is one
+  string address = 3;   // and the address she has for herself
+}
+message AfterAnswer { bool ran = 1; }
+
 message ReleaseRequest {}
 message ReleaseAnswer { uint32 released = 1; }
 
@@ -78,3 +104,18 @@ message SwapAnswer {
   uint32 passes = 3;     // the last one found nothing
   uint32 left = 4;       // places that could not be written; 0 when all is done
 }
+message MovedRequest {
+  string family = 1;
+  uint32 generation = 2;         // the daughter's
+  bool daughter = 3;             // which half this is
+  repeated Socket callers = 4;   // the copies in this half of the connections the other half has now
+}
+message MovedAnswer {}
+
+// Addresses that are theirs alone. The first machine's own is the family's, which the daughter holds herself: she has
+// another only if she has a second net. Empty when there is none.
+message SettledRequest {
+  string mother = 1;
+  string first = 2;
+}
+message SettledAnswer { bool ran = 1; }

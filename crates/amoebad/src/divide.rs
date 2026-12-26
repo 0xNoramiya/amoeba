@@ -78,9 +78,12 @@ fn choose(
     let mut sizes = BTreeMap::<Belongs, usize>::new();
     movable.iter().for_each(|flow| *sizes.entry(belongs(flow)).or_default() += 1);
     let size = |of: &Belongs| sizes.get(of).copied().unwrap_or(0);
-    let hers = family.groups_of(mother).into_iter().map(Belongs::Port);
-    let hers: Vec<Belongs> = hers.chain(asked.iter().copied().map(Belongs::Asked)).collect();
-    let going = share(&hers.iter().map(size).collect::<Vec<_>>(), size(&Belongs::Unknown));
+    let pins = |group: &&u64| family.asks.as_ref().is_some_and(|asks| asks.pins(**group));
+    let ((named, pinned), pinned_too) = (family.free(family.groups_of(mother)), asked.iter().filter(pins).count());
+    let asked = asked.iter().filter(|group| !pins(group)).copied().map(Belongs::Asked);
+    let hers: Vec<Belongs> = named.into_iter().map(Belongs::Port).chain(asked).collect();
+    let kept = (size(&Belongs::First), pinned + pinned_too);
+    let going = share(&hers.iter().map(size).collect::<Vec<_>>(), kept);
     let going: BTreeSet<Belongs> = going.into_iter().map(|at| hers[at]).collect();
     let goes = |flow: &Flow| going.contains(&belongs(flow));
     let (alone, together): (Vec<Flow>, Vec<Flow>) =
@@ -129,13 +132,15 @@ pub struct Division {
 }
 
 /// Whether a daughter who says this of her birth may have callers: she holds the family's address, and none of her
-/// programs draws the random numbers of her mother's.
-fn may_have_callers(report: &ReportAnswer, family: Ipv4Addr, generation: u32) -> Result<()> {
+/// programs draws the random numbers of her mother's. If the owner's command ran before the division, she has to be the
+/// copy of a mother in whom the one for afterwards had not run yet.
+fn may_have_callers(report: &ReportAnswer, family: Ipv4Addr, generation: u32, prepared: bool) -> Result<()> {
     ensure!(
         report.family == family.to_string() && report.generation == generation,
         "the daughter does not hold the family address: {:?}",
         report.failed
     );
+    ensure!(report.prepared || !prepared, "she was copied after the owner's command for afterwards had run");
     ensure!(report.stale.is_empty(), "random numbers may be the mother's in {}", report.stale.join("; "));
     // A guest service of before it was asked leaves it at that. She has the one that was in her mother.
     ensure!(
@@ -185,6 +190,22 @@ struct Born {
     recording: Option<PathBuf>,
 }
 
+/// How she is born.
+#[derive(Clone, Copy)]
+struct Birth {
+    isolated: bool,
+    /// The owner's command for before a division has run in her mother.
+    prepared: bool,
+}
+
+/// What a division that is called off has to give back.
+struct Gated<'a> {
+    moving: &'a [Flow],
+    asked: &'a [u64],
+    tap: Option<u32>,
+    prepared: bool,
+}
+
 impl Daemon {
     /// Divides `mother`. One division of a family at a time.
     pub async fn divide(self: &Arc<Self>, mother: &str, who: &Who) -> Result<Division> {
@@ -200,6 +221,8 @@ impl Daemon {
         // Those of a port that asks are not known before the look.
         let others = family.ports.len() - family.groups.iter().map(|group| group.ports.len()).sum::<usize>();
         ensure!(who.is_one() || others > 0 || groups.len() > 1, one_group());
+        let nothing = family.free(groups.clone()).0.is_empty();
+        ensure!(who.is_one() || others > 0 || !nothing, "all groups of {} are pinned", mother.machine);
         println!("dividing {}, generation {}, of the family {}", mother.machine, mother.generation, family.id());
 
         let mut steps = Steps(Instant::now(), Vec::new());
@@ -214,6 +237,20 @@ impl Daemon {
         steps.done("searched");
         let earlier = self.write_ahead(&mother.machine, family.id()).await?;
         steps.done("written ahead");
+        let patience = PATIENCE + if who.is_one() { cluster::SWAP } else { Duration::ZERO };
+        let prepared =
+            self.cluster.before(&mother.machine, family.address, mother.generation + 1, 6 * PATIENCE + patience);
+        let prepared = match prepared.await {
+            Ok(false) => false,
+            Ok(true) => {
+                steps.done("prepared");
+                true
+            }
+            Err(error) => {
+                self.after_call_off(&mother).await;
+                return Err(error.context("the owner's command for before a division failed, so there is none"));
+            }
+        };
         // Nobody may come to a group between the look and the gate, or they would be left behind.
         let listed = async {
             self.halt(&family, &groups)?;
@@ -239,8 +276,11 @@ impl Daemon {
             Ok(chosen) => chosen,
             Err(error) => {
                 self.halt_nobody(&family);
-                self.settle(&family, groups)?;
-                return Err(error);
+                let settled = self.settle(&family, groups);
+                if prepared {
+                    self.after_call_off(&mother).await;
+                }
+                return Err(settled.err().unwrap_or(error));
             }
         };
         steps.done("listed");
@@ -256,13 +296,13 @@ impl Daemon {
                 self.settle(&family, groups.iter().copied().filter(|at| !going.contains(at)))?;
                 self.halt_these(&family, &asked);
                 self.let_all_in(&family);
-                let mut born = self.birth(&family, &mother, &machine, who.is_one(), &mut steps, &mut tap).await?;
+                let how = Birth { isolated: who.is_one(), prepared };
+                let mut born = self.birth(&family, &mother, &machine, how, &mut steps, &mut tap).await?;
                 if let Who::One(_, pairs) = who {
                     self.isolate(&mut born, pairs, &mut steps).await?;
                 }
                 Ok(born)
             };
-            let patience = PATIENCE + if who.is_one() { cluster::SWAP } else { Duration::ZERO };
             let admitted = match tokio::time::timeout(patience, birth).await {
                 Ok(Ok(born)) => self.admit(&family, &born, &going, &asked).map(|()| born),
                 Ok(Err(error)) => Err(error),
@@ -270,10 +310,14 @@ impl Daemon {
             };
             match admitted {
                 Ok(born) => born,
-                Err(error) => return Err(self.call_off(&family, &mother, &moving, &asked, tap, error).await),
+                Err(error) => {
+                    let gated = Gated { moving: &moving, asked: &asked, tap, prepared };
+                    return Err(self.call_off(&family, &mother, gated, error).await);
+                }
             }
         };
         steps.done("admit");
+        self.spare([mother.tap]);
         // The point of no return, for each connection by itself. Of those who have not been answered the daughter may know
         // nothing. They wait until she can take newcomers.
         let known: Vec<Flow> = moving.iter().filter(|flow| !unheard.contains(flow)).copied().collect();
@@ -284,6 +328,11 @@ impl Daemon {
         }
         let gate_shut_ms = shut.elapsed().as_secs_f64() * 1e3;
         self.play(&known);
+        // Callers may be waiting for it.
+        let after = prepared.then(|| {
+            let (cluster, mother, she) = (self.cluster.clone(), mother.machine.clone(), born.member.clone());
+            tokio::spawn(async move { cluster.after(&mother, Some((&she.machine, she.address))).await })
+        });
         let settled = match self.family_of(&mother.machine) {
             Ok(family) => {
                 let begun = self.begin_again(&unheard, born.member.tap);
@@ -315,12 +364,26 @@ impl Daemon {
         };
         // The upkeep does it again if it fails.
         remark("sending newcomers to her groups", settled);
+        // Before any of the copies is reset, and side by side: the program may be waiting for it.
+        let told = async |member: &Member| {
+            let copies = self.copies(&family, member).await?;
+            self.tell_who_moved(&family, member, &born.member, &copies).await
+        };
+        let (in_mother, in_daughter) = tokio::join!(told(&mother), told(&born.member));
+        self.spare_no_more([mother.tap, born.member.tap]);
+        steps.done("told");
+        remark("telling the mother's program who moved", in_mother);
+        remark("telling the daughter's program who moved", in_daughter);
         let left = self.reap(&family, &[(&mother, &BTreeSet::new()), (&born.member, &born.borrowed)]).await;
         steps.done("reap");
         remark("the daughter's release", self.cluster.release(&born.member.machine).await.map(drop));
         remark("the mother's release", self.cluster.release(&mother.machine).await.map(drop));
+        remark("the owner's command for a daughter who has settled", self.settled(&family, &born.member).await);
         remark("removing the point", self.cluster.remove_point(&born.point).await);
         remark("removing the point before it", self.cluster.remove_point(&earlier).await);
+        if let Some(after) = after {
+            remark("the owner's command for after a division", after.await.map_err(Into::into).flatten());
+        }
         steps.done("release");
         match left {
             Ok((rounds, left)) => (division.rounds, division.strays_left) = (rounds, left),
@@ -364,7 +427,7 @@ impl Daemon {
         family: &Family,
         mother: &Member,
         machine: &Machine,
-        isolated: bool,
+        Birth { isolated, prepared }: Birth,
         steps: &mut Steps,
         tap: &mut Option<u32>,
     ) -> Result<Born> {
@@ -393,6 +456,7 @@ impl Daemon {
             *tap = Some(member.tap);
             let (daemon, family, she) = (self.clone(), family.clone(), member.clone());
             // Counted at once: what she says from here on our programs judge, and it is not held against her.
+            self.spare([she.tap]);
             let bring_in = move || daemon.bring_in(&family, &she).and_then(|()| said_by(she.tap));
             let said = tokio::task::spawn_blocking(bring_in).await?.context("her programs")?;
             // On a network of her own she still reaches virtax's name server.
@@ -412,7 +476,7 @@ impl Daemon {
             tokio::time::sleep(Duration::from_millis(5)).await;
         };
         steps.done("born");
-        may_have_callers(&report, family.address, member.generation)?;
+        may_have_callers(&report, family.address, member.generation, prepared)?;
         let borrowed = report.borrowed.iter().filter_map(|address| address.parse().ok()).collect();
         let remarks = report.failed;
         Ok(Born { machine: daughter, point, member, borrowed, remarks, swapped: None, recording: None })
@@ -462,19 +526,31 @@ impl Daemon {
         asked.iter().try_for_each(|group| programs.give_group(family.door(), *group, born.member.tap))
     }
 
+    /// Runs the owner's command for after a division that was called off. Nobody is there any more who could be told that
+    /// it failed.
+    async fn after_call_off(&self, mother: &Member) {
+        if let Err(error) = self.cluster.after(&mother.machine, None).await {
+            println!("  the owner's command for after a division: {error:#}");
+        }
+    }
+
     /// The daughter is not to be. The gate is lifted first: nothing was said on those connections since it shut, so
     /// the mother carries on with all of them.
     async fn call_off(
-        &self,
+        self: &Arc<Self>,
         family: &Family,
         mother: &Member,
-        moving: &[Flow],
-        asked: &[u64],
-        tap: Option<u32>,
+        Gated { moving, asked, tap, prepared }: Gated<'_>,
         why: anyhow::Error,
     ) -> anyhow::Error {
         let lifted = self.programs().lift(moving, family.door());
         self.play(moving);
+        self.spare_no_more(tap.into_iter().chain([mother.tap]));
+        // Callers may be waiting for it. It is not waited for here.
+        if prepared {
+            let (daemon, mother) = (self.clone(), mother.clone());
+            tokio::spawn(async move { daemon.after_call_off(&mother).await });
+        }
         self.dish.tell("called off", &mother.machine, Value::Null);
         println!("called off: {why:#}; {lifted:?} connections are {}'s as before", mother.machine);
         let mut why = why.context("the division was called off, and nobody lost a connection");
@@ -509,6 +585,31 @@ impl Daemon {
             Err(error) => println!("  what is left of it goes before the next division: {error:#}"),
         }
         why
+    }
+
+    /// The copies a member has of callers whom another member has.
+    pub async fn copies(&self, family: &Family, member: &Member) -> Result<Vec<Socket>> {
+        let sockets = self.cluster.sockets(&member.machine).await?;
+        let programs = self.programs();
+        let is_copy = |it: &Socket| {
+            it.here == family.address
+                && family.ports.contains(&it.port)
+                && !family.owns(member.tap, programs.owner(&Flow::from(*it)))
+        };
+        Ok(sockets.into_iter().filter(is_copy).collect())
+    }
+
+    /// Leaves word for a member's program that these callers are with the other half, after the division `daughter` came
+    /// by.
+    pub async fn tell_who_moved(
+        &self,
+        family: &Family,
+        member: &Member,
+        daughter: &Member,
+        copies: &[Socket],
+    ) -> Result<()> {
+        let is_she = member.tap == daughter.tap;
+        self.cluster.moved(&member.machine, family.address, daughter.generation, is_she, copies).await
     }
 
     /// Has every stray of these members speak and be reset, in rounds, until none is left. Returns the rounds and
@@ -568,7 +669,7 @@ mod tests {
             address: HERE,
             net: "eth0".into(),
             ports: ports.iter().chain(groups).copied().collect(),
-            groups: groups.iter().map(|port| Group { ports: [*port].into(), home: DOOR }).collect(),
+            groups: groups.iter().map(|port| Group { ports: [*port].into(), home: DOOR, pinned: false }).collect(),
             asks: None,
             members: vec![member],
             watch: None,
@@ -588,13 +689,20 @@ mod tests {
     fn a_daughter_whose_programs_may_draw_as_her_mothers_do_has_no_callers() {
         let good =
             ReportAnswer { family: HERE.to_string(), generation: 2, processes: 9, fresh: true, ..Default::default() };
-        assert!(may_have_callers(&good, HERE, 2).is_ok());
-        assert!(may_have_callers(&good, HERE, 3).is_err() && may_have_callers(&good, DOOR.into(), 2).is_err());
+        assert!(may_have_callers(&good, HERE, 2, false).is_ok());
+        assert!(
+            may_have_callers(&good, HERE, 3, false).is_err() && may_have_callers(&good, DOOR.into(), 2, false).is_err()
+        );
+        assert!(may_have_callers(&good, HERE, 2, true).is_err(), "the command for afterwards had run in her");
+        assert!(may_have_callers(&ReportAnswer { prepared: true, ..good.clone() }, HERE, 2, true).is_ok());
         let stale = vec!["node (41): its generator at 7f00: Input/output error".to_owned()];
-        let why = may_have_callers(&ReportAnswer { stale, fresh: false, ..good.clone() }, HERE, 2).unwrap_err();
+        let why = may_have_callers(&ReportAnswer { stale, fresh: false, ..good.clone() }, HERE, 2, false).unwrap_err();
         assert!(why.to_string().contains("node (41)"), "{why}");
-        assert!(may_have_callers(&ReportAnswer { fresh: false, ..good.clone() }, HERE, 2).is_err(), "an old service");
-        assert!(may_have_callers(&ReportAnswer { processes: 0, ..good }, HERE, 2).is_err());
+        assert!(
+            may_have_callers(&ReportAnswer { fresh: false, ..good.clone() }, HERE, 2, false).is_err(),
+            "an old service"
+        );
+        assert!(may_have_callers(&ReportAnswer { processes: 0, ..good }, HERE, 2, false).is_err());
     }
 
     #[test]
@@ -615,8 +723,20 @@ mod tests {
     }
 
     #[test]
+    fn a_pinned_group_stays_however_large_it_is() {
+        let mut family = family(&[], &[7000, 7001, 7002]);
+        family.groups[0].pinned = true;
+        let chosen =
+            |callers: &[(u16, u16)]| choose(&family, DOOR, &Who::Half, &live(callers), &[], &BTreeMap::new()).groups;
+        assert_eq!(chosen(&[(7000, 90), (7001, 5), (7002, 25)]), [1, 2]);
+        assert_eq!(chosen(&[(7000, 1), (7001, 5), (7002, 25)]), [2]);
+        assert_eq!(chosen(&[(7000, 0), (7001, 5), (7002, 25)]), [2]);
+    }
+
+    #[test]
     fn what_was_asked_for_moves_whole_and_who_is_unknown_stays() {
-        let asks = Asks { ports: [8080].into(), by: "GET /room/([^ /?]+)".parse().unwrap() };
+        let by = "GET /room/([^ /?]+)".parse().unwrap();
+        let asks = Asks { ports: [8080].into(), by, pinned: [].into() };
         let family = Family { asks: Some(asks), ..family(&[8080], &[]) };
         // Three rooms of 30, 20 and 5, and 7 who were there before.
         let seen = live(&[(8080, 62)]);

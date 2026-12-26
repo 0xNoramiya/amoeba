@@ -6,9 +6,11 @@ use std::net::Ipv4Addr;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
+use newborn::hooks::LONGEST;
 use newborn::proto::amoeba::{
-    CookiesAnswer, CookiesRequest, PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer,
-    ReportRequest, SocketsAnswer, SocketsRequest, SwapAnswer, SwapRequest,
+    AfterAnswer, AfterRequest, BeforeAnswer, BeforeRequest, CookiesAnswer, CookiesRequest, MovedAnswer, MovedRequest,
+    PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer, ReportRequest, SettledAnswer,
+    SettledRequest, SocketsAnswer, SocketsRequest, SwapAnswer, SwapRequest,
 };
 use newborn::sockets::{self, Clock, Seen, Socket};
 use newborn::swap::{Pair, Swapped};
@@ -24,6 +26,8 @@ const SERVICE: &str = "amoeba";
 const ANSWER: Duration = Duration::from_secs(5);
 /// How long a guest service may search its machine's memory. Nobody waits for that but us.
 const SEARCH: Duration = Duration::from_secs(300);
+/// How long the owner's command may run in a machine, before a division or after it, and be answered for.
+const HOOK: Duration = LONGEST.saturating_add(ANSWER);
 /// And to look for secrets, in all files and all memory.
 pub const SWAP: Duration = Duration::from_secs(60);
 
@@ -198,6 +202,51 @@ impl Cluster {
     ) -> Result<PrepareAnswer> {
         let request = PrepareRequest { family: family.to_string(), generation, seconds: good_for.as_secs() as u32 };
         self.ask_for(SEARCH, mother, "Prepare", request).await
+    }
+
+    /// Runs the owner's command for before a division, and returns whether there is anything to run after it. That is
+    /// run by her guest service itself when nobody asks for it within `patience`.
+    pub async fn before(&self, mother: &str, family: Ipv4Addr, generation: u32, patience: Duration) -> Result<bool> {
+        let request = BeforeRequest { family: family.to_string(), generation, seconds: patience.as_secs() as u32 };
+        Ok(self.ask_for::<_, BeforeAnswer>(HOOK, mother, "Before", request).await?.ran)
+    }
+
+    /// Runs the owner's command for after a division: with a `daughter`, or without one if it was called off.
+    pub async fn after(&self, mother: &str, daughter: Option<(&str, Ipv4Addr)>) -> Result<()> {
+        let request = match daughter {
+            Some((daughter, address)) => {
+                AfterRequest { outcome: "divided".into(), daughter: daughter.into(), address: address.to_string() }
+            }
+            None => AfterRequest { outcome: "called-off".into(), ..Default::default() },
+        };
+        self.ask_for::<_, AfterAnswer>(HOOK, mother, "After", request).await.map(drop)
+    }
+
+    /// Tells a daughter where she can call her mother and the first machine, and runs the owner's command for that.
+    pub async fn settled(&self, daughter: &str, mother: Option<Ipv4Addr>, first: Option<Ipv4Addr>) -> Result<bool> {
+        let text = |address: Option<Ipv4Addr>| address.map(|it| it.to_string()).unwrap_or_default();
+        let request = SettledRequest { mother: text(mother), first: text(first) };
+        Ok(self.ask_for::<_, SettledAnswer>(HOOK, daughter, "Settled", request).await?.ran)
+    }
+
+    /// Leaves word for the program of which half of a division it is in, and which `callers` the other half has.
+    pub async fn moved(
+        &self,
+        machine: &str,
+        family: Ipv4Addr,
+        generation: u32,
+        daughter: bool,
+        callers: &[Socket],
+    ) -> Result<()> {
+        let socket = |it: &Socket| newborn::proto::amoeba::Socket {
+            here: it.here.to_bits(),
+            port: it.port.into(),
+            there: it.there.to_bits(),
+            there_port: it.there_port.into(),
+        };
+        let callers = callers.iter().map(socket).collect();
+        let request = MovedRequest { family: family.to_string(), generation, daughter, callers };
+        self.ask::<_, MovedAnswer>(machine, "Moved", request).await.map(drop)
     }
 
     pub async fn report(&self, daughter: &str) -> Result<ReportAnswer> {

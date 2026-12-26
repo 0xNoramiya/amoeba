@@ -4,7 +4,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 use std::{fs, io};
@@ -14,10 +13,12 @@ use tokio::net::UnixListener;
 use tokio_stream::wrappers::UnixListenerStream;
 use tonic::{Request, Response, Status};
 
+use crate::hooks::{self, Hook};
 use crate::proto::amoeba::newborn_server::{Newborn, NewbornServer};
 use crate::proto::amoeba::{
-    CookiesAnswer, CookiesRequest, PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer,
-    ReportRequest, Socket, SocketsAnswer, SocketsRequest, SwapAnswer, SwapRequest,
+    AfterAnswer, AfterRequest, BeforeAnswer, BeforeRequest, CookiesAnswer, CookiesRequest, MovedAnswer, MovedRequest,
+    PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer, ReportRequest, SettledAnswer,
+    SettledRequest, Socket, SocketsAnswer, SocketsRequest, SwapAnswer, SwapRequest,
 };
 use crate::proto::init::guest_server::{Guest, GuestServer};
 use crate::proto::init::{ConfigureAnswer, ConfigureRequest, HookAnswer, HookRequest, Moment};
@@ -36,6 +37,30 @@ struct Config {
     /// A command to run where the program runs, once a daughter is born.
     #[serde(default)]
     on_born: Vec<String>,
+    /// And one to run there once she can call her mother.
+    #[serde(default)]
+    on_settled: Option<Hook>,
+    /// A command to run in the mother before a division. If it fails, or takes longer than it may, there is none.
+    #[serde(default)]
+    before_division: Option<Hook>,
+    /// And one to run in her when the division is over or was called off, also when the command before it failed.
+    #[serde(default)]
+    after_division: Option<Hook>,
+}
+
+impl Config {
+    fn check(self) -> Result<Self, String> {
+        self.before_division.iter().chain(&self.after_division).try_for_each(Hook::check)?;
+        Ok(self)
+    }
+}
+
+/// A division whose command for afterwards has not run yet.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Under {
+    way: u64,
+    family: Ipv4Addr,
+    generation: u32,
 }
 
 /// What the mother was told. Her daughter wakes up knowing it, being a copy.
@@ -53,14 +78,20 @@ struct State {
     /// Where the mother's programs keep their generators, found before her callers had to wait.
     found: Option<fresh::Found>,
     born: Option<ReportAnswer>,
+    /// Who a daughter is, from her birth until she has settled.
+    unsettled: Option<Note>,
+    under: Option<Under>,
+    /// How many divisions there have been.
+    ways: u64,
     /// What was set for SYN cookies before we set it, by network namespace.
     before: BTreeMap<PathBuf, cookies::Before>,
 }
 
 impl State {
     /// Takes the note, if there is one and it is still good: what is left without one is a copy somebody else made.
+    /// The command for after the division is her mother's to run.
     fn wake(&mut self, now: SystemTime) -> Option<Note> {
-        self.born = None;
+        (self.born, self.under, self.unsettled) = (None, None, None);
         self.note.take().filter(|note| now <= note.good_until)
     }
 
@@ -74,18 +105,31 @@ impl State {
     }
 }
 
-#[derive(Clone, Default)]
-pub struct Service(Arc<Mutex<State>>);
+#[derive(Clone)]
+pub struct Service {
+    state: Arc<Mutex<State>>,
+    /// Where the machine's program is looked for.
+    proc: PathBuf,
+    /// Where word is left for the program, as she sees it.
+    words: String,
+}
+
+impl Default for Service {
+    fn default() -> Self {
+        Self { state: Arc::default(), proc: PROC.into(), words: "/run/amoeba".into() }
+    }
+}
 
 impl Service {
     fn state(&self) -> MutexGuard<'_, State> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     async fn birth(&self) {
-        let (note, config, found) = {
+        let (prepared, note, config, found) = {
             let mut state = self.state();
-            (state.wake(SystemTime::now()), state.config.clone(), std::mem::take(&mut state.found))
+            let prepared = state.under.is_some();
+            (prepared, state.wake(SystemTime::now()), state.config.clone(), std::mem::take(&mut state.found))
         };
         // Without a note they can be from long ago.
         let found = found.filter(|_| note.is_some());
@@ -95,8 +139,10 @@ impl Service {
             .await
             .unwrap_or_else(|error| ReportAnswer { failed: vec![error.to_string()], ..Default::default() });
         if let Some(note) = note {
-            let program = program::find(Path::new(PROC));
-            if let Err(error) = leave_word(program, &note) {
+            let program = program::find(&self.proc);
+            let word = serde_json::json!({ "family": note.family, "generation": note.generation });
+            self.state().unsettled = Some(note.clone());
+            if let Err(error) = self.leave_word("born", &word) {
                 report.failed.push(format!("writing /run/amoeba/born: {error}"));
             }
             if !config.on_born.is_empty()
@@ -105,13 +151,96 @@ impl Service {
                 report.failed.push(format!("on_born: {error}"));
             }
         }
-        report.born = true;
+        (report.born, report.prepared) = (true, prepared);
         println!("born: {report:?}");
         self.state().born = Some(report);
         if search_again {
             // For what was made between the search and the capture.
             aside(SOME_TIME, || println!("searched again: {:?}", fresh::fresh(Path::new(PROC))));
         }
+    }
+
+    /// Runs the command for before a division. The one for afterwards runs once from here on, whatever happens: when
+    /// nobody asks for it, `patience` after this one has ended.
+    async fn before(&self, family: Ipv4Addr, generation: u32, patience: Duration) -> io::Result<bool> {
+        let (before, under) = {
+            let mut state = self.state();
+            if state.config.before_division.is_none() && state.config.after_division.is_none() {
+                return Ok(false);
+            }
+            state.ways += 1;
+            let under = Under { way: state.ways, family, generation };
+            state.under = Some(under);
+            (state.config.before_division.clone(), under)
+        };
+        let done = match before {
+            Some(hook) => {
+                let environment =
+                    [("AMOEBA_FAMILY", family.to_string()), ("AMOEBA_GENERATION", generation.to_string())];
+                hook.run(program::find(&self.proc), &environment).await
+            }
+            None => Ok(()),
+        };
+        println!("before a division: {done:?}");
+        let service = self.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(patience).await;
+            service.after(Some(under.way), "unknown", "", "").await
+        });
+        done.map(|()| true)
+    }
+
+    /// Runs the command for after the division that is under way, or after that one only.
+    async fn after(&self, way: Option<u64>, outcome: &str, daughter: &str, address: &str) -> io::Result<bool> {
+        let (hook, under) = {
+            let mut state = self.state();
+            let Some(under) = state.under.take_if(|under| way.is_none_or(|way| under.way == way)) else {
+                return Ok(false);
+            };
+            (state.config.after_division.clone(), under)
+        };
+        let Some(hook) = hook else { return Ok(false) };
+        let environment = [
+            ("AMOEBA_FAMILY", under.family.to_string()),
+            ("AMOEBA_GENERATION", under.generation.to_string()),
+            ("AMOEBA_OUTCOME", outcome.to_owned()),
+            ("AMOEBA_DAUGHTER", daughter.to_owned()),
+            ("AMOEBA_DAUGHTER_ADDRESS", address.to_owned()),
+        ];
+        let done = hook.run(program::find(&self.proc), &environment).await;
+        println!("after a division that is {outcome}: {done:?}");
+        done.map(|()| true)
+    }
+
+    /// Leaves `/run/amoeba/NAME` for the program, whole at once.
+    fn leave_word(&self, name: &str, word: &serde_json::Value) -> io::Result<()> {
+        let place = program::sees(program::find(&self.proc), &self.words);
+        let unfinished = place.join(format!(".{name}"));
+        fs::create_dir_all(&place)?;
+        fs::write(&unfinished, format!("{word}\n"))?;
+        fs::rename(unfinished, place.join(name))
+    }
+
+    async fn settled(&self, mother: &str, first: &str) -> io::Result<bool> {
+        let (note, hook) = {
+            let mut state = self.state();
+            let Some(note) = state.unsettled.take() else { return Ok(false) };
+            (note, state.config.on_settled.clone())
+        };
+        let word = serde_json::json!({
+            "family": note.family, "generation": note.generation, "mother": mother, "first": first
+        });
+        self.leave_word("born", &word)?;
+        let Some(hook) = hook else { return Ok(false) };
+        let environment = [
+            ("AMOEBA_FAMILY", note.family.to_string()),
+            ("AMOEBA_GENERATION", note.generation.to_string()),
+            ("AMOEBA_MOTHER", mother.to_owned()),
+            ("AMOEBA_FIRST", first.to_owned()),
+        ];
+        let done = hook.run(program::find(&self.proc), &environment).await;
+        println!("settled: {done:?}");
+        done.map(|()| true)
     }
 }
 
@@ -159,32 +288,17 @@ fn first_things(note: Option<&Note>, found: Option<&fresh::Found>) -> ReportAnsw
     report
 }
 
-/// Leaves `/run/amoeba/born` for the program, whole at once.
-fn leave_word(program: Option<i32>, note: &Note) -> io::Result<()> {
-    let place = program::sees(program, "/run/amoeba");
-    fs::create_dir_all(&place)?;
-    let text = serde_json::json!({ "family": note.family, "generation": note.generation });
-    fs::write(place.join(".born"), format!("{text}\n"))?;
-    fs::rename(place.join(".born"), place.join("born"))
+/// What the program finds in `/run/amoeba/moved`. Callers are ADDRESS:PORT.
+fn moved(family: Ipv4Addr, request: &MovedRequest) -> serde_json::Value {
+    let callers: Vec<String> =
+        request.callers.iter().map(|it| format!("{}:{}", Ipv4Addr::from_bits(it.there), it.there_port)).collect();
+    let half = if request.daughter { "daughter" } else { "mother" };
+    serde_json::json!({ "half": half, "family": family, "generation": request.generation, "callers": callers })
 }
 
 async fn on_born(program: Option<i32>, words: &[String], note: &Note) -> io::Result<()> {
-    let mut command = match program {
-        Some(pid) => {
-            let mut command = tokio::process::Command::new("/proc/self/exe");
-            command.arg("within").arg(pid.to_string()).args(words);
-            command
-        }
-        None => {
-            let mut command = tokio::process::Command::new(&words[0]);
-            command.args(&words[1..]);
-            command
-        }
-    };
-    command
-        .env("AMOEBA_FAMILY", note.family.to_string())
-        .env("AMOEBA_GENERATION", note.generation.to_string())
-        .stdin(Stdio::null());
+    let mut command = hooks::command(program, words);
+    command.env("AMOEBA_FAMILY", note.family.to_string()).env("AMOEBA_GENERATION", note.generation.to_string());
     let mut child = command.spawn()?;
     match tokio::time::timeout(ON_BORN, child.wait()).await {
         Ok(status) => match status? {
@@ -193,6 +307,12 @@ async fn on_born(program: Option<i32>, words: &[String], note: &Note) -> io::Res
         },
         Err(_) => Err(io::Error::other(format!("still running after {ON_BORN:?}, left to it"))),
     }
+}
+
+/// virtax passes on the words of this status. Of an unknown error it says that nobody answers.
+fn ended(ran: Result<io::Result<bool>, tokio::task::JoinError>) -> Result<bool, Status> {
+    ran.map_err(|error| Status::internal(error.to_string()))?
+        .map_err(|error| Status::failed_precondition(error.to_string()))
 }
 
 fn family(text: &str) -> Result<Ipv4Addr, Status> {
@@ -205,7 +325,8 @@ impl Guest for Service {
         let text = request.into_inner().config;
         let config: Option<Config> = serde_json::from_str(if text.is_empty() { "null" } else { &text })
             .map_err(|error| Status::invalid_argument(format!("newborn's config: {error}")))?;
-        self.state().config = config.unwrap_or_default();
+        let config = config.unwrap_or_default().check();
+        self.state().config = config.map_err(|why| Status::invalid_argument(format!("newborn's config: {why}")))?;
         Ok(Response::new(ConfigureAnswer { configured: true }))
     }
 
@@ -295,6 +416,37 @@ impl Newborn for Service {
         Ok(Response::new(CookiesAnswer {}))
     }
 
+    async fn before(&self, request: Request<BeforeRequest>) -> Result<Response<BeforeAnswer>, Status> {
+        let BeforeRequest { family: of, generation, seconds } = request.into_inner();
+        let (service, family) = (self.clone(), family(&of)?);
+        // It is run to its end, whether or not whoever asked still waits.
+        let ran =
+            tokio::spawn(async move { service.before(family, generation, Duration::from_secs(seconds.into())).await });
+        Ok(Response::new(BeforeAnswer { ran: ended(ran.await)? }))
+    }
+
+    async fn moved(&self, request: Request<MovedRequest>) -> Result<Response<MovedAnswer>, Status> {
+        let request = request.into_inner();
+        let word = moved(family(&request.family)?, &request);
+        self.leave_word("moved", &word)
+            .map_err(|error| Status::failed_precondition(format!("writing /run/amoeba/moved: {error}")))?;
+        Ok(Response::new(MovedAnswer {}))
+    }
+
+    async fn after(&self, request: Request<AfterRequest>) -> Result<Response<AfterAnswer>, Status> {
+        let AfterRequest { outcome, daughter, address } = request.into_inner();
+        let service = self.clone();
+        let ran = tokio::spawn(async move { service.after(None, &outcome, &daughter, &address).await });
+        Ok(Response::new(AfterAnswer { ran: ended(ran.await)? }))
+    }
+
+    async fn settled(&self, request: Request<SettledRequest>) -> Result<Response<SettledAnswer>, Status> {
+        let SettledRequest { mother, first } = request.into_inner();
+        let service = self.clone();
+        let ran = tokio::spawn(async move { service.settled(&mother, &first).await });
+        Ok(Response::new(SettledAnswer { ran: ended(ran.await)? }))
+    }
+
     async fn swap(&self, request: Request<SwapRequest>) -> Result<Response<SwapAnswer>, Status> {
         let pairs = request.into_inner().pairs.into_iter();
         let pairs: Option<Vec<_>> = pairs.map(|it| swap::Pair::new(it.mask, it.masked, it.fake)).collect();
@@ -372,5 +524,84 @@ mod tests {
         assert!(configure(r#"{"on_born": ["/bin/true"]}"#).await.is_ok());
         assert!(configure(r#"{"on_bron": ["/bin/true"]}"#).await.is_err());
         assert_eq!(service.state().config.on_born, ["/bin/true"]);
+        assert!(configure(r#"{"before_division": {"command": ["/bin/true"], "seconds": 9}}"#).await.is_ok());
+        assert!(configure(r#"{"after_division": {"command": []}}"#).await.is_err());
+        assert!(service.state().config.before_division.is_some(), "a config that is refused changes nothing");
+    }
+
+    /// A service whose two commands write down that they ran.
+    fn noting(name: &str, before: &str) -> (Service, impl Fn() -> String + use<>) {
+        let path = std::env::temp_dir().join(format!("amoeba-{name}-{}", std::process::id()));
+        let _ = fs::remove_file(&path);
+        let hook = |script: String| Some(Hook { command: vec!["/bin/sh".into(), "-c".into(), script], seconds: 5 });
+        let service = Service { proc: "/no/such".into(), ..Default::default() };
+        service.state().config = Config {
+            before_division: hook(format!("echo before >> {}; {before}", path.display())),
+            after_division: hook(format!("echo $AMOEBA_OUTCOME $AMOEBA_DAUGHTER >> {}", path.display())),
+            ..Default::default()
+        };
+        (service, move || fs::read_to_string(&path).unwrap_or_default().replace('\n', ","))
+    }
+    const HOME: Ipv4Addr = Ipv4Addr::new(10, 64, 0, 3);
+    const LONG: Duration = Duration::from_secs(60);
+
+    #[tokio::test]
+    async fn a_daughter_settles_once() {
+        let words = std::env::temp_dir().join(format!("newborn-settles-{}", std::process::id()));
+        let place = words.display();
+        let script = format!("echo $AMOEBA_GENERATION $AMOEBA_MOTHER $AMOEBA_FIRST >> {place}/told");
+        let service = Service { proc: "/no/such".into(), words: place.to_string(), ..Default::default() };
+        service.state().config.on_settled =
+            Some(Hook { command: vec!["/bin/sh".into(), "-c".into(), script], seconds: 5 });
+        assert!(!service.settled("10.64.1.3", "10.64.1.3").await.unwrap(), "a mother is no daughter");
+        service.state().unsettled = Some(Note { family: HOME, generation: 2, good_until: NOW });
+        assert!(service.settled("10.64.0.4", "10.64.1.3").await.unwrap());
+        assert!(!service.settled("10.64.0.4", "10.64.1.3").await.unwrap());
+        assert_eq!(fs::read_to_string(words.join("told")).unwrap(), "2 10.64.0.4 10.64.1.3\n");
+        let word = r#"{"family":"10.64.0.3","first":"10.64.1.3","generation":2,"mother":"10.64.0.4"}"#;
+        assert_eq!(fs::read_to_string(words.join("born")).unwrap().trim_end(), word);
+        fs::remove_dir_all(words).unwrap();
+    }
+
+    #[test]
+    fn the_program_reads_which_half_it_is_and_who_the_other_has() {
+        let there = u32::from(Ipv4Addr::new(10, 64, 0, 4));
+        let caller = Socket { here: HOME.into(), port: 7000, there, there_port: 41000 };
+        let request = MovedRequest { family: HOME.to_string(), generation: 2, daughter: true, callers: vec![caller] };
+        let word = r#"{"callers":["10.64.0.4:41000"],"family":"10.64.0.3","generation":2,"half":"daughter"}"#;
+        assert_eq!(moved(HOME, &request).to_string(), word);
+        assert_eq!(moved(HOME, &MovedRequest { daughter: false, ..request })["half"], "mother");
+    }
+
+    #[tokio::test]
+    async fn the_command_for_afterwards_runs_once() {
+        let (service, said) = noting("once", "true");
+        assert!(!service.after(None, "divided", "", "").await.unwrap(), "nothing is under way");
+        assert!(service.before(HOME, 1, LONG).await.unwrap());
+        assert!(service.after(None, "divided", "mch_b", "10.64.0.5").await.unwrap());
+        assert!(!service.after(None, "called-off", "", "").await.unwrap());
+        assert_eq!(said(), "before,divided mch_b,");
+    }
+
+    #[tokio::test]
+    async fn the_command_for_afterwards_runs_also_when_nobody_comes_back_or_the_first_fails() {
+        let (service, said) = noting("alone", "true");
+        assert!(service.before(HOME, 1, Duration::from_millis(100)).await.unwrap());
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        assert_eq!(said(), "before,unknown,");
+        let (service, said) = noting("fails", "exit 1");
+        assert!(service.before(HOME, 1, LONG).await.is_err());
+        assert!(service.after(None, "called-off", "", "").await.unwrap());
+        assert_eq!(said(), "before,called-off,");
+    }
+
+    #[tokio::test]
+    async fn a_daughter_leaves_the_command_for_afterwards_to_her_mother() {
+        let (daughter, said) = noting("daughter", "true");
+        assert!(daughter.before(HOME, 1, Duration::from_millis(100)).await.unwrap());
+        assert!(daughter.state().under.is_some(), "that is what she is copied with");
+        daughter.state().wake(NOW);
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        assert_eq!(said(), "before,");
     }
 }
