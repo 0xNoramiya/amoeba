@@ -210,6 +210,9 @@ const MOST_PORTS: usize = 1024;
 /// How often the daemon tends its families.
 const UPKEEP: Duration = Duration::from_millis(500);
 
+/// How long after a mother could not be told that a daughter is gone she is told again.
+const TELL_AGAIN: Duration = Duration::from_secs(5);
+
 type Turn = Arc<tokio::sync::Mutex<()>>;
 
 pub struct Daemon {
@@ -230,6 +233,8 @@ pub struct Daemon {
     /// Taps whose machines have not been told yet who moved: until then the copies in them are not reset, or a program
     /// would take half its callers for gone.
     untold: Mutex<BTreeSet<u32>>,
+    /// Daughters who are gone, for as long as somebody is busy telling their mothers.
+    telling: Mutex<BTreeSet<String>>,
     /// Newcomers who asked for a group when there was no room for another connection. They ask again.
     pub turned_away: AtomicU64,
     pub dish: Dish,
@@ -342,6 +347,7 @@ impl Daemon {
             held: Mutex::default(),
             coming: Mutex::default(),
             untold: Mutex::new(untold),
+            telling: Mutex::default(),
             turned_away: AtomicU64::default(),
             dish: Dish::default(),
         });
@@ -458,12 +464,7 @@ impl Daemon {
             if !there(member) {
                 println!("{} is gone, and with her the connections she had", member.machine);
                 self.programs().dismiss(member.tap)?;
-                self.change(family.id(), |family| {
-                    family.members.retain(|other| other != member);
-                    // Nobody is left in her groups. Whoever comes next finds them at the first machine.
-                    let door = family.door();
-                    family.groups.iter_mut().filter(|it| it.home == member.tap).for_each(|it| it.home = door);
-                })?;
+                self.change(family.id(), |family| family.take_out(&member.machine))?;
             } else if !self.programs().is_member(member.tap) {
                 println!("{} is a member again", member.machine);
                 self.bring_in(family, member)?;
@@ -538,11 +539,51 @@ impl Daemon {
         self.cluster.settled(&daughter.machine, mother, first).await.map(drop)
     }
 
+    /// Has the owner's command run in the mothers of daughters who are gone. It is tried until it succeeds: what it
+    /// clears away may cost her more the longer it stays.
+    pub fn tell_of_the_gone(self: &Arc<Self>, family: &Family) {
+        for she in family.gone.iter().filter(|she| lock(&self.telling).insert(she.machine.clone())) {
+            let (daemon, she, id) = (self.clone(), she.clone(), family.id().to_owned());
+            tokio::spawn(async move {
+                let mut failed = false;
+                while let Ok(family) = daemon.family_of(&id) {
+                    let mother = family.mother_of(&she);
+                    match daemon.cluster.gone(mother, family.address, &she).await {
+                        Ok(_) => {
+                            let told = daemon.change(&id, |family| family.gone.retain(|it| it.machine != she.machine));
+                            if told.is_ok() {
+                                break;
+                            }
+                        }
+                        Err(error) if !failed => println!("telling {mother} that {} is gone: {error:#}", she.machine),
+                        Err(_) => {}
+                    }
+                    failed = true;
+                    tokio::time::sleep(TELL_AGAIN).await;
+                }
+                lock(&daemon.telling).remove(&she.machine);
+            });
+        }
+    }
+
+    /// Tells the mother of the last division how it ended, if nobody has. Whoever is not that does nothing.
+    async fn tell_the_outcome(&self, family: &Family) {
+        let last = family.members.iter().find(|she| she.mother.is_some() && she.division == family.divisions);
+        for member in family.members.iter().filter(|_| family.divisions > 0) {
+            let hers = last.filter(|last| last.mother.as_ref() == Some(&member.machine));
+            if let Err(error) = self.cluster.after(&member.machine, family.divisions, hers).await {
+                println!("{}, after a division: {error:#}", member.machine);
+            }
+        }
+    }
+
     /// What a division still had to do when the daemon died: reap, release, sweep. Does nothing when there was none.
     async fn finish(&self, id: &str) -> Result<()> {
         let turn = self.turn_of(id)?;
         let _turn = turn.lock().await;
         let family = self.family_of(id)?;
+        // Callers may be waiting for it.
+        self.tell_the_outcome(&family).await;
         // Whoever came last came by the division that was under way, if one was.
         let last = family.members.last().filter(|last| last.mother.is_some());
         for member in &family.members {
@@ -608,6 +649,7 @@ impl Daemon {
             mother: None,
             leaving: false,
             isolated: false,
+            division: 0,
         };
         let group = |pinned| move |ports| Group { ports, home: tap, pinned };
         let each = |named: Vec<Named>| named.into_iter().flat_map(|named| named.0);
@@ -617,7 +659,17 @@ impl Daemon {
         if let Some(asks) = &asks {
             self.cluster.cookies(machine, &asks.ports, false).await.context("having her answer with SYN cookies")?;
         }
-        let family = Family { address, net, ports: all, groups, asks, members: vec![first], watch: None };
+        let family = Family {
+            address,
+            net,
+            ports: all,
+            groups,
+            asks,
+            members: vec![first],
+            watch: None,
+            divisions: 0,
+            gone: vec![],
+        };
         self.bring_in(&family, family.first())?;
         self.replace(|families| families.push(family.clone()))?;
         let turn = self.turn_of(machine)?;

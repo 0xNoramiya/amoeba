@@ -5,12 +5,13 @@ use std::collections::BTreeSet;
 use std::net::Ipv4Addr;
 use std::time::Duration;
 
+use crate::family::Member;
 use anyhow::{Context, Result, bail};
 use newborn::hooks::LONGEST;
 use newborn::proto::amoeba::{
-    AfterAnswer, AfterRequest, BeforeAnswer, BeforeRequest, CookiesAnswer, CookiesRequest, MovedAnswer, MovedRequest,
-    PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer, ReportRequest, SettledAnswer,
-    SettledRequest, SocketsAnswer, SocketsRequest, SwapAnswer, SwapRequest,
+    AfterAnswer, AfterRequest, BeforeAnswer, BeforeRequest, CookiesAnswer, CookiesRequest, GoneAnswer, GoneRequest,
+    MovedAnswer, MovedRequest, PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer,
+    ReportRequest, SettledAnswer, SettledRequest, SocketsAnswer, SocketsRequest, SwapAnswer, SwapRequest,
 };
 use newborn::sockets::{self, Clock, Seen, Socket};
 use newborn::swap::{Pair, Swapped};
@@ -30,6 +31,14 @@ const SEARCH: Duration = Duration::from_secs(300);
 const HOOK: Duration = LONGEST.saturating_add(ANSWER);
 /// And to look for secrets, in all files and all memory.
 pub const SWAP: Duration = Duration::from_secs(60);
+
+/// A division that is about to be: of which family, and what is known of the daughter.
+#[derive(Clone, Copy)]
+pub struct Which {
+    pub family: Ipv4Addr,
+    pub generation: u32,
+    pub division: u64,
+}
 
 #[derive(Clone)]
 pub struct Cluster(Client);
@@ -196,28 +205,34 @@ impl Cluster {
     pub async fn prepare(
         &self,
         mother: &str,
-        family: Ipv4Addr,
-        generation: u32,
+        Which { family, generation, division }: Which,
         good_for: Duration,
     ) -> Result<PrepareAnswer> {
-        let request = PrepareRequest { family: family.to_string(), generation, seconds: good_for.as_secs() as u32 };
+        let seconds = good_for.as_secs() as u32;
+        let request = PrepareRequest { family: family.to_string(), generation, seconds, division };
         self.ask_for(SEARCH, mother, "Prepare", request).await
     }
 
     /// Runs the owner's command for before a division, and returns whether there is anything to run after it. That is
     /// run by her guest service itself when nobody asks for it within `patience`.
-    pub async fn before(&self, mother: &str, family: Ipv4Addr, generation: u32, patience: Duration) -> Result<bool> {
-        let request = BeforeRequest { family: family.to_string(), generation, seconds: patience.as_secs() as u32 };
+    pub async fn before(&self, mother: &str, which: Which, patience: Duration) -> Result<bool> {
+        let Which { family, generation, division } = which;
+        let seconds = patience.as_secs() as u32;
+        let request = BeforeRequest { family: family.to_string(), generation, seconds, division };
         Ok(unless_older(self.ask_for::<_, BeforeAnswer>(HOOK, mother, "Before", request).await)?.ran)
     }
 
     /// Runs the owner's command for after a division: with a `daughter`, or without one if it was called off.
-    pub async fn after(&self, mother: &str, daughter: Option<(&str, Ipv4Addr)>) -> Result<()> {
+    /// Does nothing if that was not her last one.
+    pub async fn after(&self, mother: &str, division: u64, daughter: Option<&Member>) -> Result<()> {
         let request = match daughter {
-            Some((daughter, address)) => {
-                AfterRequest { outcome: "divided".into(), daughter: daughter.into(), address: address.to_string() }
-            }
-            None => AfterRequest { outcome: "called-off".into(), ..Default::default() },
+            Some(she) => AfterRequest {
+                outcome: "divided".into(),
+                daughter: she.machine.clone(),
+                address: she.address.to_string(),
+                division,
+            },
+            None => AfterRequest { outcome: "called-off".into(), division, ..Default::default() },
         };
         unless_older(self.ask_for::<_, AfterAnswer>(HOOK, mother, "After", request).await).map(drop)
     }
@@ -228,6 +243,13 @@ impl Cluster {
         let (mother, at) = (text(&mother), text(&first));
         let request = SettledRequest { mother, first: at, net: first.and_then(|it| it.net).unwrap_or_default() };
         Ok(unless_older(self.ask_for::<_, SettledAnswer>(HOOK, daughter, "Settled", request).await)?.ran)
+    }
+
+    /// Tells a mother, or whoever hears it for her, that a daughter is gone, and runs the owner's command for that.
+    pub async fn gone(&self, mother: &str, family: Ipv4Addr, she: &Member) -> Result<bool> {
+        let (family, daughter) = (family.to_string(), she.machine.clone());
+        let request = GoneRequest { family, generation: she.generation, division: she.division, daughter };
+        Ok(unless_older(self.ask_for::<_, GoneAnswer>(HOOK, mother, "Gone", request).await)?.ran)
     }
 
     /// Leaves word for the program of which half of a division it is in, and which `callers` the other half has.

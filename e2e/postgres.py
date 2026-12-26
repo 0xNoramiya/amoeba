@@ -71,8 +71,8 @@ class Halves(Lab):
         say(f'Postgres is in {self.mother}, at {self.address}')
         say(amoeba('adopt', self.mother, '--net', 'eth0', '--pin', str(WRITER), *(w for port in READERS for w in ('--group', str(port)))))
     def put(self, m, path, text):
-        subprocess.run(['vx', 'machine', 'exec', m, '--', 'sh', '-c', f'cat > {path}.new && mv {path}.new {path}'], input=text, text=True, check=True, capture_output=True)
-    def sql(self, m, text, user='postgres', port=5432, check=True): return vx('machine', 'exec', m, '--', 'sh', '-c', f'''psql -XqAt -h /var/run/postgresql -U {user} -d app 2>&1 <<'Q'\n{text};\nQ''', check=check).strip()
+        subprocess.run(['vx', 'machine', 'fs', 'write', m, path + '.new', '--mode', '644'], input=text, text=True, check=True, capture_output=True); inside(m, 'mv', path + '.new', path)
+    def sql(self, m, text, user='postgres', check=True): return vx('machine', 'exec', m, '--', 'sh', '-c', 'psql -XqAt -h /var/run/postgresql -U "$0" -d app -c "$1" 2>&1', user, text, check=check).strip()
     def slots(self): return self.sql(self.mother, 'select slot_name from pg_replication_slots').split()
     def no_slots(self, what):
         t = time.monotonic()

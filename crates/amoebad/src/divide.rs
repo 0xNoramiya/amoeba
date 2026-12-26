@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use virtax::{Machine, Point};
 
-use crate::cluster;
+use crate::cluster::{self, Which};
 use crate::daemon::Daemon;
 use crate::family::{Belongs, Family, Member, half};
 use crate::groups::share;
@@ -196,6 +196,8 @@ struct Birth {
     isolated: bool,
     /// The owner's command for before a division has run in her mother.
     prepared: bool,
+    /// The division's.
+    number: u64,
 }
 
 /// What a division that is called off has to give back.
@@ -204,6 +206,7 @@ struct Gated<'a> {
     asked: &'a [u64],
     tap: Option<u32>,
     prepared: bool,
+    number: u64,
 }
 
 impl Daemon {
@@ -231,23 +234,25 @@ impl Daemon {
         let machine = self.cluster.machine(&mother.machine).await?;
         let nets = machine.shape.nets().count();
         ensure!(!who.is_one() || nets == 1, "{} has {nets} nets, and we watch only the family's", mother.machine);
+        // Written down before anybody is told, so that no other division ever has this number.
+        let number = family.divisions + 1;
+        self.change(family.id(), |family| family.divisions = number)?;
+        let which = Which { family: family.address, generation: mother.generation + 1, division: number };
         // The search of her memory first: after a capture it is many times slower.
         let good_for = 2 * (WRITING + PATIENCE);
-        self.cluster.prepare(&mother.machine, family.address, mother.generation + 1, good_for).await?;
+        self.cluster.prepare(&mother.machine, which, good_for).await?;
         steps.done("searched");
         let earlier = self.write_ahead(&mother.machine, family.id()).await?;
         steps.done("written ahead");
         let patience = PATIENCE + if who.is_one() { cluster::SWAP } else { Duration::ZERO };
-        let prepared =
-            self.cluster.before(&mother.machine, family.address, mother.generation + 1, 6 * PATIENCE + patience);
-        let prepared = match prepared.await {
+        let prepared = match self.cluster.before(&mother.machine, which, 6 * PATIENCE + patience).await {
             Ok(false) => false,
             Ok(true) => {
                 steps.done("prepared");
                 true
             }
             Err(error) => {
-                self.after_call_off(&mother).await;
+                self.after_call_off(&mother, number).await;
                 return Err(error.context("the owner's command for before a division failed, so there is none"));
             }
         };
@@ -278,7 +283,7 @@ impl Daemon {
                 self.halt_nobody(&family);
                 let settled = self.settle(&family, groups);
                 if prepared {
-                    self.after_call_off(&mother).await;
+                    self.after_call_off(&mother, number).await;
                 }
                 return Err(settled.err().unwrap_or(error));
             }
@@ -296,7 +301,7 @@ impl Daemon {
                 self.settle(&family, groups.iter().copied().filter(|at| !going.contains(at)))?;
                 self.halt_these(&family, &asked);
                 self.let_all_in(&family);
-                let how = Birth { isolated: who.is_one(), prepared };
+                let how = Birth { isolated: who.is_one(), prepared, number };
                 let mut born = self.birth(&family, &mother, &machine, how, &mut steps, &mut tap).await?;
                 if let Who::One(_, pairs) = who {
                     self.isolate(&mut born, pairs, &mut steps).await?;
@@ -311,7 +316,7 @@ impl Daemon {
             match admitted {
                 Ok(born) => born,
                 Err(error) => {
-                    let gated = Gated { moving: &moving, asked: &asked, tap, prepared };
+                    let gated = Gated { moving: &moving, asked: &asked, tap, prepared, number };
                     return Err(self.call_off(&family, &mother, gated, error).await);
                 }
             }
@@ -331,7 +336,7 @@ impl Daemon {
         // Callers may be waiting for it.
         let after = prepared.then(|| {
             let (cluster, mother, she) = (self.cluster.clone(), mother.machine.clone(), born.member.clone());
-            tokio::spawn(async move { cluster.after(&mother, Some((&she.machine, she.address))).await })
+            tokio::spawn(async move { cluster.after(&mother, number, Some(&she)).await })
         });
         let settled = match self.family_of(&mother.machine) {
             Ok(family) => {
@@ -427,7 +432,7 @@ impl Daemon {
         family: &Family,
         mother: &Member,
         machine: &Machine,
-        Birth { isolated, prepared }: Birth,
+        Birth { isolated, prepared, number }: Birth,
         steps: &mut Steps,
         tap: &mut Option<u32>,
     ) -> Result<Born> {
@@ -448,6 +453,7 @@ impl Daemon {
             mother: Some(mother.machine.clone()),
             leaving: false,
             isolated,
+            division: number,
         };
         // Her tap is there long before she runs, and the programs can wait at it for her. Whatever she says before the
         // gate opens is stopped by them then, as virtax's own program would.
@@ -528,8 +534,8 @@ impl Daemon {
 
     /// Runs the owner's command for after a division that was called off. Nobody is there any more who could be told that
     /// it failed.
-    async fn after_call_off(&self, mother: &Member) {
-        if let Err(error) = self.cluster.after(&mother.machine, None).await {
+    async fn after_call_off(&self, mother: &Member, number: u64) {
+        if let Err(error) = self.cluster.after(&mother.machine, number, None).await {
             println!("  the owner's command for after a division: {error:#}");
         }
     }
@@ -540,7 +546,7 @@ impl Daemon {
         self: &Arc<Self>,
         family: &Family,
         mother: &Member,
-        Gated { moving, asked, tap, prepared }: Gated<'_>,
+        Gated { moving, asked, tap, prepared, number }: Gated<'_>,
         why: anyhow::Error,
     ) -> anyhow::Error {
         let lifted = self.programs().lift(moving, family.door());
@@ -549,7 +555,7 @@ impl Daemon {
         // Callers may be waiting for it. It is not waited for here.
         if prepared {
             let (daemon, mother) = (self.clone(), mother.clone());
-            tokio::spawn(async move { daemon.after_call_off(&mother).await });
+            tokio::spawn(async move { daemon.after_call_off(&mother, number).await });
         }
         self.dish.tell("called off", &mother.machine, Value::Null);
         println!("called off: {why:#}; {lifted:?} connections are {}'s as before", mother.machine);
@@ -664,6 +670,7 @@ mod tests {
             mother: None,
             leaving: false,
             isolated: false,
+            division: 0,
         };
         Family {
             address: HERE,
@@ -673,6 +680,8 @@ mod tests {
             asks: None,
             members: vec![member],
             watch: None,
+            divisions: 0,
+            gone: vec![],
         }
     }
     fn socket(port: u16, there_port: u16) -> Socket {
