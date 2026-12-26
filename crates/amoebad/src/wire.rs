@@ -171,15 +171,35 @@ pub fn heard(packet: &[u8], hardware: [u8; 6], heard: u32) -> Option<Vec<u8>> {
 }
 
 /// The clocks in the options of a TCP header: the sender's, and the one they heard last.
-fn times(mut options: &[u8]) -> Option<[u8; 8]> {
+fn times(options: &[u8]) -> Option<[u8; 8]> {
+    options[times_at(options)?..].first_chunk().copied()
+}
+
+/// Where they are, if all eight bytes of them are there.
+fn times_at(options: &[u8]) -> Option<usize> {
+    let mut at = 0;
     loop {
-        match *options {
-            [1, ..] => options = &options[1..],
-            [8, 10, ..] => return options.get(2..10)?.try_into().ok(),
-            [kind, length, ..] if kind != 0 && length >= 2 => options = options.get(usize::from(length)..)?,
+        match *options.get(at..)? {
+            [1, ..] => at += 1,
+            [8, 10, ..] => return (at + 10 <= options.len()).then_some(at + 2),
+            [kind, length, ..] if kind != 0 && length >= 2 => at += usize::from(length),
             _ => return None,
         }
     }
+}
+
+/// The same packet for a member who has not answered this caller herself. Her kernel would take the time since the clock
+/// they were told for the way there and back, wait three times that before it says something again that got lost, and
+/// longer each time. But that clock is another member's, perhaps seconds behind hers, and they may have been silent for a
+/// while. Half the circle away it is no time her kernel measures by, and it begins with a second as for anybody it knows
+/// nothing about. The last bits stay: they hold what the caller's SYN had offered.
+pub fn unmeasured(mut packet: Vec<u8>) -> Vec<u8> {
+    if let Some(at) =
+        parts(&packet).and_then(|(tcp, payload, _)| Some(tcp + 20 + times_at(&packet[tcp + 20..payload])?))
+    {
+        packet[at + 4] ^= 0x80;
+    }
+    packet
 }
 
 /// A packet that says `words` in place of its own, and hangs up behind them if they are the `last`.
@@ -274,6 +294,14 @@ pub mod tests {
         frame
     }
 
+    /// The same packet of a caller who tells the time, and the last one they were told.
+    pub fn timed(packet: &[u8], theirs: u32, heard: u32) -> Vec<u8> {
+        let mut timed = packet.to_vec();
+        timed.splice(54..54, [&[1, 1, 8, 10][..], &theirs.to_be_bytes(), &heard.to_be_bytes()].concat());
+        (timed[46], timed[17]) = (8 << 4, timed[17] + 12);
+        timed
+    }
+
     #[test]
     fn a_large_packet_is_cut_into_frames_that_say_the_same() {
         let bytes: Vec<u8> = (0..4001_u32).map(|at| at as u8).collect();
@@ -322,10 +350,7 @@ pub mod tests {
         let frame = heard(&plain, [2, 0, 10, 64, 0, 9], 1005).unwrap();
         assert_eq!((&frame[38..42], &frame[42..46]), (&77_u32.to_be_bytes()[..], &1005_u32.to_be_bytes()[..]));
         assert_eq!((frame[47], frame.len()), (ACK, 54), "no clock is told to one who tells none");
-        let mut timed = plain.clone();
-        timed.splice(54..54, [1, 1, 8, 10, 0, 0, 0, 9, 0, 0, 0, 5]);
-        (timed[46], timed[17]) = (8 << 4, timed[17] + 12);
-        let frame = heard(&timed, [2, 0, 10, 64, 0, 9], 1005).unwrap();
+        let frame = heard(&timed(&plain, 9, 5), [2, 0, 10, 64, 0, 9], 1005).unwrap();
         assert_eq!((&frame[54..], frame[46], frame[17]), (&[1, 1, 8, 10, 0, 0, 0, 5, 0, 0, 0, 9][..], 0x80, 52));
         let around = u32::from(sum(&frame[26..34], 0)) + libc::IPPROTO_TCP as u32 + 32;
         assert_eq!((sum(&frame[14..34], 0), sum(&frame[34..], around)), (0xffff, 0xffff));

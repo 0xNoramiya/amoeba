@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // asks PORT...   a server who reads one request line, says it back with 20000 bytes behind it, and hangs up. Every
 // connection for itself, all at once, and nothing in it knows about Amoeba. Whoever takes longer than ten seconds for the
-// line gets back what there is of it.
+// line gets back what there is of it. The 20000 bytes begin with how long the kernel would wait now before it said
+// something again that got lost, in milliseconds.
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <errno.h>
+#include <netinet/tcp.h>
 #include <poll.h>
 #include <signal.h>
 #include <stdio.h>
@@ -20,6 +22,8 @@ static void answer(int c, char *in)
 {
 	char out[20600]; in[strcspn(in, "\r\n")] = 0;
 	int all = snprintf(out, 600, "asked=%s\n", in); memset(out + all, 'x', 20000);
+	struct tcp_info it; socklen_t size = sizeof it;
+	if (!getsockopt(c, IPPROTO_TCP, TCP_INFO, &it, &size)) out[all + sprintf(out + all, "again=%u ", it.tcpi_rto / 1000)] = 'x';
 	// All of it fits in what a socket holds.
 	if (write(c, out, all + 20000) < all + 20000) fprintf(stderr, "said in part\n");
 	close(c);

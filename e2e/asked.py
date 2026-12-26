@@ -36,6 +36,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         lab.is_('and nothing is changed', [inside(lab.mother, 'cat', f) for f in COOKIES] == before)
         adopt(); d = divided(lab.mother)['daughter']
         many = words('many', 60); lab.is_('60 rooms of one caller each are served', all(it['served'] for it in many), f"{sum(it['served'] for it in many)}, the slowest after {max(it['ms'] for it in many)} ms")
+        lab.is_('whoever has them does not take the way for longer than it is', max(it['again'] for it in many[1:]) <= 1000, f"what gets lost is said again after {sorted({it['again'] for it in many[1:]})} ms")
         hers = {m: len(lab.hers(m) & {it['port'] for it in many[1:]}) for m in lab.members()}; lab.is_('who names no room gets to the first machine', 29999 in lab.hers(lab.mother)); lab.is_('about half of them by each', min(hers.values()) >= 25, list(hers.values()))
         each = {it['way']: it for it in words('each')}; one = 'asked=GET /room/one HTTP/1.1'
         for way in ('at once', 'in pieces', 'byte by byte'): lab.is_(f'said {way}', each[way]['first'] == one and each[way]['bytes'] == len(one) + 20001 and each[way]['end'] == 'closed', each[way])

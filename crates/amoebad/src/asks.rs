@@ -184,7 +184,8 @@ impl Caller {
         let first = self.packets.iter().find(|packet| wire::words(packet).is_some_and(|(at, ..)| at == self.begins));
         let (said, ended) = self.words();
         let whole = first.and_then(|first| wire::saying(first, &said, ended));
-        whole.map_or_else(|| self.packets.clone(), |whole| vec![whole])
+        let heard = whole.map_or_else(|| self.packets.clone(), |whole| vec![whole]);
+        heard.into_iter().map(wire::unmeasured).collect()
     }
 
     /// What they have said without a gap, and whether that was all.
@@ -724,7 +725,7 @@ impl Daemon {
 mod tests {
     use super::*;
     use crate::family::tests::{DAUGHTER, DOOR, family};
-    use crate::wire::tests::{FLOW, packet};
+    use crate::wire::tests::{FLOW, packet, timed};
 
     const ROOM: &str = "GET /room/([^ /?]+)";
 
@@ -803,6 +804,23 @@ mod tests {
             caller.waits_for_a_sign(said)
         };
         assert!(!unknown() && !unknown(), "there may be something before it that nobody heard");
+    }
+
+    #[test]
+    fn a_member_does_not_measure_the_way_by_the_clock_of_another() {
+        let (mut coming, now) = (Coming::default(), Instant::now());
+        for (at, words) in [(0, &b"GET /ro"[..]), (7, b"om/one ")] {
+            coming.keep(FLOW, &timed(&packet(100 + at, 7, words), 9, 0x8000_0065), Some(100), now);
+        }
+        let caller = &coming.callers[&FLOW];
+        assert_eq!(caller.packets.len(), 2);
+        let [whole] = &caller.packets()[..] else { panic!("one piece") };
+        assert_eq!(wire::words(whole), Some((100, &b"GET /room/one "[..], false)));
+        assert_eq!(
+            whole[58..66],
+            [[0, 0, 0, 9], [0, 0, 0, 0x65]].concat(),
+            "half the circle away, the last bits as they were"
+        );
     }
 
     #[test]

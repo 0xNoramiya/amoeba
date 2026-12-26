@@ -24,7 +24,7 @@ function call(way, pieces, { from, wait = 0, hangs = false, silent = 0 } = {}) {
     it.on('data', (bytes) => { said += bytes; });
     it.on('end', () => { it.end(); });
     it.on('error', (error) => { end = error.code; });
-    it.on('close', () => { done({ way, port: local, first: said.split('\n')[0].slice(0, 80), bytes: said.length, end, ms: Date.now() - began, at: began }); });
+    it.on('close', () => { done({ way, port: local, first: said.split('\n')[0].slice(0, 80), bytes: said.length, again: Number(said.match(/\nagain=(\d+) /)?.[1]), end, ms: Date.now() - began, at: began }); });
   });
 }
 const ask = (room) => `GET /room/${room} HTTP/1.1\r\n\r\n`;
@@ -58,18 +58,20 @@ if (what === 'each') {
 } else if (what === 'many') {
   const rooms = Array.from({ length: Number(more[0]) }, (_, at) => at);
   const none = await call('many', ['POST /else HTTP/1.1\r\n\r\n'], { from: 29999 }); say({ room: null, port: none.port, served: none.first === 'asked=POST /else HTTP/1.1', end: none.end, ms: none.ms });
-  for (const room of rooms) { const it = await call('many', [ask(room)], { from: 30000 + room }); say({ room, port: it.port, served: served(it, room), end: it.end, ms: it.ms }); }
+  for (const room of rooms) { const it = await call('many', [ask(room)], { from: 30000 + room }); say({ room, port: it.port, served: served(it, room), again: it.again, end: it.end, ms: it.ms }); }
 } else {
-  const [rate, seconds] = more.map(Number), sum = { calls: 0, served: 0, slowest: 0, minutes: 0, failed: [] }, open = new Set();
+  const [rate, seconds] = more.map(Number), sum = { calls: 0, served: 0, failed: [] }, took = [], open = new Set();
   const start = Date.now();
   for (let n = 0; Date.now() - start < seconds * 1000; n++) {
     const wait = start + n * 1000 / rate - Date.now(); if (wait > 0) await pause(wait);
     const one = (async () => {
       const it = await call('steady', n % 2 ? [ask(n % 50)] : ['GET /ro', `om/${n % 50} HTTP/1.1\r\n\r\n`], { wait: n % 2 ? 0 : 5 });
-      sum.calls++; sum.slowest = Math.max(sum.slowest, it.ms);
+      sum.calls++; took.push(it.ms);
       if (served(it, n % 50)) sum.served++; else if (sum.failed.length < 10) sum.failed.push(it);
     })();
     open.add(one); one.then(() => open.delete(one));
   }
-  await Promise.all(open); sum.seconds = Math.round((Date.now() - start) / 1000); delete sum.minutes; say(sum);
+  await Promise.all(open); took.sort((a, b) => a - b);
+  const share = (part) => took[Math.floor(part * (took.length - 1))];
+  say({ ...sum, p50: share(0.5), p99: share(0.99), slowest: share(1), over_a_second: took.filter((ms) => ms > 1000).length, over_three: took.filter((ms) => ms > 3000).length, seconds: Math.round((Date.now() - start) / 1000) });
 }
