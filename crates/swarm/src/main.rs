@@ -49,6 +49,12 @@ struct Hello {
     ticks: u32,
 }
 
+/// What it says when somebody has left the room.
+#[derive(Deserialize)]
+struct Left {
+    gone: Vec<String>,
+}
+
 /// What a player saw. Times are milliseconds since the start.
 #[derive(Default)]
 struct Player {
@@ -72,6 +78,8 @@ struct Seen {
     wrong: AtomicU64,
     /// Ticks in which somebody of the player's room was missing.
     apart: AtomicU64,
+    /// How many were announced as gone, to whoever heard of the most.
+    gone: AtomicU32,
     /// The longest it took to be let in, in milliseconds.
     dial: AtomicU32,
     /// Whether everybody has been there for a moment: a tick from before may still be on its way.
@@ -91,6 +99,8 @@ struct Report {
     /// Ticks in which somebody was missing from a room.
     #[serde(skip_serializing_if = "Option::is_none")]
     apart: Option<u64>,
+    /// How many of a room were announced as gone.
+    gone: u32,
     /// The longest a player waited to be let in, in milliseconds.
     dial: u32,
     /// Ticks a second, as a player gets them on average.
@@ -134,9 +144,17 @@ async fn play(room: Room, me: Arc<Player>, seen: Arc<Seen>, start: Instant, here
     seen.dial.fetch_max(dialed.elapsed().as_millis() as u32, Relaxed);
     here.fetch_add(1, Relaxed);
     let hear = async {
-        let mut before = None;
+        let (mut before, mut gone) = (None, 0);
         loop {
-            let Said::Bytes(news) = socket::next(&mut read).await? else { continue };
+            let news = match socket::next(&mut read).await? {
+                Said::Bytes(news) => news,
+                Said::Text(bad) => {
+                    let left: Left = serde_json::from_str(&bad).context("who left")?;
+                    gone += left.gone.len() as u32;
+                    seen.gone.fetch_max(gone, Relaxed);
+                    continue;
+                }
+            };
             ensure!(news.len() == 14, "news of {} bytes", news.len());
             let tick = u32::from_be_bytes([news[0], news[1], news[2], news[3]]);
             if before.is_some_and(|before: u32| tick != before.wrapping_add(1)) {
@@ -244,6 +262,7 @@ async fn main() -> Result<()> {
             wrong: seen.wrong.load(Relaxed),
             rooms: words.rooms,
             apart: words.rooms.map(|_| seen.apart.load(Relaxed)),
+            gone: seen.gone.load(Relaxed),
             dial: seen.dial.load(Relaxed),
             rate: (all - ticks) as f64 / looked.elapsed().as_secs_f64() / playing.max(1) as f64,
             wants: seen.wants.load(Relaxed),
@@ -273,6 +292,7 @@ async fn main() -> Result<()> {
         wrong: seen.wrong.load(Relaxed),
         rooms: words.rooms,
         apart: words.rooms.map(|_| seen.apart.load(Relaxed)),
+        gone: seen.gone.load(Relaxed),
         dial: seen.dial.load(Relaxed),
         rate: seen.ticks.load(Relaxed) as f64 / start.elapsed().as_secs_f64() / players.len().max(1) as f64,
         wants: seen.wants.load(Relaxed),

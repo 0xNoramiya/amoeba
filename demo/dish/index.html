@@ -175,7 +175,7 @@ function play(port) {
   arena.binaryType = 'arraybuffer';
   arena.onmessage = ({ data }) => {
     const now = performance.now();
-    if (typeof data === 'string') { you.since = you.heard = now; follow(JSON.parse(data).you); return; }
+    if (typeof data === 'string') { const it = JSON.parse(data); if (it.you) { you.since = you.heard = now; follow(it.you); } return; }
     const tick = new DataView(data).getUint32(0);
     if (you.tick !== null && tick !== (you.tick + 1) >>> 0) you.wrong++;
     you.tick = tick;

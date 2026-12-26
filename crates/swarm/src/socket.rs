@@ -57,8 +57,9 @@ pub async fn open(address: &str, path: &str, way: Way) -> Result<(BufReader<Owne
 pub async fn next(read: &mut BufReader<OwnedReadHalf>) -> Result<Said> {
     loop {
         let [first, second] = [read.read_u8().await?, read.read_u8().await?];
-        ensure!(first & 0x80 != 0 && second < 126, "a frame the arena does not send: {first:#x} {second}");
-        let mut payload = vec![0; second.into()];
+        ensure!(first & 0x80 != 0 && second < 127, "a frame the arena does not send: {first:#x} {second}");
+        let length = if second < 126 { second.into() } else { read.read_u16().await? };
+        let mut payload = vec![0; length.into()];
         read.read_exact(&mut payload).await?;
         match first & 15 {
             1 => return Ok(Said::Text(String::from_utf8(payload)?)),

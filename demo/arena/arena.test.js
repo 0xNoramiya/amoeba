@@ -51,6 +51,30 @@ test('rooms are found by their names at one port too', async () => {
   }
 });
 
+test('who leaves a room is announced in it, however many go at once', async () => {
+  const port = 15000 + Math.floor(Math.random() * 1000);
+  const arena = spawn(process.execPath, [new URL('arena.js', import.meta.url).pathname, port], { stdio: ['ignore', 'pipe', 'inherit'] });
+  try {
+    await once(arena.stdout, 'data');
+    const enter = async (path) => {
+      const player = new WebSocket(`ws://127.0.0.1:${port}/${path}`), gone = [];
+      const name = await new Promise((done, failed) => {
+        player.onmessage = ({ data }) => { if (typeof data !== 'string') return; const it = JSON.parse(data); if (it.you) done(it.you); else gone.push(...it.gone); };
+        player.onerror = () => failed(new Error('the arena hung up'));
+      });
+      return { player, name, gone };
+    };
+    const [stays, elsewhere] = [await enter('room/one'), await enter('room/two')];
+    const others = await Promise.all(Array.from({ length: 20 }, () => enter('room/one')));
+    others.forEach(({ player }) => player.close());
+    for (let wait = 0; stays.gone.length < 20 && wait < 50; wait++) await new Promise((done) => setTimeout(done, 100));
+    assert.deepEqual(stays.gone.toSorted(), others.map(({ name }) => name).sort());
+    assert.deepEqual(elsewhere.gone, []);
+  } finally {
+    arena.kill();
+  }
+});
+
 // It happens in each half of a machine that divides while players are coming in.
 test('a player who hangs up while they are let in takes nobody along', async () => {
   const port = 19000 + Math.floor(Math.random() * 1000);

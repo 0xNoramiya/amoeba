@@ -9,7 +9,8 @@
 // /rooms says how many are in each room that has a name.
 // Speaks WebSocket. First a text: {"you": "ADDRESS:PORT", "ticks": 30}, the number it wants to make a second. Then, each
 // tick, 14 bytes: the tick's number and how many players are in this room (32 bits each, the highest byte first), and
-// where you are (x, y, heading, 16 bits each).
+// where you are (x, y, heading, 16 bits each). And when somebody in this room is gone, before that a text:
+// {"gone": ["ADDRESS:PORT"]}, by what they are called in their own first text.
 // A player may steer by sending a heading, 2 bytes.
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -20,9 +21,10 @@ const MOST_UNSENT = 1 << 20;
 let tick = 0;
 
 class Player {
-  constructor(room, socket) {
+  constructor(room, socket, name) {
     this.room = room;
     this.socket = socket;
+    this.name = name;
     this.x = Math.random() * SIZE;
     this.y = Math.random() * SIZE;
     this.heading = Math.random() * TURN;
@@ -36,10 +38,12 @@ class Player {
     players[at] = players.at(-1);
     players.pop();
     this.socket.destroy();
+    players.gone.push(this.name);
   }
 
   say(opcode, payload) {
-    this.socket.write(Buffer.concat([Buffer.from([0x80 | opcode, payload.length]), payload]));
+    const { length } = payload;
+    this.socket.write(Buffer.concat([Buffer.from(length < 126 ? [0x80 | opcode, length] : [0x80 | opcode, 126, length >> 8, length & 255]), payload]));
     // Whoever does not listen for this long is not playing.
     if (this.socket.writableLength > MOST_UNSENT) this.leave();
   }
@@ -86,7 +90,10 @@ function move(players) {
 }
 
 function tell(players) {
+  // A thousand names fit in 16 bits of length. Should more go at once, the others are told of in the next tick.
+  const gone = players.gone.splice(0, 1000), bad = gone.length ? Buffer.from(JSON.stringify({ gone })) : null;
   for (const player of [...players]) {
+    if (bad) player.say(1, bad);
     const news = Buffer.allocUnsafe(14);
     news.writeUInt32BE(tick, 0);
     news.writeUInt32BE(players.length, 4);
@@ -110,15 +117,17 @@ function play() {
   setTimeout(play, due - performance.now());
 }
 
+// Its players, and the names of those who left since the last tick.
+const empty = () => Object.assign([], { gone: [] });
 const named = new Map();
 function roomOf(path) {
   const name = /^\/room\/([^ /?]+)/.exec(path)?.[1];
-  if (name && !named.has(name)) named.set(name, []);
+  if (name && !named.has(name)) named.set(name, empty());
   return named.get(name);
 }
 
 function open(port) {
-  const own = [];
+  const own = empty();
   const server = createServer((request, response) => {
     if (request.url !== '/rooms') return response.writeHead(426, { Upgrade: 'websocket' }).end();
     const rooms = [...named].filter(([, players]) => players.length).map(([name, players]) => [name, players.length]);
@@ -133,10 +142,10 @@ function open(port) {
     socket.setNoDelay();
     socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
     const room = roomOf(request.url) ?? own;
-    const player = new Player(room, socket);
+    const player = new Player(room, socket, `${address.replace('::ffff:', '')}:${remotePort}`);
     socket.on('data', (bytes) => player.hear(bytes));
     for (const end of ['error', 'end', 'close']) socket.on(end, () => player.leave());
-    player.say(1, Buffer.from(JSON.stringify({ you: `${address.replace('::ffff:', '')}:${remotePort}`, ticks: TICKS })));
+    player.say(1, Buffer.from(JSON.stringify({ you: player.name, ticks: TICKS })));
     room.push(player);
   });
   return new Promise((done) => server.listen(port, '0.0.0.0', 4096, () => done(own)));
