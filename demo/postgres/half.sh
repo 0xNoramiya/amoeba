@@ -113,11 +113,14 @@ before)
 	# Waits for theirs once more, and holds back what they say from then on. So it comes last: they wait for the cut only.
 	[ -e $home/no-pause ] || pool $WRITERS PAUSE ;;
 after)
-	[ -e $home/no-pause ] || pool $WRITERS RESUME || true
+	code=0
+	# When the command before failed they may not be paused at all.
+	[ -e $home/no-pause ] || said=$(pool $WRITERS RESUME 2>&1) || case $said in *'not paused'*) ;; *) say "the writers do not go on: $said"; code=1 ;; esac
 	case $AMOEBA_OUTCOME in
 	divided) mkdir -p $home/has; echo "$AMOEBA_DAUGHTER" > "$home/has/$(slot "$AMOEBA_DIVISION")" ;;
 	called-off) drop "$(slot "$AMOEBA_DIVISION")" ;;
-	esac ;;
+	esac
+	exit $code ;;
 gone) drop "$(slot "$AMOEBA_DIVISION")"; rm -f "$home/has/$(slot "$AMOEBA_DIVISION")" ;;
 settled)
 	mine=$(slot "$AMOEBA_DIVISION"); work=$(mktemp -d)

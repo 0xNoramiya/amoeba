@@ -213,6 +213,8 @@ pub const UPKEEP: Duration = Duration::from_millis(500);
 
 /// How long after a mother could not be told that a daughter is gone she is told again.
 const TELL_AGAIN: Duration = Duration::from_secs(5);
+/// How often a daemon that has just started tries to finish at once what the one before it left. Then it does so rarely.
+const FINISHING: u32 = 5;
 /// How long whoever lets go of the first machine waits for that.
 const TELLING: Duration = Duration::from_secs(10);
 
@@ -415,13 +417,21 @@ impl Daemon {
             }
             let (daemon, id) = (self.clone(), family.id().to_owned());
             tokio::spawn(async move {
-                // Not while virtax is still starting itself.
-                for _ in 0..5 {
-                    match daemon.finish(&id).await {
-                        Ok(()) => break,
-                        Err(error) => println!("finishing what was under way in {id}: {error:#}"),
+                let mut tries = 0;
+                while let Err(error) = daemon.finish(&id).await {
+                    if daemon.family_of(&id).is_err() {
+                        break;
                     }
-                    tokio::time::sleep(Duration::from_secs(2)).await;
+                    tries += 1;
+                    // At first virtax may still be starting itself. Later on it is one who does not answer.
+                    if tries <= FINISHING {
+                        println!("finishing what was under way in {id}: {error:#}");
+                    }
+                    if tries == FINISHING {
+                        daemon.spare_no_more(family.members.iter().map(|member| member.tap));
+                    }
+                    let pause = if tries < FINISHING { 2 } else { 60 };
+                    tokio::time::sleep(Duration::from_secs(pause)).await;
                 }
                 daemon.spare_no_more(family.members.iter().map(|member| member.tap));
             });
