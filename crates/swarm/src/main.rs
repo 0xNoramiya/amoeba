@@ -4,6 +4,7 @@
 //! room was split. Prints one line of JSON a second, and one at the end.
 
 mod socket;
+mod watch;
 
 use std::sync::atomic::{AtomicU16, AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
@@ -14,6 +15,7 @@ use clap::Parser;
 use serde::{Deserialize, Serialize};
 use socket::{Said, Way};
 use tokio::task::JoinSet;
+use watch::{Watch, Watched};
 
 #[derive(Parser)]
 struct Words {
@@ -39,6 +41,11 @@ struct Words {
     /// How many are in each room once all are there, when others than these play too.
     #[arg(long, requires = "rooms")]
     seats: Option<u32>,
+    /// So many only watch the first room, at the port the arena has for that. They come when all players are there
+    #[arg(long, requires = "watch_at", conflicts_with = "rooms")]
+    watchers: Option<u64>,
+    #[arg(long)]
+    watch_at: Option<u16>,
 }
 
 /// The first thing the arena says.
@@ -109,6 +116,8 @@ struct Report {
     /// The longest any player heard nothing, in milliseconds.
     silence: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
+    watchers: Option<Watched>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     all: Option<Whole>,
 }
 
@@ -127,6 +136,7 @@ struct Room {
     path: String,
     way: Way,
     seats: Option<u32>,
+    watch: Option<Arc<Watch>>,
 }
 
 /// How many players have got a tick in which somebody of their room was missing, though all had come. By the number of the
@@ -180,6 +190,9 @@ async fn play(room: Room, me: Arc<Player>, seen: Arc<Seen>, start: Instant, here
                 me.short.store(u64::from(tick) + 1, Relaxed);
             }
             seen.ticks.fetch_add(1, Relaxed);
+            if let Some(watch) = &room.watch {
+                watch.played(tick, [news[8], news[9], news[10], news[11]]);
+            }
             let now = now();
             let silence = (now - me.heard.swap(now, Relaxed)) as u32;
             me.silence.fetch_max(silence, Relaxed);
@@ -206,6 +219,7 @@ async fn main() -> Result<()> {
     let (seen, start, here) = (Arc::new(Seen::default()), Instant::now(), Arc::new(AtomicU64::new(0)));
     let (host, port) = words.arena.rsplit_once(':').context("the arena is ADDRESS:PORT")?;
     let port: u16 = port.parse()?;
+    let watch = words.watchers.map(|_| Arc::new(Watch::new(start)));
     // The room of a player, by the order they come in.
     let room = |at: usize| {
         let rooms = usize::from(words.rooms.unwrap_or(1));
@@ -216,10 +230,12 @@ async fn main() -> Result<()> {
             path: if by_name { format!("/room/{}", words.first + name) } else { "/".into() },
             way: if by_name && at / rooms % 2 == 1 { Way::InPieces } else { Way::AtOnce },
             seats: words.rooms.map(|_| words.seats.unwrap_or(evenly)),
+            watch: watch.clone(),
         }
     };
     let (mut players, mut playing): (Vec<Arc<Player>>, _) = (Vec::new(), JoinSet::new());
     let (mut second, mut ticks, mut looked, mut full) = (0, 0, Instant::now(), None);
+    let (mut watching, mut players_came, mut watched) = (0, None, None);
     let mut step = tokio::time::interval(Duration::from_millis(100));
     let mut stop = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
     loop {
@@ -251,7 +267,15 @@ async fn main() -> Result<()> {
             });
         }
         // Nobody waits for those who were turned away.
-        if full.is_none() && (here.load(Relaxed) + seen.outside.load(Relaxed)) as usize >= words.players {
+        let came = (here.load(Relaxed) + seen.outside.load(Relaxed)) as usize >= words.players;
+        if came && let (Some(watch), Some(all), Some(at)) = (&watch, words.watchers, words.watch_at) {
+            let since = players_came.get_or_insert_with(Instant::now).elapsed();
+            while watching < all.min((since.as_secs_f64() * words.ramp as f64) as u64) {
+                watching += 1;
+                playing.spawn(watch.clone().watch(format!("{host}:{at}")));
+            }
+        }
+        if full.is_none() && came && watch.as_ref().is_none_or(|it| Some(it.came()) >= words.watchers) {
             full = Some(Instant::now());
         }
         if start.elapsed().as_secs() == second {
@@ -278,9 +302,11 @@ async fn main() -> Result<()> {
             rate: (all - ticks) as f64 / looked.elapsed().as_secs_f64() / playing.max(1) as f64,
             wants: seen.wants.load(Relaxed),
             silence: players.iter().map(quiet).max().unwrap_or(0),
+            watchers: watch.as_ref().map(|it| it.report(looked.elapsed().as_secs_f64())),
             all: None,
         };
         println!("{}", serde_json::to_string(&report)?);
+        watched = report.watchers;
         (ticks, looked) = (all, Instant::now());
         if full.is_some_and(|full: Instant| full.elapsed().as_secs() >= words.seconds) {
             break;
@@ -308,6 +334,7 @@ async fn main() -> Result<()> {
         rate: seen.ticks.load(Relaxed) as f64 / start.elapsed().as_secs_f64() / players.len().max(1) as f64,
         wants: seen.wants.load(Relaxed),
         silence: at(1.0),
+        watchers: watched,
         all: Some(Whole {
             p50: at(0.5),
             p99: at(0.99),
@@ -316,7 +343,10 @@ async fn main() -> Result<()> {
         }),
     };
     println!("{}", serde_json::to_string(&report).context("the last report")?);
-    std::process::exit(i32::from(lost > 0 || report.wrong > 0 || report.apart.is_some_and(|ticks| ticks > 0)));
+    let unwell = report.watchers.is_some_and(|it| it.unwell());
+    std::process::exit(i32::from(
+        lost > 0 || report.wrong > 0 || unwell || report.apart.is_some_and(|ticks| ticks > 0),
+    ));
 }
 
 #[cfg(test)]
