@@ -566,12 +566,24 @@ impl Programs {
     }
 
     pub fn forget(&mut self, flow: &Flow) -> Result<()> {
+        self.forget_begins(flow)?;
         Ok(self.owners.remove(flow)?)
+    }
+
+    /// Forgets where a connection began, before its entry goes: from then on the number is that of the next one. A caller
+    /// who speaks on without an entry is then heard in the middle, and not waited for to begin.
+    fn forget_begins(&mut self, flow: &Flow) -> Result<()> {
+        match self.begins.remove(flow) {
+            Err(MapError::SyscallError(error)) if error.io_error.raw_os_error() == Some(libc::ENOENT) => Ok(()),
+            Err(MapError::KeyNotFound) => Ok(()),
+            other => Ok(other?),
+        }
     }
 
     /// Forgets a closed connection whose entry was `seen`. When the caller has dialed again from the same port since
     /// then, the entry is the new connection's and stays.
     pub fn forget_closed(&mut self, flow: &Flow, seen: Owner) -> Result<()> {
+        self.forget_begins(flow)?;
         // Read and removed in one step. A SYN that comes between that and the way back finds no entry and makes one,
         // which then stands.
         match self.take(flow)? {
