@@ -47,12 +47,16 @@ if what == 'slow':
     LOG = '/tmp/hooks'; hook = lambda script, seconds: {'command': ['/bin/sh', '-c', script], 'seconds': seconds}
     config = {'on_settled': hook(f'sleep 7; echo settled >> {LOG}', 9), 'on_gone': hook(f'echo gone $AMOEBA_DAUGHTER >> {LOG}', 5)}
     with Lab('slow', given=['--config', f'amoeba={json.dumps(config)}']) as lab:
-        lab.adopt(); callers = lab.callers(40, 0, 40); said = lambda: inside(lab.mother, 'cat', LOG, check=False).splitlines(); it = order(lab.mother)
+        lab.adopt(); callers = lab.callers(40, 0, 90); said = lambda: inside(lab.mother, 'cat', LOG, check=False).splitlines(); it = order(lab.mother)
         while len(lab.members()) < 2: time.sleep(0.05)
-        d = lab.members()[1]; time.sleep(3); had = len(lab.hers(d)); more = lab.callers(20, 0, 15); has = len(lab.hers(d)); lab.is_('newcomers come to a daughter who has not settled yet', it.poll() is None and has - had >= 10, f'{had} callers, then {has}'); it.communicate()
-        inside(d, 'sh', '-c', 'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != newborn ] || kill -STOP ${p#/proc/}; done'); killed(lab); t = time.monotonic(); it = amoeba('divide', lab.mother, check=False); took = time.monotonic() - t
-        lab.is_('one who does not answer holds nobody up after the daemon has died', isinstance(it, dict) and took < 30, f'{took:.0f} s: {it if isinstance(it, str) else ""}')
-        inside(d, 'sh', '-c', 'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != newborn ] || kill -CONT ${p#/proc/}; done'); lab.nothing_lost('nobody was lost', callers); lab.nothing_lost('nor of those who came later', more)
+        d = lab.members()[1]; time.sleep(3); had = len(lab.hers(d)); more = lab.callers(20, 0, 75); has = len(lab.hers(d)); lab.is_('newcomers come to a daughter who has not settled yet', it.poll() is None and has - had >= 10, f'{had} callers, then {has}'); it.communicate()
+        def to_newborn(signal): inside(d, 'sh', '-c', f'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != newborn ] || kill -{signal} ${{p#/proc/}}; done')
+        to_newborn('STOP'); it = order(lab.mother)
+        while len(lab.members()) < 3: time.sleep(0.02)
+        killed(lab); it.communicate(); last = lab.members()[-1]; t = time.monotonic(); settled = lambda: 'settled' in inside(last, 'cat', LOG, check=False)
+        while not settled() and time.monotonic() - t < 60: time.sleep(0.5)
+        lab.is_('the daemon died, and a member does not answer: the new daughter settles all the same', settled() and last != d, f'{time.monotonic() - t:.0f} s later')
+        to_newborn('CONT'); lab.nothing_lost('nobody was lost', callers); lab.nothing_lost('nor of those who came later', more)
         ds = lab.members()[1:]
         for d in ds: say(sh('sudo', 'amoeba', 'retire', d, '--drain').strip())
         say(sh('sudo', 'amoeba', 'retire', lab.mother).strip()); lab.is_('the first machine heard of both who are gone, though she was let go of at once', sorted(said()) == sorted(f'gone {d}' for d in ds), said())
