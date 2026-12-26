@@ -31,17 +31,19 @@ virtax-x531e7b6(24) tcx/egress to_guest prog_id 177 link_id 31
 
 **Does `create ... wait` return before or after the hook?** After. `python3 e2e/service.py` gives a daughter a birth that takes 1.5 s: `vx machine create` and `vx machine wait running` took 1.77 s together, and the first question to the guest service found her born (`docs/evidence/m3/service.txt`). So `running` includes the birth. virtax gives a guest service 5 s for a hook and carries on without its answer after that, so `amoebad` still has to ask.
 
+**May a copy be on another network than the machine it is a copy of?** Yes. By hand with `vx`: a point of a machine, a network that is new, and a machine from the point with its net on that one and `--egress eth0=none`. It starts, has an address there, and reaches neither the machine it is a copy of nor the outside (`docs/evidence/m12/other-network.txt`). Whoever is isolated is started like this (`docs/isolate.md`).
+
 ## Randomness
 
-A warm Node 22 (OpenSSL 3.5.10), unmodified. Two machines from one point, 130 draws from each (`e2e/twins.py`, `docs/evidence/m2/twins.txt` and `m3/twins-service.txt`):
+A warm Node 22 (OpenSSL 3.5.10), unmodified, and a program with a real BoringSSL (`rig/boring.sh` builds it, from commit `f24cd3c` of BoringSSL). Two machines from one point, 130 draws from each (`e2e/twins.py`, `docs/evidence/m12/twins.txt` and `twins-service.txt`):
 
-| | same `randomBytes` | same `randomUUID` | same `Math.random` | BoringSSL-like page the same | `/dev/urandom` the same |
+| | same `randomBytes` | same `randomUUID` | same `Math.random` | same from BoringSSL | `/dev/urandom` the same |
 |---|---|---|---|---|---|
-| as virtax makes them | 130 | 130 | 130 | yes | no |
-| `newborn fresh` by hand in one | 0 | 125 | 130 | no | no |
-| guest service `amoeba` in both, nothing by hand | 0 | 125 | 130 | no | no |
+| as virtax makes them | 130 | 130 | 130 | 130 | no |
+| `newborn fresh` by hand in one | 0 | 125 | 130 | 0 | no |
+| guest service `amoeba` in both, nothing by hand | 0 | 125 | 130 | 0 | no |
 
-The 125 UUIDs are what Node had ready in its cache of 128. `Math.random` is seeded once. Neither is covered.
+The processor is an AMD. On one of Intel's BoringSSL mixes numbers of the processor into each draw, and the copies would differ by themselves; we have not tried that. The 125 UUIDs are what Node had ready in its cache of 128. `Math.random` is seeded once. Neither is covered.
 
 ## The steps left out, on real virtax
 
@@ -110,8 +112,8 @@ python3 e2e/by-hand.py --public --bulk 100    # callers through the ingress node
 python3 e2e/by-hand.py --twice --bulk 100
 python3 e2e/by-hand.py --restart-worker
 python3 e2e/family.py layers
-python3 e2e/isolate.py
-python3 e2e/twins.py
+python3 e2e/twins.py && python3 e2e/twins.py --service
+python3 e2e/unreachable.py                    # with a guest service of its own, see there
 python3 e2e/pause.py 20                       # and correct docs/pause.md and the README
 make soak
 make demo

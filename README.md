@@ -14,7 +14,7 @@ The game wants to make 30 ticks a second. With 2,000 players one machine makes a
 | One machine | 16.58 | 15.30 | 16.25 |
 | The eight it became | 29.67 | 30.37 | 29.61 |
 
-Each of these is one second, and on one machine they go up and down. All players were in one room then, and it was split with the machine. The demo has 16 rooms now, none of them is split, and it takes the mean of ten seconds: 17.3, 15.0 and 14.4 on one machine in three runs, and 30.0 on eight in each ([`m11/demo.txt`](docs/evidence/m11/demo.txt)).
+Each of these is one second, and on one machine they go up and down. All players were in one room then, and it was split with the machine. The demo has 16 rooms now, none of them is split, and it takes the mean of ten seconds: 16.7, 16.5 and 18.1 on one machine in three runs, and 30.1, 30.0 and 30.1 on eight ([`m12/demo.txt`](docs/evidence/m12/demo.txt)).
 
 virtax can fork a machine while it runs. The fork has a new address, so everybody who is connected stays with the original, however busy it is. virtax can also move a machine to another server, connections included, and then it is still one machine. With Amoeba half of the callers go along with the copy. Nobody dials again, and neither the callers nor the program in the machine are asked.
 
@@ -154,9 +154,9 @@ sudo amoeba adopt MACHINE --group 7000-7015             # sixteen groups, one at
 sudo amoeba adopt MACHINE --group 7000,7001 --port 80   # one group at two ports, and callers at 80 each by themselves
 ```
 
-The app itself does not change otherwise, and whoever names no group has it as before: each connection by itself. While a machine divides, newcomers to its groups wait too, 606 ms at most in the test below.
+The app itself does not change otherwise, and whoever names no group has it as before: each connection by itself. While a machine divides, newcomers to its groups wait too, 660 ms at most in the test below.
 
-`e2e/rooms.py` shows it with the arena. In every tick a player is told how many are in the room, and the swarm counts the ticks in which somebody was missing. With eight rooms that are not named it counts 17,200 after one division. With the same rooms named it counts 0, from 1 machine to 8, while 480 players join ([`m11/`](docs/evidence/m11/)). The demo checks it too, with 16 rooms and 2,000 players.
+`e2e/rooms.py` shows it with the arena. In every tick a player is told how many are in the room, and the swarm counts the ticks in which somebody was missing. With eight rooms that are not named it counts 16,800 after one division. With the same rooms named it counts 0, from 1 machine to 8, while 480 players join ([`m12/e2e.txt`](docs/evidence/m12/e2e.txt)). The demo checks it too, with 16 rooms and 2,000 players.
 
 What it cannot do is under [Limits](#limits).
 
@@ -177,10 +177,10 @@ Series differ, mostly in the tail. Two earlier ones had 449 and 569 ms at worst 
 | | |
 |---|---|
 | 1,000 divisions and retirements, four families at once | 800 connections and 733,000 short ones: none lost, none hanging, no wrong byte. Gate shut p50 639 ms, p99 1,149, worst 4,786. One division was called off (`make soak`, `m10/soak.txt`) |
-| The arena, from 1 machine to 8 | 2,000 players, nobody cut off, in each of three runs with one room (`m8/demo.txt`) and three with 16, none of which was split (`make demo`, `m11/demo.txt`). The longest silence in that output is 1,509 ms, longer than the 1,075 above, which were measured with a small test server. The output has one second for each division and not all of them, so there can have been longer ones |
-| Eight rooms, from 1 machine to 8 while 480 players join | no tick in which a room was not whole. Gate shut 421 to 485 ms (`e2e/rooms.py grow`, `m11/rooms-grow.txt`) |
-| Callers from outside: a laptop, over the internet and a raw TCP forward | 100 connections, three divisions: none lost, none hanging, no wrong byte, longest silence 575 ms (`e2e/outside.py`, `m11/outside.txt`). The laptop's network ends TCP connections itself, so what moved was the connection from there |
-| The model of the gate | 195,777 states, no broken connection (`make model`, `m6/model.txt`) |
+| The arena, from 1 machine to 8 | 2,000 players, nobody cut off, in each of three runs with one room (`m8/demo.txt`) and three with 16, none of which was split (`make demo`, `m12/demo.txt`). The longest any player heard nothing in those three was 1,614, 1,535 and 1,534 ms. That is longer than the 1,017 above, which were measured with a small test server and not with the arena |
+| Eight rooms, from 1 machine to 8 while 480 players join | no tick in which a room was not whole. Gate shut 390 to 477 ms (`e2e/rooms.py grow`, `m12/e2e.txt`) |
+| Callers from outside: a runner of GitHub Actions, over the internet and raw TCP forwards | 100 connections, three divisions: none lost, none hanging, no wrong byte, longest silence 450 ms. All 100 begin with the same sequence numbers at both ends, both ways. So nothing in between ended TCP, and it was the callers' own connections that were divided (`e2e/outside.py`, the workflow `outside`, `m12/outside.txt`) |
+| The model of the gate | 195,777 states, no broken connection (`make model`, `m12/model.txt`) |
 
 ## Limits
 
