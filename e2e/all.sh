@@ -15,8 +15,9 @@ wait $first || bad=1; wait $second || bad=1; wait $third || bad=1
 if [ $bad = 0 ]; then
 	lane "asked minutes" > "$out/4" 2>&1 & first=$!
 	lane "asked words" "asked isolate" "one-port cold" "one-port again" "one-port two" > "$out/5" 2>&1 & second=$!
-	wait $first || bad=1; wait $second || bad=1
+	lane "helped pinned" "helped dial" > "$out/6" 2>&1 & third=$!
+	wait $first || bad=1; wait $second || bad=1; wait $third || bad=1
 fi
-cat "$out"/[1-5]; [ $bad = 0 ] || exit 1
-lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "divide killed" "divide stalled" "divide frozen" "rooms trouble" "asked grow" "asked flood" "asked trouble" "asked lossy" "isolate" "alone" || exit 1
+cat "$out"/[1-6]; [ $bad = 0 ] || exit 1
+lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "divide killed" "divide stalled" "divide frozen" "rooms trouble" "asked grow" "asked flood" "asked trouble" "asked lossy" "helped hooks" "helped moved" "isolate" "alone" || exit 1
 echo "all of them pass"

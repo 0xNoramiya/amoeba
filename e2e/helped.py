@@ -54,7 +54,7 @@ if what == 'pinned':
 
 if what == 'moved':
     with Arena('moved') as lab:
-        lab.adopt_port = amoeba('adopt', lab.mother, '--port', '7000'); say(lab.adopt_port); swarm = Swarm(lab, 200); swarm.all_there(); time.sleep(1)
+        say(amoeba('adopt', lab.mother, '--port', '7000')); swarm = Swarm(lab, 200); swarm.all_there(); time.sleep(1)
         d = amoeba('divide', lab.mother); daughter = d['daughter']; time.sleep(3); lab.is_('one room is divided, and nobody is lost', d['moved'] == d['stayed'] == 100 and d['strays_left'] == 0 and not d['remarks'] and swarm.well(), {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks', 'gate_shut_ms')})
         lab.is_('nobody is announced as gone', swarm.last['gone'] == 0, swarm.last)
         word = {m: json.loads(inside(m, 'cat', '/run/amoeba/moved', check=False) or '{}') for m in (lab.mother, daughter)}; callers = {m: {f'{address(lab.outside)}:{port}' for port in lab.hers(m)} for m in word}

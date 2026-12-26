@@ -9,8 +9,8 @@ divide: make two machines of one that runs, and give each half of its callers
 
 ## Synopsis
 
-    amoeba adopt MACHINE --port PORT... --group PORTS...
-    amoeba adopt MACHINE --port PORT... --group-by PATTERN
+    amoeba adopt MACHINE --port PORT... --group PORTS... --pin PORTS...
+    amoeba adopt MACHINE --port PORT... --group-by PATTERN --pin-name NAME...
     amoeba divide MACHINE
     amoeba isolate MACHINE --caller ADDRESS:PORT [--swap FILE]
 
@@ -30,6 +30,8 @@ The callers are the connections to the *family address* on the ports named with 
 - `--group` names connections that belong together. A *group* is all connections at one port, or at a few: `7000` is a group, `7000,7001` is one group at two ports, `7000-7007` is eight groups. A group moves whole, with those who are just coming or going, or stays whole. The mother and the daughter each get whole groups, shared out so that both have as near to half of the callers as that allows. Newcomers to a group are led to the member who has it.
 
 - `--group-by` finds the group in what a caller says first. `PATTERN` is a regular expression with one pair of parentheses, and what stands in them is the name of the group: with `'GET /room/([^ /?]+)'` everybody who asks for `/room/7` is in one group, whatever `--port` they come by. A group moves whole or stays whole, as above. See [Groups that are asked for](#groups-that-are-asked-for).
+
+- `--pin` names a group like `--group` does, and `--pin-name` one that `--group-by` finds. Such a group stays with the first machine whatever divides, and its newcomers go there, however many she has. It is for what may exist once only: the room that everybody writes to, the port of the writers of a database. Whom she keeps that way counts as part of her half when the others are shared out.
 
 Who names no group has none, and nothing changes for them.
 
@@ -88,7 +90,7 @@ On its way from a machine:
 - Calls the mother had made herself, to a database say, stay with the mother. The daughter's copies are reset, and her program has to call again.
 - Her kernel's random numbers are new, and her clock is right. virtax does both.
 - OpenSSL 3 draws from a new seed in every process, and so does BoringSSL, which marks its state with `MADV_WIPEONFORK`. `fork(2)` tells such libraries by the process id, which a copied machine keeps, or by wiping the page, which a copied machine does not do.
-- `/run/amoeba/born` says that she is a daughter: `{"family": "10.64.0.3", "generation": 2}`. A command named in the guest service's config as `on_born` has been started in the program's own namespaces, with `AMOEBA_FAMILY` and `AMOEBA_GENERATION` set.
+- `/run/amoeba/born` says that she is a daughter, and more is there for a program that wants to know: see [Help for programs that want it](#help-for-programs-that-want-it).
 
 ### The daughter does not differ in
 
@@ -155,6 +157,45 @@ What it cannot do: the caller has to speak first, and unencrypted. SSH servers s
 ### A game with rooms
 
 `e2e/rooms.py` tries groups with a game that has eight rooms and tells every player in each tick how many are in the room (`docs/evidence/m11/`).
+
+### Help for programs that want it
+
+A program needs none of this to be divided. The commands stand in the config of the guest service, which the machine gets when she is made:
+
+```sh
+vx machine create ... --service amoeba --config 'amoeba={
+  "before_division": {"command": ["/bin/sh", "/pause"], "seconds": 5},
+  "after_division":  {"command": ["/bin/sh", "/resume"], "seconds": 5},
+  "on_born": ["/bin/sh", "/wake"],
+  "on_settled": {"command": ["/bin/sh", "/follow"], "seconds": 20}}'
+```
+
+Each runs where the program runs, in its namespaces, with `AMOEBA_FAMILY` (the address) and `AMOEBA_GENERATION` (the daughter's) set.
+
+| | Runs | Besides | If it fails |
+|---|---|---|---|
+| `before_division` | in the mother, before the gate shuts | | there is no division, and `after_division` runs |
+| `after_division` | in the mother, once: as soon as the gate is open, or the division is called off. Her guest service runs it by itself if the daemon dies in between | `AMOEBA_OUTCOME`: `divided`, `called-off`, or `unknown` when nobody came to say. `AMOEBA_DAUGHTER` and `AMOEBA_DAUGHTER_ADDRESS` | a remark on the division |
+| `on_born` | in the daughter, before the gate opens. Callers wait for it, 2 seconds at most, and then it runs on | | a remark |
+| `on_settled` | in the daughter, when her copies of the other half's connections are gone | `AMOEBA_MOTHER` and `AMOEBA_FIRST`: where she can call her mother, and the first machine | a remark |
+
+A command with `seconds` is killed when they are over, with all that it started, and that counts as failing. It gets 5 when nothing is said, and 60 at most. `before_division` runs before anybody waits, so it lengthens no silence, unless it makes the program itself wait: that lasts until `after_division` has run.
+
+**Who moved.** Before the first copy is reset, `/run/amoeba/moved` is there in both halves:
+
+```json
+{"half": "mother", "family": "10.64.0.3", "generation": 2, "callers": ["10.64.0.4:41000"]}
+```
+
+`callers` are those the other half has, as this half's program knows them. Their connections end here in a moment, and they go on there. The arena reads it when a player's connection ends, and tells nobody that they are gone. While one half writes it down, nothing of it is reset. If it cannot be written, the copies are reset all the same and the division has a remark.
+
+**Calling the mother.** A daughter cannot call the first machine at the first machine's own address: that is the family's, and she holds it herself, so she reaches herself. Give the machine a second net when you make her (`--net eth1=NETWORK`). Every daughter gets one too, and no caller comes in there. Then `AMOEBA_FIRST` is the first machine's address on it. A daughter who divides has an address of her own on the first net already, so `AMOEBA_MOTHER` is that. Both are empty when there is no such address, and for one who is isolated. They are good from `on_settled` on and not before: until her copies are gone the daughter may have borrowed that very address. Then `/run/amoeba/born` has them too:
+
+```json
+{"family": "10.64.0.3", "generation": 2, "mother": "10.64.0.6", "first": "10.64.1.2"}
+```
+
+`e2e/helped.py` tries all of it.
 
 ### What the gate is for
 

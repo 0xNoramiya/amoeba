@@ -143,6 +143,8 @@ If anything fails before the gate opens, it is lifted, the daughter destroyed, a
 
 [`docs/divide.md`](docs/divide.md) is the manual page: what a daughter inherits and what she does not, as `fork(2)` has it for processes.
 
+A program needs to know nothing of all this. One that wants to can: it can have commands run before a division and after it, read in both halves who moved to the other, and call its mother from the daughter ([Help for programs that want it](docs/divide.md#help-for-programs-that-want-it)). The arena reads who moved, so nobody in the room is told that half the players have left.
+
 ## Connections that belong together
 
 A division halves the callers, and two players of one room must not end up in two machines. So connections can be put in groups, and a group is never split: it moves whole or stays whole, and whoever dials later is led to where the group is.
@@ -165,6 +167,8 @@ sudo amoeba adopt MACHINE --port 8080 --group-by 'GET /room/([^ /?]+)'
 ```
 
 By the time somebody says which room they want, their connection is open. So one half answers the call and the other can take the connection from the first words on: both have the secret from which Linux makes SYN cookies, since one is a copy of the other. No sequence number, address or port is changed: only the timestamp that the first words echo. How it works, and what it needs, is in [`docs/divide.md`](docs/divide.md#groups-that-are-asked-for).
+
+A group that must stay with the first machine is named with `--pin` instead of `--group`, or with `--pin-name` beside `--group-by`: the port of those who write to a database, or the one room that may exist once only.
 
 What it cannot do is under [Limits](#limits).
 
@@ -201,9 +205,9 @@ Series differ, mostly in the tail. Three earlier ones had 433, 449 and 569 ms at
 - A machine with one group cannot be divided, however busy it is. Groups are shared out by how many callers they have, so one large group and a few small ones do not halve the work.
 - A daughter who is leaving keeps her groups, newcomers included, until each has been empty once. A room that is never empty keeps her.
 - `amoeba isolate` takes one caller out of their group, on purpose.
-- To the program, the other half's callers have disconnected, all at once, and some of them while they were still being let in. If it tells the world about that (marks a user offline, saves and closes a session), both halves will. If it falls over it, it takes its half of the callers along: the game of our own demo did once ([`m11/arena-crash.txt`](docs/evidence/m11/arena-crash.txt)).
+- To the program, the other half's callers have disconnected, all at once, and some of them while they were still being let in. If it tells the world about that (marks a user offline, saves and closes a session), both halves will, unless it looks into the file that says [who moved](docs/divide.md#help-for-programs-that-want-it). If it falls over it, it takes its half of the callers along: the game of our own demo did once ([`m11/arena-crash.txt`](docs/evidence/m11/arena-crash.txt)).
 - What a machine does on its own account both halves do from then on: timers, queue consumers, cron.
-- Calls the machine made stay with the mother. The daughter's copies are reset, and her program has to call again.
+- Calls the machine made stay with the mother. The daughter's copies are reset, and her program has to call again. She cannot call the first machine at the family's address, which she holds herself: that takes [a second net](docs/divide.md#help-for-programs-that-want-it).
 - TCP over IPv4 only. No UDP, no QUIC. TCP in IP fragments is not followed: a fragment goes to the first machine, whoever has the connection. Only `oci` machines: the others run no guest service.
 - The first machine is the door. All packets of callers come in at her tap, and she has to live as long as the family. All members are on one worker, 32 at most.
 - A terminal or a command that somebody runs in the mother with `vx machine exec` does not go on in the daughter: virtax 0.1.21 ends it there as she starts. SSH sessions do.
