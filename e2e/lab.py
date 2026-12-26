@@ -132,7 +132,7 @@ class Swarm:
     n = itertools.count(1)
     def __init__(self, lab, players, *more, heard=False):
         self.m, self.pid, self.players, self.last, self.longest = lab.outside, f'/swarm{next(Swarm.n)}.pid', players, None, 0; self.more = {}
-        words = ['/swarm', f'{lab.address}:7000', '--players', players, '--seconds', 86400, *(['--rooms', lab.rooms] if lab.rooms > 1 else []), *(['--by-name'] if lab.by_name else []), *more]
+        words = ['/swarm', f'{lab.address}:7000', '--players', players, '--seconds', 86400, *(['--rooms', lab.rooms] if lab.rooms > 1 and '--rooms' not in more else []), *(['--by-name'] if lab.by_name else []), *more]
         self.it = subprocess.Popen(['vx', 'machine', 'exec', self.m, '--', 'sh', '-c', f'echo $$ > {self.pid}; exec {" ".join(map(str, words))}'], stdout=subprocess.PIPE, text=True)
         # What they say goes to the dish too.
         self.dish = subprocess.Popen(['sudo', 'amoeba', 'heard', '-'], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True) if heard else None

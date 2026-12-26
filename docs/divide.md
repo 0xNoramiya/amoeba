@@ -10,6 +10,7 @@ divide: make two machines of one that runs, and give each half of its callers
 ## Synopsis
 
     amoeba adopt MACHINE --port PORT... --group PORTS...
+    amoeba adopt MACHINE --port PORT... --group-by PATTERN
     amoeba divide MACHINE
     amoeba isolate MACHINE --caller ADDRESS:PORT [--swap FILE]
 
@@ -27,6 +28,8 @@ The callers are the connections to the *family address* on the ports named with 
 
 - At a port named with `--port` each connection is by itself. Every second one moves. Those still being opened or closed stay with the mother.
 - `--group` names connections that belong together. A *group* is all connections at one port, or at a few: `7000` is a group, `7000,7001` is one group at two ports, `7000-7007` is eight groups. A group moves whole, with those who are just coming or going, or stays whole. The mother and the daughter each get whole groups, shared out so that both have as near to half of the callers as that allows. Newcomers to a group are led to the member who has it.
+
+- `--group-by` finds the group in what a caller says first. `PATTERN` is a regular expression with one pair of parentheses, and what stands in them is the name of the group: with `'GET /room/([^ /?]+)'` everybody who asks for `/room/7` is in one group, whatever `--port` they come by. A group moves whole or stays whole, as above. See [Groups that are asked for](#groups-that-are-asked-for).
 
 Who names no group has none, and nothing changes for them.
 
@@ -56,6 +59,9 @@ On its way to a machine:
 | The packet | What becomes of it |
 |---|---|
 | is not TCP to the family address, or an ICMP error about it | left to virtax |
+| dials a port whose callers say what they want | goes to every member. Nothing is written down |
+| acknowledges the answer to that, and says nothing yet | dropped. The number with which the caller begins is remembered |
+| says the first words after that | goes to the daemon. Once the name is clear it goes to the member who has the group, and that is written down |
 | dials a port of a group that is moving | held, and dropped |
 | dials a port of a group | goes to the member who has the group, and that is written down |
 | dials a port named by itself | goes to the member with the fewest callers, and that is written down |
@@ -70,6 +76,7 @@ On its way from a machine:
 | says something in her own name | left to virtax. If she is isolated, dropped unless it is ARP |
 | belongs to a connection behind the gate | dropped. If the daughter says it, held as well |
 | belongs to a connection of hers | goes out at the door, as if the first machine said it |
+| answers somebody who dials a port whose callers say what they want | goes out at the door if she is the one whose clock is furthest behind, and is dropped if not |
 | belongs to a connection nobody was given, at the door | left to virtax |
 | is anything else | dropped: it is a copy's. The daemon is told what number a reset for it must carry |
 
@@ -105,6 +112,8 @@ On its way from a machine:
 - the daughter does not report, or reports that a program in her would still draw what her mother's does: a generator that was found before the capture is still there and could not be renewed, or a process that still runs could not be searched. The mother is asked the same before the gate is shut, and then the division does not begin;
 - the guest service is older than the daemon, and does not say whether that is so.
 
+`adopt` with `--group-by` fails, and changes nothing, when nobody in the machine listens at one of the ports: start the program first. A program that is started again in a new network namespace has none of the settings, and needs another `adopt`.
+
 If the daemon dies with the gate shut, the connections behind it wait. The next daemon lifts the gate, destroys what was not finished, and the mother carries on.
 
 ## Notes
@@ -125,7 +134,25 @@ A group is known by its port because newcomers have to be told apart by their fi
 - `isolate` takes one caller out of a group. The others stay together.
 - Of a group the program in each half remembers all others, like every connection: in the half that does not have it, all of the group have hung up.
 
-`e2e/rooms.py` tries this with a game that has eight rooms and tells every player in each tick how many are in the room (`docs/evidence/m11/`).
+### Groups that are asked for
+
+Many rooms behind one port are told apart by what callers say first, and by then a connection is open: somebody has answered them. That can be one member while another has the connection afterwards. A kernel that answers with SYN cookies (`net.ipv4.tcp_syncookies=2`) keeps nothing about a caller it has answered. All of it is in the number it answers with, made from the addresses, the ports, the minute and a secret, and whoever has the secret can take the connection up from the caller's first words on. A daughter is a copy, so she has her mother's secret. No number is changed on the way.
+
+- `adopt` has the guest service turn cookies on in the network namespace of every program that listens at a named port, and has the kernel make one. The secret is made with the first cookie: two halves divided before that have two secrets, and refuse each other's callers ([5 of 5](evidence/m13/cold.txt)). It also sets `tcp_max_tw_buckets` to 0 there, or a member who has just closed a connection answers the next one from the same port with a number that is no cookie ([50 of 50 refused](evidence/m13/again.txt)). `retire` puts both back.
+- Every member gets every SYN. One who has made no cookie for two minutes believes none.
+- One of them is heard answering: the one whose clock is furthest behind, usually the youngest. The minute in a cookie may lie in the past of whoever takes the connection up, but not in the future, and the clock in the answer must not run back for the caller. With the mother answering for the daughter, who was 448 ms behind her, 73 of 8,189 connections were refused, all at a change of the minute, and in the others the clock ran back. The other way round all 8,189 were served ([`two.txt`](evidence/m13/two.txt)). The daemon measures the clocks, and changes who answers when somebody comes, goes or falls behind.
+- The caller's first words go to the daemon, which keeps them until the name is clear: when what follows could not make it another name. A caller who says it in many small packets is told that we have heard them, since a kernel sends no more than ten without that.
+- Whoever names no group is the first machine's, and so is every connection that was there before `adopt`. They stay with her in every division.
+- A new group goes to the member with the fewest callers. While a division is decided, newcomers to the groups that may move wait with the daemon.
+- A SYN makes no entry: 300,000 of them in 0.8 s, from callers who are not there, left none ([`flood.txt`](evidence/m13/flood.txt)).
+
+What it cannot do: the caller has to speak first, and unencrypted. SSH servers speak first. In TLS only the server's name can be read, and `PATTERN` does not know TLS. Only the first request of a connection counts: with a proxy in front that sends requests for several rooms through one connection, rooms are not kept whole. The pattern has to see where the name ends, or the caller has to hang up. The name has to come within the first 8 KB, and within 30 seconds of the first word, or the caller is refused. One who says nothing for one to two minutes after dialing, and then speaks, is refused as well: the cookie is too old.
+
+`e2e/asked.py` tries it.
+
+### A game with rooms
+
+`e2e/rooms.py` tries groups with a game that has eight rooms and tells every player in each tick how many are in the room (`docs/evidence/m11/`).
 
 ### What the gate is for
 

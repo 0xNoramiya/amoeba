@@ -11,6 +11,12 @@ lane "family newcomers" "family slow" > "$out/1" 2>&1 & first=$!
 lane "family again" "family drain" "rooms split" > "$out/2" 2>&1 & second=$!
 lane "divide plain" "divide gone" "divide removed" > "$out/3" 2>&1 & third=$!
 wait $first || bad=1; wait $second || bad=1; wait $third || bad=1
-cat "$out"/[123]; [ $bad = 0 ] || exit 1
-lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "divide killed" "divide stalled" "divide frozen" "rooms trouble" "isolate" "alone" || exit 1
+# These take minutes, because a SYN cookie holds the minute it was made in.
+if [ $bad = 0 ]; then
+	lane "asked minutes" > "$out/4" 2>&1 & first=$!
+	lane "asked words" "asked isolate" "one-port cold" "one-port again" "one-port two" > "$out/5" 2>&1 & second=$!
+	wait $first || bad=1; wait $second || bad=1
+fi
+cat "$out"/[1-5]; [ $bad = 0 ] || exit 1
+lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "divide killed" "divide stalled" "divide frozen" "rooms trouble" "asked grow" "asked flood" "asked trouble" "isolate" "alone" || exit 1
 echo "all of them pass"

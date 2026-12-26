@@ -6,6 +6,7 @@
   grow       1 to 8 machines while players keep coming, then a daughter leaves
   trouble    while players wait at the gate the division is called off, then the daemon is killed; then a daughter is removed
   flood      300,000 callers dial who are not there: no table fills, and players do not notice
+  isolate    one caller is taken out of their group, and the others stay together
   minutes    three divisions in six minutes, with newcomers all the while: a cookie holds the minute it was made in
 """
 import sys, time
@@ -77,6 +78,13 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         coming = Swarm(lab, 160, '--seats', str(SEATS + 10)); coming.all_there(); now = counts(); lab.is_('every one of them was heard', now['dialed'] - was['dialed'] >= 300000, f"{said}; {now['dialed'] - was['dialed']} dialed")
         lab.is_('none is written down', lab.entries() == entries + 160 and now['no_room'] == was['no_room'], f'{entries} entries before, {lab.entries()} now, 160 of them players who came since'); whole(first); whole(coming, ', with those who came since')
         mothers = lambda m: next(l.split()[at] for l in [inside(m, 'grep', '^TcpExt', '/proc/net/netstat').splitlines()] for at in [l[0].split().index('SyncookiesSent')] for l in [l[1]]); say('cookies made by each member:', [mothers(m) for m in lab.members()])
+    if what == 'isolate':
+        adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first); there = set(lab.hers(lab.mother))
+        # A room of one seat, as this swarm sees it. It is room 5, where 20 others are.
+        one = Swarm(lab, 1, '--first', '5', '--rooms', '1'); one.all_there(); port, = set(lab.hers(lab.mother)) - there; it = amoeba('isolate', lab.mother, '--caller', f'{address(lab.outside)}:{port}')
+        lab.is_('one caller is moved', it['moved'] == 1 and it['strays_left'] == 0 and lab.hers(it['daughter']) == {port}, {k: it[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')}); time.sleep(2.5)
+        lab.is_('they play on', one.well(), one.last); whole(first); more = Swarm(lab, 160, '--seats', str(SEATS + 10)); more.all_there(); whole(more, ', newcomers included'); lab.is_('nobody comes to the one who is isolated', lab.hers(it['daughter']) == {port})
+        d = divided(lab.mother); whole(first); whole(more, ' after a division'); lab.is_('and still not', lab.hers(it['daughter']) == {port} and d['moved'] == 240)
     if what == 'minutes':
         adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first); start, FOR = time.time(), 370
         # 740 players who come one after the other and stay, and 100 calls a second to a server at the other port.

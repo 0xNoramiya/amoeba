@@ -96,7 +96,7 @@ sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba /etc/syst
 
 With a server of your own in the machine the rest is the same. `sudo amoeba watch MACHINE --above 85%` has it divide when it is busy, and shrink when it is not.
 
-If callers of yours belong together, as the players of a room do, give each such group a port of its own and say `--group` instead: `sudo amoeba adopt MACHINE --group 7000-7015`. More on that [below](#connections-that-belong-together).
+If callers of yours belong together, as the players of a room do, give each such group a port of its own and say `--group` instead: `sudo amoeba adopt MACHINE --group 7000-7015`. If all rooms are behind one port, say how a caller asks for one: `sudo amoeba adopt MACHINE --port 8080 --group-by 'GET /room/([^ /?]+)'`. More on both [below](#connections-that-belong-together).
 
 `make demo` shows it without anything of yours: an arena of 2,000 players in one machine, which becomes eight by itself. The page is at `http://127.0.0.1:8090` on the server. From your own computer: `ssh -L 8090:127.0.0.1:8090 -L 30000:ADDRESS:7000 SERVER`, with the address the demo prints, and open `http://127.0.0.1:8090/?player=30000`. Then you play too, and are the red grain. The connection that moves from machine to machine is then the one ssh opens on the server for you. To have your own moved, say `make demo DISH=ADDRESS:8090` with an address of the server that others reach, and open `http://ADDRESS:8090/?player=30000`. Whoever reaches that address then sees the page. `make rig` divides a machine in QEMU, without virtax and without KVM.
 
@@ -147,7 +147,7 @@ If anything fails before the gate opens, it is lifted, the daughter destroyed, a
 
 A division halves the callers, and two players of one room must not end up in two machines. So connections can be put in groups, and a group is never split: it moves whole or stays whole, and whoever dials later is led to where the group is.
 
-A group is known by its port. The first packet of a caller says who calls and which port, and nothing else about where they belong, and it has to be led somewhere at once. So the app gives each room a port, and the owner names them:
+The first packet of a caller says who calls and which port, and nothing else about where they belong. There are two ways to know more. The app gives each room a port, and the owner names them:
 
 ```sh
 sudo amoeba adopt MACHINE --group 7000-7015             # sixteen groups, one at each port
@@ -157,6 +157,14 @@ sudo amoeba adopt MACHINE --group 7000,7001 --port 80   # one group at two ports
 The app itself does not change otherwise, and whoever names no group has it as before: each connection by itself. While a machine divides, newcomers to its groups wait too, 706 ms at most in the test below.
 
 `e2e/rooms.py` shows it with the arena. In every tick a player is told how many are in the room, and the swarm counts the ticks in which somebody was missing. With eight rooms that are not named it counts 13,500 after one division. With the same rooms named it counts 0, from 1 machine to 8, while 480 players join ([`m12/e2e.txt`](docs/evidence/m12/e2e.txt)). The demo checks it too, with 16 rooms and 2,000 players.
+
+Or all rooms are behind one port, and a group is what a newcomer asks for:
+
+```sh
+sudo amoeba adopt MACHINE --port 8080 --group-by 'GET /room/([^ /?]+)'
+```
+
+By the time somebody says which room they want, their connection is open. So one half answers the call and the other can take the connection from the first words on: both have the secret from which Linux makes SYN cookies, since one is a copy of the other. No sequence number is changed. How it works, and what it needs, is in [`docs/divide.md`](docs/divide.md#groups-that-are-asked-for).
 
 What it cannot do is under [Limits](#limits).
 
@@ -185,8 +193,9 @@ Series differ, mostly in the tail. Three earlier ones had 433, 449 and 569 ms at
 ## Limits
 
 - It is for servers whose connections do not depend on each other, or only within a group: game rooms, WebSocket gateways, SSH, streaming. Divide a database and you have two databases.
-- A group is a port. Many rooms behind one port cannot be told apart, and are split unless the whole port is one group. The app has to give each room a port, and tell its players which. A family has at most 1,024 named ports.
-- One server keeps track of 262,144 connections of families, for at least two seconds each. A SYN flood at a named port can fill that. Then newcomers to a group that lives in a daughter are dropped, and counted as `no_room` in `amoeba --json family`, and all other newcomers stay with the first machine.
+- Many rooms behind one port are split, unless the whole port is one group or `--group-by` can tell them apart. A family has at most 1,024 named ports.
+- `--group-by` needs callers who speak first and unencrypted. SSH cannot use it, and of TLS one could see the server's name at most, which is not built. Only the first request of a connection counts, so it does not work behind a proxy that sends requests for several rooms through one connection. Callers who were connected before `adopt` have no known group and stay with the first machine: adopt before they come. One who dials and says nothing for one to two minutes is refused when they speak, and so is one who does not finish the name within 30 seconds. It sets `tcp_syncookies=2` and `tcp_max_tw_buckets=0` in the machine. At most 65,536 groups.
+- One server keeps track of 262,144 connections of families, for at least two seconds each. A SYN flood at a port named with `--port` or `--group` alone can fill that. Then newcomers to a group that lives in a daughter are dropped, and counted as `no_room` in `amoeba --json family`, and all other newcomers stay with the first machine.
 - A machine with one group cannot be divided, however busy it is. Groups are shared out by how many callers they have, so one large group and a few small ones do not halve the work.
 - A daughter who is leaving keeps her groups, newcomers included, until each has been empty once. A room that is never empty keeps her.
 - `amoeba isolate` takes one caller out of their group, on purpose.
