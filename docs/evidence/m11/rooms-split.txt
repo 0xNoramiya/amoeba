@@ -1,0 +1,10 @@
+# python3 e2e/rooms.py split, commit 02ed09c, 2026-12-26, 8 vCPU, kernel 6.18.0-boxd6, virtax 0.1.21: a part of e2e.txt
+ 11.070s  the arena is mch_553afd65790c0c162e66, at 10.64.0.2, rooms at ports 7000 to 7007
+ 11.122s  mch_553afd65790c0c162e66 is the first of a family at 10.64.0.2
+ 15.324s  pass: every room is whole: {'second': 4, 'players': 200, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'dial': 48, 'rate': 30.66209273074081, 'wants': 30, 'silence': 42}
+ 16.923s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 16.923s  ms: searched 249, written ahead 175, listed 42, gate 0, capture 3, point ready 63, disks 3, placed 2, running 332, born 4, admit 1, open 10, reap 689, release 16 | gate shut 407
+ 19.423s  pass: the players notice that rooms are split: {'second': 8, 'players': 200, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 17200, 'dial': 48, 'rate': 29.998172751301375, 'wants': 30, 'silence': 43}
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_0a56388f48d9edd5411f
+pass

@@ -18,11 +18,24 @@ All numbers are from `e2e/pause.py` on `amoeba`: 8 processors, 32 GiB, itself a 
 
 A connection nothing happens to is silent for 33 ms, from one tick to the next. Two measurements of the same code differ, mostly in the tail: an earlier one of "before" had 452, 786 and 793 (`docs/evidence/m7/before-first.txt`). Nobody was lost in any run on this page.
 
-The same measurement on the finished code, a day later: those who moved were silent for 372 ms at p50, 444 at p99 and 449 at worst, those who stayed for 49, 124 and 129, and the gate was shut for 359, 395 and 395 (`docs/evidence/m10/pause.txt`). These are the figures in the README. Nothing was done to the pause in between: the difference is the server's.
+The same measurement on the finished code, a day later: those who moved were silent for 372 ms at p50, 444 at p99 and 449 at worst, those who stayed for 49, 124 and 129, and the gate was shut for 359, 395 and 395 (`docs/evidence/m10/pause.txt`). These are the figures in the README, for 200 connected. Nothing was done to the pause in between: the difference is the server's.
 
 A program that holds 2 GiB of memory could not be divided at all before: her daughter took longer than the 10 seconds a gate may stay shut. Now those who move are silent for 406 ms at p50 and 473 at worst, over 6 divisions.
 
-With 2,000 callers, more than the test server keeps up with on its one processor, those who stay are silent for 380 ms at p50 anyway. Those who move: 841 at p50, 1,029 at worst.
+With 2,000 connected and 1,000 of them moving, over 6 divisions, those who move are silent for 841 ms at p50, 1,019 at p99 and 1,029 at worst (`python3 e2e/pause.py 6 2000`, 25 December 2026, `docs/evidence/m7/2000-callers.txt`). The gate is shut for 571 ms at p50 and 603 at worst. The rest is the program's: 2,000 callers who ask without a pause are more than it keeps up with on its one processor, and those who stay are silent for 380 ms at p50, 540 at p99 and 555 at worst.
+
+Since then a division also looks after groups (`docs/divide.md`). Measured once more with that, on 26 December (`docs/evidence/m11/pause.txt`):
+
+| | | p50 | p99 | worst |
+|---|---|---|---|---|
+| 200 connected, 100 moving, 20 divisions | moved | 368 | 569 | 569 |
+| | stayed | 49 | 88 | 91 |
+| | gate shut | 348 | 558 | 558 |
+| 2,000 connected, 1,000 moving, 6 divisions | moved | 812 | 1,033 | 1,075 |
+| | stayed | 340 | 571 | 593 |
+| | gate shut | 568 | 600 | 600 |
+
+The 569 are one slow division of the 20, in which virtax took 488 ms to start the daughter instead of 276. Without it the worst is 410.
 
 ## What it is made of
 

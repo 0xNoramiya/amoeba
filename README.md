@@ -5,7 +5,16 @@ Amoeba divides a running [virtax](https://github.com/boxd-sh/virtax) machine in 
 
 ![One machine with 2,001 connections becomes eight. The red grain is one caller, who never dials again.](docs/dish.webp)
 
-The demo's page, at twice its speed. Each cell is a machine, each grain a player's connection, and the red one is the browser that was filmed.
+The demo's page, at twice its speed. Each cell is a machine, each grain a player's connection, each cluster a room of the game, and the red one is the browser that was filmed.
+
+The game wants to make 30 ticks a second. With 2,000 players one machine makes about 16, and the eight it becomes make about 30. Ticks a second that the players heard, in three runs (`make demo`, [`m8/demo.txt`](docs/evidence/m8/demo.txt), 26 December 2026):
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| One machine | 16.58 | 15.30 | 16.25 |
+| The eight it became | 29.67 | 30.37 | 29.61 |
+
+Each of these is one second, and on one machine they go up and down. All players were in one room then, and it was split with the machine. The demo has 16 rooms now, none of them is split, and it takes the mean of ten seconds: 17.3, 15.0 and 14.4 on one machine in three runs, and 30.0 on eight in each ([`m11/demo.txt`](docs/evidence/m11/demo.txt)).
 
 virtax can fork a machine while it runs. The fork has a new address, so everybody who is connected stays with the original, however busy it is. virtax can also move a machine to another server, connections included, and then it is still one machine. With Amoeba half of the callers go along with the copy. Nobody dials again, and neither the callers nor the program in the machine are asked.
 
@@ -29,13 +38,15 @@ hooks = ["after-start-from-point"]
 ```sh
 make install                             # the daemon, as a service
 vx machine create DISK --net eth0=NETWORK --service amoeba -- YOUR-SERVER
-sudo amoeba adopt MACHINE --port 7000    # the connections on port 7000 may move
+sudo amoeba adopt MACHINE --port 7000    # the connections on port 7000 may move, each by itself
 sudo amoeba divide MACHINE
 sudo amoeba family                       # who has how many callers
 sudo amoeba watch MACHINE --above 85%    # divide when busy, shrink when not
 ```
 
-`make demo` shows it without anything of yours: an arena of 2,000 players in one machine, which becomes eight by itself. The page is at `http://127.0.0.1:8090` on the server. From your own computer: `ssh -L 8090:127.0.0.1:8090 -L 30000:ADDRESS:7000 SERVER`, with the address the demo prints, and open `http://127.0.0.1:8090/?player=30000`. Then you play too, and are the red grain. The connection that moves from machine to machine is then the one ssh opens on the server for you. `make rig` divides a machine in QEMU, without virtax and without KVM.
+If callers of yours belong together, as the players of a room do, give each such group a port of its own and say `--group` instead: `sudo amoeba adopt MACHINE --group 7000-7015`. More on that [below](#connections-that-belong-together).
+
+`make demo` shows it without anything of yours: an arena of 2,000 players in one machine, which becomes eight by itself. The page is at `http://127.0.0.1:8090` on the server. From your own computer: `ssh -L 8090:127.0.0.1:8090 -L 30000:ADDRESS:7000 SERVER`, with the address the demo prints, and open `http://127.0.0.1:8090/?player=30000`. Then you play too, and are the red grain. The connection that moves from machine to machine is then the one ssh opens on the server for you. To have your own moved, say `make demo DISH=ADDRESS:8090` with an address of the server that others reach, and open `http://ADDRESS:8090/?player=30000`. Whoever reaches that address then sees the page. `make rig` divides a machine in QEMU, without virtax and without KVM.
 
 ## What it does with virtax
 
@@ -53,14 +64,15 @@ virtax has a live [Move](https://docs.virtax.dev/build/move): a running machine 
 |---|---|---|
 | Before and after | one machine, then the same one on another server | one machine, then two on the same server |
 | Good for | emptying a server, or evening out several | a machine with too many callers, or one caller who should be alone |
-| Connections | all go along with the machine | both halves remember all of them, and each goes on with exactly one. The other half's copy is reset |
+| Connections | all go along with the machine | both halves remember all of them, and each goes on with exactly one. The other half's copy is reset. Those of a group stay together |
 | Address | goes along | both halves hold it, and packets are led to whoever has the connection |
 | The program | goes on | goes on twice, and in each half the other half's callers have hung up |
-| Pause, p50 and p99 | 31 and 55 ms | 372 and 444 ms for those who move, 49 and 124 for those who stay |
+| Pause, p50 and p99 | 31 and 55 ms | 200 callers connected, 100 moving: 372 and 444 ms for those who move, 49 and 124 for those who stay |
+| | | 2,000 connected, 1,000 moving: 841 and 1,019 ms for those who move, 380 and 540 for those who stay |
 
-The two pauses are not measured the same way. [virtax's figure](https://docs.virtax.dev/internals/performance) is how long the machine is held still: from stopping its processors until the other server says that it runs, over 390 moves between two servers with an AMD EPYC 9354 each. Ours is the longest silence a caller hears, over 20 divisions on one virtual server, and 33 ms of silence are normal there, from one tick to the next ([`docs/pause.md`](docs/pause.md)). We have not measured a Move: it takes a second server.
+The two pauses are not measured the same way. [virtax's figure](https://docs.virtax.dev/internals/performance) is how long the machine is held still: from stopping its processors until the other server says that it runs, over 390 moves between two servers with an AMD EPYC 9354 each. Ours is the longest silence a caller hears, on one virtual server, over 20 divisions with 200 connected and 6 with 2,000. 33 ms of silence are normal there, from one tick to the next. 2,000 callers are more than the machine's one processor keeps up with, so then those who stay wait long too ([`docs/pause.md`](docs/pause.md)). We have not measured a Move: it takes a second server.
 
-We expect ours to be longer on the same servers too. A Move prepares the machine at its new place while the old one runs on, and holds it still only for what it wrote last. We have to stop the moving connections before the copy is made, because the daughter would not know what the mother says on them afterwards, and then wait until there is a second machine. Of the 359 ms the gate is shut at p50, virtax takes 59 to write the point and 284 to start a machine from it. The mother runs on meanwhile.
+We expect ours to be longer on the same servers too. A Move prepares the machine at its new place while the old one runs on, and holds it still only for what it wrote last. We have to stop the moving connections before the copy is made, because the daughter would not know what the mother says on them afterwards, and then wait until there is a second machine. Of the 359 ms the gate is shut at p50 with 200 connected, virtax takes 59 to write the point and 284 to start a machine from it. The mother runs on meanwhile.
 
 ## How a division goes
 
@@ -79,23 +91,52 @@ If anything fails before the gate opens, it is lifted, the daughter destroyed, a
 
 [`docs/divide.md`](docs/divide.md) is the manual page: what a daughter inherits and what she does not, as `fork(2)` has it for processes.
 
+## Connections that belong together
+
+A division halves the callers, and two players of one room must not end up in two machines. So connections can be put in groups, and a group is never split: it moves whole or stays whole, and whoever dials later is led to where the group is.
+
+A group is known by its port. The first packet of a caller says who calls and which port, and nothing else about where they belong, and it has to be led somewhere at once. So the app gives each room a port, and the owner names them:
+
+```sh
+sudo amoeba adopt MACHINE --group 7000-7015             # sixteen groups, one at each port
+sudo amoeba adopt MACHINE --group 7000,7001 --port 80   # one group at two ports, and callers at 80 each by themselves
+```
+
+The app itself does not change otherwise, and whoever names no group has it as before: each connection by itself. While a machine divides, newcomers to its groups wait too, 606 ms at most in the test below.
+
+`e2e/rooms.py` shows it with the arena. In every tick a player is told how many are in the room, and the swarm counts the ticks in which somebody was missing. With eight rooms that are not named it counts 17,200 after one division. With the same rooms named it counts 0, from 1 machine to 8, while 480 players join ([`m11/`](docs/evidence/m11/)). The demo checks it too, with 16 rooms and 2,000 players.
+
+What it cannot do is under [Limits](#limits).
+
 ## Numbers
 
-All from one server: a boxd machine with 8 processors and 32 GiB, itself virtual, so virtax's machines are nested. The callers were machines on the same server. Kernel 6.18.0-boxd6, virtax 0.1.21, 26 December 2026. Each line names its command, and the output is under `docs/evidence/`.
+All from one server: a boxd machine with 8 processors and 32 GiB, itself virtual, so virtax's machines are nested. The callers were machines on the same server, but for the one line that says otherwise. Kernel 6.18.0-boxd6, virtax 0.1.21, 26 December 2026. Each line names its command, and the output is under `docs/evidence/`.
+
+| | 200 callers connected, 100 moving, 20 divisions | 2,000 connected, 1,000 moving, 6 divisions |
+|---|---|---|
+| How long a caller who moves hears nothing | p50 372 ms, p99 444, worst 449 | p50 841 ms, p99 1,019, worst 1,029 |
+| How long one who stays hears nothing. From one tick to the next it is 33 ms | p50 49 ms, p99 124, worst 129 | p50 380 ms, p99 540, worst 555 |
+| How long the gate is shut | p50 359 ms, worst 395 | p50 571 ms, worst 603 |
+| | `e2e/pause.py 20`, `m10/pause.txt` | `e2e/pause.py 6 2000`, `m7/2000-callers.txt`, 25 December |
+
+Measured again with the code that knows groups, those who move heard nothing for 368 ms at p50, 569 at p99 and at worst with 200 connected, and 812, 1,033 and 1,075 with 2,000 (`m11/pause.txt`). The 569 are one of the 20 divisions, in which virtax took 488 ms to start the machine instead of 276.
 
 | | |
 |---|---|
-| How long a caller who moves hears nothing | p50 372 ms, p99 444, worst 449: 2,000 callers over 20 divisions (`e2e/pause.py 20`, `m10/pause.txt`) |
-| How long one who stays hears nothing | p50 49 ms, p99 124, worst 129. From one tick to the next it is 33 |
-| How long the gate is shut | p50 359 ms, worst 395 |
 | 1,000 divisions and retirements, four families at once | 800 connections and 733,000 short ones: none lost, none hanging, no wrong byte. Gate shut p50 639 ms, p99 1,149, worst 4,786. One division was called off (`make soak`, `m10/soak.txt`) |
-| The arena, from 1 machine to 8 | 2,000 players, nobody cut off, in each of three runs (`make demo`, `m8/demo.txt`) |
+| The arena, from 1 machine to 8 | 2,000 players, nobody cut off, in each of three runs with one room (`m8/demo.txt`) and three with 16, none of which was split (`make demo`, `m11/demo.txt`) |
+| Eight rooms, from 1 machine to 8 while 480 players join | no tick in which a room was not whole. Gate shut 421 to 485 ms (`e2e/rooms.py grow`, `m11/rooms-grow.txt`) |
+| Callers from outside: a laptop, over the internet and a raw TCP forward | 100 connections, three divisions: none lost, none hanging, no wrong byte, longest silence 575 ms (`e2e/outside.py`, `m11/outside.txt`). The laptop's network ends TCP connections itself, so what moved was the connection from there |
 | The model of the gate | 195,777 states, no broken connection (`make model`, `m6/model.txt`) |
 
 ## Limits
 
-- It is for servers whose connections do not depend on each other: game rooms, WebSocket gateways, SSH, streaming. Divide a database and you have two databases.
-- To the program, the other half's callers have disconnected. If it tells the world about that (marks a user offline, saves and closes a session), both halves will.
+- It is for servers whose connections do not depend on each other, or only within a group: game rooms, WebSocket gateways, SSH, streaming. Divide a database and you have two databases.
+- A group is a port. Many rooms behind one port cannot be told apart, and are split unless the whole port is one group. The app has to give each room a port, and tell its players which. A family has at most 1,024 named ports.
+- A machine with one group cannot be divided, however busy it is. Groups are shared out by how many callers they have, so one large group and a few small ones do not halve the work.
+- A daughter who is leaving keeps her groups, newcomers included, until each has been empty once. A room that is never empty keeps her.
+- `amoeba isolate` takes one caller out of their group, on purpose.
+- To the program, the other half's callers have disconnected, all at once, and some of them while they were still being let in. If it tells the world about that (marks a user offline, saves and closes a session), both halves will. If it falls over it, it takes its half of the callers along: the game of our own demo did once ([`m11/arena-crash.txt`](docs/evidence/m11/arena-crash.txt)).
 - What a machine does on its own account both halves do from then on: timers, queue consumers, cron.
 - Calls the machine made stay with the mother. The daughter's copies are reset, and her program has to call again.
 - TCP over IPv4 only. No UDP, no QUIC. Only `oci` machines: the others run no guest service.

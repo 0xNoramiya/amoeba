@@ -1,0 +1,47 @@
+# python3 e2e/rooms.py grow, commit 02ed09c, 2026-12-26, 8 vCPU, kernel 6.18.0-boxd6, virtax 0.1.21: a part of e2e.txt
+ 11.415s  the arena is mch_8bd645f200696bdda320, at 10.64.0.2, rooms at ports 7000 to 7007
+ 11.474s  mch_8bd645f200696bdda320 is the first of a family at 10.64.0.2
+ 15.677s  pass: every room is whole: {'second': 4, 'players': 200, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'dial': 27, 'rate': 30.01604474654277, 'wants': 30, 'silence': 39}
+ 17.338s  pass: a division in whole rooms, and no stray is left: {'moved': 108, 'stayed': 108, 'strays_left': 0, 'remarks': []}
+ 19.040s  pass: a division in whole rooms, and no stray is left: {'moved': 71, 'stayed': 71, 'strays_left': 0, 'remarks': []}
+ 20.596s  pass: a division in whole rooms, and no stray is left: {'moved': 86, 'stayed': 86, 'strays_left': 0, 'remarks': []}
+ 22.237s  pass: a division in whole rooms, and no stray is left: {'moved': 51, 'stayed': 52, 'strays_left': 0, 'remarks': []}
+ 23.922s  pass: a division in whole rooms, and no stray is left: {'moved': 59, 'stayed': 60, 'strays_left': 0, 'remarks': []}
+ 25.448s  pass: a division in whole rooms, and no stray is left: {'moved': 67, 'stayed': 68, 'strays_left': 0, 'remarks': []}
+ 26.978s  pass: a division in whole rooms, and no stray is left: {'moved': 75, 'stayed': 75, 'strays_left': 0, 'remarks': []}
+ 26.995s  the gate was shut for [426, 464, 421, 450, 485, 454, 450] ms; meanwhile there were 436 newcomers
+ 31.296s  pass: every room is whole, with all who came meanwhile: {'second': 15, 'players': 480, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'dial': 606, 'rate': 29.985924466965237, 'wants': 30, 'silence': 41}
+ 33.796s  pass: every room is whole: {'second': 22, 'players': 200, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'dial': 27, 'rate': 29.99518961145163, 'wants': 30, 'silence': 40}
+ 33.796s  pass: some of them waited at a gate, and not for long: 606 ms at most
+ 34.105s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1]
+ 34.122s  pass: each machine has one: [85, 85, 85, 85, 85, 85, 85, 85]
+ 34.131s  pass: one room is not divided: amoeba: mch_8bd645f200696bdda320 has one group, and a group is never split
+the family at 10.64.0.2, ports 7000 7001 7002 7003 7004 7005 7006 7007
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_8bd645f200696bdda320   0          10.64.0.2             85    24%
+    has the groups at 7000
+  mch_b546622fe1470d040fc7   1          10.64.0.4             85    16%
+    has the groups at 7001
+  mch_b11b998a758af492feac   1          10.64.0.5             85    22%
+    has the groups at 7002
+  mch_4b74563943f7c6e21266   2          10.64.0.6             85    26%
+    has the groups at 7003
+  mch_b18002a906fddd2125fb   1          10.64.0.7             85    16%
+    has the groups at 7004
+  mch_2664da5988e60a8b85a2   2          10.64.0.8             85    16%
+    has the groups at 7005
+  mch_7f1299ad63d9b58ef3cf   2          10.64.0.9             85    20%
+    has the groups at 7006
+  mch_02be1066f231f4b240f7   3          10.64.0.10            85    16%
+    has the groups at 7007
+ 39.350s  pass: every room is whole while a daughter is leaving: newcomers still find theirs with her: {'second': 3, 'players': 80, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'dial': 20, 'rate': 29.846439285625916, 'wants': 30, 'silence': 41}
+ 39.501s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1]
+ 39.501s  pass: her room is with her
+ 39.501s  pass: nobody was lost: {'second': 27, 'players': 200, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'dial': 27, 'rate': 29.98108007964278, 'wants': 30, 'silence': 42}
+ 39.551s  pass: nobody was lost: {'second': 23, 'players': 480, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'dial': 606, 'rate': 29.98206916357259, 'wants': 30, 'silence': 42}
+ 39.597s  pass: nobody was lost: {'second': 3, 'players': 80, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'dial': 20, 'rate': 29.846439285625916, 'wants': 30, 'silence': 41}
+ 43.455s  pass: she goes when her room is empty: mch_b546622fe1470d040fc7 is retired
+ 47.157s  pass: every room is whole in the seven who are left: {'second': 3, 'players': 160, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'dial': 52, 'rate': 29.972613064319518, 'wants': 30, 'silence': 39}
+ 47.254s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1]
+ 47.254s  pass: her room is another's
+pass
