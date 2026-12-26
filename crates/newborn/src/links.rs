@@ -5,11 +5,16 @@ use std::collections::BTreeSet;
 use std::net::Ipv4Addr;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::{fs, io, mem, ptr};
 
 use crate::sockets;
 
 const LOOPBACK: u32 = 1;
+/// Whether packets are taken in that claim to come from an address of this machine's.
+const ACCEPT_LOCAL: &str = "/proc/sys/net/ipv4/conf/all/accept_local";
+/// Whether it was [`hold`] that had them taken in.
+static ACCEPTS: AtomicBool = AtomicBool::new(false);
 
 /// What [`hold`] did.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -27,6 +32,10 @@ pub struct Held {
 /// A copy of a call her mother made is bound to her mother's own address, which is nobody's here. A socket whose
 /// address is gone cannot send, so it would never learn that it is dead: it is held an address until it is reset.
 /// Only sockets of this network namespace count: one in a container was copied together with its address.
+///
+/// virtax gives a new machine an address that one who is gone had. So a copy can be of a connection to an address that
+/// is now the daughter's own. What makes it speak then seems to come from herself, and is dropped unless that is
+/// allowed. Its answer never leaves her: her own kernel knows no such connection, and resets it.
 pub fn hold(family: Ipv4Addr) -> io::Result<Held> {
     fs::write("/proc/sys/net/ipv4/conf/all/arp_announce", "2")?;
     let mut have: BTreeSet<_> = addresses()?.into_iter().map(|(_, address)| address).collect();
@@ -42,11 +51,18 @@ pub fn hold(family: Ipv4Addr) -> io::Result<Held> {
             }
         }
     }
+    if !held.borrowed.is_empty() && fs::read_to_string(ACCEPT_LOCAL)?.trim() == "0" {
+        fs::write(ACCEPT_LOCAL, "1")?;
+        ACCEPTS.store(true, Ordering::Relaxed);
+    }
     Ok(held)
 }
 
 /// Lets go of addresses [`hold`] borrowed. Returns how many.
 pub fn release(borrowed: &[Ipv4Addr]) -> io::Result<u32> {
+    if ACCEPTS.swap(false, Ordering::Relaxed) {
+        fs::write(ACCEPT_LOCAL, "0")?;
+    }
     let mut released = 0;
     for (_, address) in addresses()?.iter().filter(|(link, address)| link == "lo" && borrowed.contains(address)) {
         on_loopback(libc::RTM_DELADDR, *address)?;

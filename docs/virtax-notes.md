@@ -70,11 +70,19 @@ The same as in the rig.
 - **After a capture the first look at each page inside the machine is slow.** Reading 2 GiB once takes 0.7 s before a capture and 22 s right after one. The second time it is as fast as before. This is measured in a machine that runs inside another one; on a server of its own it should be less.
 - virtax waits up to 5 seconds for a guest service that does not answer its hook. The start of the machine takes as much longer.
 - The guest's kernel, 6.18.66, has neither `CONFIG_MEM_SOFT_DIRTY` nor `CONFIG_USERFAULTFD`. A guest service cannot find out which pages changed since it last looked.
-- virtax gives the next address to every new machine and does not reuse one at once.
+- virtax gives every new machine the lowest address that is free (`free_address` in `cluster/src/apply.rs`), so a new daughter often gets the one of the daughter who has just gone. This note once said the opposite. It mattered: a copy of a connection to her was then a connection of the new daughter's to herself, and could not be reset ([`follow-before-fixes.txt`](evidence/m16/follow-before-fixes.txt)). Now her kernel accepts, until the copies are gone, packets that claim to come from her own address.
 - What `vx machine exec` starts runs in the namespaces of the machine's command: `/proc` shows only that program and its children, not init and the guest services.
 - `virtax-install up` refuses to change a cluster's only worker while a machine runs on it, and changes nothing. A new image of the guest service therefore needs every machine stopped.
 - virtax keeps VMM processes ready before anyone asks for a machine. A `virtax-vmm` without a machine is such a spare, not a leak.
 - An image registry on loopback is refused. A private address works: `e2e/image.sh` uses the one virtax's single node has for itself.
+
+### A clock that goes back
+
+When a machine goes on after a pause, the server writes the time into a page of hers, and virtax's module in her kernel sets her wall clock to it (`guest/kernel/c/main.c`). The module does that from a work queue. If her processors are busy it gets there late, and sets a time that has passed. A division pauses the mother twice, for the point ahead and for the capture. In a Postgres with two busy processors her clock went back by up to 20 ms ([`clock-steps.txt`](evidence/m16/clock-steps.txt)). The clock TCP and most timers go by is another one, and runs on evenly.
+
+A program notices when it subtracts one time of day from another. PgBouncer 1.26.1 does, in numbers that cannot be negative: whoever had begun to wait at a time that was still to come had waited for ages, and was hung up on with `query_wait_timeout`. Somebody was cut off in 6 of our first 84 divisions of a Postgres ([`follow-before-fixes.txt`](evidence/m16/follow-before-fixes.txt); in the last four the callers wrote down why). `demo/postgres/half.sh` turns those timeouts off, and `e2e/postgres.py clock` turns the clock back on purpose.
+
+The same can happen without Amoeba, at any point that is taken of a busy machine. We have not told virtax.
 
 ## What virtax's issues and pull requests say
 

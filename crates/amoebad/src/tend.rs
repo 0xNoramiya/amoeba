@@ -174,6 +174,7 @@ impl Daemon {
         self.look_after(&self.family_of(id)?)?;
         // She may have been the first.
         let Ok(family) = self.family_of(id) else { return Ok(None) };
+        self.tell_of_the_gone(&family);
         let asked = Instant::now();
         let seen = self.seen(&family).await;
         let looks = self.keep_up(&family, &seen, asked)?;
@@ -306,7 +307,7 @@ impl Daemon {
         let member = family.member(machine).context("she is no member any more")?;
         self.cluster.destroy(machine).await?;
         self.programs().dismiss(member.tap)?;
-        self.change(family.id(), |family| family.members.retain(|other| other.machine != machine))?;
+        self.change(family.id(), |family| family.take_out(machine))?;
         println!("{machine} is retired");
         self.dish.tell("retired", machine, Value::Null);
         Ok(())

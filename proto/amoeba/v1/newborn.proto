@@ -29,12 +29,15 @@ service Newborn {
   // The daughter, after Release: leaves word of where she can call the machines she comes from, in /run/amoeba/born,
   // and runs the command her owner wants run then. Only the first time.
   rpc Settled(SettledRequest) returns (SettledAnswer);
+  // Runs the command her owner wants run in a mother when a daughter of hers is gone. Asked again until it succeeds.
+  rpc Gone(GoneRequest) returns (GoneAnswer);
 }
 
 message PrepareRequest {
   string family = 1;      // the family address
   uint32 generation = 2;  // the daughter's: 1 for a daughter of the first machine
   uint32 seconds = 3;     // how long the note is good for; 60 when 0
+  uint64 division = 4;    // the number of this division: no other of the family has it
 }
 message PrepareAnswer { uint32 processes = 1; }
 
@@ -79,12 +82,14 @@ message BeforeRequest {
   string family = 1;
   uint32 generation = 2;  // the daughter's
   uint32 seconds = 3;     // how long After may take to come once the command has ended
+  uint64 division = 4;
 }
 message BeforeAnswer { bool ran = 1; }  // false when she has no such command, nor one for afterwards
 message AfterRequest {
   string outcome = 1;   // divided, called-off
   string daughter = 2;  // her id, when there is one
   string address = 3;   // and the address she has for herself
+  uint64 division = 4;  // nothing runs if another one was the last
 }
 message AfterAnswer { bool ran = 1; }
 
@@ -120,3 +125,11 @@ message SettledRequest {
   string net = 3;  // the second net, by which the first machine is reached at that address
 }
 message SettledAnswer { bool ran = 1; }
+
+message GoneRequest {
+  string family = 1;
+  uint32 generation = 2;
+  uint64 division = 3;   // the one she came by
+  string daughter = 4;
+}
+message GoneAnswer { bool ran = 1; }

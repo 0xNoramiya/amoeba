@@ -27,6 +27,9 @@ pub struct Member {
     /// She has one caller, and can reach nobody else.
     #[serde(default)]
     pub isolated: bool,
+    /// The number of the division she came by. The first machine came by none.
+    #[serde(default)]
+    pub division: u64,
 }
 
 /// When a family divides and shrinks by itself. Loads are percent of a machine's processors.
@@ -59,6 +62,12 @@ pub struct Family {
     pub members: Vec<Member>,
     #[serde(default)]
     pub watch: Option<Watch>,
+    /// How many divisions there have been, those too that were called off.
+    #[serde(default)]
+    pub divisions: u64,
+    /// Daughters who are gone and whose mothers have not been told.
+    #[serde(default)]
+    pub gone: Vec<Member>,
 }
 
 /// What a connection belongs to.
@@ -90,6 +99,21 @@ impl Family {
     }
     pub fn machines(&self) -> BTreeSet<String> {
         self.members.iter().map(|member| member.machine.clone()).collect()
+    }
+
+    /// Takes out a daughter who is gone. Nobody is left in her groups: whoever comes next finds them at the first
+    /// machine.
+    pub fn take_out(&mut self, machine: &str) {
+        let Some(at) = self.members.iter().position(|member| member.machine == machine) else { return };
+        let (she, door) = (self.members.remove(at), self.door());
+        self.groups.iter_mut().filter(|it| it.home == she.tap).for_each(|it| it.home = door);
+        self.gone.push(she);
+    }
+
+    /// Who hears that a daughter is gone: her mother, or the first machine if she is gone too.
+    pub fn mother_of(&self, daughter: &Member) -> &str {
+        let mother = daughter.mother.as_deref().and_then(|mother| self.member(mother));
+        mother.map_or(self.id(), |mother| &mother.machine)
     }
 
     /// The groups the member at `tap` has, by their place in the list.
@@ -195,12 +219,13 @@ pub mod tests {
             mother: None,
             leaving: false,
             isolated: false,
+            division: generation.into(),
         }
     }
     pub fn family() -> Family {
         let members = vec![member("mch_a", 3, DOOR, 0), member("mch_b", 5, DAUGHTER, 1)];
         let (address, net, ports) = (members[0].address, "eth0".into(), [7000].into());
-        Family { address, net, ports, groups: vec![], asks: None, members, watch: None }
+        Family { address, net, ports, groups: vec![], asks: None, members, watch: None, divisions: 1, gone: vec![] }
     }
     fn socket(here: u8, port: u16) -> Socket {
         let address = |last| Ipv4Addr::new(10, 64, 0, last);
@@ -279,7 +304,26 @@ pub mod tests {
         let mut text = serde_json::to_value(family()).unwrap();
         text.as_object_mut().unwrap().remove("groups");
         text.as_object_mut().unwrap().remove("asks");
-        assert_eq!(serde_json::from_value::<Family>(text).unwrap(), family());
+        text.as_object_mut().unwrap().remove("divisions");
+        text.as_object_mut().unwrap().remove("gone");
+        text["members"][0].as_object_mut().unwrap().remove("division");
+        assert_eq!(serde_json::from_value::<Family>(text).unwrap(), Family { divisions: 0, ..family() });
+    }
+
+    #[test]
+    fn who_is_taken_out_is_kept_until_her_mother_has_heard() {
+        let mut family = family();
+        family.groups = vec![Group { ports: [7000].into(), home: DAUGHTER, pinned: false }];
+        family.take_out("mch_b");
+        assert_eq!((family.machines(), family.groups[0].home), (["mch_a".into()].into(), DOOR));
+        assert_eq!(family.gone.iter().map(|she| she.machine.as_str()).collect::<Vec<_>>(), ["mch_b"]);
+        assert_eq!(family.mother_of(&family.gone[0]), "mch_a", "the first machine hears of those whose mother is gone");
+        family.members.push(Member { mother: Some("mch_b".into()), ..member("mch_c", 6, 8, 2) });
+        family.members.push(Member { mother: Some("mch_c".into()), ..member("mch_d", 7, 9, 3) });
+        family.take_out("mch_d");
+        assert_eq!(family.mother_of(&family.gone[1]), "mch_c");
+        family.take_out("mch_x");
+        assert_eq!(family.gone.len(), 2);
     }
 
     #[test]

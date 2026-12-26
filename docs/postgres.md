@@ -1,0 +1,68 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+# Dividing a Postgres
+
+Divide a database as it is and you have two databases. This is a Postgres that is set up for it: the first machine keeps all writes, the daughter becomes a read-only copy that follows her, and half of the readers move there without dialing again. It is not part of the main claim. The program does not have to be changed, but it needs this setup, and Amoeba runs commands in it before and after ([help for programs that want it](divide.md#help-for-programs-that-want-it)).
+
+[`demo/postgres/half.sh`](../demo/postgres/half.sh) is all of it: Postgres 16 with PgBouncer in front. [`e2e/postgres.py`](../e2e/postgres.py) tries it on virtax.
+
+## The setup
+
+- **Ports.** Writers call 6432. It is one PgBouncer with transaction pooling, and a pinned group: it stays with the first machine. Readers call 6433 to 6436. Each is a PgBouncer process and a group of its own, and whoever comes in there is the role `reader` to Postgres, which can only `SELECT`.
+- **A second net.** The daughter calls the first machine over it, since she holds the family's address herself.
+- **A publication** of all tables, and `wal_level = logical`, from the start.
+
+```sh
+vx machine create DISK --net eth0=NETWORK --net eth1=SECOND --service amoeba \
+  --config 'amoeba={"before_division": {"command": ["/bin/sh", "/half.sh", "before"], "seconds": 10},
+                    "after_division": {"command": ["/bin/sh", "/half.sh", "after"], "seconds": 10},
+                    "on_settled": {"command": ["/bin/sh", "/half.sh", "settled"], "seconds": 30},
+                    "on_gone": {"command": ["/bin/sh", "/half.sh", "gone"], "seconds": 10}}' \
+  --env WRITER_PASSWORD=... --env READER_PASSWORD=... -- sh /half.sh start
+sudo amoeba adopt MACHINE --net eth0 --pin 6432 --group 6433 --group 6434 --group 6435 --group 6436
+```
+
+## What happens
+
+| | In | |
+|---|---|---|
+| `before` | the first machine | makes a logical slot for this division. Then `PAUSE` on the writers' PgBouncer: it waits until their transactions have ended, and holds back what they say next |
+| the cut | | as in every division. Half of the readers' groups go to the daughter |
+| `after` | the first machine | `RESUME`. Writers go on. If the division was called off, the slot is dropped |
+| `settled` | the daughter | ends her copy of the writers' PgBouncer, refuses writes, finds the cut, drops her copies of the slots, and subscribes from the cut on, with `copy_data = false` and `create_slot = false` |
+| `gone` | the first machine | the daughter has retired or died: her slot is dropped, or the log would fill the disk |
+
+**The cut** has to be exact. If the daughter begins too late, rows are missing and nothing says so. If she begins too early, she stops at the first row she already has. Her own `pg_current_wal_lsn()` is no answer: she has written to her log since. But both halves have the same log up to the cut, byte for byte, and another one after it. So each writes a message of its own into its log, the daughter fetches the first machine's bytes since the slot was made, and the first record in which they differ is where she begins.
+
+**The pause** is needed, and `e2e/postgres.py no-pause` shows for what. A transaction that is under way at the cut is in both halves, and with a PgBouncer in each to finish it, both do. The daughter then has rows of her own, and stops with "duplicate key" when the first machine's arrive. That was so in 8 of 12 divisions, with eight writers who never rest ([`no-pause-first.txt`](evidence/m16/no-pause-first.txt), [`no-pause.txt`](evidence/m16/no-pause.txt)).
+
+## Numbers
+
+Measured on 26 December 2026 on one server (8 vCPU, itself a virtual machine), with Postgres in a machine with two processors, 8 writers and 40 readers who ask without a pause. Each comes with its command and commit in [`docs/evidence/m16`](evidence/m16).
+
+| | |
+|---|---|
+| [24 divisions](evidence/m16/follow-1.txt), two families side by side | 20 readers moved each time. Nobody lost a connection, both halves had the same rows afterwards, and the daughter refused to write: 24 of 24 |
+| gate shut, for the 20 who move | p50 981 ms, worst 1,948 |
+| longest wait of a writer, pause included | p50 2.4 s, worst 3.4 |
+| longest wait of a reader | p50 1.1 s, worst 2.0 |
+| [reads a second](evidence/m16/rates.txt), one half and then two | 2,512 and 4,017: 1.6 times |
+| how far the daughter is behind, by the first machine's account | p50 3 ms, worst 600 |
+| [no slot is left](evidence/m16/gone.txt) after a daughter was killed, retired or called off | 0.4 to 0.6 s |
+| the same when Amoeba's daemon was stopped meanwhile | 9 s after it was started again |
+
+The gate is shut longer than the 0.4 s of the small server in [the pause test](pause.md): this machine is busy with both processors and changes more memory. How much of it is which was not measured. The writers wait longest: they are paused from before the gate shuts until after it has opened.
+
+## Limits
+
+- One half takes all writes. This spreads reading and nothing else.
+- The copy is behind, usually by a few milliseconds. A reader who has moved can find a row missing that somebody has just written. No reader ever saw an older state than before, or half a transaction.
+- While the daughter follows from the cut, `settled` has to work. If it does not, the division has a remark, and her readers get answers that are ever older until she is retired. She does not follow either after an error, "duplicate key" for instance.
+- Changes of the schema and values of sequences do not follow: that is logical replication's limit. Every table that is updated or deleted from needs a primary key. Large objects do not follow.
+- Only the first machine can be divided. A daughter refuses.
+- Nothing may be written only in a daughter. Her disk is deleted when she retires.
+- A transaction of a writer that takes longer than the 10 seconds `before` has, and there is no division.
+- For writers, prepared statements by name and other things that belong to a session have the limits of PgBouncer's transaction pooling.
+- Both halves have the same system identifier. With `archive_mode` on, both would write to the same archive: `half.sh` does not turn it on. Physical standbys were not tried.
+- If nobody can say that a daughter is gone, 4 GB of the log are kept for her and then no more (`max_slot_wal_keep_size`).
+
+`pg_createsubscriber`, in Postgres since 17, does something similar: it makes a logical replica out of a physical standby, without copying the tables again. It also takes a place in the log, subscribes without a copy and sets the origin to that place. It needs a physical standby, which must not be running when it begins and is restarted on the way, so nobody stays connected to it. Here the copy is a running one, with readers who stay.
