@@ -67,7 +67,9 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         lab.is_('the first machine has whom nobody asked', set(places(rooms=range(100, 100 + ROOMS)).values()) == {lab.mother}); print(sh('sudo', 'amoeba', 'family', lab.mother), end='')
         she = next(m for m in at.values() if m != lab.mother); hers = [r for r in at if at[r] == she]; leaving = subprocess.Popen(['sudo', 'amoeba', 'retire', she, '--drain'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); time.sleep(1.5)
         third = Swarm(lab, 80, '--seats', str(SEATS + 480 // ROOMS + 5)); third.all_there(); whole(third, ' while a daughter is leaving: newcomers still find theirs with her'); lab.is_('her rooms are with her', [places(rooms=range(ROOMS))[r] for r in hers] == [she] * len(hers))
-        for swarm in (first, second, third): lab.is_('nobody was lost', swarm.well(), swarm.last); swarm.leave()
+        # All of them first: whoever is left sees the others go.
+        for swarm in (first, second, third): lab.is_('nobody was lost', swarm.well(), swarm.last)
+        for swarm in (first, second, third): swarm.leave()
         lab.is_('she goes when her rooms are empty', until(10, lambda: she not in lab.members()), leaving.communicate(timeout=10)[0].strip()); last = Swarm(lab, 160); last.all_there(); whole(last, ' in the seven who are left'); at = places(rooms=range(ROOMS)); lab.is_('her rooms are others\'', she not in at.values()); last.leave(); lab.is_('who was there before still is', old.well(), old.last)
     if what == 'trouble':
         made = lambda: [m['id'] for m in json.loads(vx('machine', 'list', '--label', f'amoeba.family={lab.mother}', '--json'))['machines']]
