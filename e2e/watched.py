@@ -14,7 +14,7 @@ def ends(m, port, column=1):
     return sum(w[3] == '01' and w[column].endswith(f':{port:04X}') and not w[1].startswith('0100007F') for w in map(str.split, inside(m, 'cat', '/proc/net/tcp').splitlines()))
 
 with Arena('watched', watched=True) as lab:
-    say(amoeba('adopt', lab.mother, '--net', 'eth0', '--pin', 7000, '--port', 7100))
+    say(amoeba('adopt', lab.mother, '--net', 'eth0', '--pin', '7000', '--port', '7100'))
     swarm = Swarm(lab, PLAYERS, '--watchers', WATCHERS, '--watch-at', 7100, '--ramp', 400); seen = []
     def look(seconds):
         """The swarm's words of so many seconds from now."""
