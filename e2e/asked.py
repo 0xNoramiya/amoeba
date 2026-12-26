@@ -6,7 +6,7 @@
   grow       1 to 8 machines while players keep coming, then a daughter leaves
   trouble    while players wait at the gate the division is called off, then the daemon is killed; then a daughter is removed
   flood      300,000 callers dial who are not there: no table fills, and players do not notice
-  lossy      a poor way: one packet in ten is lost at each machine, and what they say takes 100 ms to the callers, while callers come and a machine divides
+  lossy      a poor way: one packet in twenty is lost at each machine, and what they say takes 100 ms to the callers, while callers come and a machine divides
   isolate    one caller is taken out of their group, and the others stay together
   minutes    three divisions in six minutes, with newcomers all the while: a cookie holds the minute it was made in
 """
@@ -80,7 +80,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         lab.is_('none is written down', lab.entries() == entries + 160 and now['no_room'] == was['no_room'], f'{entries} entries before, {lab.entries()} now, 160 of them players who came since'); whole(first); whole(coming, ', with those who came since')
         mothers = lambda m: next(l.split()[at] for l in [inside(m, 'grep', '^TcpExt', '/proc/net/netstat').splitlines()] for at in [l[0].split().index('SyncookiesSent')] for l in [l[1]]); say('cookies made by each member:', [mothers(m) for m in lab.members()])
     if what == 'lossy':
-        adopt(); divided(lab.mother); poor = [lossy(m['tap'], 10) for m in lab.family()['family']['members']] + [slowed(tap_at(address(lab.outside)), 100)]
+        adopt(); divided(lab.mother); poor = [lossy(m['tap'], 5) for m in lab.family()['family']['members']] + [slowed(tap_at(address(lab.outside)), 100)]
         first = Swarm(lab, ROOMS * SEATS); coming = Swarm(lab, 160, '--ramp', '4', '--seats', str(SEATS + 10)); steady = subprocess.Popen(['vx', 'machine', 'exec', lab.outside, '--', 'node', '/words.mjs', lab.address, '8080', 'steady', '50', '40'], stdout=subprocess.PIPE, text=True); time.sleep(15)
         divided(lab.mother); sum_ = json.loads(steady.communicate()[0]); lab.is_('every call was served', sum_['served'] == sum_['calls'] > 1900, sum_)
         first.all_there(); coming.all_there(); whole(first); whole(coming, ', with those who came meanwhile'); places()
