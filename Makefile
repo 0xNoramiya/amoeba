@@ -2,7 +2,7 @@ SUDO ?= sudo
 
 RUST_NEWBORN = target/x86_64-unknown-linux-musl/release/newborn
 
-.PHONY: rig rig-rust ablate twins newborn check same decide model install e2e soak clean
+.PHONY: demo rig rig-rust ablate twins newborn check same decide model install e2e soak clean
 newborn:
 	cargo build --release --target x86_64-unknown-linux-musl -p newborn
 # Format, lint and unit tests.
@@ -10,6 +10,7 @@ check:
 	cargo fmt --all --check
 	cargo clippy --all-targets -- -D warnings
 	cargo test
+	node --test demo/arena/arena.test.js
 same: newborn
 	gcc -O2 -static -o rig/wipes rig/wipes.c
 	gcc -O2 -Wall -Wextra -static -o guest/newborn guest/newborn.c
@@ -26,6 +27,13 @@ e2e: install
 soak: install
 	bash rig/images.sh > /dev/null
 	python3 e2e/soak.py $(N)
+# An arena that divides from 1 machine to 8 while 2,000 play in it. The page is at DISH, which only this server can reach
+# unless you say otherwise.
+DISH ?= 127.0.0.1:8090
+demo: export AMOEBA_DISH = $(DISH)
+demo: install
+	cargo build --release --target x86_64-unknown-linux-musl -p swarm
+	python3 demo/demo.py $(PLAYERS)
 rig-rust: newborn
 	NEWBORN=$(RUST_NEWBORN) bash rig/images.sh
 	$(SUDO) python3 rig/divide.py

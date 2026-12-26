@@ -2,7 +2,7 @@
 //! The daemon: what it knows, what it does on start, and the orders it takes.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::net::Ipv4Addr;
+use std::net::{Ipv4Addr, SocketAddr};
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -17,6 +17,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
 
 use crate::cluster::{self, Cluster};
+use crate::dish::Dish;
 use crate::divide::Division;
 use crate::family::{self, Family, Member, Watch};
 use crate::held::{self, Held};
@@ -33,6 +34,9 @@ pub struct Places {
     /// Where the families are written down
     #[arg(long, default_value = "/var/lib/amoeba")]
     pub state: PathBuf,
+    /// Serve the dish here, a page that shows the families to whoever can reach it. ADDRESS:PORT
+    #[arg(long, env = "AMOEBA_DISH")]
+    pub dish: Option<SocketAddr>,
 }
 
 #[derive(Debug, Serialize, Deserialize, clap::Subcommand)]
@@ -78,6 +82,12 @@ pub enum Order {
         /// Stop watching
         #[arg(long)]
         off: bool,
+    },
+    /// Shows on the dish what the callers say of themselves: a line of JSON, as `swarm` prints them, or `-` for all lines
+    /// that come in
+    Heard {
+        #[arg(allow_hyphen_values = true)]
+        line: String,
     },
 }
 
@@ -128,6 +138,7 @@ pub struct Daemon {
     resets: Arc<AtomicU64>,
     tended: Mutex<HashMap<String, Tended>>,
     held: Mutex<Held>,
+    pub dish: Dish,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -147,6 +158,10 @@ impl Daemon {
     /// What was said behind a gate. Never locked before the programs by the same hand.
     pub fn held(&self) -> MutexGuard<'_, Held> {
         lock(&self.held)
+    }
+
+    pub fn families(&self) -> Vec<Family> {
+        lock(&self.families).clone()
     }
 
     /// The tap callers of this address come in by.
@@ -204,6 +219,7 @@ impl Daemon {
             resets: Arc::default(),
             tended: Mutex::default(),
             held: Mutex::default(),
+            dish: Dish::default(),
         });
         let reports = daemon.programs().reports("STRAYS")?;
         let behind = daemon.clone();
@@ -468,6 +484,10 @@ impl Daemon {
             Order::Divide { machine } => self.divide(&machine).await.map(Answer::Divided),
             Order::Family { machine } => self.show(machine.as_deref()).await,
             Order::Retire { machine, drain } => self.retire(&machine, drain).await,
+            Order::Heard { line } => serde_json::from_str(&line).context("the line is no JSON").map(|said| {
+                self.dish.hear(said);
+                Answer::Said("shown".into())
+            }),
             Order::Watch { machine, off: true, .. } => self.watch(&machine, None),
             Order::Watch { machine, above, below, seconds, at_most, .. } => {
                 self.watch(&machine, Some(Watch { above, below, seconds, at_most }))
@@ -506,6 +526,13 @@ pub async fn serve(places: Places, socket: PathBuf) -> Result<()> {
             behind.tend_all();
         }
     });
+    if let Some(address) = places.dish {
+        let serving = daemon.clone().serve_dish(address);
+        tokio::spawn(async move {
+            // The families do not need it.
+            println!("the dish is not served: {:?}", serving.await);
+        });
+    }
     println!("amoeba {} takes orders at {}", env!("CARGO_PKG_VERSION"), socket.display());
     loop {
         let (stream, _) = listener.accept().await?;

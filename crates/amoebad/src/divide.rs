@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, ensure};
 use newborn::sockets::Socket;
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use virtax::{Machine, Point};
 
 use crate::cluster;
@@ -111,6 +112,7 @@ impl Daemon {
         let born = {
             let gated = self.programs().gate(&moving, mother.tap);
             steps.done("gate");
+            self.dish.tell("gate", &mother.machine, json!(self.dish.numbers(&moving)));
             let birth = async {
                 gated?;
                 self.birth(&family, &mother, &machine, &mut steps, &mut tap).await
@@ -130,6 +132,7 @@ impl Daemon {
         self.programs().open_gate(&moving, born.member.tap)?;
         let gate_shut_ms = shut.elapsed().as_secs_f64() * 1e3;
         self.play(&moving);
+        self.show_opened(&family, &mother, &born.member, &moving, gate_shut_ms);
         steps.done("open");
 
         let mut division = Division {
@@ -248,6 +251,19 @@ impl Daemon {
         Ok(Born { machine: daughter, point, member, borrowed, remarks: report.failed })
     }
 
+    /// From here the page shows those who moved with the daughter, also at the next look.
+    fn show_opened(&self, family: &Family, mother: &Member, daughter: &Member, moved: &[Flow], ms: f64) {
+        let mut tended = self.tended();
+        let callers = &mut tended.entry(family.id().to_owned()).or_default().callers;
+        if let Some(hers) = callers.get_mut(&mother.tap) {
+            let gone: BTreeSet<&Flow> = moved.iter().collect();
+            hers.retain(|flow| !gone.contains(flow));
+        }
+        callers.insert(daughter.tap, moved.to_vec());
+        let more = json!({ "daughter": daughter.machine, "generation": daughter.generation, "shut_ms": ms.round() });
+        self.dish.tell("opened", &mother.machine, more);
+    }
+
     /// Writes her down as a member, before the gate opens: a daemon that dies in between must not take a machine with
     /// callers for one that was left behind.
     fn admit(&self, family: &Family, born: &Born) -> Result<()> {
@@ -266,6 +282,7 @@ impl Daemon {
     ) -> anyhow::Error {
         let lifted = self.programs().lift(moving, family.door());
         self.play(moving);
+        self.dish.tell("called off", &mother.machine, Value::Null);
         println!("called off: {why:#}; {lifted:?} connections are {}'s as before", mother.machine);
         let mut why = why.context("the division was called off, and nobody lost a connection");
         if let Err(error) = lifted {

@@ -3,6 +3,7 @@
 
 mod cluster;
 mod daemon;
+mod dish;
 mod divide;
 mod family;
 mod held;
@@ -51,12 +52,25 @@ fn main() -> ExitCode {
             .map_err(Into::into)
             .and_then(|runtime| runtime.block_on(daemon::serve(places, words.socket)))
             .map(|()| ExitCode::SUCCESS),
+        Command::Order(Order::Heard { line }) if line == "-" => relay(&words.socket),
         Command::Order(order) => give(&words.socket, &order).map(|answer| show(&answer, words.json)),
     };
     done.unwrap_or_else(|error| {
         eprintln!("amoeba: {error:#}");
         ExitCode::FAILURE
     })
+}
+
+/// Passes on every line that comes in, and prints it too.
+fn relay(socket: &PathBuf) -> Result<ExitCode> {
+    for line in std::io::stdin().lines() {
+        let line = line?;
+        println!("{line}");
+        if let Answer::Failed(why) = give(socket, &Order::Heard { line })? {
+            eprintln!("amoeba: {why}");
+        }
+    }
+    Ok(ExitCode::SUCCESS)
 }
 
 fn give(socket: &PathBuf, order: &Order) -> Result<Answer> {

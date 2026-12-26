@@ -1,13 +1,14 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# Builds amoeba and runs it as a service on this worker. VIRTAX_API and VIRTAX_API_KEY must be set.
+# Builds amoeba and runs it as a service on this worker. VIRTAX_API and VIRTAX_API_KEY must be set. With AMOEBA_DISH set
+# to ADDRESS:PORT it serves the dish there, to everybody who can reach that address.
 #   Undo: sudo systemctl disable --now amoeba; sudo rm -rf /sys/fs/bpf/amoeba /var/lib/amoeba /etc/amoeba /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${VIRTAX_API:?}" "${VIRTAX_API_KEY:?}"
 cargo build --release -p amoebad
 sudo install -d -m 700 /etc/amoeba
-printf 'VIRTAX_API=%s\nVIRTAX_API_KEY=%s\n' "$VIRTAX_API" "$VIRTAX_API_KEY" | sudo install -m 600 /dev/stdin /etc/amoeba/env
+printf 'VIRTAX_API=%s\nVIRTAX_API_KEY=%s\n%s' "$VIRTAX_API" "$VIRTAX_API_KEY" "${AMOEBA_DISH:+AMOEBA_DISH=$AMOEBA_DISH$'\n'}" | sudo install -m 600 /dev/stdin /etc/amoeba/env
 sudo install -m 755 "${CARGO_TARGET_DIR:-target}/release/amoeba" /usr/local/bin/.amoeba.new
 sudo mv /usr/local/bin/.amoeba.new /usr/local/bin/amoeba
 sudo install -m 644 deploy/amoeba.service /etc/systemd/system/amoeba.service

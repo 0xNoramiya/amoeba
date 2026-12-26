@@ -1,0 +1,45 @@
+# make demo PLAYERS=2000, 2026-12-26, 8 vCPU, kernel 6.18.0-boxd6, virtax 0.1.21: three times. The page was open during the last, as a player (page.txt)
+ 11.770s  the arena is mch_5adf363dec8d316538c4, at 10.64.0.2:7000
+ 44.993s  2000 players are there: {'second': 33, 'players': 2000, 'lost': 0, 'wrong': 0, 'rate': 16.57668152199691, 'silence': 93}
+ 45.086s  mch_5adf363dec8d316538c4 is the first of a family at 10.64.0.2
+ 45.095s  the family of mch_5adf363dec8d316538c4 divides above 50% and shrinks below 10%, after 5 s, up to 8 members
+ 53.558s  2 machines with [1000, 1000] players; {"second": 41, "players": 2000, "lost": 0, "wrong": 0, "rate": 5.355518439432095, "silence": 605}
+ 61.908s  3 machines with [1000, 500, 500] players; {"second": 50, "players": 2000, "lost": 0, "wrong": 0, "rate": 15.118821407924958, "silence": 1442}
+ 70.264s  4 machines with [500, 500, 500, 500] players; {"second": 58, "players": 2000, "lost": 0, "wrong": 0, "rate": 17.436651481590545, "silence": 1332}
+ 77.550s  5 machines with [500, 500, 500, 250, 250] players; {"second": 65, "players": 2000, "lost": 0, "wrong": 0, "rate": 25.589148587464283, "silence": 898}
+ 84.847s  6 machines with [500, 500, 250, 250, 250, 250] players; {"second": 73, "players": 2000, "lost": 0, "wrong": 0, "rate": 26.661473107681726, "silence": 1170}
+ 92.168s  7 machines with [500, 250, 250, 250, 250, 250, 250] players; {"second": 80, "players": 2000, "lost": 0, "wrong": 0, "rate": 24.476823345206, "silence": 904}
+105.679s  8 machines with [250, 250, 250, 250, 250, 250, 250, 250] players; {"second": 93, "players": 2000, "lost": 0, "wrong": 0, "rate": 24.15944013284581, "silence": 1109}
+136.481s  pass: 8 machines, and nobody was cut off: {"second": 124, "players": 2000, "lost": 0, "wrong": 0, "rate": 29.665242497823435, "silence": 93}
+pass
+make demo: exit 0
+
+ 11.751s  the arena is mch_89501d6fb630224d08c0, at 10.64.0.2:7000
+ 47.776s  2000 players are there: {'second': 36, 'players': 2000, 'lost': 0, 'wrong': 0, 'rate': 15.29742662185536, 'silence': 102}
+ 47.839s  mch_89501d6fb630224d08c0 is the first of a family at 10.64.0.2
+ 47.850s  the family of mch_89501d6fb630224d08c0 divides above 50% and shrinks below 10%, after 5 s, up to 8 members
+ 56.186s  2 machines with [1000, 1000] players; {"second": 44, "players": 2000, "lost": 0, "wrong": 0, "rate": 0.8663689238458022, "silence": 1325}
+ 64.677s  3 machines with [1000, 500, 500] players; {"second": 52, "players": 2000, "lost": 0, "wrong": 0, "rate": 21.314979725884157, "silence": 423}
+ 73.050s  4 machines with [500, 500, 500, 500] players; {"second": 61, "players": 2000, "lost": 0, "wrong": 0, "rate": 16.683029633370452, "silence": 1258}
+ 81.357s  5 machines with [500, 500, 500, 250, 250] players; {"second": 69, "players": 2000, "lost": 0, "wrong": 0, "rate": 25.156488495800673, "silence": 982}
+ 88.646s  6 machines with [500, 500, 250, 250, 250, 250] players; {"second": 76, "players": 2000, "lost": 0, "wrong": 0, "rate": 24.471305262543982, "silence": 978}
+ 94.883s  7 machines with [500, 250, 250, 250, 250, 250, 250] players; {"second": 83, "players": 2000, "lost": 0, "wrong": 0, "rate": 25.297968584478262, "silence": 837}
+103.189s  8 machines with [250, 250, 250, 250, 250, 250, 250, 250] players; {"second": 91, "players": 2000, "lost": 0, "wrong": 0, "rate": 24.948902915539527, "silence": 1106}
+133.949s  pass: 8 machines, and nobody was cut off: {"second": 122, "players": 2000, "lost": 0, "wrong": 0, "rate": 30.374670595727398, "silence": 100}
+pass
+make demo: exit 0
+
+ 11.372s  the arena is mch_e0f87da34a190252713d, at 10.64.0.2:7000, and at port 30000 of this server
+ 29.583s  2000 players are there: {'second': 18, 'players': 2000, 'lost': 0, 'wrong': 0, 'rate': 16.246302190890717, 'silence': 102}
+ 29.649s  mch_e0f87da34a190252713d is the first of a family at 10.64.0.2
+ 29.657s  the family of mch_e0f87da34a190252713d divides above 50% and shrinks below 10%, after 5 s, up to 8 members
+ 37.999s  2 machines with [1001, 1000] players; {"second": 26, "players": 2000, "lost": 0, "wrong": 0, "rate": 0.9086146456254146, "silence": 1073}
+ 46.287s  3 machines with [1000, 501, 500] players; {"second": 34, "players": 2000, "lost": 0, "wrong": 0, "rate": 18.757247884730223, "silence": 793}
+ 53.548s  4 machines with [501, 500, 500, 500] players; {"second": 42, "players": 2000, "lost": 0, "wrong": 0, "rate": 20.561418443663054, "silence": 728}
+ 61.794s  5 machines with [501, 500, 500, 250, 250] players; {"second": 50, "players": 2000, "lost": 0, "wrong": 0, "rate": 26.439304268910774, "silence": 932}
+ 67.943s  6 machines with [500, 500, 251, 250, 250, 250] players; {"second": 56, "players": 2000, "lost": 0, "wrong": 0, "rate": 27.11779304662828, "silence": 475}
+ 75.187s  7 machines with [500, 251, 250, 250, 250, 250, 250] players; {"second": 63, "players": 2000, "lost": 0, "wrong": 0, "rate": 30.529782470549616, "silence": 110}
+ 82.377s  8 machines with [251, 250, 250, 250, 250, 250, 250, 250] players; {"second": 70, "players": 2000, "lost": 0, "wrong": 0, "rate": 29.698673391285393, "silence": 71}
+113.057s  pass: 8 machines, and nobody was cut off: {"second": 101, "players": 2000, "lost": 0, "wrong": 0, "rate": 29.61057184268194, "silence": 143}
+pass
+make demo: exit 0

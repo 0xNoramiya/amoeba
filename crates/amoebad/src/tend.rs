@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
 use newborn::sockets::{Seen, processes};
+use serde_json::Value;
 use tokio::task::JoinSet;
 
 use crate::daemon::Daemon;
@@ -29,6 +30,8 @@ pub struct Tended {
     processors: HashMap<u32, Processors>,
     /// How busy each member is, by her tap: percent of her processors since the last look.
     pub loads: HashMap<u32, f64>,
+    /// The callers of each member, by her tap.
+    pub callers: HashMap<u32, Vec<Flow>>,
     judge: Judge,
     /// Said once, not at every look.
     said: String,
@@ -196,7 +199,7 @@ impl Daemon {
     fn keep_up(&self, family: &Family, seen: &BTreeMap<u32, Result<Seen>>, asked: Instant) -> Result<Vec<Look>> {
         let mut programs = self.programs();
         let here = family.address.octets();
-        let (mut missing, mut looks) = (BTreeSet::new(), Vec::new());
+        let (mut missing, mut looks, mut theirs) = (BTreeSet::new(), Vec::new(), HashMap::new());
         let owned = programs.owned()?;
         let read = Instant::now();
         for member in &family.members {
@@ -210,12 +213,21 @@ impl Daemon {
                 hers.filter(|(flow, owner)| !owner.is_gated() && !there.contains(flow))
                     .map(|(flow, owner)| (*flow, *owner)),
             );
-            let callers =
-                seen.live.iter().filter(|it| family.is_caller(member.tap, it, owned.get(&Flow::from(**it)).copied()));
-            looks.push(Look { tap: member.tap, callers: callers.count(), load: None, leaving: member.leaving });
+            let live = seen.live.iter().map(|socket| (socket, Flow::from(*socket)));
+            let hers = live.filter(|(it, flow)| family.is_caller(member.tap, it, owned.get(flow).copied()));
+            let callers: Vec<Flow> = hers.map(|(_, flow)| flow).collect();
+            looks.push(Look { tap: member.tap, callers: callers.len(), load: None, leaving: member.leaving });
+            theirs.insert(member.tap, callers);
         }
         let mut tended = self.tended();
         let tended = tended.entry(family.id().to_owned()).or_default();
+        // One who did not say has whom she had.
+        for member in &family.members {
+            if let (false, Some(before)) = (theirs.contains_key(&member.tap), tended.callers.remove(&member.tap)) {
+                theirs.insert(member.tap, before);
+            }
+        }
+        tended.callers = theirs;
         for (flow, owner) in tended.missing.closed(missing, asked, read) {
             programs.forget_closed(&flow, owner)?;
         }
@@ -269,6 +281,7 @@ impl Daemon {
         self.cluster.destroy(machine).await?;
         self.change(family.id(), |family| family.members.retain(|other| other.machine != machine))?;
         println!("{machine} is retired");
+        self.dish.tell("retired", machine, Value::Null);
         Ok(())
     }
 
