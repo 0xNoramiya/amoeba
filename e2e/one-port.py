@@ -7,6 +7,8 @@ caller and our programs: it puts the caller's packets into the taps it chooses, 
 answers at her own tap. No byte of an answer is changed.
   . ~/virtax-one/env; bash rig/images.sh; python3 e2e/one-port.py          two members, and then four
   . ~/virtax-one/env; bash rig/images.sh; python3 e2e/one-port.py cold     divided before the first cookie was made
+  . ~/virtax-one/env; bash rig/images.sh; python3 e2e/one-port.py again    callers who hang up last dial again from the same port at
+                                                                           once, first as the kernel has it, then without TIME_WAIT
 """
 import json, random, select, socket, struct, subprocess, sys, time
 from collections import Counter
@@ -25,7 +27,7 @@ class Tap:
     def say(self, segment): self.wire.send(self.hardware + bytes([2, 0, 10, 64, 0, 1, 8, 0]) + segment)
 class Callers:
     """`family` is the address all members hold, `me` one nobody has."""
-    def __init__(self, family, me): self.at, self.me, self.port = socket.inet_aton(family), socket.inet_aton(me), random.randrange(20000, 30000)
+    def __init__(self, family, me, first=20000): self.at, self.me, self.port = socket.inet_aton(family), socket.inet_aton(me), first
     def segment(self, to, seq, ack, flags, options=b'', data=b''):
         options += b'\1' * (-len(options) % 4); head = struct.pack('!HHIIBBHHH', self.port, to, seq & 0xffffffff, ack & 0xffffffff, 5 + len(options) // 4 << 4, flags, 64240, 0, 0) + options + data
         head = head[:16] + struct.pack('!H', total(self.me + self.at + struct.pack('!BBH', 0, 6, len(head)) + head)) + head[18:]
@@ -74,10 +76,16 @@ class Callers:
             if ends: return ('the clock ran back' if back else 'served' if body == f'asked={request.split(bytes([13]))[0].decode()}\n'.encode() + b'x' * 20000 else 'wrong'), said
 def behind(said, one, other): return (said[one][4] - said[other][4] & 0xffffffff ^ 0x80000000) - 0x80000000
 def play(it):
-    taps = [Tap(m) for m in it['members']]; callers = Callers(it['family'], it['me']); say = lambda *w: print(*w, flush=True); T0 = time.monotonic()
+    taps = [Tap(m) for m in it['members']]; callers = Callers(it['family'], it['me'], it['first']); say = lambda *w: print(*w, flush=True); T0 = time.monotonic()
     if it['part'] == 'cold':
         for n in range(5): what, said = callers.call(taps, taps[1], taps[0], n); say('divided before the first cookie:', what, '| first numbers', {k: v[1] for k, v in said.items()})
         return
+    if it['part'] == 'again':
+        mother, daughter = taps; first, went = callers.port, {name: Counter() for name in ('daughter, then mother', 'mother, then daughter', 'daughter, then daughter')}
+        for turn in range(2):
+            callers.port = first
+            for n in range(150): name = list(went)[n % 3]; what, _ = callers.call(taps, daughter, {'mother': mother, 'daughter': daughter}[name.split(', then ')[turn]], n); went[name][what] += turn
+        for name, count in went.items(): say(f'  {it["how"]}: the same port served by the {name}:', dict(+count))
     if it['part'] == 'two':
         mother, daughter = taps; went, same, late, cut = {'the daughter answers, the mother serves': Counter(), 'the mother answers, the daughter serves': Counter()}, Counter(), [], []
         while time.monotonic() - T0 < FOR:
@@ -93,26 +101,33 @@ def play(it):
         say('  and once both hear them again:', dict(Counter(callers.call(taps, daughter, daughter, n, QUIET)[0] for n in range(5))))
     if it['part'] == 'four':
         _, said = callers.call(taps, taps[0], taps[0], 0); clocks = {t.name: behind(said, 'mother', t.name) for t in taps}; say('clocks behind the mother, in ms:', clocks)
-        last = max(taps, key=lambda t: clocks[t.name]); say('the furthest behind is', last.name); went = {t.name: Counter() for t in taps}; n = 0
-        while time.monotonic() - T0 < 65: went[(to := taps[n % 4]).name][callers.call(taps, last, to, n)[0]] += 1; n += 1
+        last = max(taps, key=lambda t: clocks[t.name]); say('the furthest behind is', last.name); went = {t.name: Counter() for t in taps}; n = 0; cut = []
+        while time.monotonic() - T0 < 70:
+            to = taps[n % 4]; what, _ = callers.call(taps, last, to, n); went[to.name][what] += 1; n += 1; time.sleep(0.005)
+            if what != 'served': cut.append((round(time.monotonic() - T0, 1), to.name, what))
         for name, count in went.items(): say(f'  {last.name} answers, {name} serves:', dict(count))
+        say('  not served:', cut[:20], len(cut))
 if sys.argv[1:] == ['wire']: play(json.load(sys.stdin)); sys.exit()
 
 from lab import *
-cold = sys.argv[1:] == ['cold']
-def wire(part, members):
-    here = lab.address.split('.'); it = {'part': part, 'members': members, 'family': lab.address, 'me': '.'.join(here[:3] + ['250'])}
+what = (sys.argv[1:] or ['two'])[0]; cold = what == 'cold'
+def wire(part, members, first=20000, how=''):
+    here = lab.address.split('.'); it = {'part': part, 'members': members, 'family': lab.address, 'me': '.'.join(here[:3] + ['250']), 'first': first, 'how': how}
     subprocess.run(['sudo', 'python3', __file__, 'wire'], input=json.dumps(it), text=True, check=True)
-with Lab('one-port' + '-cold' * cold) as lab:
+with Lab('one-port-' + what) as lab:
     write(lab.mother, 'rig/asks'); inside(lab.mother, 'sh', '-c', f'echo 2 > /proc/sys/net/ipv4/tcp_syncookies; cat /proc/sys/net/ipv4/tcp_syncookies; setsid /asks {PORT} {QUIET} > /dev/null 2>&1 &'); time.sleep(0.5)
     if not cold:
         for port in (PORT, QUIET): lab.is_('a caller is served, and a cookie made', 'asked=GET /room/0' in inside(lab.outside, 'sh', '-c', f'echo "GET /room/0" | nc {lab.address} {port} | head -c 40'))
     say(inside(lab.mother, 'sh', '-c', 'grep -h . /proc/sys/net/ipv4/tcp_syncookies /proc/sys/net/ipv4/tcp_timestamps; uname -r'))
     say(amoeba('adopt', lab.mother, '--port', str(PORT), '--port', str(QUIET))); amoeba('divide', lab.mother)
     named = lambda names: [{'name': n, 'tap': m['tap'], 'address': m['address']} for n, m in zip(names, lab.family()['family']['members'])]
-    wire('cold' if cold else 'two', named(['mother', 'daughter']))
-    if not cold:
-        daughter = lab.members()[1]; amoeba('divide', daughter); amoeba('divide', lab.mother); wire('four', named(['mother', 'daughter', "the daughter's daughter", 'second daughter']))
-    stat = lambda m: inside(m, 'sh', '-c', "awk '/^TcpExt:/ { if (!n) { split($0, n) } else { for (i = 2; i <= NF; i++) if (n[i] ~ /^Syncookies/) printf \"%s=%s \", n[i], $i } }' /proc/net/netstat")
+    if what == 'again':
+        wire('again', named(['mother', 'daughter']), 20000, 'as it is')
+        for m in lab.members(): inside(m, 'sh', '-c', 'echo 0 > /proc/sys/net/ipv4/tcp_max_tw_buckets')
+        wire('again', named(['mother', 'daughter']), 21000, 'without TIME_WAIT')
+    else: wire(what, named(['mother', 'daughter']))
+    if what == 'two':
+        daughter = lab.members()[1]; amoeba('divide', daughter); amoeba('divide', lab.mother); wire('four', named(['mother', 'daughter', "the daughter's daughter", 'second daughter']), 47000)
+    stat = lambda m: inside(m, 'sh', '-c', "awk '/^TcpExt:/ { if (!seen++) split($0, n); else for (i = 2; i <= NF; i++) if (n[i] ~ /^Syncookies|^TCPTimeWaitOverflow/) printf \"%s=%s \", n[i], $i }' /proc/net/netstat")
     for m in lab.members(): say(m, stat(m))
 sys.exit(lab.end())
