@@ -3,8 +3,9 @@
 // port, what came back and how it ended.
 //   node words.mjs ADDRESS PORT each                    every way once, and one who never finishes: takes half a minute
 //   node words.mjs ADDRESS PORT many ROOMS              one call for each room, from ports 30000 on, and before them one that names none
-//   node words.mjs ADDRESS PORT steady A-SECOND SECONDS [LONG]  calls all the while, for 50 rooms. Only the sum is said.
-//                                                       With LONG every other one has so many bytes behind the name
+//   node words.mjs ADDRESS PORT steady A-SECOND SECONDS [LONG [FROM]]  calls all the while, for 50 rooms. Only the sum is
+//                                                       said. With LONG every other one has so many bytes behind the name,
+//                                                       with FROM they come from the ports after that, one after the other
 //   node words.mjs ADDRESS PORT never MANY SECONDS      so many callers with a name of 7,900 letters that does not end
 //   node words.mjs ADDRESS PORT busy MANY               so many callers at once, and one who says it slowly after them
 import { connect } from 'node:net';
@@ -16,7 +17,7 @@ function call(way, pieces, { from, wait = 0, hangs = false, silent = 0 } = {}) {
   return new Promise((done) => {
     const it = connect({ host: address, port, localPort: from, allowHalfOpen: true });
     let said = '', local, end = 'closed';
-    it.setNoDelay(true).setTimeout(60000, () => { end = 'nothing'; it.destroy(); });
+    it.setNoDelay(true).setTimeout(60000, () => { end = 'nothing'; local ??= it.localPort; it.destroy(); });
     it.on('connect', async () => {
       local = it.localPort;
       // Meanwhile their kernel shows once a second that they are still there.
@@ -79,12 +80,12 @@ if (what === 'each') {
   const slow = await call('slowly', ['GET /ro', 'om/one HTTP/1.1\r\n\r\n'], { from: 41011, wait: 700 }), all = await Promise.all(many);
   say(slow); say({ way: 'at once', of: all.length, served: all.filter((it) => served(it, 'one')).length, ends: [...new Set(all.map((it) => it.end))] });
 } else {
-  const [rate, seconds, size = 0] = more.map(Number), sum = { calls: 0, served: 0, failed: [] }, took = [], open = new Set();
+  const [rate, seconds, size = 0, from = 0] = more.map(Number), sum = { calls: 0, served: 0, failed: [] }, took = [], open = new Set();
   const start = Date.now();
   for (let n = 0; Date.now() - start < seconds * 1000; n++) {
     const wait = start + n * 1000 / rate - Date.now(); if (wait > 0) await pause(wait);
     const one = (async () => {
-      const it = await call('steady', n % 2 ? [size ? long(n % 50, size) : ask(n % 50)] : ['GET /ro', `om/${n % 50} HTTP/1.1\r\n\r\n`], { wait: n % 2 ? 0 : 5 });
+      const it = await call('steady', n % 2 ? [size ? long(n % 50, size) : ask(n % 50)] : ['GET /ro', `om/${n % 50} HTTP/1.1\r\n\r\n`], { wait: n % 2 ? 0 : 5, from: from ? from + n : undefined });
       sum.calls++; took.push(it.ms);
       if (n % 2 && size ? heard(it, n % 50) : served(it, n % 50)) sum.served++; else if (sum.failed.length < 10) sum.failed.push(it);
     })();

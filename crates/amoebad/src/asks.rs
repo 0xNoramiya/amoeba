@@ -650,7 +650,8 @@ impl Daemon {
     }
 
     /// Somebody dials from a port that has an entry. Either that connection is over, and they are a newcomer like any
-    /// other, or its owner still has it, and tells them so.
+    /// other, or its owner still has it, and tells them so. If she does not answer us, we believe the caller: with a new
+    /// beginning they say that their own kernel knows of no connection from that port.
     fn redials(self: &Arc<Self>, flow: Flow, owner: Owner, packet: Vec<u8>) {
         let member = owner.member;
         match self.coming().asked_about.entry(member) {
@@ -676,8 +677,10 @@ impl Daemon {
                     .find_map(|family| family.members.iter().find(|it| it.tap == member).map(|it| it.machine.clone()));
                 // They dial again after a second.
                 let Some(machine) = machine else { continue };
-                let Ok(seen) = daemon.cluster.seen(&machine).await else { continue };
-                let has: HashSet<Flow> = seen.live.iter().chain(&seen.passing).map(|it| (*it).into()).collect();
+                let is_silent = daemon.tended().values().any(|family| family.silent.contains(&member));
+                let seen = if is_silent { None } else { daemon.cluster.seen(&machine).await.ok() };
+                let has: HashSet<Flow> =
+                    seen.iter().flat_map(|seen| seen.live.iter().chain(&seen.passing)).map(|it| (*it).into()).collect();
                 for (flow, (owner, packet)) in dialed {
                     daemon.dialed_again(&flow, owner, &packet, !has.contains(&flow));
                 }

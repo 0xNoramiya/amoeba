@@ -8,7 +8,7 @@
   flood      300,000 callers dial who are not there: no table fills, and players do not notice
   lossy      a poor way: one packet in twenty is lost at each machine, and what they say takes 100 ms to the callers, while callers come and a machine divides
   hard       callers come while a family is adopted; 2,300 never come to the point; and the program takes nobody for some seconds
-  silent     a member's guest service does not answer while another divides, and newcomers do not wait for it. It needs the guest service of e2e/unreachable.py
+  silent     a member's guest service does not answer while another divides, and newcomers do not wait for it, not even from a port she had a caller at. It needs the guest service of e2e/unreachable.py
   isolate    one caller is taken out of their group, and the others stay together
   minutes    three divisions in six minutes, with newcomers all the while: a cookie holds the minute it was made in
 """
@@ -103,7 +103,10 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         for it in map(json.loads, busy.communicate()[0].splitlines()): lab.is_('a program that was busy serves who was told to wait' if it['way'] == 'slowly' else 'and all who called at once', it['end'] == 'closed' if it['way'] == 'slowly' else it['served'] == it['of'], it)
         lab.is_('no packet was damaged', count('damaged') == 0)
     if what == 'silent':
-        adopt(); d, _ = [divided(lab.mother)['daughter'] for _ in range(2)]; silence(d, True); steady = going('steady', 50, 8); time.sleep(2); divided(lab.mother); sums(steady, 3500); silence(d, False)
+        adopt(); d, _ = [divided(lab.mother)['daughter'] for _ in range(2)]; silence(d, True)
+        steady = going('steady', 50, 8, 0, 12000); time.sleep(2); divided(lab.mother); sums(steady, 3500)
+        # From the same ports, and some of the connections they had before were hers. She cannot say that they are over.
+        sums(going('steady', 50, 8, 0, 12000), 3500); silence(d, False); time.sleep(6); sums(going('steady', 50, 8, 0, 12000), 3500)
     if what == 'isolate':
         adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first); there = set(lab.hers(lab.mother))
         # A room of one seat, as this swarm sees it. It is room 5, where 20 others are.
