@@ -5,7 +5,7 @@
 
 mod socket;
 
-use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, AtomicU64, Ordering::Relaxed};
+use std::sync::atomic::{AtomicU16, AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -58,6 +58,9 @@ struct Left {
 /// What a player saw. Times are milliseconds since the start.
 #[derive(Default)]
 struct Player {
+    /// The first tick they got, and the last in which somebody of their room was missing. Both plus one: 0 is none.
+    first: AtomicU64,
+    short: AtomicU64,
     heard: AtomicU64,
     /// The longest silence, and the longest since the last report.
     silence: AtomicU32,
@@ -76,14 +79,10 @@ struct Seen {
     outside: AtomicU64,
     /// Ticks that did not follow the one before.
     wrong: AtomicU64,
-    /// Ticks in which somebody of the player's room was missing.
-    apart: AtomicU64,
     /// How many were announced as gone, to whoever heard of the most.
     gone: AtomicU32,
     /// The longest it took to be let in, in milliseconds.
     dial: AtomicU32,
-    /// Whether everybody has been there for a moment: a tick from before may still be on its way.
-    full: AtomicBool,
     why: Mutex<Vec<String>>,
 }
 
@@ -96,7 +95,7 @@ struct Report {
     wrong: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     rooms: Option<u16>,
-    /// Ticks in which somebody was missing from a room.
+    /// Players from whose room somebody was missing in a tick after all had come.
     #[serde(skip_serializing_if = "Option::is_none")]
     apart: Option<u64>,
     /// How many of a room were announced as gone.
@@ -128,6 +127,20 @@ struct Room {
     path: String,
     way: Way,
     seats: Option<u32>,
+}
+
+/// How many players have got a tick in which somebody of their room was missing, though all had come. By the number of the
+/// tick, and not by when it came: on a poor way one from before arrives seconds later. The last one's first tick is the
+/// first with everybody in it.
+fn apart(players: &[Arc<Player>], rooms: usize) -> u64 {
+    let of = |room: usize| players.iter().skip(room).step_by(rooms);
+    let missed = |room: usize| {
+        // Whoever has come and got no tick yet: then it is not known.
+        let known = of(room).all(|one| one.first.load(Relaxed) > 0 || one.heard.load(Relaxed) == 0);
+        let whole = of(room).map(|one| one.first.load(Relaxed)).max().unwrap_or(0);
+        if known { of(room).filter(|one| one.short.load(Relaxed) >= whole.max(1)).count() as u64 } else { 0 }
+    };
+    (0..rooms).map(missed).sum()
 }
 
 async fn play(room: Room, me: Arc<Player>, seen: Arc<Seen>, start: Instant, here: Arc<AtomicU64>) -> Result<()> {
@@ -162,8 +175,9 @@ async fn play(room: Room, me: Arc<Player>, seen: Arc<Seen>, start: Instant, here
             }
             before = Some(tick);
             let present = u32::from_be_bytes([news[4], news[5], news[6], news[7]]);
-            if room.seats.is_some_and(|seats| present < seats) && seen.full.load(Relaxed) {
-                seen.apart.fetch_add(1, Relaxed);
+            let _ = me.first.compare_exchange(0, u64::from(tick) + 1, Relaxed, Relaxed);
+            if room.seats.is_some_and(|seats| present < seats) {
+                me.short.store(u64::from(tick) + 1, Relaxed);
             }
             seen.ticks.fetch_add(1, Relaxed);
             let now = now();
@@ -240,9 +254,6 @@ async fn main() -> Result<()> {
         if full.is_none() && (here.load(Relaxed) + seen.outside.load(Relaxed)) as usize >= words.players {
             full = Some(Instant::now());
         }
-        if full.is_some_and(|full: Instant| full.elapsed() > Duration::from_secs(1)) {
-            seen.full.store(true, Relaxed);
-        }
         if start.elapsed().as_secs() == second {
             continue;
         }
@@ -261,7 +272,7 @@ async fn main() -> Result<()> {
             lost,
             wrong: seen.wrong.load(Relaxed),
             rooms: words.rooms,
-            apart: words.rooms.map(|_| seen.apart.load(Relaxed)),
+            apart: words.rooms.map(|rooms| if full.is_some() { apart(&players, rooms.into()) } else { 0 }),
             gone: seen.gone.load(Relaxed),
             dial: seen.dial.load(Relaxed),
             rate: (all - ticks) as f64 / looked.elapsed().as_secs_f64() / playing.max(1) as f64,
@@ -291,7 +302,7 @@ async fn main() -> Result<()> {
         lost,
         wrong: seen.wrong.load(Relaxed),
         rooms: words.rooms,
-        apart: words.rooms.map(|_| seen.apart.load(Relaxed)),
+        apart: words.rooms.map(|rooms| if full.is_some() { apart(&players, rooms.into()) } else { 0 }),
         gone: seen.gone.load(Relaxed),
         dial: seen.dial.load(Relaxed),
         rate: seen.ticks.load(Relaxed) as f64 / start.elapsed().as_secs_f64() / players.len().max(1) as f64,
@@ -306,4 +317,29 @@ async fn main() -> Result<()> {
     };
     println!("{}", serde_json::to_string(&report).context("the last report")?);
     std::process::exit(i32::from(lost > 0 || report.wrong > 0 || report.apart.is_some_and(|ticks| ticks > 0)));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn player(first: u64, short: u64) -> Arc<Player> {
+        Arc::new(Player { first: first.into(), short: short.into(), heard: 1.into(), ..Player::default() })
+    }
+
+    #[test]
+    fn a_tick_from_before_the_last_one_came_is_no_split() {
+        // Rooms 0 and 1 in turn. The last of room 0 came with tick 90, of room 1 with tick 50.
+        assert_eq!(apart(&[player(10, 89), player(50, 0), player(90, 0), player(40, 49)], 2), 0);
+    }
+
+    #[test]
+    fn a_tick_without_somebody_who_had_come_is_one() {
+        assert_eq!(apart(&[player(10, 90), player(50, 0), player(90, 0), player(40, 70)], 2), 2);
+    }
+
+    #[test]
+    fn nothing_is_known_until_all_have_got_a_tick() {
+        assert_eq!(apart(&[player(10, 40), player(0, 0)], 1), 0);
+    }
 }

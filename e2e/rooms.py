@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """An arena of eight rooms, one at each port, divides, and no room is ever split. In every tick each player is told how
-many are in the room, and the swarm counts the ticks in which somebody was missing: `apart`.
+many are in the room, and the swarm counts the players from whose room somebody was missing: `apart`.
   . ~/virtax-one/env; bash deploy/install.sh; cargo build --release --target x86_64-unknown-linux-musl -p swarm; python3 e2e/rooms.py WHAT
   split      the owner does not name the rooms: they are split, and the players notice. Without this the rest proves nothing
   grow       the rooms are named as groups: 1 to 8 machines while players keep coming, then a daughter leaves
@@ -26,7 +26,7 @@ with Arena('rooms-' + what, ROOMS) as lab:
         at = lab.where(); lab.is_('every room is in one machine', len(at) == ROOMS and all(len(it) == 1 for it in at.values()), sorted(len(it) for it in at.values())); return {r: next(iter(it)) for r, it in at.items()}
     if what == 'split':
         lab.judged(amoeba('divide', lab.mother), ROOMS * SEATS // 2); time.sleep(2.5); s = first.last
-        lab.is_('the players notice that rooms are split', s['apart'] > 1000 and s['lost'] == s['wrong'] == 0, s)
+        lab.is_('the players notice that rooms are split', s['apart'] > ROOMS * SEATS // 2 and s['lost'] == s['wrong'] == 0, s)
     if what == 'grow':
         # They come all the while: 40 a second, five to each room.
         second = Swarm(lab, 480, '--ramp', '40', '--seats', str(SEATS + 480 // ROOMS)); shut = []
