@@ -29,8 +29,9 @@ setup() {
 		wal_receiver_timeout = 10s
 		wal_retrieve_retry_interval = 1s
 	C
-	# From outside only a daughter comes to Postgres itself. Everybody else goes through PgBouncer.
-	printf 'local all all trust\nhost app follower samenet scram-sha-256\n' > "$PGDATA/pg_hba.conf"
+	# From outside only a daughter comes to Postgres itself. Everybody else goes through PgBouncer. Not "samenet": virtax
+	# gives a machine an address and no net.
+	printf 'local all all trust\nhost app follower all scram-sha-256\n' > "$PGDATA/pg_hba.conf"
 	head -c 24 /dev/urandom | base64 > $home/follower; chmod 600 $home/follower
 	printf '"writer" "%s"\n"reader" "%s"\n' "$WRITER_PASSWORD" "$READER_PASSWORD" > $home/users; chown postgres $home/users; chmod 600 $home/users
 	su-exec postgres pg_ctl -w -s -l $home/log start; su-exec postgres createdb app
@@ -89,6 +90,8 @@ start() {
 }
 
 slot() { echo "half_$1"; }
+# What a command says goes to log.half, since the daemon only says how it ended.
+case $1 in before | after | settled | gone) exec >> $home/log.half 2>&1; echo "$(date -u +%T) $1 ${AMOEBA_DIVISION-} ${AMOEBA_OUTCOME-}" ;; esac
 drop() { ours -c "select pg_terminate_backend(active_pid, 3000) from pg_replication_slots where slot_name = '$1' and active" > /dev/null
 	ours -c "select pg_drop_replication_slot(slot_name) from pg_replication_slots where slot_name = '$1'" > /dev/null; }
 

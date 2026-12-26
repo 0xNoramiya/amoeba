@@ -48,6 +48,10 @@ class Bench:
         done = re.search(r'actually processed: (\d+)', said); fine = 'exit 0' in said and 'failed transactions: 0 ' in said and 'abort' not in said
         longest = inside(self.m, 'sh', '-c', f"cat {self.log}.each.* | awk '$3 > m {{ m = $3 }} END {{ print m / 1000 }}'; rm {self.log}.each.*")
         return fine, int(done[1]) if done else 0, float(longest or 0), [] if fine else [l for l in said.splitlines() if not l.startswith('progress')][-4:]
+    @staticmethod
+    def stop(benches):
+        """As if their time were over: they finish what they are at, and say how it went."""
+        inside(benches[0].m, 'pkill', '-ALRM', 'pgbench'); return [bench.ended() for bench in benches]
     def rates(self): return {float(l.split()[1]): float(l.split()[3]) for l in inside(self.m, 'cat', self.log).splitlines() if l.startswith('progress: ')}
 
 class Halves(Lab):
@@ -94,7 +98,7 @@ if what in ('follow', 'no-pause'):
         if what == 'no-pause': inside(lab.mother, 'touch', '/amoeba/no-pause')
         wrong, gates, held, slowest, lost = [], [], [], [], 0; times = times or (20 if what == 'follow' else 10)
         for nth in range(1, times + 1):
-            benches = lab.run(12 if nth == 1 else 8); time.sleep(2); d = amoeba('divide', lab.mother); daughter = d['daughter']; ends = [bench.ended() for bench in benches]; lost += not all(e[0] for e in ends)
+            benches = lab.run(100); time.sleep(1.5); d = amoeba('divide', lab.mother); daughter = d['daughter']; time.sleep(1.5); ends = Bench.stop(benches); lost += not all(e[0] for e in ends)
             why = '; '.join(d['remarks']) or lab.followed(daughter); alike, ours, hers = lab.same(daughter); gates.append(d['gate_shut_ms']); held.append(ends[0][2]); slowest.append(max(e[2] for e in ends[1:]))
             refused = [lab.sql(daughter, 'update steps set n = 0', user='writer', check=False), inside(daughter, 'sh', '-c', f"PGPASSWORD=writer psql -XqAt -h 127.0.0.1 -p {READERS[0]} -U writer app -c 'update steps set n = 0' 2>&1", check=False)]
             fine = not why and alike and (d['moved'], d['stayed']) == (20, 28) and 'read-only' in refused[0] and 'ERROR' in refused[1]; wrong += [] if fine else [nth]
@@ -114,7 +118,7 @@ if what == 'gone':
     with Halves('gone') as lab:
         steps = lambda: int(lab.sql(lab.mother, 'select sum(n) from steps')); made = lambda: [m['id'] for m in json.loads(vx('machine', 'list', '--label', f'amoeba.family={lab.mother}', '--json'))['machines']]
         def writes_on(what): was = steps(); time.sleep(1); now = steps(); lab.is_(what, now > was, f'{now - was} writes in a second')
-        writers = Bench(lab, WRITER, 'write', 8, 100); time.sleep(1)
+        writers = Bench(lab, WRITER, 'write', 8, 300); time.sleep(1)
         d = amoeba('divide', lab.mother)['daughter']; lab.is_('she follows', lab.followed(d) == '' and len(lab.slots()) == 1, lab.slots()); lab.gone(d); lab.no_slots('killed: no slot is left')
         d = amoeba('divide', lab.mother)['daughter']; why = str(amoeba('divide', d, check=False)); lab.is_('she who follows does not divide', 'before a division failed' in why and lab.followed(d) == '', why); amoeba('retire', d); lab.no_slots('retired: no slot is left')
         it = at_the_gate(lab.mother)
@@ -126,7 +130,7 @@ if what == 'gone':
         d = amoeba('divide', lab.mother)['daughter']; sh('sudo', 'systemctl', 'stop', 'amoeba'); lab.gone(d); sh('sudo', 'systemctl', 'start', 'amoeba'); lab.no_slots('killed while there was no daemon: no slot is left')
         inside(lab.outside, 'sh', '-c', f"PGPASSWORD=writer setsid psql -h {lab.address} -p {WRITER} -U writer app -c 'begin; update accounts set balance = 0 where id = 1; select pg_sleep(20); commit' > /tmp/long 2>&1 < /dev/null &"); time.sleep(1)
         why = str(amoeba('divide', lab.mother, check=False)); lab.is_('a transaction that takes longer than the pause may: no division', 'still ran after 10 s' in why, why); lab.no_slots('and no slot is left'); writes_on('and the writers go on')
-        fine, done, longest, said = writers.ended(120); lab.is_('no writer noticed any of it', fine and done > 0, f'{done} writes, one waited {longest:.0f} ms' + str(said or ''))
+        (fine, done, longest, said), = Bench.stop([writers]); lab.is_('no writer noticed any of it', fine and done > 0, f'{done} writes, one waited {longest:.0f} ms' + str(said or ''))
 
 if what == 'rates':
     with Halves('rates') as lab:
