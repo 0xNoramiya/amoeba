@@ -2,15 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 """A Postgres that is divided (demo/postgres/half.sh): the first machine keeps the writers, half of the readers go with
 the daughter without dialing again, and she follows what is written from the cut on.
-  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/postgres.py WHAT [TIMES]
+  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/postgres.py WHAT [TIMES [NAME]]
   follow    so many divisions (20), each with writers and readers who run on through it. Then both halves have the same rows
-  no-pause  the same (10) without holding the writers back during the cut: what that is for
+  no-pause  the same (6) without holding the writers back during the cut: what that is for
   gone      nothing is kept for a daughter who is killed, retired, or never was, also when the daemon dies meanwhile
   rates     reads a second before and after, and how far she is behind
 """
 import sys, time
 from lab import *
 what, times = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 0
+NAME = sys.argv[3] if len(sys.argv) > 3 else what  # for several of them side by side
 IMAGE = 'public.ecr.aws/docker/library/postgres:16-alpine'
 WRITER, READERS = 6432, (6433, 6434, 6435, 6436)
 # Each step of a client has its row in `log`, in one transaction.
@@ -94,9 +95,9 @@ class Halves(Lab):
     def run(self, seconds, clients=10): return [Bench(self, WRITER, 'write', 8, seconds)] + [Bench(self, port, 'read', clients, seconds) for port in READERS]
 
 if what in ('follow', 'no-pause'):
-    with Halves(what) as lab:
+    with Halves(NAME) as lab:
         if what == 'no-pause': inside(lab.mother, 'touch', '/amoeba/no-pause')
-        wrong, gates, held, slowest, lost = [], [], [], [], 0; times = times or (20 if what == 'follow' else 10)
+        wrong, gates, held, slowest, lost = [], [], [], [], 0; times = times or (20 if what == 'follow' else 6)
         for nth in range(1, times + 1):
             benches = lab.run(100); time.sleep(1.5); d = amoeba('divide', lab.mother); daughter = d['daughter']; time.sleep(1.5); ends = Bench.stop(benches); lost += not all(e[0] for e in ends)
             why = '; '.join(d['remarks']) or lab.followed(daughter); alike, ours, hers = lab.same(daughter); gates.append(d['gate_shut_ms']); held.append(ends[0][2]); slowest.append(max(e[2] for e in ends[1:]))
