@@ -77,8 +77,8 @@ bouncer() {
 
 start() {
 	command -v pgbouncer > /dev/null || apk add -q --no-cache pgbouncer
-	[ -s "$PGDATA/PG_VERSION" ] || setup
 	install -d -o postgres $run /var/run/postgresql
+	[ -s "$PGDATA/PG_VERSION" ] || setup
 	touch $home/log; chown postgres $home/log
 	for port in $READERS; do bouncer "$port" 'user=reader'; done; bouncer $WRITERS ''
 	exec su-exec postgres postgres >> $home/log 2>&1
