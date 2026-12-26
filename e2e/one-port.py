@@ -10,7 +10,7 @@ answers at her own tap. No byte of an answer is changed.
   . ~/virtax-one/env; bash rig/images.sh; python3 e2e/one-port.py again    callers who hang up last dial again from the same port at
                                                                            once, first as the kernel has it, then without TIME_WAIT
 """
-import json, random, select, socket, struct, subprocess, sys, time
+import json, random, re, select, socket, struct, subprocess, sys, time
 from collections import Counter
 PORT, QUIET, FOR = 8080, 8081, 150
 
