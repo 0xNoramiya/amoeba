@@ -68,7 +68,7 @@ if what == 'dial':
     # Each machine answers at port 9000 with what is in a file of hers. That server is copied with her, like any other.
     settled = json.dumps({'on_settled': {'command': ['/bin/sh', '-c', 'echo $AMOEBA_MOTHER $AMOEBA_FIRST > /tmp/settled; [ -z "$AMOEBA_MOTHER" ] || nc -w 3 $AMOEBA_MOTHER 9000 < /dev/null > /tmp/heard'], 'seconds': 8}})
     for second in (False, True):
-        with Lab('dial', given=['--config', f'amoeba={settled}'], second=second) as lab:
+        with Lab('dial', given=['--config', f'amoeba={settled}'], two_nets=second) as lab:
             named = lambda m, name: inside(m, 'sh', '-c', f'echo {name} > /tmp/who'); named(lab.mother, 'first'); inside(lab.mother, 'sh', '-c', 'setsid sh -c "while true; do nc -l -p 9000 -e cat /tmp/who; done" > /dev/null 2>&1 < /dev/null &')
             lab.adopt(); callers = lab.callers(60, 20, 30); own = next((d['address'] for d in machine(lab.mother)['shape']['devices'] if d['kind'] == 'net' and d['name'] == 'eth1'), ''); calls = lambda who, where: inside(who, 'sh', '-c', f'nc -w 3 {where} 9000 < /dev/null', check=False).strip()
             one = lab.judged(amoeba('divide', lab.mother), 40); named(one, 'daughter'); two = lab.judged(amoeba('divide', one), 20); named(two, 'granddaughter')

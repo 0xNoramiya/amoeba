@@ -74,13 +74,13 @@ class Said:
 
 class Lab:
     """A mother with rig/server in her, and a machine with callers and what the mother calls herself. `holds` is how many
-    MiB of memory the server fills, `given` what else vx is told when it makes the mother, `second` whether
-    she has a second net."""
-    def __init__(self, name, memory=None, work=0, holds=0, given=(), second=False):
+    MiB of memory the server fills, `given` what else vx is told when it makes the mother, `two_nets`
+    whether she has a second one."""
+    def __init__(self, name, memory=None, work=0, holds=0, given=(), two_nets=False):
         self.name, self.label, self.bad = name, ['--label', f'amoeba.family={name}'], 0; self.clean()
         self.network = self.made('network', 'create'); first = self.made('disk', 'from-image', BUSYBOX); vx('disk', 'wait', first)
         second = self.made('disk', 'copy', first); vx('disk', 'wait', second); net = ['--net', f'eth0={self.network}']
-        if second: given = ['--net', f'eth1={self.made("network", "create")}', *given]
+        if two_nets: given = ['--net', f'eth1={self.made("network", "create")}', *given]
         self.mother = self.made('machine', 'create', first, '--name', 'mother', *net, '--service', 'amoeba', *(['--memory', memory] if memory else []), *given, '--', 'sh', '-c', 'while [ ! -e /go ]; do sleep 0.1; done; [ ! -x /bulk ] || /bulk serve 7003 & exec /server $(cat /go)')
         self.outside = self.made('machine', 'create', second, '--name', 'callers', *net, '--', 'sleep', '86400')
         for m in (self.mother, self.outside): vx('machine', 'wait', m, 'running')
@@ -93,7 +93,7 @@ class Lab:
     def made(self, kind, verb, *w): return json.loads(vx(kind, verb, *self.label, '--json', *w))['id']
     def callers(self, talking, quiet, seconds, life=0, away=0):
         c = Said(self.outside, '/callers', str(talking), str(quiet), str(seconds), self.address, '7000', str(life), str(away)); c.until('connected '); return c
-    def adopt(self): say(amoeba('adopt', self.mother, '--port', '7000', '--port', '7002', '--port', '7003'))
+    def adopt(self): say(amoeba('adopt', self.mother, '--net', 'eth0', '--port', '7000', '--port', '7002', '--port', '7003'))
     def family(self): return amoeba('family', self.mother)[0]
     def members(self): return [m['machine'] for m in self.family()['family']['members']]
     def spread(self): f = self.family(); return dict(zip([m['machine'] for m in f['family']['members']], f['connections']))
