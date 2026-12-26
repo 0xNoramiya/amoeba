@@ -37,7 +37,7 @@ A division goes through these steps. Each is there because of what happens witho
 | 1 | *Prepare.* The mother notes the family address, so that the daughter wakes up knowing it, and where in her memory the generators are that the daughter has to seed anew. | The daughter has another address than her connections, and none of them lives on. |
 | 2 | *Write ahead.* Her memory goes to the pool once, as a point nobody uses. | Nothing breaks. The gate stays shut for as long as all of her memory takes to write, not only what changed since: `docs/pause.md`. |
 | 3 | *Halt.* If the mother has groups, the first packets of newcomers to them are held from here on. Then she is asked who is connected. | Who dials between the question and the gate would be with the mother, and the rest of the group with the daughter. |
-| 4 | *Gate.* Newcomers to the groups that stay are let in again. No packet of a moving connection passes, in either direction. What is said meanwhile is held. | Callers hear answers the daughter does not know she gave, and hang. |
+| 4 | *Gate.* Newcomers to the groups that stay are let in again. No packet of a moving connection passes, in either direction. What is said meanwhile is held. | Callers hear answers the daughter does not know she gave, and then nothing more. |
 | 5 | *Capture.* The mother's memory and disks at one instant, as a virtax point. | |
 | 6 | *Birth.* A machine is started from the point. | |
 | 7 | *Admit.* Our programs, at her tap since before she runs, know her as a member. She is written down as one, and as the one who has the groups that move. | virtax drops what she says in the family's name. |
@@ -91,6 +91,7 @@ On its way from a machine:
 - Listening sockets. Both halves accept. New callers go to whichever member has the fewest, and those of a group to where it is.
 - Timers, queues being consumed, cron jobs. What the mother did on her own account, both do from now on.
 - Random numbers a program made before the copy and has not used yet, and generators seeded once in its own code. Node keeps 128 UUIDs ready, and both halves hand out the same ones. `Math.random` goes on the same way in both.
+- What the search for generators does not look at. It covers the memory that belongs to a process alone and to no file, and finds OpenSSL 3's generators and pages marked with `MADV_WIPEONFORK`. A generator in memory that processes share, or of another library, goes on the same way in both.
 
 ## Errors
 
@@ -101,7 +102,8 @@ On its way from a machine:
 - all her callers are in one group, which is never split. A family that is watched does not try;
 - virtax refuses the capture, a disk or the start, for instance because the worker has no memory left;
 - a region of her memory consists of 64 layers already. We have not seen it happen. See Bugs;
-- the daughter does not report, or reports that a program in her still draws what her mother's does.
+- the daughter does not report, or reports that a program in her would still draw what her mother's does: a generator that was found before the capture is still there and could not be renewed, or a process that still runs could not be searched. The mother is asked the same before the gate is shut, and then the division does not begin;
+- the guest service is older than the daemon, and does not say whether that is so.
 
 If the daemon dies with the gate shut, the connections behind it wait. The next daemon lifts the gate, destroys what was not finished, and the mother carries on.
 
@@ -133,7 +135,7 @@ TLC finds this in `model/Division.tla` when the gate is left out, with a single 
 2. She says her first byte. The caller hears it, and acknowledges it.
 3. The daughter is born from the capture and is given the connection. As far as she knows, nothing was ever said on it.
 
-The caller has a byte that his machine never sent. When she says her own first byte, he takes it for the one he has and drops it, and she ignores what he acknowledges, because she did not send it. Neither end closes, and neither gets any further. The rig shows the same with real kernels: without the gate, 30 of 30 connections that were talking hang.
+The caller has a byte that his machine never sent. When she says her own first byte, he takes it for the one he has and drops it, and she ignores what he acknowledges, because she did not send it. Neither end closes, and neither gets any further. The rig shows the same with real kernels: without the gate, 30 of 30 connections that were talking heard nothing more until the test ended.
 
 With the gate, TLC goes through all states of the model, with two bytes each way, packets that are late, lost, repeated or out of order, and divisions called off at any point, and finds no such end.
 

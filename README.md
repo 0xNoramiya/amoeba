@@ -134,7 +134,7 @@ Every step is there because of what happens without it. The right column is meas
 |---|---|
 | **Gate.** Packets of the moving connections are stopped, both ways, and held. | 30 of 30 that talk heard nothing more until the test ended, 20 seconds later: they had heard answers the daughter does not know she gave |
 | **Capture** the mother, and start the daughter from the point. | |
-| **Address.** The daughter wakes up holding the family's address. | the same 30 hang, and the 10 silent ones get no answer |
+| **Address.** The daughter wakes up holding the family's address. | the same 30 hear nothing more, and the 10 silent ones get no answer |
 | **ARP rule.** She asks for hardware addresses in her own name. | the same: virtax refuses her questions as forged, and she never sends a packet |
 | **Open.** The moving connections are hers from here on, and what was held is passed on. | callers wait for retransmission timers: 1,083 ms at worst, not 563 ([`docs/pause.md`](docs/pause.md)) |
 | **Reap.** Each half's copies of the other's connections are made to speak, and reset. | callers notice nothing, and 10 dead connections stay in each half |
