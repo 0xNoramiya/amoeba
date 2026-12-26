@@ -1,0 +1,24 @@
+# python3 e2e/asked.py words, the daemon of 8869e3a with the tests of d205b54 on amoeba, 2026-12-26: whoever has a caller measures the way by the clock of the one who answered
+ 10.883s  the arena is mch_e298142dfdae228993f6, at 10.64.0.2, rooms by their names at port 7000
+ 10.931s  pass: a port where nobody listens is refused: amoeba: having her answer with SYN cookies: asking the guest service of mch_e298142dfdae228993f6 to Cookies: nobody listens at port 9999: start the program first
+ 10.946s  pass: and nothing is changed
+ 11.042s  mch_e298142dfdae228993f6 is the first of a family at 10.64.0.2
+ 11.979s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 400.429348}
+ 12.686s  pass: 60 rooms of one caller each are served: 61, the slowest after 30 ms
+ 12.748s  pass: who names no room gets to the first machine
+ 12.748s  pass: about half of them by each: [30, 30]
+ 43.171s  pass: said at once: {'way': 'at once', 'port': 41001, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 585, 'end': 'closed', 'ms': 17, 'at': 1798294476468}
+ 43.171s  pass: said in pieces: {'way': 'in pieces', 'port': 41002, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 1035, 'end': 'closed', 'ms': 157, 'at': 1798294476470}
+ 43.171s  pass: said byte by byte: {'way': 'byte by byte', 'port': 41003, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 1242, 'end': 'closed', 'ms': 226, 'at': 1798294476471}
+ 43.171s  pass: said after 4.5 s of silence: {'way': 'silent at first', 'port': 41010, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 14106, 'end': 'closed', 'ms': 4513, 'at': 1798294476471}
+ 43.171s  pass: said with much behind it: {'way': 'much at once', 'port': 41004, 'first': 'asked=GET /room/one yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy', 'bytes': 20501, 'again': 588, 'end': 'closed', 'ms': 15, 'at': 1798294476471}
+ 43.171s  pass: the last word is the name: {'way': 'ends with the name', 'port': 41008, 'first': 'asked=GET /room/one', 'bytes': 20020, 'again': 594, 'end': 'closed', 'ms': 15, 'at': 1798294476471}
+ 43.171s  pass: who names no room is served: {'way': 'no room', 'port': 41005, 'first': 'asked=POST /else HTTP/1.1', 'bytes': 20026, 'again': 591, 'end': 'closed', 'ms': 14, 'at': 1798294476471}
+ 43.171s  FAIL: nobody who has a caller takes the way for longer than anyone would who knows nothing of it: a second: what gets lost is said again after {'at once': 585, 'in pieces': 1035, 'byte by byte': 1242, 'much at once': 588, 'no room': 591, 'silent at first': 14106, 'ends with the name': 594, 'a room each': 672} ms
+ 43.171s  pass: who hangs up without a word is refused: {'way': 'no word', 'port': 41006, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 12, 'at': 1798294476471}
+ 43.171s  pass: who never finishes is refused after half a minute: {'way': 'never finished', 'port': 41007, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 30380, 'at': 1798294476471}
+ 43.171s  pass: 20 times from one port: {'way': 'again', 'port': 41009, 'of': 20, 'served': 20, 'slowest': 15, 'ends': ['closed']}
+ 43.953s  pass: let go of, she is as before: ['1', '2048']
+ 44.007s  pass: and serves
+1 failed
+exit 1

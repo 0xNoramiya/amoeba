@@ -17,5 +17,6 @@ What the commands said, as they said it. The first line of a file names the comm
 | `m10` | the third soak, the disk that stops, a fresh clone |
 | `m11` | groups: rooms that are never split, the demo with 16 of them, callers from outside |
 | `m12` | what a review found: each test failing on the code before (`*-before.txt`) and passing after, then everything once more |
+| `m13` | rooms behind one port: what it rests on, each fault with the test that found it (`*-before.txt`), callers from outside, then everything once more |
 
 A test that failed is here too, where it found something. "The tree of milestone 7" in a first line is the code as it was when `m7` was made.

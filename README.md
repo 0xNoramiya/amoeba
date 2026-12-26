@@ -164,7 +164,7 @@ Or all rooms are behind one port, and a group is what a newcomer asks for:
 sudo amoeba adopt MACHINE --port 8080 --group-by 'GET /room/([^ /?]+)'
 ```
 
-By the time somebody says which room they want, their connection is open. So one half answers the call and the other can take the connection from the first words on: both have the secret from which Linux makes SYN cookies, since one is a copy of the other. No sequence number is changed. How it works, and what it needs, is in [`docs/divide.md`](docs/divide.md#groups-that-are-asked-for).
+By the time somebody says which room they want, their connection is open. So one half answers the call and the other can take the connection from the first words on: both have the secret from which Linux makes SYN cookies, since one is a copy of the other. No sequence number, address or port is changed: only the timestamp that the first words echo. How it works, and what it needs, is in [`docs/divide.md`](docs/divide.md#groups-that-are-asked-for).
 
 What it cannot do is under [Limits](#limits).
 
@@ -184,10 +184,12 @@ Series differ, mostly in the tail. Three earlier ones had 433, 449 and 569 ms at
 
 | | |
 |---|---|
-| 1,000 divisions and retirements, four families at once | 800 connections and 749,000 short ones: none lost, none hanging, no wrong byte. Gate shut p50 687 ms, p99 1,359, worst 2,210. One division was called off after 5 s, while the server's disk stood still, and `make soak` counts that as a failure (`make soak`, `m12/soak.txt`) |
+| 1,000 divisions and retirements, four families at once | 800 connections and 749,000 short ones: none lost, none hanging, no wrong byte. Gate shut p50 687 ms, p99 1,359, worst 2,210. One division was called off after 5 s, while the server's disk stood still, and `make soak` counted that as a failure then. Since, up to 1 in 100 may be called off, and the number is always printed (`make soak`, `m12/soak.txt`) |
 | The arena, from 1 machine to 8 | 2,000 players, nobody cut off, in each of three runs with one room (`m8/demo.txt`) and three with 16, none of which was split (`make demo`, `m12/demo.txt`). The longest any player heard nothing in those three was 2,021, 1,702 and 1,731 ms. That is longer than the 1,028 above, which were measured with a small test server and not with the arena |
 | Eight rooms, from 1 machine to 8 while 480 players join | no tick in which a room was not whole. Gate shut 456 to 540 ms (`e2e/rooms.py grow`, `m12/e2e.txt`) |
 | Callers from outside: a runner of GitHub Actions, over the internet and raw TCP forwards | 100 connections, three divisions: none lost, none hanging, no wrong byte, longest silence 450 ms. All 100 begin with the same sequence numbers at both ends, both ways. So nothing in between ended TCP, and it was the callers' own connections that were divided (`e2e/outside.py`, the workflow `outside`, `m12/outside.txt`) |
+| Sixteen rooms behind one port, with callers from outside the same way | 1,060 players, 740 of whom joined while the machine divided three times, over 6 changes of the minute. No room was split, and nobody was lost. Of 3,701 short calls beside them all were served: p50 0.8 s, p99 4.0, slowest 47.6. The same calls to a program on the server itself, without a machine: 6 of 3,701 reset, p50 0.9 s, p99 3.0, slowest 5.2. The gates were shut for 0.6, 2.6 and 3.3 s, and the longest any player heard nothing was 27 s. The arena sends more than the server's way out passes, and [`docs/pause.md`](docs/pause.md#what-is-left) says what that does (`e2e/outside.py rooms`, `m13/outside.txt`) |
+| The same with callers on the server itself | 37,001 of 37,001 short calls served, 100 a second: p50 6 ms, p99 18, slowest 1.4 s. The gates were shut for 771, 461 and 469 ms, and all 1,060 players played on (`e2e/asked.py minutes`, `m13/e2e.txt`) |
 | The model of the gate | 195,777 states, no broken connection (`make model`, `m12/model.txt`) |
 
 ## Limits

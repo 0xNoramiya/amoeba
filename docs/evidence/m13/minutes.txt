@@ -1,0 +1,20 @@
+# python3 e2e/asked.py minutes, a4118c0 on amoeba, 2026-12-26 12:54 UTC, beside another family with 1,060 callers from outside
+  3.750s  the arena is mch_84a5bb561f11c6e7ef2c, at 10.64.0.4, rooms by their names at port 7000
+  3.824s  mch_84a5bb561f11c6e7ef2c is the first of a family at 10.64.0.4
+  8.526s  pass: every room is whole: {'second': 4, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'dial': 74, 'rate': 29.808347737692735, 'wants': 30, 'silence': 47}
+ 75.901s  pass: a division in whole rooms, and no stray is left: {'moved': 224, 'stayed': 224, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 2012.270138}
+ 75.901s  pass: nobody was lost so far: {'second': 67, 'players': 130, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'dial': 341, 'rate': 27.5071377996805, 'wants': 30, 'silence': 2066}
+168.877s  pass: a division in whole rooms, and no stray is left: {'moved': 157, 'stayed': 158, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 3257.1855840000003}
+168.877s  pass: nobody was lost so far: {'second': 160, 'players': 316, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'dial': 3418, 'rate': 33.466618697607295, 'wants': 30, 'silence': 3311}
+259.034s  pass: a division in whole rooms, and no stray is left: {'moved': 203, 'stayed': 203, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 3004.831577}
+259.035s  pass: nobody was lost so far: {'second': 250, 'players': 497, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'dial': 4443, 'rate': 32.56517247751974, 'wants': 30, 'silence': 3061}
+379.157s  6 changes of the minute by this server's clock
+379.157s  pass: every call was served: {'calls': 37001, 'served': 37001, 'slowest': 4545, 'failed': [], 'seconds': 370}
+382.058s  pass: nobody was lost: [{'second': 378, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'dial': 74, 'rate': 29.8759526843792, 'wants': 30, 'silence': 56}, {'second': 373, 'players': 740, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'dial': 4443, 'rate': 30.84022099443935, 'wants': 30, 'silence': 66}]
+382.485s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+382.515s  pass: each of the four has some: [265, 265, 265, 265]
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_e3f9ac31db527bcb9e04
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_e3f9ac31db527bcb9e04
+pass

@@ -101,6 +101,10 @@ Starting a machine from a point, and waiting for the point to be ready, is virta
 
 virtax's live Move holds a machine still for 31 ms at the median, by its own figures. Why that is another thing, and measured in another way, is in the [README](../README.md#move-and-amoeba).
 
+**Traffic from outside slows the server's disk.** In two runs with callers from outside a probe wrote 4 KiB and synced it, over and over. In 124 stretches of five seconds `eth0` passed more than 5,000 packets a second each way, and `fsync` took 105 ms: that is the middle one of their medians, and 138 the highest. In 167 stretches without traffic the highest was 4.0 ([`m13/disk.txt`](evidence/m13/disk.txt)). virtax writes a point down before the gate can open, so gates that are shut for half a second among callers on the same server were shut for up to 3.3 there ([`m13/outside.txt`](evidence/m13/outside.txt)). Why network and disk get in each other's way is below what we can see from inside a boxd machine.
+
+**The server's way out is narrow.** `eth0` never passed more than 13,300 packets a second (`m13/disk.txt`). What came faster waited 75 ms in its queue, and when that was full it was dropped. Whoever loses packets there waits for the kernel to send them again.
+
 **The server's disk sometimes stops.** In a soak on 26 December it did so twice in half an hour, and `e2e/freeze.py` saw it (`docs/evidence/m10/freezes.txt`). The disk had 67 to 151 writes to do, finished none of them for up to 4 seconds, and then all at once. The rest of the server went on: programs ran, sleeps ended in time, virtax's control node answered. Not the causes:
 
 - Too much to write: 2 to 4 MiB were dirty, and 13 to 15 in writeback.

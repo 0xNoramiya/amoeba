@@ -1,0 +1,31 @@
+# make rig on amoeba, 2026-12-26, d1dcf74
+bash rig/images.sh
+-rw-r--r-- 1 boxd boxd  2016446 Dec 26 14:32 rig/out/g.cpio.gz
+-rw-r--r-- 1 boxd boxd  2996216 Dec 26 14:32 rig/out/h.cpio.gz
+-rw-r--r-- 1 boxd boxd 55324815 Dec 26 02:50 rig/out/n.cpio.gz
+sudo python3 rig/divide.py
+
+   11.3s  callers connected
+   11.6s  p has 80 callers, 40 will move; gate closed for them
+   12.9s  d runs from a point of p
+   13.2s  d: holds 10.64.0.2 and 0 more for now
+   13.3s  d: processes=63 wiped=0 generators=0 ms=25.4
+   13.4s  gate open; d inherited 81 connections, 40 are hers
+   15.4s  copies left over: {'p': 0, 'd': 0} | let go of 0
+   15.5s  d has 40 callers, 20 will move; gate closed for them
+   16.8s  e runs from a point of d
+   17.1s  e: holds 10.64.0.2 and 1 more for now
+   17.1s  e: processes=63 wiped=0 generators=0 ms=22.5
+   17.2s  gate open; e inherited 41 connections, 20 are hers
+   19.1s  copies left over: {'d': 0, 'e': 0} | let go of 1
+   22.1s  p with 6 newcomers sent to e: talking=21 quiet=5 resets=60 closed=0 upstream_from=10.64.0.4 upstream_broke=2 beat=55
+   22.2s  d with 6 newcomers sent to e: talking=15 quiet=5 resets=60 closed=0 upstream_from=10.64.0.3 upstream_broke=1 beat=57
+   22.2s  e with 6 newcomers sent to e: talking=21 quiet=5 resets=60 closed=0 upstream_from=10.64.0.4 upstream_broke=2 beat=55
+
+FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=529143 ticks=23115 longest_silence=2.035s dialed=0 longest_dial=0.000s
+newcomers: FINAL connections=6 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=10417 ticks=288 longest_silence=0.011s dialed=0 longest_dial=0.000s
+UPSTREAM 10.64.0.2:37770 calls
+UPSTREAM 10.64.0.3:58408 calls
+UPSTREAM 10.64.0.4:38824 calls
+STAT gated_in=200 gated_out=165 steered_in=267315 steered_out=267483 strayed=171 no_member=0 kept_in=0 no_room=0 dialed=0 provoked=86 resets=150 standin_spoofed=106 standin_arp_refused=0
+exit 0

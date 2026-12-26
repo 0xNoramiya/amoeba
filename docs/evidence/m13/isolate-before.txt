@@ -1,0 +1,11 @@
+# python3 e2e/asked.py isolate, c520958 on amoeba, 2026-12-26 12:56 UTC: her words are counted after our programs are there, and held against her
+ 11.288s  the arena is mch_ac029a4930b4e3b8f503, at 10.64.0.4, rooms by their names at port 7000
+ 11.389s  mch_ac029a4930b4e3b8f503 is the first of a family at 10.64.0.4
+ 16.092s  pass: every room is whole: {'second': 4, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'dial': 74, 'rate': 30.10637531634098, 'wants': 30, 'silence': 43}
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_1cacba00ee27398da02c
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_1cacba00ee27398da02c
+amoeba isolate mch_ac029a4930b4e3b8f503 --caller 10.64.0.5:37686: amoeba: the division was called off, and nobody lost a connection: she spoke before our programs could judge it
+
+exit 1
