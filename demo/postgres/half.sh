@@ -81,7 +81,11 @@ start() {
 	[ -s "$PGDATA/PG_VERSION" ] || setup
 	touch $home/log; chown postgres $home/log
 	for port in $READERS; do bouncer "$port" 'user=reader'; done; bouncer $WRITERS ''
-	exec su-exec postgres postgres >> $home/log 2>&1
+	# Not in this shell's place: Postgres starts anew when any child of its own is killed, and a PgBouncer would be one.
+	su-exec postgres postgres >> $home/log 2>&1 &
+	main=$! code=0; trap 'kill -INT $main' INT TERM
+	while kill -0 $main 2> /dev/null; do code=0; wait $main || code=$?; done
+	exit $code
 }
 
 slot() { echo "half_$1"; }
@@ -94,9 +98,10 @@ before)
 	[ "$(ours -c 'select count(*) from pg_subscription')" = 0 ] || { say 'this one follows another, and only the first machine can be divided'; exit 1; }
 	# Of a division nobody could say the end of. Whoever came of one that went well is written down.
 	for left in $(ours -c 'select slot_name from pg_replication_slots where not active'); do [ -e "$home/has/$left" ] || drop "$left"; done
-	# Waits until every transaction of theirs has ended, and holds back what they say from then on.
-	[ -e $home/no-pause ] || pool $WRITERS PAUSE
-	ours -c "select pg_create_logical_replication_slot('$(slot "$AMOEBA_DIVISION")', 'pgoutput')" > /dev/null ;;
+	# Waits until every transaction that runs now has ended.
+	ours -c "select pg_create_logical_replication_slot('$(slot "$AMOEBA_DIVISION")', 'pgoutput')" > /dev/null
+	# Waits for theirs once more, and holds back what they say from then on. So it comes last: they wait for the cut only.
+	[ -e $home/no-pause ] || pool $WRITERS PAUSE ;;
 after)
 	[ -e $home/no-pause ] || pool $WRITERS RESUME || true
 	case $AMOEBA_OUTCOME in

@@ -94,7 +94,7 @@ if what in ('follow', 'no-pause'):
         if what == 'no-pause': inside(lab.mother, 'touch', '/amoeba/no-pause')
         wrong, gates, held, slowest, lost = [], [], [], [], 0; times = times or (20 if what == 'follow' else 10)
         for nth in range(1, times + 1):
-            benches = lab.run(8); time.sleep(3); d = amoeba('divide', lab.mother); daughter = d['daughter']; ends = [bench.ended() for bench in benches]; lost += not all(e[0] for e in ends)
+            benches = lab.run(12 if nth == 1 else 8); time.sleep(2); d = amoeba('divide', lab.mother); daughter = d['daughter']; ends = [bench.ended() for bench in benches]; lost += not all(e[0] for e in ends)
             why = '; '.join(d['remarks']) or lab.followed(daughter); alike, ours, hers = lab.same(daughter); gates.append(d['gate_shut_ms']); held.append(ends[0][2]); slowest.append(max(e[2] for e in ends[1:]))
             refused = [lab.sql(daughter, 'update steps set n = 0', user='writer', check=False), inside(daughter, 'sh', '-c', f"PGPASSWORD=writer psql -XqAt -h 127.0.0.1 -p {READERS[0]} -U writer app -c 'update steps set n = 0' 2>&1", check=False)]
             fine = not why and alike and (d['moved'], d['stayed']) == (20, 28) and 'read-only' in refused[0] and 'ERROR' in refused[1]; wrong += [] if fine else [nth]
