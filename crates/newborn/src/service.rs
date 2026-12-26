@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //! The guest service: virtax's init tells it that the machine started from a point, `amoebad` tells it which family.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::net::Ipv4Addr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
@@ -16,12 +16,12 @@ use tonic::{Request, Response, Status};
 
 use crate::proto::amoeba::newborn_server::{Newborn, NewbornServer};
 use crate::proto::amoeba::{
-    PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer, ReportRequest, Socket, SocketsAnswer,
-    SocketsRequest, SwapAnswer, SwapRequest,
+    CookiesAnswer, CookiesRequest, PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer,
+    ReportRequest, Socket, SocketsAnswer, SocketsRequest, SwapAnswer, SwapRequest,
 };
 use crate::proto::init::guest_server::{Guest, GuestServer};
 use crate::proto::init::{ConfigureAnswer, ConfigureRequest, HookAnswer, HookRequest, Moment};
-use crate::{fresh, links, program, sockets, swap};
+use crate::{cookies, fresh, links, program, sockets, swap};
 
 /// How long a note is good for when `amoebad` does not say.
 const NOTE: Duration = Duration::from_secs(60);
@@ -53,6 +53,8 @@ struct State {
     /// Where the mother's programs keep their generators, found before her callers had to wait.
     found: Option<fresh::Found>,
     born: Option<ReportAnswer>,
+    /// What was set for SYN cookies before we set it, by network namespace.
+    before: BTreeMap<PathBuf, cookies::Before>,
 }
 
 impl State {
@@ -258,7 +260,11 @@ impl Newborn for Service {
             };
             sockets.into_iter().map(socket).collect()
         };
-        Ok(Response::new(SocketsAnswer { sockets: list(seen.live), passing: list(seen.passing) }))
+        Ok(Response::new(SocketsAnswer {
+            sockets: list(seen.live),
+            passing: list(seen.passing),
+            clock: sockets::clock(),
+        }))
     }
 
     async fn release(&self, _: Request<ReleaseRequest>) -> Result<Response<ReleaseAnswer>, Status> {
@@ -270,6 +276,21 @@ impl Newborn for Service {
         };
         let borrowed: Vec<Ipv4Addr> = borrowed.iter().filter_map(|address| address.parse().ok()).collect();
         Ok(Response::new(ReleaseAnswer { released: links::release(&borrowed)? }))
+    }
+
+    async fn cookies(&self, request: Request<CookiesRequest>) -> Result<Response<CookiesAnswer>, Status> {
+        let CookiesRequest { ports, off } = request.into_inner();
+        let ports: Vec<u16> = ports.into_iter().filter_map(|port| port.try_into().ok()).collect();
+        let mut state = self.state();
+        if off {
+            cookies::off(Path::new(PROC), &std::mem::take(&mut state.before))?;
+        } else {
+            for (space, before) in cookies::on(Path::new(PROC), &ports)? {
+                // Asked twice, the second time finds what we set ourselves.
+                state.before.entry(space).or_insert(before);
+            }
+        }
+        Ok(Response::new(CookiesAnswer {}))
     }
 
     async fn swap(&self, request: Request<SwapRequest>) -> Result<Response<SwapAnswer>, Status> {

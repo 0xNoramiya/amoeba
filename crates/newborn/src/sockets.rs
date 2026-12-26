@@ -29,6 +29,24 @@ const TRIES: u32 = 3;
 pub struct Seen {
     pub live: BTreeSet<Socket>,
     pub passing: BTreeSet<Socket>,
+    /// When another machine asked.
+    pub clock: Option<Clock>,
+}
+
+/// How far the clock TCP goes by in one machine is behind that of whoever asked, and by how much that may be wrong. In
+/// microseconds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Clock {
+    pub behind: i64,
+    pub unsure: i64,
+}
+
+/// That clock here, in microseconds.
+pub fn clock() -> u64 {
+    let mut now = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+    // SAFETY: writes the time to where it is told.
+    unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &raw mut now) };
+    now.tv_sec as u64 * 1_000_000 + now.tv_nsec as u64 / 1_000
 }
 
 impl Seen {
@@ -114,16 +132,21 @@ pub fn all(proc: &Path) -> io::Result<Seen> {
     Err(io::Error::other("the processes end before they can be asked for their connections"))
 }
 
-/// `None` when all processes of a namespace have ended since they were listed: others may be in it by now.
-fn look_through(proc: &Path) -> io::Result<Option<Seen>> {
+/// The network namespaces of the machine, and for each process in one where it shows the connections there.
+pub fn spaces(proc: &Path) -> io::Result<BTreeMap<PathBuf, Vec<PathBuf>>> {
     let mut spaces = BTreeMap::<_, Vec<_>>::new();
     for pid in processes(proc)? {
         if let Some((space, net)) = space_of(proc.join(pid.to_string()))? {
             spaces.entry(space).or_default().push(net);
         }
     }
+    Ok(spaces)
+}
+
+/// `None` when all processes of a namespace have ended since they were listed: others may be in it by now.
+fn look_through(proc: &Path) -> io::Result<Option<Seen>> {
     let mut all = Seen::default();
-    for nets in spaces.into_values() {
+    for nets in spaces(proc)?.into_values() {
         let mut failed = None;
         let seen = nets.iter().find_map(|net| {
             let mut seen = Seen::default();

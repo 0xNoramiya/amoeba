@@ -14,6 +14,9 @@ service Newborn {
   rpc Release(ReleaseRequest) returns (ReleaseAnswer);
   // The daughter, before the gate opens: puts fakes where secrets are, in her files and in the memory of her processes.
   rpc Swap(SwapRequest) returns (SwapAnswer);
+  // The first machine, when her newcomers are led to where what they ask for is: has her kernel answer them with SYN
+  // cookies, and makes one, so that all her descendants have her secret. Or sets things back to how they were.
+  rpc Cookies(CookiesRequest) returns (CookiesAnswer);
 }
 
 message PrepareRequest {
@@ -50,7 +53,14 @@ message SocketsAnswer {
   repeated Socket sockets = 1;
   // Neither live nor gone: still being opened, or waiting for the caller's last word.
   repeated Socket passing = 2;
+  uint64 clock = 3;  // her CLOCK_MONOTONIC in microseconds: TCP goes by it, and in a copy it is behind
 }
+
+message CookiesRequest {
+  repeated uint32 ports = 1;
+  bool off = 2;
+}
+message CookiesAnswer {}
 
 message ReleaseRequest {}
 message ReleaseAnswer { uint32 released = 1; }

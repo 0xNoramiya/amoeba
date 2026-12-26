@@ -4,6 +4,7 @@
 //! `guest/newborn.c` is the reference: the same four things, in the same order. The order matters and [`links::hold`]
 //! says why.
 
+pub mod cookies;
 pub mod fresh;
 pub mod links;
 mod memory;
