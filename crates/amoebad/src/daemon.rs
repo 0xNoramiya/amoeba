@@ -340,13 +340,20 @@ impl Daemon {
                 }
             });
         }
-        // Taps nobody is written down for.
+        // One who is isolated is left to the upkeep: she may still run.
+        let isolated = |tap| self.programs().member(tap).is_some_and(|it| it.is_isolated());
+        self.forget_taps(|tap| programs::name_of(tap).is_none() || !isolated(tap))
+    }
+
+    /// Takes our programs from those taps nobody is written down for that `may` go. While a division is under way there
+    /// is one such tap that may not.
+    pub fn forget_taps(&self, may: impl Fn(u32) -> bool) -> Result<()> {
+        let taps = self.programs().taps()?;
         let known: BTreeSet<u32> =
             lock(&self.families).iter().flat_map(|family| family.members.iter().map(|member| member.tap)).collect();
-        let mut programs = self.programs();
-        for tap in programs.taps()?.into_iter().filter(|tap| !known.contains(tap)) {
+        for tap in taps.into_iter().filter(|tap| !known.contains(tap) && may(*tap)) {
             println!("tap {tap} belongs to nobody any more");
-            programs.dismiss(tap)?;
+            self.programs().dismiss(tap)?;
         }
         Ok(())
     }
@@ -362,9 +369,13 @@ impl Daemon {
         if !there(family.first()) {
             println!("{} is gone, and with her the door of the family", family.id());
             for member in &family.members {
-                self.programs().dismiss(member.tap)?;
-                if member != family.first() && there(member) {
+                let runs = member != family.first() && there(member);
+                if runs {
                     println!("  {} still runs, and no caller can reach her", member.machine);
+                }
+                // One who is isolated stays so for as long as she runs.
+                if !(runs && member.isolated) {
+                    self.programs().dismiss(member.tap)?;
                 }
             }
             return self.replace(|families| families.retain(|other| other.id() != family.id()));

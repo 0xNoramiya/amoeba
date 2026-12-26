@@ -284,11 +284,11 @@ impl Daemon {
     }
 
     /// Removes a daughter nobody calls any more. Until virtax has removed her she is written down, so that a failure
-    /// is tried again.
+    /// is tried again. Our programs are at her tap for as long as she runs.
     async fn part(&self, family: &Family, machine: &str) -> Result<()> {
         let member = family.member(machine).context("she is no member any more")?;
-        self.programs().dismiss(member.tap)?;
         self.cluster.destroy(machine).await?;
+        self.programs().dismiss(member.tap)?;
         self.change(family.id(), |family| family.members.retain(|other| other.machine != machine))?;
         println!("{machine} is retired");
         self.dish.tell("retired", machine, Value::Null);
@@ -297,6 +297,9 @@ impl Daemon {
 
     /// Tends every family that nobody else is busy with, each by itself: one that is stuck holds up no other.
     pub fn tend_all(self: &Arc<Self>) {
+        if let Err(error) = self.forget_taps(|tap| name_of(tap).is_none()) {
+            println!("taps that are gone: {error:#}");
+        }
         for id in self.ids() {
             let Ok(turn) = self.turn_of(&id) else { continue };
             let Ok(turn) = turn.try_lock_owned() else { continue };

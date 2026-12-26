@@ -123,7 +123,7 @@ impl Daemon {
 
     /// Plays what was held of these connections, now that their gate is open again.
     pub fn play(&self, flows: &[Flow]) {
-        for flow in flows {
+        for flow in flows.iter().filter(|_| !cfg!(feature = "without-open")) {
             let packets = self.held().take(flow);
             packets.iter().for_each(|(by, packet)| self.say(flow, *by, packet));
         }

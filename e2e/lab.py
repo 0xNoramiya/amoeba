@@ -99,8 +99,8 @@ class Lab:
         """What carries the family's label and belongs to no member."""
         label = ['--label', f'amoeba.family={self.mother}', '--json']; members = set(self.members())
         machines = [m['id'] for m in json.loads(vx('machine', 'list', *label))['machines'] if m['id'] not in members]
-        used = {d['disk'] for m in members for d in machine(m)['shape']['devices'] if d['kind'] == 'block'}
-        return machines + [p['id'] for p in json.loads(vx('point', 'list', *label))['points']] + [d['id'] for d in json.loads(vx('disk', 'list', *label))['disks'] if d['id'] not in used]
+        devices = [d for m in members for d in machine(m)['shape']['devices']]; used = {d['disk'] for d in devices if d['kind'] == 'block'} | {d['network'] for d in devices if d['kind'] == 'net'}
+        return machines + [p['id'] for p in json.loads(vx('point', 'list', *label))['points']] + [x['id'] for kind in ('disk', 'network') for x in json.loads(vx(kind, 'list', *label))[kind + 's'] if x['id'] not in used]
     def judged(self, d, moved):
         self.is_('half of them move, and no stray is left', d['moved'] == moved and d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'rounds', 'strays_left', 'remarks')})
         say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); return d['daughter']
@@ -119,7 +119,7 @@ class Lab:
         for m in mothers:  # her daughters carry her id
             label = ['--label', f'amoeba.family={m}']
             for d in ours('machine', label): self.gone(d)
-            for kind in ('point', 'disk'):
+            for kind in ('point', 'disk', 'network'):
                 for x in ours(kind, label): vx(kind, 'remove', x, check=False)
         for m in mothers: self.gone(m)
         for kind in ('point', 'disk', 'network'):

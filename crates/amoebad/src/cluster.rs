@@ -16,7 +16,7 @@ use prost::Message;
 use tokio_stream::StreamExt;
 use virtax::{Block, Client, Device, Egress, EnvValue, Machine, Net, Phase, Point};
 
-/// On every machine, disk and point the daemon makes: the first machine's id.
+/// On every machine, disk, point and network the daemon makes: the first machine's id.
 pub const FAMILY: &str = "amoeba.family";
 const MOTHER: &str = "amoeba.mother";
 const SERVICE: &str = "amoeba";
@@ -63,7 +63,8 @@ impl Cluster {
     }
 
     /// Has a daughter started from the point, on her mother's networks. Her address is known at once. One who is
-    /// isolated gets no way to the outside from virtax, and none to other machines from our programs.
+    /// isolated is on a network nobody else is on, with no way to the outside: she can start before our programs are at
+    /// her tap, and run on after they are gone.
     pub async fn birth(
         &self,
         mother: &Machine,
@@ -81,8 +82,13 @@ impl Cluster {
             .label(FAMILY, family)
             .label(MOTHER, mother.id.to_string());
         for net in mother.shape.nets() {
-            let egress = if isolated { Egress::Nothing } else { net.egress.clone() };
-            daughter = daughter.net(Net::new(&net.name, &net.network).egress(egress));
+            daughter = daughter.net(if isolated {
+                let alone = self.0.networks().create().name("amoeba").label(FAMILY, family);
+                let alone = alone.label(MOTHER, mother.id.to_string()).await.context("a network of her own")?;
+                Net::new(&net.name, &alone.id).egress(Egress::Nothing)
+            } else {
+                Net::new(&net.name, &net.network).egress(net.egress.clone())
+            });
         }
         for block in others {
             daughter = daughter.block(block);
@@ -110,17 +116,23 @@ impl Cluster {
         Ok(())
     }
 
-    /// Stops and removes a machine the daemon made, and the disks it made for her. A disk somebody else gave her stays.
+    /// Stops and removes a machine the daemon made, and the disks and the network it made for her. A disk somebody else
+    /// gave her stays.
     pub async fn destroy(&self, machine: &str) -> Result<()> {
         let machine = self.0.machines().get(machine).await?;
-        anyhow::ensure!(machine.labels.contains_key(FAMILY), "{} was not made by Amoeba", machine.id);
+        let family = machine.labels.get(FAMILY).with_context(|| format!("{} was not made by Amoeba", machine.id))?;
         // One that is still being started counts as stopped, and cannot be removed.
         if machine.phase != Phase::Stopped || machine.wanted != Phase::Stopped {
             self.0.machine(&machine.id).stop().force().wait().await?;
         }
         for disk in self.0.machine(&machine.id).remove().await?.left {
-            if self.0.disks().get(&disk).await?.labels.contains_key(FAMILY) {
+            if self.0.disks().get(&disk).await?.labels.get(FAMILY) == Some(family) {
                 self.0.disk(&disk).remove().await?;
+            }
+        }
+        for net in machine.shape.nets() {
+            if self.0.networks().get(&net.network).await?.labels.get(FAMILY) == Some(family) {
+                self.0.network(&net.network).remove().await?;
             }
         }
         Ok(())
@@ -143,6 +155,12 @@ impl Cluster {
         for disk in self.0.disks().list().label(FAMILY, family).unused().await? {
             self.0.disk(&disk.id).remove().await?;
             removed.push(disk.id.to_string());
+        }
+        for network in self.0.networks().list().label(FAMILY, family).await? {
+            if self.0.machines().list().network(&network.id).await?.is_empty() {
+                self.0.network(&network.id).remove().await?;
+                removed.push(network.id.to_string());
+            }
         }
         Ok(removed)
     }

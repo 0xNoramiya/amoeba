@@ -7,6 +7,8 @@
 /rig/callers
 /rig/upstream
 /rig/wipes
+/rig/boring
+/rig/knock
 /rig/reseed
 /guest/newborn
 node_modules/

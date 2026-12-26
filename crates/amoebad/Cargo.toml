@@ -12,6 +12,10 @@ publish.workspace = true
 name = "amoeba"
 path = "src/main.rs"
 
+[features]
+# For a measurement: what was held at the gate is thrown away when it opens, so that callers wait for their timers.
+without-open = []
+
 [dependencies]
 anyhow.workspace = true
 aya = "0.16"

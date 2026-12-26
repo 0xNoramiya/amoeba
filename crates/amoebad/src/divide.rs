@@ -9,6 +9,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
+use newborn::proto::amoeba::ReportAnswer;
 use newborn::sockets::{Seen, Socket};
 use newborn::swap::{Pair, Swapped};
 use serde::{Deserialize, Serialize};
@@ -110,6 +111,23 @@ pub struct Division {
     pub remarks: Vec<String>,
 }
 
+/// Whether a daughter who says this of her birth may have callers: she holds the family's address, and none of her
+/// programs draws the random numbers of her mother's.
+fn may_have_callers(report: &ReportAnswer, family: Ipv4Addr, generation: u32) -> Result<()> {
+    ensure!(
+        report.family == family.to_string() && report.generation == generation,
+        "the daughter does not hold the family address: {:?}",
+        report.failed
+    );
+    ensure!(report.stale.is_empty(), "random numbers may be the mother's in {}", report.stale.join("; "));
+    // A guest service of before it was asked leaves it at that. She has the one that was in her mother.
+    ensure!(
+        report.fresh && report.processes > 0,
+        "her guest service does not say that her programs draw random numbers of their own: is it older than the daemon?"
+    );
+    Ok(())
+}
+
 /// The tap virtax gives the machine at `address`, as soon as there is one. What the map says of a machine that had the
 /// address before leads to a tap that is gone.
 async fn tapped(address: Ipv4Addr) -> u32 {
@@ -119,6 +137,13 @@ async fn tapped(address: Ipv4Addr) -> u32 {
             _ => tokio::time::sleep(Duration::from_millis(2)).await,
         }
     }
+}
+
+/// How many packets the machine behind a tap has said.
+fn said_by(tap: u32) -> Result<u64> {
+    let name = name_of(tap).context("her tap is gone")?;
+    let said = std::fs::read_to_string(format!("/sys/class/net/{name}/statistics/rx_packets"))?;
+    Ok(said.trim().parse()?)
 }
 
 struct Steps(Instant, Vec<(String, f64)>);
@@ -326,6 +351,8 @@ impl Daemon {
             *tap = Some(member.tap);
             let (daemon, family, she) = (self.clone(), family.clone(), member.clone());
             tokio::task::spawn_blocking(move || daemon.bring_in(&family, &she)).await?.context("her programs")?;
+            // On a network of her own she still reaches virtax's name server.
+            ensure!(!isolated || said_by(member.tap)? == 0, "she spoke before our programs could judge it");
             Ok(member)
         };
         let running = async { self.cluster.running(&daughter).await.context("her start") };
@@ -341,12 +368,7 @@ impl Daemon {
             tokio::time::sleep(Duration::from_millis(5)).await;
         };
         steps.done("born");
-        ensure!(
-            report.family == family.address.to_string() && report.generation == member.generation,
-            "the daughter does not hold the family address: {:?}",
-            report.failed
-        );
-        ensure!(report.processes > 0, "her programs still draw what her mother's do: {:?}", report.failed);
+        may_have_callers(&report, family.address, member.generation)?;
         let borrowed = report.borrowed.iter().filter_map(|address| address.parse().ok()).collect();
         let remarks = report.failed;
         Ok(Born { machine: daughter, point, member, borrowed, remarks, swapped: None, recording: None })
@@ -419,14 +441,15 @@ impl Daemon {
         }
         let _ = self.cluster.release(&mother.machine).await;
         match self.cluster.sweep(family.id(), &known).await {
-            Ok(removed) => println!("  removed {removed:?}"),
+            Ok(removed) => {
+                println!("  removed {removed:?}");
+                // Only now that she runs no more.
+                if let Some(Err(error)) = tap.map(|tap| self.programs().dismiss(tap)) {
+                    println!("  her programs stay: {error:#}");
+                }
+            }
+            // She may run on, so our programs stay at her tap. The upkeep takes them away once it is gone.
             Err(error) => println!("  what is left of it goes before the next division: {error:#}"),
-        }
-        // After her tap is gone, so that nothing is attached to it any more.
-        if let Some(tap) = tap
-            && let Err(error) = self.programs().dismiss(tap)
-        {
-            println!("  her programs stay at tap {tap}: {error:#}");
         }
         why
     }
@@ -500,6 +523,19 @@ mod tests {
         let live =
             live.flat_map(|(at, (port, many))| (0..*many).map(move |it| socket(*port, 40000 + at as u16 * 1000 + it)));
         Seen { live: live.collect(), passing: BTreeSet::new() }
+    }
+
+    #[test]
+    fn a_daughter_whose_programs_may_draw_as_her_mothers_do_has_no_callers() {
+        let good =
+            ReportAnswer { family: HERE.to_string(), generation: 2, processes: 9, fresh: true, ..Default::default() };
+        assert!(may_have_callers(&good, HERE, 2).is_ok());
+        assert!(may_have_callers(&good, HERE, 3).is_err() && may_have_callers(&good, DOOR.into(), 2).is_err());
+        let stale = vec!["node (41): its generator at 7f00: Input/output error".to_owned()];
+        let why = may_have_callers(&ReportAnswer { stale, fresh: false, ..good.clone() }, HERE, 2).unwrap_err();
+        assert!(why.to_string().contains("node (41)"), "{why}");
+        assert!(may_have_callers(&ReportAnswer { fresh: false, ..good.clone() }, HERE, 2).is_err(), "an old service");
+        assert!(may_have_callers(&ReportAnswer { processes: 0, ..good }, HERE, 2).is_err());
     }
 
     #[test]
