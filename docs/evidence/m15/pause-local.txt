@@ -1,0 +1,38 @@
+# python3 e2e/pause.py 20 at 7eaed87, 26 December 2026, on amoeba-2: virtax's pool is a file on the server's disk. First the load and the date
+2.91 1.67 0.84 1/481 57779
+Sat Dec 26 15:25:32 UTC 2026
+  6.182s  mother mch_ecf0ec2217d1f37ff9eb at 10.64.0.2, callers mch_f9f97b5d9bef38a4edd0
+  6.273s  mch_ecf0ec2217d1f37ff9eb is the first of a family at 10.64.0.2
+ 77.201s  pass: nothing divides, 10 times for 5.1 s: everybody tells: 2000
+ 82.346s  pass: run 0: nobody is lost: [100, 100, []]
+ 90.504s  pass: run 1: nobody is lost: [100, 100, []]
+ 98.514s  pass: run 2: nobody is lost: [100, 100, []]
+106.578s  pass: run 3: nobody is lost: [100, 100, []]
+114.558s  pass: run 4: nobody is lost: [100, 100, []]
+122.129s  pass: run 5: nobody is lost: [100, 100, []]
+129.652s  pass: run 6: nobody is lost: [100, 100, []]
+137.099s  pass: run 7: nobody is lost: [100, 100, []]
+144.007s  pass: run 8: nobody is lost: [100, 100, []]
+152.125s  pass: run 9: nobody is lost: [100, 100, []]
+160.119s  pass: run 10: nobody is lost: [100, 100, []]
+168.140s  pass: run 11: nobody is lost: [100, 100, []]
+176.214s  pass: run 12: nobody is lost: [100, 100, []]
+184.253s  pass: run 13: nobody is lost: [100, 100, []]
+191.749s  pass: run 14: nobody is lost: [100, 100, []]
+199.078s  pass: run 15: nobody is lost: [100, 100, []]
+206.823s  pass: run 16: nobody is lost: [100, 100, []]
+214.063s  pass: run 17: nobody is lost: [100, 100, []]
+222.330s  pass: run 18: nobody is lost: [100, 100, []]
+230.235s  pass: run 19: nobody is lost: [100, 100, []]
+  milliseconds                 p50     p99   worst   (of)
+  silence, moved               433     550     552   (2000)
+  silence, stayed               49     108     111   (2000)
+  silence, undivided            16      24      25   (2000)
+  wait, moved                  428     497     541   (2000)
+  wait, stayed                  16      95      98   (2000)
+  wait, undivided               11      20      21   (2000)
+  gate shut                    423     464     464   (20)
+  worst silence of each run: 387 387 406 411 413 416 426 429 442 443 446 447 447 454 458 466 471 476 482 552
+  steps, p50 and worst: searched 113.2 143.8, written ahead 65.0 88.2, listed 54.0 73.1, gate 0.2 0.4, capture 2.2 2.8, point ready 68.2 82.8, disks 2.2 2.7, placed 1.6 1.9, running 335.4 375.8, born 4.4 24.8, admit 0.1 0.2, open 8.2 26.4, reap 709.3 725.3, release 15.0 17.8
+pass
+exit 0
