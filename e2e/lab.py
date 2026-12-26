@@ -53,11 +53,11 @@ def killed(lab):
         time.sleep(0.05)
     sys.exit('the daemon did not come back')
 def order(m): return subprocess.Popen(['sudo', 'amoeba', 'divide', m], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-def at_the_gate(m):
-    """Orders a division, and returns as soon as its gate is shut."""
+def at_the_gate(m, step='gate'):
+    """Orders a division, and returns as soon as its gate is shut, or another step is done."""
     log = subprocess.Popen(['sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat', '-n', '0', '-f'], stdout=subprocess.PIPE, text=True); time.sleep(0.5); it = order(m)
     for line in log.stdout:
-        if re.match(r' *(gate:|divided|called off)', line): break
+        if re.match(rf' *({step}:|divided|called off)', line): break
     log.stdout.close(); return it
 
 def silence(m, silent):

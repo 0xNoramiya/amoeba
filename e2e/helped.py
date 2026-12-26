@@ -59,9 +59,7 @@ if what == 'slow':
 
 if what == 'silent':
     with Lab('silent', given=['--config', f'amoeba={json.dumps({"on_settled": {"command": ["/bin/sh", "-c", "echo settled >> /tmp/hooks"]}})}']) as lab:
-        lab.adopt(); callers = lab.callers(40, 20, 75); d = amoeba('divide', lab.mother)['daughter']; silence(d, True); it = order(lab.mother)
-        while len(lab.members()) < 3: time.sleep(0.02)
-        killed(lab); it.communicate(); last = lab.members()[-1]; t = time.monotonic(); settled = lambda: 'settled' in inside(last, 'cat', '/tmp/hooks', check=False)
+        lab.adopt(); callers = lab.callers(40, 20, 75); d = amoeba('divide', lab.mother)['daughter']; silence(d, True); it = at_the_gate(lab.mother, 'open'); killed(lab); it.communicate(); last = lab.members()[-1]; t = time.monotonic(); settled = lambda: 'settled' in inside(last, 'cat', '/tmp/hooks', check=False)
         while not settled() and time.monotonic() - t < 40: time.sleep(0.5)
         lab.is_('the new daughter settles, though a member does not answer', settled() and last != d, f'{time.monotonic() - t:.0f} s later'); silence(d, False); lab.nothing_lost('nobody was lost', callers)
 
