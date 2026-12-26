@@ -116,7 +116,7 @@ On its way from a machine:
 
 `adopt` with `--group-by` fails, and changes nothing, when nobody in the machine listens at one of the ports: start the program first. A program that is started again in a new network namespace has none of the settings, and needs another `adopt`.
 
-If the daemon dies with the gate shut, the connections behind it wait. The next daemon lifts the gate, destroys what was not finished, and the mother carries on.
+If the daemon dies with the gate shut, the connections behind it wait. The next daemon lifts the gate, destroys what was not finished, and the mother carries on. What was left to do in each half it does for each member by herself, so one whose guest service does not answer keeps nobody else waiting.
 
 ## Notes
 
@@ -180,9 +180,9 @@ Each runs where the program runs, in its namespaces, with `AMOEBA_FAMILY` (the a
 | `after_division` | in the mother, once: as soon as the gate is open, or the division is called off. Her guest service runs it by itself if the daemon dies in between | `AMOEBA_OUTCOME`: `divided`, `called-off`, or `unknown` when nobody came to say. Then it runs once more when a daemon is back that knows. `AMOEBA_DAUGHTER` and `AMOEBA_DAUGHTER_ADDRESS` | a remark on the division |
 | `on_born` | in the daughter, before the gate opens. Callers wait for it, 2 seconds at most, and then it runs on | | a remark |
 | `on_settled` | in the daughter, when her copies of the other half's connections are gone | `AMOEBA_MOTHER` and `AMOEBA_FIRST`: where she can call her mother, and the first machine | a remark |
-| `on_gone` | in the mother, when a daughter has retired or died, also if that was while no daemon ran. In the first machine, if the mother is gone too | `AMOEBA_DAUGHTER`, and the `AMOEBA_DIVISION` she came by | it runs again every 5 seconds until it does not |
+| `on_gone` | in the mother, when a daughter has retired or died, also if that was while no daemon ran. In the first machine, if the mother is gone too | `AMOEBA_DAUGHTER`, and the `AMOEBA_DIVISION` she came by | it runs again every 5 seconds until it does not. When you let go of the first machine it is waited for, for 10 seconds, and the answer names whoever she could not be told of |
 
-A command with `seconds` is killed when they are over, with all that it started, and that counts as failing. It gets 5 when nothing is said, and 60 at most. `before_division` runs before anybody waits, so it lengthens no silence, unless it makes the program itself wait: that lasts until `after_division` has run.
+A command with `seconds` is killed when they are over, with all that it started, and that counts as failing. It gets 5 when nothing is said, and 60 at most. `before_division` runs before anybody waits, so it lengthens no silence, unless it makes the program itself wait: that lasts until `after_division` has run. `after_division` never begins before `before_division` has ended, also when the daemon dies in between. While `on_settled` and `after_division` run, the family is looked after as always: whoever is gone is noticed, and newcomers come to the daughter too.
 
 **Who moved.** Before the first copy is reset, `/run/amoeba/moved` is there in both halves:
 
@@ -198,7 +198,7 @@ A command with `seconds` is killed when they are over, with all that it started,
 {"family": "10.64.0.3", "generation": 2, "mother": "10.64.0.6", "first": "10.64.1.2"}
 ```
 
-`e2e/helped.py` tries all of it but `on_gone`, and that is in `e2e/postgres.py gone`. [Dividing a Postgres](postgres.md) uses it.
+`e2e/helped.py` tries all of it, and `e2e/postgres.py gone` tries `on_gone` with every way a daughter can end. [Dividing a Postgres](postgres.md) uses it.
 
 ### What the gate is for
 

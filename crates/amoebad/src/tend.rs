@@ -13,7 +13,7 @@ use serde_json::Value;
 use tokio::task::JoinSet;
 
 use crate::asks::silent;
-use crate::daemon::Daemon;
+use crate::daemon::{Daemon, UPKEEP};
 use crate::divide::Who;
 use crate::family::{Family, Member, Watch, can_part};
 use crate::programs::{ASKS, Flow, Home, Owner, name_of};
@@ -62,6 +62,9 @@ impl Missing {
         closed.map(|(entry, _)| entry).collect()
     }
 }
+
+/// A family, what its members say, and what that comes to.
+type Looked = (Family, BTreeMap<u32, Result<Seen>>, Vec<Look>);
 
 /// The processors of a member, and what she had used of them at the last look.
 struct Processors {
@@ -173,13 +176,7 @@ fn used(vmm: i32) -> Option<Duration> {
 impl Daemon {
     /// Looks after a family once. Whoever calls has its turn.
     pub async fn tend(self: &Arc<Self>, id: &str) -> Result<Option<Wish>> {
-        self.look_after(&self.family_of(id)?)?;
-        // She may have been the first.
-        let Ok(family) = self.family_of(id) else { return Ok(None) };
-        self.tell_of_the_gone(&family);
-        let asked = Instant::now();
-        let seen = self.seen(&family).await;
-        let looks = self.keep_up(&family, &seen, asked)?;
+        let Some((family, seen, looks)) = self.look(id).await? else { return Ok(None) };
         if let Some(asks) = &family.asks {
             self.keep_time(&family, &seen);
             let asked = |port| self.programs().newcomers(family.door(), port) == Some(ASKS);
@@ -209,6 +206,35 @@ impl Daemon {
         let tended = tended.entry(id.to_owned()).or_default();
         tended.loads = loads;
         Ok(family.watch.as_ref().and_then(|watch| tended.judge.wish(watch, Instant::now(), family.door(), &looks)))
+    }
+
+    /// What cannot wait: who is gone, whose connections are closed and who gets the next newcomer. `None` when the family
+    /// is no more.
+    async fn look(self: &Arc<Self>, id: &str) -> Result<Option<Looked>> {
+        self.look_after(&self.family_of(id)?)?;
+        // She may have been the first.
+        let Ok(family) = self.family_of(id) else { return Ok(None) };
+        self.tell_of_the_gone(&family);
+        let asked = Instant::now();
+        let seen = self.seen(&family).await;
+        let looks = self.keep_up(&family, &seen, asked)?;
+        Ok(Some((family, seen, looks)))
+    }
+
+    /// Does `work` for a family whose turn it has, and that much of the upkeep meanwhile.
+    pub async fn beside<T>(self: &Arc<Self>, id: &str, work: impl Future<Output = T>) -> T {
+        let looking = async {
+            loop {
+                tokio::time::sleep(UPKEEP).await;
+                if let Err(error) = self.look(id).await {
+                    self.say_once(id, format!("looking after {id}: {error:#}"));
+                }
+            }
+        };
+        tokio::select! {
+            done = work => done,
+            () = looking => unreachable!("it has no end"),
+        }
     }
 
     /// The connections of every member, or why one did not say.

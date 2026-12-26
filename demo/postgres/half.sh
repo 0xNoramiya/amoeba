@@ -104,8 +104,10 @@ case $1 in
 start) start ;;
 before)
 	[ "$(ours -c 'select count(*) from pg_subscription')" = 0 ] || { say 'this one follows another, and only the first machine can be divided'; exit 1; }
-	# Of a division nobody could say the end of. Whoever came of one that went well is written down.
-	for left in $(ours -c 'select slot_name from pg_replication_slots where not active'); do [ -e "$home/has/$left" ] || drop "$left"; done
+	# Of a division nobody could say the end of. Whoever came of one that went well is written down. Not of this one: a
+	# family that was let go of and adopted again counts from one. Slots by any other name are somebody else's.
+	rm -f "$home/has/$(slot "$AMOEBA_DIVISION")"
+	for left in $(ours -c "select slot_name from pg_replication_slots where not active and slot_name like 'half\\_%'"); do [ -e "$home/has/$left" ] || drop "$left"; done
 	# Waits until every transaction that runs now has ended.
 	ours -c "select pg_create_logical_replication_slot('$(slot "$AMOEBA_DIVISION")', 'pgoutput')" > /dev/null
 	# Waits for theirs once more, and holds back what they say from then on. So it comes last: they wait for the cut only.

@@ -3,6 +3,7 @@
 """What a program gets that wants to help with its own division.
   . ~/virtax-one/env; bash deploy/install.sh; bash rig/images.sh; cargo build --release --target x86_64-unknown-linux-musl -p swarm; python3 e2e/helped.py WHAT
   hooks     a command before each division and one after it, in the mother: when it divides, when the first command fails or takes too long, when it is called off, and when the daemon dies
+  slow      the family is looked after while a daughter takes long to settle; one member who does not answer holds nobody up after a restart; the first machine is let go of right after her last daughter, and hears that she is gone
   pinned    a group that stays with the first machine however large it is, by its port and by its name
   moved     each half knows who went to the other one before their connections end in it, and the arena announces nobody as gone
   dial      whom a daughter reaches when she calls her mother
@@ -14,11 +15,11 @@ if f"what == '{what}'" not in open(__file__).read(): sys.exit(f'no such test: {w
 
 if what == 'hooks':
     LOG = '/tmp/hooks'; hook = lambda script, seconds: {'command': ['/bin/sh', '-c', script], 'seconds': seconds}
-    config = {'before_division': hook(f'echo before $AMOEBA_FAMILY $AMOEBA_GENERATION >> {LOG}; [ ! -e /tmp/refuse ] || exit 3; [ ! -e /tmp/stuck ] || sleep 77', 2),
+    config = {'before_division': hook(f'echo before $AMOEBA_FAMILY $AMOEBA_GENERATION >> {LOG}; [ ! -e /tmp/refuse ] || exit 3; [ ! -e /tmp/stuck ] || sleep 77; [ ! -e /tmp/slowly ] || {{ sleep 1.5; echo slept >> {LOG}; }}', 2),
               'after_division': hook(f'echo after $AMOEBA_OUTCOME $AMOEBA_GENERATION $AMOEBA_DAUGHTER $AMOEBA_DAUGHTER_ADDRESS >> {LOG}', 5)}
     with Lab('hooks', given=['--config', f'amoeba={json.dumps(config)}']) as lab:
         lab.adopt(); callers = lab.callers(60, 20, 75); said = lambda m=lab.mother: inside(m, 'cat', LOG, check=False).splitlines(); first = f'before {lab.address}'
-        def clear(): inside(lab.mother, 'rm', '-f', LOG, '/tmp/refuse', '/tmp/stuck')
+        def clear(): inside(lab.mother, 'rm', '-f', LOG, '/tmp/refuse', '/tmp/stuck', '/tmp/slowly')
         d = amoeba('divide', lab.mother); daughter = lab.judged(d, 40); lab.is_('both ran in the mother, in this order', said() == [f'{first} 1', f'after divided 1 {daughter} {address(daughter)}'], said())
         lab.is_('the daughter was copied between them, and runs neither', said(daughter) == [f'{first} 1'], said(daughter)); lab.is_('it is one of the steps', 'prepared' in [k for k, _ in d['steps']]); clear()
         shut = lab.family()['counts']['gated_in']
@@ -36,8 +37,26 @@ if what == 'hooks':
             while len(said()) < len(says) and time.monotonic() - t < 50: time.sleep(0.5)
             return said() == says, [said(), f'{time.monotonic() - t:.0f} s later']
         it = at_the_gate(lab.mother); killed(lab); it.communicate(); lab.is_('when the daemon dies in between, the next one says how it ended', *second([f'{first} 1', 'after called-off 1'])); clear()
+        inside(lab.mother, 'touch', '/tmp/slowly'); it = order(lab.mother)
+        while said() != [f'{first} 1']: time.sleep(0.05)
+        killed(lab); it.communicate(); lab.is_('when it dies while the first command runs, the second one waits for its end', *second([f'{first} 1', 'slept', 'after called-off 1'])); clear()
         it = at_the_gate(lab.mother); sh('sudo', 'systemctl', 'stop', 'amoeba'); it.communicate(); lab.is_('when none comes, it runs all the same', *second([f'{first} 1', 'after unknown 1']))
         sh('sudo', 'systemctl', 'start', 'amoeba'); lab.is_('and once more when one comes after all', *second([f'{first} 1', 'after unknown 1', 'after called-off 1'])); lab.nothing_lost('no caller noticed any of it', callers)
+
+if what == 'slow':
+    LOG = '/tmp/hooks'; hook = lambda script, seconds: {'command': ['/bin/sh', '-c', script], 'seconds': seconds}
+    config = {'on_settled': hook(f'sleep 7; echo settled >> {LOG}', 9), 'on_gone': hook(f'echo gone $AMOEBA_DAUGHTER >> {LOG}', 5)}
+    with Lab('slow', given=['--config', f'amoeba={json.dumps(config)}']) as lab:
+        lab.adopt(); callers = lab.callers(40, 0, 40); said = lambda: inside(lab.mother, 'cat', LOG, check=False).splitlines(); it = order(lab.mother)
+        while len(lab.members()) < 2: time.sleep(0.05)
+        d = lab.members()[1]; time.sleep(3); had = len(lab.hers(d)); more = lab.callers(20, 0, 15); has = len(lab.hers(d)); lab.is_('newcomers come to a daughter who has not settled yet', it.poll() is None and has - had >= 10, f'{had} callers, then {has}'); it.communicate()
+        inside(d, 'sh', '-c', 'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != newborn ] || kill -STOP ${p#/proc/}; done'); killed(lab); t = time.monotonic(); it = amoeba('divide', lab.mother, check=False); took = time.monotonic() - t
+        lab.is_('one who does not answer holds nobody up after the daemon has died', isinstance(it, dict) and took < 30, f'{took:.0f} s: {it if isinstance(it, str) else ""}')
+        inside(d, 'sh', '-c', 'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != newborn ] || kill -CONT ${p#/proc/}; done'); lab.nothing_lost('nobody was lost', callers); lab.nothing_lost('nor of those who came later', more)
+        ds = lab.members()[1:]
+        for d in ds: say(sh('sudo', 'amoeba', 'retire', d, '--drain').strip())
+        say(sh('sudo', 'amoeba', 'retire', lab.mother).strip()); lab.is_('the first machine heard of both who are gone, though she was let go of at once', sorted(said()) == sorted(f'gone {d}' for d in ds), said())
+        sys.exit(lab.end())
 
 if what == 'pinned':
     ROOMS = 4

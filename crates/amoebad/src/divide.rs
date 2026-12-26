@@ -383,12 +383,20 @@ impl Daemon {
         steps.done("reap");
         remark("the daughter's release", self.cluster.release(&born.member.machine).await.map(drop));
         remark("the mother's release", self.cluster.release(&mother.machine).await.map(drop));
-        remark("the owner's command for a daughter who has settled", self.settled(&family, &born.member).await);
         remark("removing the point", self.cluster.remove_point(&born.point).await);
         remark("removing the point before it", self.cluster.remove_point(&earlier).await);
-        if let Some(after) = after {
-            remark("the owner's command for after a division", after.await.map_err(Into::into).flatten());
-        }
+        // The owner's commands may take a minute.
+        let commands = async {
+            let settled = self.settled(&family, &born.member).await;
+            let after = match after {
+                Some(after) => after.await.map_err(Into::into).flatten(),
+                None => Ok(()),
+            };
+            (settled, after)
+        };
+        let (settled, after) = self.beside(family.id(), commands).await;
+        remark("the owner's command for a daughter who has settled", settled);
+        remark("the owner's command for after a division", after);
         steps.done("release");
         match left {
             Ok((rounds, left)) => (division.rounds, division.strays_left) = (rounds, left),

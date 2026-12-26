@@ -144,6 +144,8 @@ impl State {
 #[derive(Clone)]
 pub struct Service {
     state: Arc<Mutex<State>>,
+    /// Held by whoever runs one of the two commands around a division. One that began does not end after the next.
+    commands: Arc<tokio::sync::Mutex<()>>,
     /// Where the machine's program is looked for.
     proc: PathBuf,
     /// Where word is left for the program, as she sees it.
@@ -152,7 +154,7 @@ pub struct Service {
 
 impl Default for Service {
     fn default() -> Self {
-        Self { state: Arc::default(), proc: PROC.into(), words: "/run/amoeba".into() }
+        Self { state: Arc::default(), commands: Arc::default(), proc: PROC.into(), words: "/run/amoeba".into() }
     }
 }
 
@@ -199,6 +201,7 @@ impl Service {
     /// Runs the command for before a division. The one for afterwards runs once from here on, whatever happens: when
     /// nobody asks for it, `patience` after this one has ended.
     async fn before(&self, division: Division, patience: Duration) -> io::Result<bool> {
+        let alone = self.commands.lock().await;
         let before = {
             let mut state = self.state();
             if state.config.before_division.is_none() && state.config.after_division.is_none() {
@@ -211,6 +214,7 @@ impl Service {
             Some(hook) => hook.run(program::find(&self.proc), &division.told()).await,
             None => Ok(()),
         };
+        drop(alone);
         println!("before a division: {done:?}");
         let service = self.clone();
         tokio::spawn(async move {
@@ -222,6 +226,8 @@ impl Service {
 
     /// Runs the command for after this division: once, and once more if the first time nobody knew how it ended.
     async fn after(&self, After { number, outcome, daughter, address }: After<'_>) -> io::Result<bool> {
+        // A daemon that has just started may ask while the first one still runs.
+        let _alone = self.commands.lock().await;
         let (hook, division) = {
             let mut state = self.state();
             let gives_up = outcome == UNKNOWN;
@@ -643,6 +649,20 @@ mod tests {
         assert!(service.after(over(5, "divided", "mch_b")).await.unwrap());
         assert!(!service.after(over(5, "called-off", "")).await.unwrap());
         assert_eq!(said(), "5 before,5 divided mch_b,");
+    }
+
+    #[tokio::test]
+    async fn the_command_for_afterwards_waits_for_the_one_before() {
+        // The daemon dies while the first one runs, and the next one says at once that there was no division.
+        let (service, said) = noting("in-order", "sleep 0.5; echo paused >> $0");
+        let path = std::env::temp_dir().join(format!("amoeba-in-order-{}", std::process::id()));
+        service.state().config.before_division.as_mut().unwrap().command.push(path.display().to_string());
+        let first = service.clone();
+        let before = tokio::spawn(async move { first.before(division(5), LONG).await });
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(service.after(over(5, "called-off", "")).await.unwrap());
+        assert!(before.await.unwrap().unwrap());
+        assert_eq!(said(), "5 before,paused,5 called-off,");
     }
 
     #[tokio::test]
