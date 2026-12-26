@@ -1,0 +1,88 @@
+# tests of 296d5e7, daemon of 679acba, started Sat 2026-12-26 22:34:10 UTC, on amoeba
+== isolate  (22:38:25)
+  4.544s  mother mch_22f98f68eb82de49a41d at 10.64.0.2, callers mch_178edbaf3059de6bdf08
+  4.689s  mch_22f98f68eb82de49a41d is the first of a family at 10.64.0.2
+  7.850s  pass: the secret is in files and in memory: (3, 1)
+  7.911s  pass: the session reads it
+  7.980s  pass: and reaches another machine
+ 10.394s  pass: a caller who is none is refused: amoeba: 10.64.0.3:52063 is no caller of mch_22f98f68eb82de49a41d
+ 12.437s  ms: searched 171, written ahead 86, listed 89, gate 0, capture 4, point ready 70, disks 5, placed 6, running 349, born 13, swap 446, admit 10, open 1, told 102, reap 635, release 32 | gate shut 905
+ 12.437s  pass: one connection moved: {'moved': 1, 'stayed': 100, 'strays_left': 0, 'remarks': [], 'swapped': {'in_files': 3, 'in_memory': 4, 'passes': 2, 'left': 0}}
+ 14.491s  pass: the terminal shows no break: 40 ticks
+ 14.645s  pass: the session reads the fake now
+ 16.334s  pass: the secret is nowhere in her files, nor in her processes: (0, 0)
+ 16.397s  pass: and as it was in the mother
+ 22.465s  pass: she reaches nobody
+ 22.786s  pass: the secret is changed, and the mother has the new one
+ 23.835s  pass: the session does not: ['[1]+  Terminated                 telnet 10.64.0.3 7001 0</dev/null']
+ 29.308s  pass: nor after virtax's worker has started anew: ['sk-fake-000000000000end168413996078127']
+ 30.373s  pass: no newcomer goes to her: {'mch_22f98f68eb82de49a41d': 160, 'mch_e13c6d879714c86fe5f8': 1}
+ 41.381s  pass: nor is one lost: FINAL connections=60 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=38769 ticks=2880 longest_silence=0.031s dialed=0 longest_dial=0.000s
+ 52.873s  pass: nor anybody else: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=507232 ticks=15399 longest_silence=0.157s dialed=0 longest_dial=0.000s
+ 52.924s  pass: it is recorded, for root alone: 47341 bytes, 540 packets
+ 52.938s  pass: she does not divide: amoeba: mch_e13c6d879714c86fe5f8 is isolated, with one caller
+the family at 10.64.0.2, ports 23 7000 7002
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_22f98f68eb82de49a41d   0          10.64.0.2              0     6%
+  mch_e13c6d879714c86fe5f8   1          10.64.0.4              1     0%  isolated
+ 56.601s  pass: she goes when the caller has hung up: mch_e13c6d879714c86fe5f8 is retired
+ 56.671s  pass: nothing is left over: []
+pass
+exit 0
+== asked grow (22:39:23)
+  6.106s  the arena is mch_f001c39efa0e669ec621, at 10.64.0.2, rooms by their names at port 7000
+  7.426s  mch_f001c39efa0e669ec621 is the first of a family at 10.64.0.2
+ 12.129s  pass: every room is whole: {'second': 4, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 167, 'rate': 30.00525235941501, 'wants': 30, 'silence': 42}
+ 14.944s  pass: a division in whole rooms, and no stray is left: {'moved': 212, 'stayed': 196, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 515.114373}
+ 17.354s  pass: a division in whole rooms, and no stray is left: {'moved': 116, 'stayed': 119, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 567.092619}
+ 20.011s  pass: a division in whole rooms, and no stray is left: {'moved': 145, 'stayed': 181, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 549.349371}
+ 22.227s  pass: a division in whole rooms, and no stray is left: {'moved': 83, 'stayed': 73, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 663.073641}
+ 24.251s  pass: a division in whole rooms, and no stray is left: {'moved': 94, 'stayed': 141, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 501.833312}
+ 26.134s  pass: a division in whole rooms, and no stray is left: {'moved': 100, 'stayed': 100, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 489.169285}
+ 28.259s  pass: a division in whole rooms, and no stray is left: {'moved': 100, 'stayed': 100, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 518.916262}
+ 28.294s  the gate was shut for [515, 567, 549, 663, 502, 489, 519] ms; meanwhile there were 480 newcomers
+ 30.794s  pass: every room is whole, with all who came meanwhile: {'second': 18, 'players': 480, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 943, 'rate': 30.017074875861606, 'wants': 30, 'silence': 41}
+ 33.294s  pass: every room is whole: {'second': 25, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 167, 'rate': 29.96114410652196, 'wants': 30, 'silence': 43}
+ 35.795s  pass: every room is whole of those who were there before: {'second': 29, 'players': 32, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 27, 'rate': 30.015426698690632, 'wants': 30, 'silence': 39}
+ 35.795s  pass: newcomers waited at a gate, and not for long: 943 ms at most
+ 36.708s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+ 36.734s  pass: each machine has some: [82, 150, 100, 100, 100, 100, 100, 100]
+ 36.872s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+ 36.872s  pass: the first machine has whom nobody asked
+the family at 10.64.0.2, ports 7000 8080
+  callers at 7000,8080 are grouped by "GET /room/([^ /?]+)"
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_f001c39efa0e669ec621   0          10.64.0.2             82    18%
+    has 1 groups that were asked for
+  mch_84ff6133ef370d7f99c3   1          10.64.0.4            150    29%
+    has 3 groups that were asked for
+  mch_50e84c519d637bfd103a   1          10.64.0.5            100    35%
+    has 2 groups that were asked for
+  mch_e3bd6d18ad5b27d97bd4   2          10.64.0.6            100    49%
+    has 2 groups that were asked for
+  mch_da888d2c1dcddf295ccc   1          10.64.0.7            100    39%
+    has 2 groups that were asked for
+  mch_9a77d8d609b28d3932bf   2          10.64.0.8            100    39%
+    has 2 groups that were asked for
+  mch_5e9b910d2bc7279ce6d3   2          10.64.0.9            100    33%
+    has 2 groups that were asked for
+  mch_879d9c5137d4d3bab64c   3          10.64.0.10           100    18%
+    has 2 groups that were asked for
+ 42.105s  pass: every room is whole while a daughter is leaving: newcomers still find theirs with her: {'second': 3, 'players': 80, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 69, 'rate': 30.129258409125033, 'wants': 30, 'silence': 40}
+ 42.226s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+ 42.330s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+ 42.440s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+ 42.440s  pass: her rooms are with her
+ 42.440s  pass: nobody was lost: {'second': 34, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 167, 'rate': 30.131609131477727, 'wants': 30, 'silence': 42}
+ 42.440s  pass: nobody was lost: {'second': 30, 'players': 480, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 943, 'rate': 29.927037177821294, 'wants': 30, 'silence': 44}
+ 42.440s  pass: nobody was lost: {'second': 3, 'players': 80, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 69, 'rate': 30.129258409125033, 'wants': 30, 'silence': 40}
+ 45.514s  pass: she goes when her rooms are empty: mch_84ff6133ef370d7f99c3 is retired
+ 49.215s  pass: every room is whole in the seven who are left: {'second': 3, 'players': 160, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 28, 'rate': 29.99886631284317, 'wants': 30, 'silence': 38}
+ 49.309s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+ 49.309s  pass: her rooms are others'
+ 49.329s  pass: who was there before still is: {'second': 43, 'players': 32, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 27, 'rate': 29.9980698641888, 'wants': 30, 'silence': 36}
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_387d591a3ed0a6838054
+pass
+exit 0
+end 22:40:14

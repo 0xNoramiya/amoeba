@@ -1,0 +1,433 @@
+# bash e2e/all.sh at 679acba, 2026-12-26 21:51:55 UTC
+== family newcomers
+  5.903s  mother mch_f07a98af92c6f174b520 at 10.64.0.3, callers mch_1fe76b2ebd6064220cbc
+  5.961s  mch_f07a98af92c6f174b520 is the first of a family at 10.64.0.3
+  8.753s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  8.753s  ms: searched 62, written ahead 779, listed 105, gate 0, capture 3, point ready 537, disks 3, placed 2, running 362, born 17, admit 0, open 10, told 88, reap 628, release 30 | gate shut 926
+ 11.388s  pass: half of them move, and no stray is left: {'moved': 50, 'stayed': 50, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 11.388s  ms: searched 40, written ahead 1348, listed 75, gate 0, capture 3, point ready 83, disks 4, placed 2, running 329, born 7, admit 0, open 3, told 86, reap 616, release 24 | gate shut 428
+ 13.007s  pass: each member hears that a packet was too big for her own connections, and for no other: {'mch_f07a98af92c6f174b520': 100, 'mch_0b8d72ce6cfc5826b966': 50, 'mch_b2da6581bcbecdfb15b5': 50}
+ 13.671s  pass: newcomers go to those who have the fewest: {'mch_f07a98af92c6f174b520': 100, 'mch_0b8d72ce6cfc5826b966': 100, 'mch_b2da6581bcbecdfb15b5': 100}
+ 25.098s  pass: no newcomer is lost: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=73376 ticks=4800 longest_silence=0.035s dialed=0 longest_dial=0.000s
+ 28.050s  pass: nor anybody else: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=316582 ticks=17350 longest_silence=0.963s dialed=0 longest_dial=0.000s
+ 30.972s  pass: closed connections are forgotten: 0
+pass
+== family slow
+  3.739s  mother mch_1eec495a4739399c775c at 10.64.0.2, callers mch_fdb93f41d930eae97754
+  3.810s  mch_1eec495a4739399c775c is the first of a family at 10.64.0.2
+  5.460s  pass: half of them move, and no stray is left: {'moved': 0, 'stayed': 0, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  5.461s  ms: searched 32, written ahead 360, listed 83, gate 0, capture 3, point ready 65, disks 4, placed 4, running 363, born 5, admit 0, open 0, told 78, reap 621, release 23 | gate shut 443
+ 15.718s  pass: she has callers like her mother: {'mch_1eec495a4739399c775c': 95, 'mch_6d83d50917e8296ceaec': 105}
+ 38.681s  pass: no newcomer is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=130667 ticks=21026 longest_silence=0.847s dialed=1678 longest_dial=0.705s
+pass
+== family again
+  5.938s  mother mch_37eec8964f7d49c1e4fe at 10.64.0.4, callers mch_1dae28a144d47ab48de1
+  6.061s  mch_37eec8964f7d49c1e4fe is the first of a family at 10.64.0.4
+  7.900s  pass: half of them move, and no stray is left: {'moved': 0, 'stayed': 0, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  7.900s  ms: searched 30, written ahead 284, listed 52, gate 0, capture 3, point ready 306, disks 2, placed 2, running 337, born 10, admit 0, open 0, told 133, reap 627, release 32 | gate shut 659
+ 15.502s  pass: both have callers: {'mch_37eec8964f7d49c1e4fe': 132, 'mch_de582b847214bf7cbd97': 139}
+ 47.038s  pass: nobody is lost: FINAL connections=400 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=22373 ticks=10915 longest_silence=0.251s dialed=3798 longest_dial=0.046s
+pass
+== family drain
+  3.460s  mother mch_f5ad1e6e0ab0d9985630 at 10.64.0.4, callers mch_c8aab82c0eaa87aa6fa1
+  3.511s  mch_f5ad1e6e0ab0d9985630 is the first of a family at 10.64.0.4
+  5.706s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  5.706s  ms: searched 63, written ahead 191, listed 102, gate 0, capture 2, point ready 541, disks 4, placed 2, running 340, born 7, admit 0, open 7, told 115, reap 632, release 33 | gate shut 897
+  8.732s  pass: newcomers go to both: {'mch_f5ad1e6e0ab0d9985630': 103, 'mch_cb2991931ef36da7a970': 97}
+ 10.568s  callers: {'mch_f5ad1e6e0ab0d9985630': 99, 'mch_cb2991931ef36da7a970': 61, 'mch_d4d4c898b6e1b4160c2c': 40}
+ 10.584s  pass: she is not retired while she has callers: amoeba: mch_d4d4c898b6e1b4160c2c has 40 callers: wait for them with --drain
+ 19.645s  pass: only who never hangs up is still with her: {'mch_f5ad1e6e0ab0d9985630': 108, 'mch_cb2991931ef36da7a970': 113, 'mch_d4d4c898b6e1b4160c2c': 19}
+ 35.610s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=609446 ticks=18919 longest_silence=0.917s dialed=1106 longest_dial=0.013s
+ 35.618s  pass: nor of the others: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=40 ticks=0 longest_silence=0.000s dialed=0 longest_dial=0.000s
+ 38.776s  pass: she goes when the last has hung up: mch_d4d4c898b6e1b4160c2c is retired
+ 38.834s  pass: nothing is left over: []
+pass
+== rooms split
+  3.884s  the arena is mch_4efb0bdd3dd3d65fe4a5, at 10.64.0.4, rooms at ports 7000 to 7007
+  3.956s  mch_4efb0bdd3dd3d65fe4a5 is the first of a family at 10.64.0.4
+  8.158s  pass: every room is whole: {'second': 4, 'players': 200, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'gone': 0, 'dial': 178, 'rate': 30.0004712774033, 'wants': 30, 'silence': 42}
+ 10.119s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 10.119s  ms: searched 405, written ahead 306, listed 63, gate 0, capture 3, point ready 71, disks 5, placed 3, running 364, born 6, admit 0, open 17, told 61, reap 625, release 19 | gate shut 454
+ 12.619s  pass: the players notice that rooms are split: {'second': 8, 'players': 200, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 200, 'gone': 0, 'dial': 178, 'rate': 29.99086535224015, 'wants': 30, 'silence': 41}
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_061ef7ab00b0152c2292
+pass
+== divide plain
+  5.937s  mother mch_4e65b1bf03a195e85e36 at 10.64.0.2, callers mch_6c01fa73cbe6efc56625
+  6.017s  mch_4e65b1bf03a195e85e36 is the first of a family at 10.64.0.2
+  9.768s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  9.768s  ms: searched 54, written ahead 420, listed 81, gate 0, capture 2, point ready 295, disks 3, placed 1, running 322, born 9, admit 0, open 9, told 193, reap 624, release 32 | gate shut 633
+ 11.237s  pass: half of them move, and no stray is left: {'moved': 50, 'stayed': 50, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 11.237s  ms: searched 36, written ahead 88, listed 77, gate 0, capture 2, point ready 75, disks 6, placed 3, running 355, born 5, admit 0, open 5, told 143, reap 624, release 41 | gate shut 446
+ 11.253s  callers: {'mch_4e65b1bf03a195e85e36': 100, 'mch_3198b6421d2789a1fbd9': 50, 'mch_3528f64be7488150c4de': 50}
+ 11.282s  pass: everyone is somewhere: {'mch_4e65b1bf03a195e85e36': 100, 'mch_3198b6421d2789a1fbd9': 50, 'mch_3528f64be7488150c4de': 50}
+ 11.290s  pass: the first machine cannot be retired while daughters live
+ 11.303s  pass: nor a daughter with callers
+ 28.156s  pass: nothing is lost over two generations: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=343515 ticks=13087 longest_silence=0.653s dialed=0 longest_dial=0.000s
+ 31.088s  mch_3528f64be7488150c4de is retired
+ 31.594s  mch_3198b6421d2789a1fbd9 is retired
+ 31.687s  pass: nothing is left over: []
+ 31.751s  mch_4e65b1bf03a195e85e36 is a machine like any other again
+the family at 10.64.0.3, ports 7000 7002 7003
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_f07a98af92c6f174b520   0          10.64.0.3              ?     2%
+the family at 10.64.0.4, ports 7000 7002 7003
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_37eec8964f7d49c1e4fe   0          10.64.0.4             21    10%
+  mch_de582b847214bf7cbd97   1          10.64.0.8             21     6%
+pass
+== divide gone
+  5.395s  mother mch_28f10ee177ff21a7114f at 10.64.0.5, callers mch_cfaf135cc6e0a75a8028
+  5.451s  mch_28f10ee177ff21a7114f is the first of a family at 10.64.0.5
+  8.772s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  8.773s  ms: searched 57, written ahead 388, listed 78, gate 0, capture 2, point ready 53, disks 2, placed 2, running 291, born 11, admit 0, open 6, told 115, reap 624, release 27 | gate shut 362
+ 11.009s  pass: the daemon knows she is gone: {'mch_28f10ee177ff21a7114f': 100}
+ 21.593s  pass: her callers are told so, none waits for ever, and the others notice nothing: FINAL connections=200 lost=100 hung=0 wrong=0 quiet_unanswered=0 replies=160965 ticks=5775 longest_silence=0.143s dialed=0 longest_dial=0.000s
+ 22.871s  pass: half of them move, and no stray is left: {'moved': 0, 'stayed': 0, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 22.871s  ms: searched 60, written ahead 76, listed 42, gate 0, capture 3, point ready 62, disks 3, placed 3, running 313, born 7, admit 0, open 0, told 61, reap 615, release 23 | gate shut 391
+ 25.179s  pass: a family without its first machine is none: [{'family': {'address': '10.64.0.2', 'net': 'eth0', 'ports': [7000, 7002, 7003], 'groups': [], 'asks': None, 'members': [{'machine': 'mch_1eec495a4739399c775c', 'address': '10.64.0.2', 'tap': 12472, 'generation': 0, 'mother': None, 'leaving': False, 'isolated': False, 'division': 0}, {'machine': 'mch_6d83d50917e8296ceaec', 'address': '10.64.0.9', 'tap': 12476, 'generation': 1, 'mother': 'mch_1eec495a4739399c775c', 'leaving': False, 'isolated': False, 'division': 1}], 'watch': None, 'divisions': 1, 'gone': []}, 'connections': [116, 76], 'asked': [0, 0], 'loads': [37.715127159757, 5.9551443284015315], 'counts': {'damaged': 0, 'dialed': 51459, 'gated_in': 22249, 'gated_out': 56039, 'kept_in': 0, 'no_member': 0, 'no_room': 0, 'resets': 2819, 'steered_in': 10327847, 'steered_out': 10662205, 'strayed': 56261, 'turned_away': 797}}, {'family': {'address': '10.64.0.4', 'net': 'eth0', 'ports': [7000, 7002, 7003], 'groups': [], 'asks': None, 'members': [{'machine': 'mch_f5ad1e6e0ab0d9985630', 'address': '10.64.0.4', 'tap': 12480, 'generation': 0, 'mother': None, 'leaving': False, 'isolated': False, 'division': 0}, {'machine': 'mch_cb2991931ef36da7a970', 'address': '10.64.0.8', 'tap': 12482, 'generation': 1, 'mother': 'mch_f5ad1e6e0ab0d9985630', 'leaving': False, 'isolated': False, 'division': 1}], 'watch': None, 'divisions': 2, 'gone': []}, 'connections': [101, 99], 'asked': [0, 0], 'loads': [117.7083427391942, 119.7040036009518], 'counts': {'damaged': 0, 'dialed': 51459, 'gated_in': 22249, 'gated_out': 56042, 'kept_in': 0, 'no_member': 0, 'no_room': 0, 'resets': 2819, 'steered_in': 10327931, 'steered_out': 10662308, 'strayed': 56265, 'turned_away': 797}}]
+ 25.436s  pass: nothing is left of her connections: 0
+pass
+== divide removed
+  3.833s  mother mch_b60f1725bb5e2eb3aecc at 10.64.0.6, callers mch_d01d446f8ec1a7a4cce8
+  3.896s  mch_b60f1725bb5e2eb3aecc is the first of a family at 10.64.0.6
+ 10.893s  pass: without a daughter the division is called off: amoeba: the division was called off, and nobody lost a connection: her start: somebody wants the daughter Stopped
+ 11.933s  pass: the mother has everyone: {'mch_b60f1725bb5e2eb3aecc': 200}
+ 12.019s  pass: nothing is left over: []
+ 14.701s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 14.701s  ms: searched 105, written ahead 880, listed 75, gate 1, capture 4, point ready 556, disks 3, placed 3, running 282, born 7, admit 0, open 7, told 99, reap 623, release 25 | gate shut 856
+ 16.554s  whoever asked was told: mch_9b764fb096132f098d34 is born of mch_f6064f3bc957b68a7cd1
+  50 connections moved to her, 50 stayed
+  the gate was shut for 409 ms
+    searched         35.0 ms
+    written ahead    112.2 ms
+    listed          101.3 ms
+    gate              0.2 ms
+    capture           2.5 ms
+    point ready      66.0 ms
+    disks             3.7 ms
+    placed            4.1 ms
+    running         325.0 ms
+    born              6.5 ms
+    admit             0.1 ms
+    open              1.6 ms
+    told             46.7 ms
+    reap            613.9 ms
+    release          21.0 ms
+  0 strays left after 0 rounds
+  telling the mother's program who moved: asking the guest service of mch_f6064f3bc957b68a7cd1 to Sockets: no such machine (machine mch_f6064f3bc957b68a7cd1)
+  the mother's release: asking the guest service of mch_f6064f3bc957b68a7cd1 to Release: no such machine (machine mch_f6064f3bc957b68a7cd1)
+  reaping: asking the guest service of mch_f6064f3bc957b68a7cd1 to Sockets: no such machine (machine mch_f6064f3bc957b68a7cd1)
+ 19.569s  pass: those who moved live on without the mother: {'mch_b60f1725bb5e2eb3aecc': 100, 'mch_9b764fb096132f098d34': 50}
+ 19.616s  pass: no copy of the others is left in her: 0
+ 21.044s  pass: half of them move, and no stray is left: {'moved': 50, 'stayed': 50, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 21.044s  ms: searched 96, written ahead 64, listed 84, gate 0, capture 2, point ready 78, disks 5, placed 2, running 317, born 5, admit 0, open 6, told 112, reap 624, release 21 | gate shut 410
+ 21.134s  pass: the next division takes away what else is left: []
+ 31.959s  pass: only the callers of the one who was removed are lost, and none waits for ever: FINAL connections=200 lost=50 hung=0 wrong=0 quiet_unanswered=0 replies=449514 ticks=14068 longest_silence=1.753s dialed=0 longest_dial=0.000s
+the family at 10.64.0.6, ports 7000 7002 7003
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_b60f1725bb5e2eb3aecc   0          10.64.0.6              0     4%
+  mch_9b764fb096132f098d34   2          10.64.0.3              0     2%
+  mch_3c65aaac6c8f8efc97a3   1          10.64.0.2              0     2%
+pass
+== asked minutes
+  8.485s  the arena is mch_ee679f2654b601300e20, at 10.64.0.4, rooms by their names at port 7000
+  8.581s  mch_ee679f2654b601300e20 is the first of a family at 10.64.0.4
+ 13.283s  pass: every room is whole: {'second': 4, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 40, 'rate': 30.024965428479156, 'wants': 30, 'silence': 45}
+ 77.511s  pass: a division in whole rooms, and no stray is left: {'moved': 221, 'stayed': 222, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 1141.876763}
+ 77.511s  pass: nobody was lost so far: {'second': 64, 'players': 127, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 1385, 'rate': 16.888349709538574, 'wants': 30, 'silence': 1679}
+165.274s  pass: a division in whole rooms, and no stray is left: {'moved': 155, 'stayed': 156, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 492.463824}
+165.274s  pass: nobody was lost so far: {'second': 151, 'players': 301, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 1385, 'rate': 25.008030733442396, 'wants': 30, 'silence': 358}
+256.540s  pass: a division in whole rooms, and no stray is left: {'moved': 200, 'stayed': 201, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 473.347151}
+256.540s  pass: nobody was lost so far: {'second': 243, 'players': 485, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 1385, 'rate': 25.98823964016034, 'wants': 30, 'silence': 711}
+384.226s  7 changes of the minute by this server's clock
+384.226s  pass: every call was served: {'calls': 37001, 'served': 37001, 'failed': [], 'p50': 7, 'p99': 30, 'slowest': 2206, 'over_a_second': 59, 'over_three': 0, 'seconds': 370}
+386.927s  pass: nobody was lost: [{'second': 378, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 40, 'rate': 30.011639083857865, 'wants': 30, 'silence': 49}, {'second': 373, 'players': 740, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 1385, 'rate': 30.105669352781945, 'wants': 30, 'silence': 56}]
+387.238s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+387.259s  pass: each of the four has some: [265, 265, 265, 265]
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_2d53dfa112d11c6497fd
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_2d53dfa112d11c6497fd
+pass
+== asked words
+  6.190s  the arena is mch_fb738756584aa6da0c82, at 10.64.0.2, rooms by their names at port 7000
+  6.264s  pass: a port where nobody listens is refused: amoeba: having her answer with SYN cookies: asking the guest service of mch_fb738756584aa6da0c82 to Cookies: nobody listens at port 9999: start the program first
+  6.284s  pass: nor one of two: amoeba: having her answer with SYN cookies: asking the guest service of mch_fb738756584aa6da0c82 to Cookies: nobody listens at port 9999: start the program first
+  6.305s  pass: and nothing is changed
+  6.389s  mch_fb738756584aa6da0c82 is the first of a family at 10.64.0.2
+  7.871s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 415.906837}
+  8.682s  pass: 60 rooms of one caller each are served: 61, the slowest after 28 ms
+  8.774s  pass: who names no room gets to the first machine
+  8.774s  pass: about half of them by each: [30, 30]
+ 38.980s  pass: said at once: {'way': 'at once', 'port': 41001, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 255, 'end': 'closed', 'ms': 22, 'at': 1798322024540}
+ 38.980s  pass: said in pieces: {'way': 'in pieces', 'port': 41002, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 277, 'end': 'closed', 'ms': 160, 'at': 1798322024544}
+ 38.980s  pass: said byte by byte: {'way': 'byte by byte', 'port': 41003, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 286, 'end': 'closed', 'ms': 232, 'at': 1798322024544}
+ 38.980s  pass: said after 4.5 s of silence: {'way': 'silent at first', 'port': 41010, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 284, 'end': 'closed', 'ms': 4518, 'at': 1798322024545}
+ 38.980s  pass: said with much behind it: {'way': 'much at once', 'port': 41004, 'first': 'asked=GET /room/one yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy', 'bytes': 20501, 'again': 256, 'end': 'closed', 'ms': 17, 'at': 1798322024545}
+ 38.980s  pass: the last word is the name: {'way': 'ends with the name', 'port': 41008, 'first': 'asked=GET /room/one', 'bytes': 20020, 'again': 259, 'end': 'closed', 'ms': 18, 'at': 1798322024545}
+ 38.980s  pass: who names no room is served: {'way': 'no room', 'port': 41005, 'first': 'asked=POST /else HTTP/1.1', 'bytes': 20026, 'again': 333, 'end': 'closed', 'ms': 17, 'at': 1798322024545}
+ 38.980s  pass: whoever has a caller knows how long the way is, by her own clock: what gets lost is said again after {'at once': 255, 'in pieces': 277, 'byte by byte': 286, 'much at once': 256, 'no room': 333, 'silent at first': 284, 'ends with the name': 259, 'a room each': 360} ms
+ 38.980s  pass: who hangs up without a word is refused: {'way': 'no word', 'port': 41006, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 15, 'at': 1798322024545}
+ 38.980s  pass: who never finishes is refused after half a minute: {'way': 'never finished', 'port': 41007, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 30151, 'at': 1798322024545}
+ 38.980s  pass: 20 times from one port: {'way': 'again', 'port': 41009, 'of': 20, 'served': 20, 'slowest': 17, 'ends': ['closed']}
+ 39.889s  pass: let go of, she is as before: ['1', '2048']
+ 39.965s  pass: and serves
+pass
+== asked isolate
+  4.719s  the arena is mch_67ac12409ebcddf72c53, at 10.64.0.2, rooms by their names at port 7000
+  4.841s  mch_67ac12409ebcddf72c53 is the first of a family at 10.64.0.2
+  9.543s  pass: every room is whole: {'second': 4, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 66, 'rate': 30.414354606515197, 'wants': 30, 'silence': 44}
+ 14.099s  pass: one caller is moved: {'moved': 1, 'stayed': 320, 'strays_left': 0, 'remarks': []}
+ 16.599s  pass: they play on: {'second': 6, 'players': 1, 'lost': 0, 'wrong': 0, 'rooms': 1, 'apart': 0, 'gone': 0, 'dial': 1, 'rate': 30.011647790612365, 'wants': 30, 'silence': 38}
+ 19.100s  pass: every room is whole: {'second': 14, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 66, 'rate': 30.010492823935984, 'wants': 30, 'silence': 41}
+ 22.801s  pass: every room is whole, newcomers included: {'second': 3, 'players': 160, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 350, 'rate': 30.24749834461958, 'wants': 30, 'silence': 46}
+ 22.863s  pass: nobody comes to the one who is isolated
+ 25.431s  pass: a division in whole rooms, and no stray is left: {'moved': 240, 'stayed': 240, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 635.364599}
+ 27.931s  pass: every room is whole: {'second': 23, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 66, 'rate': 30.0809067604915, 'wants': 30, 'silence': 45}
+ 30.431s  pass: every room is whole after a division: {'second': 11, 'players': 160, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 350, 'rate': 29.996325720066228, 'wants': 30, 'silence': 42}
+ 30.480s  pass: and still not
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_92b6777dd738fe07832f
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_92b6777dd738fe07832f
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_92b6777dd738fe07832f
+pass
+== one-port cold
+  6.224s  mother mch_73e436762eecb7b1d2e6 at 10.64.0.2, callers mch_6c48d855431a05b5f725
+  6.786s  2
+1
+6.18.66
+  6.863s  mch_73e436762eecb7b1d2e6 is the first of a family at 10.64.0.2
+pass: divided before the first cookie, each half has a secret of its own: reset, first numbers [1307092514, 1686404958]
+pass: divided before the first cookie, each half has a secret of its own: reset, first numbers [3609615535, 3080044088]
+pass: divided before the first cookie, each half has a secret of its own: reset, first numbers [3623802396, 1872755987]
+pass: divided before the first cookie, each half has a secret of its own: reset, first numbers [4033560306, 1443200660]
+pass: divided before the first cookie, each half has a secret of its own: reset, first numbers [3974479175, 3035964085]
+ 11.084s  mch_73e436762eecb7b1d2e6 SyncookiesSent=5 SyncookiesRecv=0 SyncookiesFailed=5 TCPTimeWaitOverflow=0
+ 11.132s  mch_e60c804755a332031d47 SyncookiesSent=5 SyncookiesRecv=0 SyncookiesFailed=0 TCPTimeWaitOverflow=0
+pass
+== one-port again
+  4.992s  mother mch_92f2453b7dcc21fb492e at 10.64.0.2, callers mch_e400a349d3a5d2a9e92e
+  5.618s  pass: a caller is served, and a cookie made
+  5.641s  pass: a caller is served, and a cookie made
+  5.658s  2
+1
+6.18.66
+  5.729s  mch_92f2453b7dcc21fb492e is the first of a family at 10.64.0.2
+pass: as the kernel has it, some who dial again from the same port are reset: {'daughter, then mother': {'reset': 50}, 'mother, then daughter': {'served': 50}, 'daughter, then daughter': {'served': 50}}
+pass: without TIME_WAIT the same port is served again, whoever has it: {'daughter, then mother': {'served': 50}, 'mother, then daughter': {'served': 50}, 'daughter, then daughter': {'served': 50}}
+ 11.831s  mch_92f2453b7dcc21fb492e SyncookiesSent=552 SyncookiesRecv=152 SyncookiesFailed=99 TCPTimeWaitOverflow=100
+ 11.853s  mch_ecd1c6ca36e3a0c33b78 SyncookiesSent=502 SyncookiesRecv=352 SyncookiesFailed=0 TCPTimeWaitOverflow=200
+pass
+== one-port two
+  4.204s  mother mch_2faa31ae5b9e10a4bf5d at 10.64.0.2, callers mch_dc77bf2a88703952e291
+  4.813s  pass: a caller is served, and a cookie made
+  4.845s  pass: a caller is served, and a cookie made
+  4.871s  2
+1
+6.18.66
+  4.924s  mch_2faa31ae5b9e10a4bf5d is the first of a family at 10.64.0.2
+16538 callers in 150 s, both members get every SYN
+pass: the daughter answers, the mother serves: {'served': 8269}
+pass: the mother answers, the daughter serves: that is no way: {'the clock ran back': 8219, 'reset': 50}
+  the same first number from both: {True: 16440, False: 98}
+  the daughter's clock is behind the mother's by 320 ms (median)
+  reset at [(8.3, 'mother'), (8.3, 'mother'), (8.3, 'mother'), (8.3, 'mother'), (8.4, 'mother'), (8.4, 'mother'), (8.4, 'mother'), (8.4, 'mother'), (8.4, 'mother'), (8.5, 'mother'), (8.5, 'mother'), (8.5, 'mother'), (8.5, 'mother'), (8.5, 'mother'), (8.6, 'mother'), (68.3, 'mother'), (68.3, 'mother'), (68.3, 'mother'), (68.3, 'mother'), (68.4, 'mother'), (68.4, 'mother'), (68.4, 'mother'), (68.4, 'mother'), (68.4, 'mother'), (68.4, 'mother'), (68.5, 'mother'), (68.5, 'mother'), (68.5, 'mother'), (68.5, 'mother'), (68.5, 'mother'), (68.5, 'mother'), (68.6, 'mother'), (68.6, 'mother'), (128.3, 'mother'), (128.3, 'mother'), (128.3, 'mother'), (128.3, 'mother'), (128.4, 'mother'), (128.4, 'mother'), (128.4, 'mother'), (128.4, 'mother'), (128.4, 'mother'), (128.4, 'mother'), (128.5, 'mother'), (128.5, 'mother'), (128.5, 'mother'), (128.5, 'mother'), (128.5, 'mother'), (128.5, 'mother'), (128.6, 'mother')]
+pass: at a port where she heard no SYN for 150 s the daughter refuses: {'reset': 5}
+pass: and once both hear them again she does not: {'served': 5}
+clocks behind the mother, in ms: {'mother': 0, 'daughter': 320, "the daughter's daughter": 448, 'second daughter': 256}
+the furthest behind is the daughter's daughter
+pass: the daughter's daughter answers, mother serves: {'served': 2079}
+pass: the daughter's daughter answers, daughter serves: {'served': 2079}
+pass: the daughter's daughter answers, the daughter's daughter serves: {'served': 2079}
+pass: the daughter's daughter answers, second daughter serves: {'served': 2078}
+230.593s  mch_2faa31ae5b9e10a4bf5d SyncookiesSent=33135 SyncookiesRecv=18620 SyncookiesFailed=0 TCPTimeWaitOverflow=6293
+230.652s  mch_084f3015237313452fef SyncookiesSent=24861 SyncookiesRecv=10305 SyncookiesFailed=50 TCPTimeWaitOverflow=0
+230.686s  mch_9a4dbdc1cb36d5736071 SyncookiesSent=24861 SyncookiesRecv=10305 SyncookiesFailed=50 TCPTimeWaitOverflow=0
+230.724s  mch_22f01e74feb8a118822d SyncookiesSent=33135 SyncookiesRecv=18618 SyncookiesFailed=0 TCPTimeWaitOverflow=6293
+pass
+== helped pinned
+ 14.100s  the arena is mch_60001025688224cb990a, at 10.64.0.7, rooms at ports 7000 to 7003
+ 14.165s  mch_60001025688224cb990a is the first of a family at 10.64.0.7
+ 18.769s  pass: division 1: the pinned room stays, and is by far the largest: {'moved': 30, 'stayed': 130}
+ 18.787s  pass: when she has no other group left she does not divide: amoeba: mch_60001025688224cb990a has one group, and a group is never split
+the family at 10.64.0.7, ports 7000 7001 7002 7003
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_60001025688224cb990a   0          10.64.0.7            130    24%
+    has the groups at 7000 (pinned)
+  mch_bfb32c312dc858adc26b   1          10.64.0.9             30      ?
+    has the groups at 7001 7002 7003
+ 21.300s  pass: nobody was lost: [{'second': 7, 'players': 120, 'lost': 0, 'wrong': 0, 'rooms': 1, 'apart': 0, 'gone': 0, 'dial': 41, 'rate': 30.020364284091748, 'wants': 30, 'silence': 41}, {'second': 5, 'players': 40, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 24, 'rate': 30.015590968401124, 'wants': 30, 'silence': 44}]
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_5d5501f53dc437544baf
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_5d5501f53dc437544baf
+ 28.075s  the arena is mch_739804adfb548256d066, at 10.64.0.7, rooms by their names at port 7000
+ 28.147s  mch_739804adfb548256d066 is the first of a family at 10.64.0.7
+ 31.359s  pass: a division: {'moved': 40, 'stayed': 40, 'remarks': []}
+ 33.228s  pass: a division: {'moved': 20, 'stayed': 20, 'remarks': []}
+ 34.721s  pass: a pinned name goes to the first machine though it comes last and others have fewer callers: {0: 1, 2: 1, 3: 1, 4: 1, 1: 1}
+ 36.733s  pass: and stays there: {'moved': 20, 'stayed': 120}
+ 39.233s  pass: nobody was lost: [{'second': 5, 'players': 120, 'lost': 0, 'wrong': 0, 'rooms': 1, 'apart': 0, 'gone': 0, 'dial': 46, 'rate': 30.09077530576087, 'wants': 30, 'silence': 45}, {'second': 11, 'players': 80, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 44, 'rate': 29.98205058581169, 'wants': 30, 'silence': 36}]
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_02af2b0a4af60928aed7
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_02af2b0a4af60928aed7
+pass
+== helped dial
+  5.811s  mother mch_99552607ed85e425bbba at 10.64.0.6, callers mch_43750b4bc75f550b29e6
+  5.912s  mch_99552607ed85e425bbba is the first of a family at 10.64.0.6
+  7.658s  pass: half of them move, and no stray is left: {'moved': 40, 'stayed': 40, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  7.658s  ms: searched 80, written ahead 250, listed 88, gate 0, capture 3, point ready 92, disks 5, placed 5, running 327, born 9, admit 0, open 1, told 125, reap 618, release 76 | gate shut 442
+  9.045s  pass: half of them move, and no stray is left: {'moved': 20, 'stayed': 20, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  9.045s  ms: searched 34, written ahead 65, listed 69, gate 0, capture 2, point ready 66, disks 3, placed 6, running 316, born 6, admit 0, open 2, told 70, reap 621, release 84 | gate shut 400
+  9.133s  pass: a daughter who calls the family address reaches herself: daughter
+  9.169s  pass: at her mother's own address she reaches her mother: daughter
+  9.218s  pass: she is told where, and can call at once: [[], {'family': '10.64.0.6', 'first': '', 'generation': 1, 'mother': ''}, '']
+  9.252s  pass: she is told where, and can call at once: [['10.64.0.8'], {'family': '10.64.0.6', 'first': '', 'generation': 2, 'mother': '10.64.0.8'}, 'daughter']
+ 44.009s  pass: no caller noticed: FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=676422 ticks=9075 longest_silence=0.455s dialed=0 longest_dial=0.000s
+ 50.439s  mother mch_a86fd6e1f4ae1e73002f at 10.64.0.6, callers mch_8147f0a48ad9113c386d
+ 50.589s  mch_a86fd6e1f4ae1e73002f is the first of a family at 10.64.0.6
+ 52.701s  pass: half of them move, and no stray is left: {'moved': 40, 'stayed': 40, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 52.701s  ms: searched 67, written ahead 243, listed 96, gate 0, capture 3, point ready 79, disks 4, placed 3, running 443, born 7, admit 0, open 3, told 102, reap 627, release 243 | gate shut 540
+ 54.587s  pass: half of them move, and no stray is left: {'moved': 20, 'stayed': 20, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 54.587s  ms: searched 50, written ahead 184, listed 65, gate 0, capture 11, point ready 145, disks 6, placed 5, running 460, born 8, admit 0, open 3, told 122, reap 665, release 117 | gate shut 634
+ 54.726s  pass: a daughter who calls the family address reaches herself: daughter
+ 54.784s  pass: at her mother's own address she reaches her mother: daughter
+ 54.894s  pass: and the first machine at that of her second net: ['first', 'first']
+ 54.954s  pass: she is told where, and can call at once: [['10.64.0.7', '10.64.0.7'], {'family': '10.64.0.6', 'first': '10.64.0.7', 'generation': 1, 'mother': '10.64.0.7'}, 'first']
+ 55.029s  pass: she is told where, and can call at once: [['10.64.0.11', '10.64.0.7'], {'family': '10.64.0.6', 'first': '10.64.0.7', 'generation': 2, 'mother': '10.64.0.11'}, 'daughter']
+ 88.701s  pass: no caller noticed: FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=529016 ticks=9106 longest_silence=0.653s dialed=0 longest_dial=0.000s
+pass
+== service
+pass: a machine nobody copied is not born
+pass: the mother takes the note: {1: [54]}
+pass: the mother has no report while she holds the note
+pass: the mother keeps an address of her own on lo
+  create until running 1.84 s with a birth that takes 1.5 s; the first report says born=True
+pass: running means the hook has run: 1.84 s
+pass: the daughter is born into the family: {'born': True, 'family': '10.64.0.2', 'generation': 1, 'borrowed': [], 'processes': 54, 'wiped': 0, 'generators': 0, 'failed': [], 'fresh': True, 'stale': []}
+pass: /run/amoeba/born is there for the program
+pass: on_born ran where the program runs: 10.64.0.2 1 pid1=sleep 86400
+pass: she holds the family address on lo, and keeps what her mother had there
+pass: and an address of her own
+pass: the mother is not born, and has no word of it
+pass
+== family grow
+  3.298s  mother mch_e563e1ce584331ac24ba at 10.64.0.2, callers mch_ba2c7332380ec2569cde
+  3.357s  mch_e563e1ce584331ac24ba is the first of a family at 10.64.0.2
+  6.912s  pass: half of them move, and no stray is left: {'moved': 1000, 'stayed': 1000, 'rounds': 2, 'strays_left': 0, 'remarks': []}
+  6.912s  ms: searched 71, written ahead 661, listed 157, gate 2, capture 2, point ready 65, disks 2, placed 2, running 603, born 5, admit 0, open 73, told 131, reap 1320, release 26 | gate shut 683
+  6.994s  2 members: [1000, 1000]
+  9.057s  pass: half of them move, and no stray is left: {'moved': 500, 'stayed': 500, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  9.057s  ms: searched 108, written ahead 293, listed 137, gate 1, capture 3, point ready 91, disks 4, placed 2, running 437, born 7, admit 0, open 134, told 127, reap 649, release 40 | gate shut 546
+ 11.132s  pass: half of them move, and no stray is left: {'moved': 500, 'stayed': 500, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 11.132s  ms: searched 25, written ahead 176, listed 317, gate 1, capture 4, point ready 80, disks 3, placed 7, running 525, born 5, admit 0, open 57, told 186, reap 648, release 27 | gate shut 627
+ 11.186s  4 members: [500, 500, 500, 500]
+ 12.996s  pass: half of them move, and no stray is left: {'moved': 250, 'stayed': 250, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 12.996s  ms: searched 127, written ahead 199, listed 101, gate 0, capture 3, point ready 80, disks 4, placed 4, running 433, born 8, admit 0, open 8, told 156, reap 635, release 22 | gate shut 533
+ 14.809s  pass: half of them move, and no stray is left: {'moved': 250, 'stayed': 250, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 14.809s  ms: searched 150, written ahead 120, listed 178, gate 0, capture 3, point ready 111, disks 3, placed 2, running 393, born 5, admit 0, open 76, told 83, reap 650, release 26 | gate shut 519
+ 16.636s  pass: half of them move, and no stray is left: {'moved': 250, 'stayed': 250, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 16.636s  ms: searched 39, written ahead 136, listed 213, gate 0, capture 4, point ready 98, disks 4, placed 10, running 479, born 5, admit 0, open 28, told 112, reap 666, release 23 | gate shut 601
+ 18.476s  pass: half of them move, and no stray is left: {'moved': 250, 'stayed': 250, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 18.476s  ms: searched 36, written ahead 145, listed 184, gate 0, capture 3, point ready 123, disks 3, placed 2, running 444, born 10, admit 0, open 22, told 173, reap 655, release 26 | gate shut 586
+ 18.526s  8 members: [250, 250, 250, 250, 250, 250, 250, 250]
+ 18.572s  pass: eight members have 250 each: [250, 250, 250, 250, 250, 250, 250, 250]
+ 20.275s  pass: a burst of 800 newcomers is spread over all eight: [350, 350, 350, 350, 350, 350, 350, 350]
+ 30.799s  pass: no newcomer is lost: FINAL connections=800 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=55036 ticks=35493 longest_silence=0.081s dialed=0 longest_dial=0.000s
+ 41.681s  pass: nothing is lost from 1 to 8: FINAL connections=2000 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=616829 ticks=270418 longest_silence=1.017s dialed=0 longest_dial=0.000s
+ 41.783s  pass: nothing is left over: []
+the family at 10.64.0.2, ports 7000 7002 7003
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_e563e1ce584331ac24ba   0          10.64.0.2              0     6%
+  mch_17514b5499782b5161a4   1          10.64.0.4              0     4%
+  mch_fe05e23f1d8252296416   1          10.64.0.5              0     4%
+  mch_b9daa25eb67eedb846c6   2          10.64.0.6              0     2%
+  mch_7e4063613c1a026fae78   1          10.64.0.7              0     4%
+  mch_a8263f7c9059094dfbf2   2          10.64.0.8              0     4%
+  mch_339d29d2a58d207957a9   2          10.64.0.9              0     6%
+  mch_2c68cfc419c73d4e3d23   3          10.64.0.10             0     2%
+pass
+== family watch
+  3.283s  mother mch_1ceb5fe06d237011cdb5 at 10.64.0.2, callers mch_67f16b8fcc4bc15b68d1
+  3.356s  mch_1ceb5fe06d237011cdb5 is the first of a family at 10.64.0.2
+  3.366s  the family of mch_1ceb5fe06d237011cdb5 divides above 80% and shrinks below 40%, after 3 s, up to 4 members
+  3.538s  callers [150] load [None]
+  5.563s  callers [150] load [149]
+  7.681s  callers [150] load [103]
+  9.715s  callers [75, 75] load [101, 101]
+ 11.747s  callers [75, 75] load [100, 102]
+ 13.792s  callers [38, 75, 37] load [101, 103, None]
+ 15.829s  callers [38, 75, 37] load [100, 102, 100]
+ 17.876s  callers [38, 75, 37] load [102, 102, 100]
+ 19.908s  callers [19, 75, 37, 19] load [100, 99, 100, None]
+ 21.941s  callers [19, 75, 37, 19] load [101, 101, 99, 103]
+ 23.973s  callers [19, 75, 37, 19] load [97, 103, 95, 103]
+ 26.007s  callers [19, 75, 37, 19] load [103, 99, 101, 101]
+ 28.061s  callers [19, 75, 37, 19] load [98, 96, 100, 100]
+ 30.098s  callers [19, 75, 37, 19] load [103, 101, 99, 99]
+ 32.130s  callers [19, 75, 37, 19] load [102, 100, 100, 100]
+ 34.156s  callers [19, 75, 37, 19] load [100, 100, 102, 100]
+ 36.193s  callers [19, 75, 37, 19] load [100, 102, 102, 102]
+ 38.221s  callers [19, 75, 37, 19] load [102, 100, 102, 102]
+ 40.248s  callers [19, 75, 37, 19] load [2, 22, 2, 0.0]
+ 42.274s  callers [19, 75, 37, 19] load [0.0, 0.0, 0.0, 0.0]
+ 44.298s  callers [19, 75, 37, 19] load [2, 2, 4, 0.0]
+ 46.322s  callers [19, 75, 37, 19] load [0.0, 2, 2, 2]
+ 48.338s  pass: nothing is lost: FINAL connections=150 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=18428 ticks=18093 longest_silence=1.289s dialed=0 longest_dial=0.000s
+ 48.338s  pass: the family divided by itself: 4
+ 58.213s  pass: and shrinks to its first machine: ['mch_1ceb5fe06d237011cdb5']
+ 58.276s  pass: nothing is left over: []
+pass
+== rooms grow
+  4.013s  the arena is mch_e808c84b64b4424f87d1, at 10.64.0.2, rooms at ports 7000 to 7007
+  4.076s  mch_e808c84b64b4424f87d1 is the first of a family at 10.64.0.2
+  8.278s  pass: every room is whole: {'second': 4, 'players': 200, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'gone': 0, 'dial': 37, 'rate': 29.99587130828138, 'wants': 30, 'silence': 41}
+ 10.707s  pass: a division in whole rooms, and no stray is left: {'moved': 118, 'stayed': 118, 'strays_left': 0, 'remarks': []}
+ 13.549s  pass: a division in whole rooms, and no stray is left: {'moved': 87, 'stayed': 87, 'strays_left': 0, 'remarks': []}
+ 15.576s  pass: a division in whole rooms, and no stray is left: {'moved': 108, 'stayed': 108, 'strays_left': 0, 'remarks': []}
+ 17.558s  pass: a division in whole rooms, and no stray is left: {'moved': 65, 'stayed': 65, 'strays_left': 0, 'remarks': []}
+ 19.730s  pass: a division in whole rooms, and no stray is left: {'moved': 74, 'stayed': 75, 'strays_left': 0, 'remarks': []}
+ 21.625s  pass: a division in whole rooms, and no stray is left: {'moved': 85, 'stayed': 85, 'strays_left': 0, 'remarks': []}
+ 23.535s  pass: a division in whole rooms, and no stray is left: {'moved': 85, 'stayed': 85, 'strays_left': 0, 'remarks': []}
+ 23.562s  the gate was shut for [613, 603, 562, 434, 593, 479, 535] ms; meanwhile there were 480 newcomers
+ 26.063s  pass: every room is whole, with all who came meanwhile: {'second': 17, 'players': 480, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'gone': 0, 'dial': 879, 'rate': 30.005509851763062, 'wants': 30, 'silence': 42}
+ 28.563s  pass: every room is whole: {'second': 24, 'players': 200, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'gone': 0, 'dial': 37, 'rate': 30.063661498994712, 'wants': 30, 'silence': 44}
+ 28.563s  pass: some of them waited at a gate, and not for long: 879 ms at most
+ 28.909s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1]
+ 28.943s  pass: each machine has one: [85, 85, 85, 85, 85, 85, 85, 85]
+ 28.959s  pass: one room is not divided: amoeba: mch_e808c84b64b4424f87d1 has one group, and a group is never split
+the family at 10.64.0.2, ports 7000 7001 7002 7003 7004 7005 7006 7007
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_e808c84b64b4424f87d1   0          10.64.0.2             85    16%
+    has the groups at 7000
+  mch_93bdc70084ea828826bd   1          10.64.0.4             85    12%
+    has the groups at 7001
+  mch_6729177349147e2ea18b   1          10.64.0.5             85    12%
+    has the groups at 7002
+  mch_7b120f16cb06755badec   2          10.64.0.6             85    12%
+    has the groups at 7003
+  mch_83513194831c2835c6c6   1          10.64.0.7             85    14%
+    has the groups at 7004
+  mch_273f8d2a208504ac9294   2          10.64.0.8             85    14%
+    has the groups at 7005
+  mch_55adc5e1701a16f57dc5   2          10.64.0.9             85    12%
+    has the groups at 7006
+  mch_a3786b6b972e39661957   3          10.64.0.10            85    14%
+    has the groups at 7007
+ 34.186s  pass: every room is whole while a daughter is leaving: newcomers still find theirs with her: {'second': 3, 'players': 80, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'gone': 0, 'dial': 35, 'rate': 29.90750374423677, 'wants': 30, 'silence': 41}
+ 34.389s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1]
+ 34.389s  pass: her room is with her
+ 34.389s  pass: nobody was lost: {'second': 30, 'players': 200, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'gone': 0, 'dial': 37, 'rate': 30.045858951015692, 'wants': 30, 'silence': 45}
+ 34.444s  pass: nobody was lost: {'second': 26, 'players': 480, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'gone': 0, 'dial': 879, 'rate': 29.99513083042204, 'wants': 30, 'silence': 47}
+ 34.568s  FAIL: nobody was lost: {'second': 4, 'players': 80, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 29, 'gone': 60, 'dial': 35, 'rate': 27.482202904463936, 'wants': 30, 'silence': 157}
+ 38.468s  pass: she goes when her room is empty: mch_93bdc70084ea828826bd is retired
+ 42.170s  pass: every room is whole in the seven who are left: {'second': 3, 'players': 160, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'gone': 0, 'dial': 19, 'rate': 30.004755693767954, 'wants': 30, 'silence': 36}
+ 42.261s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1]
+ 42.261s  pass: her room is another's
+1 failed
+exit 1
+end 22:02:37
