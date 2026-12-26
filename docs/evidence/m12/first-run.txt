@@ -222,7 +222,7 @@ real	1m22.955s
 user	0m0.299s
 sys	0m0.351s
 
-## blocks 4 and 5, on the server, in one shell
+## blocks 4 and 5, on the server, in one shell, with the README and the daemon of bec03a1
 . ~/virtax.env; . ~/.cargo/env; PATH=~/.local/bin:$PATH; cd ~/amoeba
 #!/bin/sh
 # rustup shell setup
@@ -237,175 +237,177 @@ case ":${PATH}:" in
 esac
 make install                                    # the daemon, as a service
 bash deploy/install.sh
- Downloading crates ...
-  Downloaded anstream v1.0.1
-  Downloaded anstyle-query v1.1.6
-  Downloaded anstyle v1.0.15
-  Downloaded colorchoice v1.0.6
-  Downloaded anstyle-parse v1.0.1
-  Downloaded clap_lex v1.1.2
-  Downloaded assert_matches v1.5.0
-  Downloaded find-msvc-tools v0.1.18
-  Downloaded is_terminal_polyfill v1.70.2
-  Downloaded autocfg v1.5.2
-  Downloaded foldhash v0.2.0
-  Downloaded clap_derive v4.6.9
-  Downloaded getrandom v0.2.17
-  Downloaded clap v4.6.10
-  Downloaded crc32fast v1.5.6
-  Downloaded clap_builder v4.6.10
-  Downloaded cc v1.16.0
-  Downloaded aya-obj v0.6.0
-  Downloaded aya v0.16.0
-  Downloaded num-traits v0.2.19
-  Downloaded openssl-probe v0.2.2
-  Downloaded object v0.40.0
-  Downloaded ordered-float v2.10.1
-  Downloaded ring v0.17.14
-  Downloaded scopeguard v1.2.0
-  Downloaded serde-value v0.7.0
-  Downloaded rustls-native-certs v0.8.5
-  Downloaded rustls-webpki v0.103.17
-  Downloaded rustls v0.23.49
-  Downloaded rustls-pki-types v1.16.0
-  Downloaded shlex v2.0.1
-  Downloaded subtle v2.6.1
-  Downloaded strsim v0.11.1
-  Downloaded tokio-rustls v0.26.6
-  Downloaded untrusted v0.9.0
-  Downloaded zeroize v1.9.2
-  Downloaded utf8parse v0.2.2
-  Downloaded virtax-machine v0.1.21
-  Downloaded virtax-cluster-proto v0.1.21
-  Downloaded virtax v0.1.21
-  Downloaded virtax-client v0.1.21
-  Downloaded virtax-control-api v0.1.21
-   Compiling bytes v1.12.2
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling anyhow v1.0.105
+   Compiling either v1.19.0
+   Compiling memchr v2.8.4
    Compiling libc v0.2.192
-   Compiling pin-project-lite v0.2.19
-   Compiling futures-core v0.3.34
-   Compiling foldhash v0.2.0
-   Compiling equivalent v1.0.3
-   Compiling itoa v1.0.19
+   Compiling bytes v1.12.2
+   Compiling regex-syntax v0.8.12
    Compiling cfg-if v1.0.5
+   Compiling itertools v0.15.0
+   Compiling thiserror v2.0.24
+   Compiling aho-corasick v1.1.5
+   Compiling fnv v1.0.7
+   Compiling pin-project-lite v0.2.19
+   Compiling unicode-width v0.1.14
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling bitflags v2.13.2
+   Compiling futures-core v0.3.34
+   Compiling pulldown-cmark v0.13.6
+   Compiling getrandom v0.4.4
+   Compiling rustix v1.1.7
+   Compiling heck v0.5.0
+   Compiling equivalent v1.0.3
+   Compiling foldhash v0.2.0
+   Compiling prettyplease v0.3.0
+   Compiling foldhash v0.1.5
+   Compiling errno v0.3.15
+   Compiling unicase v2.10.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling hashbrown v0.17.2
+   Compiling prettyplease v0.2.37
+   Compiling hashbrown v0.15.5
+   Compiling regex-automata v0.4.19
+   Compiling indexmap v2.15.0
+   Compiling signal-hook-registry v1.4.9
+   Compiling socket2 v0.6.7
+   Compiling mio v1.2.6
+   Compiling fixedbitset v0.5.9
+   Compiling once_cell v1.21.4
+   Compiling fastrand v2.5.0
+   Compiling itoa v1.0.19
+   Compiling petgraph v0.8.3
+   Compiling tempfile v3.27.0
+   Compiling pulldown-cmark-to-cmark v22.0.3
+   Compiling multimap v0.10.1
+   Compiling log v0.4.35
+   Compiling tonic-build v0.14.11
+   Compiling http v1.6.0
    Compiling find-msvc-tools v0.1.18
    Compiling shlex v2.0.1
+   Compiling cc v1.16.0
+   Compiling serde_core v1.0.230
+   Compiling thiserror-impl v2.0.24
+   Compiling logos-codegen v0.16.2
+   Compiling tokio-macros v2.7.2
+   Compiling regex v1.13.2
+   Compiling prost-derive v0.14.6
+   Compiling miette-derive v7.6.0
+   Compiling tokio v1.55.0
+   Compiling tracing-attributes v0.1.32
    Compiling futures-sink v0.3.34
    Compiling slab v0.4.12
    Compiling tracing-core v0.1.37
-   Compiling hashbrown v0.17.2
-   Compiling cc v1.16.0
-   Compiling serde_core v1.0.230
-   Compiling futures-task v0.3.34
-   Compiling zeroize v1.9.2
-   Compiling memchr v2.8.4
-   Compiling sync_wrapper v1.0.3
+   Compiling http-body v1.1.0
+   Compiling logos-derive v0.16.2
+   Compiling miette v7.6.0
+   Compiling prost v0.14.6
+   Compiling ring v0.17.14
+   Compiling logos v0.16.2
    Compiling tower-service v0.3.3
+   Compiling futures-task v0.3.34
+   Compiling prost-types v0.14.6
+   Compiling zeroize v1.9.2
+   Compiling tracing v0.1.45
+   Compiling sync_wrapper v1.0.3
    Compiling httparse v1.10.1
    Compiling rustls-pki-types v1.16.0
-   Compiling tracing v0.1.45
-   Compiling indexmap v2.15.0
-   Compiling http v1.6.0
    Compiling futures-util v0.3.34
-   Compiling atomic-waker v1.1.2
-   Compiling errno v0.3.15
-   Compiling socket2 v0.6.7
-   Compiling mio v1.2.6
-   Compiling signal-hook-registry v1.4.9
-   Compiling tokio v1.55.0
    Compiling getrandom v0.2.17
-   Compiling log v0.4.35
-   Compiling http-body v1.1.0
-   Compiling untrusted v0.9.0
    Compiling try-lock v0.2.5
-   Compiling fnv v1.0.7
-   Compiling futures-channel v0.3.34
+   Compiling atomic-waker v1.1.2
+   Compiling untrusted v0.9.0
+   Compiling prost-reflect v0.16.5
+   Compiling protox-parse v0.10.0
+   Compiling prost-build v0.14.6
    Compiling want v0.3.2
-   Compiling ring v0.17.14
+   Compiling futures-channel v0.3.34
+   Compiling tonic-prost-build v0.14.11
    Compiling smallvec v1.16.7
    Compiling rustls v0.23.49
    Compiling tower-layer v0.3.3
    Compiling httpdate v1.0.4
-   Compiling once_cell v1.21.4
    Compiling http-body-util v0.1.5
-   Compiling prost v0.14.6
-   Compiling subtle v2.6.1
    Compiling mime v0.3.18
-   Compiling thiserror v2.0.24
-   Compiling autocfg v1.5.2
+   Compiling subtle v2.6.1
+   Compiling pin-project-internal v1.2.0
    Compiling axum-core v0.5.6
+   Compiling matchit v0.8.4
+   Compiling autocfg v1.5.2
    Compiling percent-encoding v2.3.2
    Compiling base64 v0.22.1
    Compiling openssl-probe v0.2.2
-   Compiling matchit v0.8.4
-   Compiling rustls-native-certs v0.8.5
    Compiling num-traits v0.2.19
+   Compiling protox v0.10.0
+   Compiling rustls-native-certs v0.8.5
+   Compiling async-trait v0.1.92
    Compiling pin-project v1.2.0
    Compiling serde v1.0.230
-   Compiling prost-types v0.14.6
-   Compiling virtax-machine v0.1.21
+   Compiling serde_derive v1.0.230
    Compiling zmij v1.0.23
+   Compiling tokio-util v0.7.20
+   Compiling tokio-stream v0.1.19
+   Compiling serde_json v1.0.157
+   Compiling h2 v0.4.21
+   Compiling tower v0.5.3
+   Compiling virtax-machine v0.1.21
    Compiling virtax-cluster-proto v0.1.21
    Compiling crc32fast v1.5.6
-   Compiling serde_json v1.0.157
    Compiling virtax-control-api v0.1.21
+   Compiling axum v0.8.9
    Compiling ordered-float v2.10.1
    Compiling utf8parse v0.2.2
    Compiling anstyle-parse v1.0.1
-   Compiling serde-value v0.7.0
    Compiling virtax-client v0.1.21
-   Compiling colorchoice v1.0.6
-   Compiling is_terminal_polyfill v1.70.2
+   Compiling serde-value v0.7.0
    Compiling anstyle v1.0.15
    Compiling anstyle-query v1.1.6
-   Compiling prost-reflect v0.16.5
+   Compiling colorchoice v1.0.6
+   Compiling is_terminal_polyfill v1.70.2
    Compiling anstream v1.0.1
    Compiling object v0.40.0
-   Compiling anyhow v1.0.105
-   Compiling clap_lex v1.1.2
-   Compiling strsim v0.11.1
-   Compiling clap_builder v4.6.10
-   Compiling newborn v0.1.0 (/home/first/amoeba/crates/newborn)
-   Compiling clap_derive v4.6.9
-   Compiling scopeguard v1.2.0
-   Compiling bitflags v2.13.2
-   Compiling amoebad v0.1.0 (/home/first/amoeba/crates/amoebad)
-   Compiling assert_matches v1.5.0
-   Compiling tokio-util v0.7.20
-   Compiling tokio-stream v0.1.19
-   Compiling h2 v0.4.21
-   Compiling tower v0.5.3
-   Compiling clap v4.6.10
-   Compiling axum v0.8.9
    Compiling hyper v1.13.1
+   Compiling newborn v0.1.0 (/home/first/amoeba/crates/newborn)
+   Compiling strsim v0.11.1
+   Compiling clap_lex v1.1.2
+   Compiling clap_builder v4.6.10
+   Compiling clap_derive v4.6.9
    Compiling rustls-webpki v0.103.17
-   Compiling aya-obj v0.6.0
    Compiling hyper-util v0.1.22
-   Compiling aya v0.16.0
+   Compiling amoebad v0.1.0 (/home/first/amoeba/crates/amoebad)
+   Compiling scopeguard v1.2.0
+   Compiling assert_matches v1.5.0
+   Compiling clap v4.6.10
    Compiling hyper-timeout v0.5.2
    Compiling tokio-rustls v0.26.6
    Compiling tonic v0.14.11
+   Compiling aya-obj v0.6.0
    Compiling tonic-prost v0.14.11
+   Compiling aya v0.16.0
    Compiling virtax v0.1.21
-    Finished `release` profile [optimized] target(s) in 40.21s
+    Finished `release` profile [optimized] target(s) in 43.10s
 
 NET=$(vx network create --name first --json | jq -r .id)
 DISK=$(vx disk from-image docker.io/library/busybox:1.37 --json | jq -r .id)
 vx disk wait "$DISK"
-│ Waiting for the disk dsk_8b9cf9c308c1a7bac718…
-The disk dsk_8b9cf9c308c1a7bac718 is ready.
+│ Waiting for the disk dsk_4d38517275ce4a83615f…
+The disk dsk_4d38517275ce4a83615f is ready.
 M=$(vx machine create "$DISK" --net "eth0=$NET" --service amoeba --json -- nc -ll -p 7000 -e cat | jq -r .id)
 vx machine wait "$M" running
-│ Waiting for the machine mch_eb109fbf2b91e3d7257a to be running…
-          ID: mch_eb109fbf2b91e3d7257a
+│ Waiting for the machine mch_2457f92048fe3cf4b07f to be running…
+          ID: mch_2457f92048fe3cf4b07f
         Kind: oci
 Architecture: x86-64
        Phase: running
       Worker: worker-0
   Processors: 1 of at most 1
       Memory: 1 GiB of at most 1 GiB
-     Devices: boot  block  dsk_8b9cf9c308c1a7bac718
-              eth0  net  net_47c22449b4f4bf2b8d01  10.64.0.2  out: everything
+     Devices: boot  block  dsk_4d38517275ce4a83615f
+              eth0  net  net_e4dbac853a24cf91fef1  10.64.0.2  out: everything
      Command: nc -ll -p 7000 -e cat
    Variables: PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     Services: amoeba
@@ -414,51 +416,49 @@ AT=$(vx machine get "$M" --json | jq -r '.shape.devices[] | select(.kind == "net
 
 exec 3<> "/dev/tcp/$AT/7000" 4<> "/dev/tcp/$AT/7000"
 sudo amoeba adopt "$M" --port 7000              # the connections on port 7000 may move, each by itself
-mch_eb109fbf2b91e3d7257a is the first of a family at 10.64.0.2
+mch_2457f92048fe3cf4b07f is the first of a family at 10.64.0.2
 sudo amoeba divide "$M"
-mch_754a6d26c8162ee6d34b is born of mch_eb109fbf2b91e3d7257a
+mch_5b76671a89d1dea4d950 is born of mch_2457f92048fe3cf4b07f
   1 connections moved to her, 1 stayed
-  the gate was shut for 315 ms
-    searched         21.1 ms
-    written ahead    146.1 ms
-    listed           40.7 ms
+  the gate was shut for 376 ms
+    searched         23.0 ms
+    written ahead    787.7 ms
+    listed           39.0 ms
     gate              0.0 ms
-    capture           1.9 ms
-    point ready      64.1 ms
-    disks             2.0 ms
-    placed            2.6 ms
-    running         235.8 ms
-    born              7.8 ms
-    admit             0.9 ms
+    capture           1.8 ms
+    point ready      59.4 ms
+    disks             4.7 ms
+    placed            5.3 ms
+    running         299.8 ms
+    born              5.0 ms
+    admit             0.1 ms
     open              0.1 ms
-    reap            658.8 ms
-    release          12.5 ms
+    reap            680.9 ms
+    release          18.2 ms
   0 strays left after 1 rounds
 sudo amoeba family                              # two machines, with one caller each
 the family at 10.64.0.2, ports 7000
   MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
-  mch_eb109fbf2b91e3d7257a   0          10.64.0.2              1      ?
-  mch_754a6d26c8162ee6d34b   1          10.64.0.3              1      ?
+  mch_2457f92048fe3cf4b07f   0          10.64.0.2              1      ?
+  mch_5b76671a89d1dea4d950   1          10.64.0.3              1      ?
 for caller in 3 4; do echo "caller $caller is still here" >&$caller; read -rt 10 said <&$caller; echo "$said"; done
 caller 3 is still here
 caller 4 is still here
 exec 3>&- 4>&-
 D=$(sudo amoeba --json family "$M" | jq -r '.families[0].family.members[1].machine')
 sudo amoeba retire "$D" --drain
-mch_754a6d26c8162ee6d34b is retired
+mch_5b76671a89d1dea4d950 is retired
 sudo amoeba retire "$M"
-mch_eb109fbf2b91e3d7257a is a machine like any other again
+mch_2457f92048fe3cf4b07f is a machine like any other again
 vx machine stop "$M" --force --wait; vx machine remove "$M"; vx disk remove "$DISK"; vx network remove "$NET"
-│ Stopping machine mch_eb109fbf2b91e3d7257a
-The machine mch_eb109fbf2b91e3d7257a is stopped.
-Removed the machine mch_eb109fbf2b91e3d7257a.
-Its disks stay: dsk_8b9cf9c308c1a7bac718.
-Removed the disk dsk_8b9cf9c308c1a7bac718.
-Removed the network net_47c22449b4f4bf2b8d01.
+│ Stopping machine mch_2457f92048fe3cf4b07f
+The machine mch_2457f92048fe3cf4b07f is stopped.
+Removed the machine mch_2457f92048fe3cf4b07f.
+Its disks stay: dsk_4d38517275ce4a83615f.
+Removed the disk dsk_4d38517275ce4a83615f.
+Removed the network net_e4dbac853a24cf91fef1.
 
 sudo systemctl disable --now amoeba; sudo systemctl stop amoeba-registry
 Removed "/etc/systemd/system/multi-user.target.wants/amoeba.service".
-sudo rm -rf /sys/fs/bpf/amoeba /var/lib/amoeba /etc/amoeba /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
+sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
 exit 0
-187.15user 15.01system 0:50.41elapsed 401%CPU (0avgtext+0avgdata 726992maxresident)k
-0inputs+1250016outputs (553major+3890622minor)pagefaults 0swaps
