@@ -14,7 +14,7 @@ The game wants to make 30 ticks a second. With 2,000 players one machine makes a
 | One machine | 16.58 | 15.30 | 16.25 |
 | The eight it became | 29.67 | 30.37 | 29.61 |
 
-Each of these is one second, and on one machine they go up and down. All players were in one room then, and it was split with the machine. The demo has 16 rooms now, none of them is split, and it takes the mean of ten seconds: 16.7, 16.5 and 18.1 on one machine in three runs, and 30.1, 30.0 and 30.1 on eight ([`m12/demo.txt`](docs/evidence/m12/demo.txt)).
+Each of these is one second, and on one machine they go up and down. All players were in one room then, and it was split with the machine. The demo has 16 rooms now, none of them is split, and it takes the mean of ten seconds: 18.5, 16.3 and 15.1 on one machine in three runs, and 30.0, 30.0 and 30.2 on eight ([`m12/demo.txt`](docs/evidence/m12/demo.txt)).
 
 virtax can fork a machine while it runs. The fork has a new address, so everybody who is connected stays with the original, however busy it is. virtax can also move a machine to another server, connections included, and then it is still one machine. With Amoeba half of the callers go along with the copy. Nobody dials again, and neither the callers nor the program in the machine are asked.
 
@@ -119,12 +119,12 @@ virtax has a live [Move](https://docs.virtax.dev/build/move): a running machine 
 | Connections | all go along with the machine | both halves remember all of them, and each goes on with exactly one. The other half's copy is reset. Those of a group stay together |
 | Address | goes along | both halves hold it, and packets are led to whoever has the connection |
 | The program | goes on | goes on twice, and in each half the other half's callers have hung up |
-| Pause, p50 and p99 | 31 and 55 ms | 200 callers connected, 100 moving: 380 and 430 ms for those who move, 49 and 74 for those who stay |
-| | | 2,000 connected, 1,000 moving: 842 and 1,014 ms for those who move, 332 and 536 for those who stay |
+| Pause, p50 and p99 | 31 and 55 ms | 200 callers connected, 100 moving: 378 and 416 ms for those who move, 49 and 65 for those who stay |
+| | | 2,000 connected, 1,000 moving: 851 and 990 ms for those who move, 363 and 551 for those who stay |
 
-The two pauses are not measured the same way. [virtax's figure](https://docs.virtax.dev/internals/performance) is how long the machine is held still: from stopping its processors until the other server says that it runs, over 390 moves between two servers with an AMD EPYC 9354 each. Ours is the longest silence a caller hears, on one virtual server, over 20 divisions with 200 connected and 6 with 2,000. With nothing dividing, the longest silence in the same time is 16 ms at p50 and 27 at worst with 200 connected, and 95 and 201 with 2,000. 2,000 callers are more than the machine's one processor keeps up with, so then those who stay wait long too ([`docs/pause.md`](docs/pause.md)). We have not measured a Move: it takes a second server.
+The two pauses are not measured the same way. [virtax's figure](https://docs.virtax.dev/internals/performance) is how long the machine is held still: from stopping its processors until the other server says that it runs, over 390 moves between two servers with an AMD EPYC 9354 each. Ours is the longest silence a caller hears, on one virtual server, over 20 divisions with 200 connected and 6 with 2,000. With nothing dividing, the longest silence in the same time is 14 ms at p50 and 27 at worst with 200 connected, and 107 and 205 with 2,000. 2,000 callers are more than the machine's one processor keeps up with, so then those who stay wait long too ([`docs/pause.md`](docs/pause.md)). We have not measured a Move: it takes a second server.
 
-We expect ours to be longer on the same servers too. A Move prepares the machine at its new place while the old one runs on, and holds it still only for what it wrote last. We have to stop the moving connections before the copy is made, because the daughter would not know what the mother says on them afterwards, and then wait until there is a second machine. Of the 366 ms the gate is shut at p50 with 200 connected, virtax takes 63 to write the point and 282 to start a machine from it. The mother runs on meanwhile.
+We expect ours to be longer on the same servers too. A Move prepares the machine at its new place while the old one runs on, and holds it still only for what it wrote last. We have to stop the moving connections before the copy is made, because the daughter would not know what the mother says on them afterwards, and then wait until there is a second machine. Of the 362 ms the gate is shut at p50 with 200 connected, virtax takes 59 to write the point and 294 to start a machine from it. The mother runs on meanwhile.
 
 ## How a division goes
 
@@ -154,9 +154,9 @@ sudo amoeba adopt MACHINE --group 7000-7015             # sixteen groups, one at
 sudo amoeba adopt MACHINE --group 7000,7001 --port 80   # one group at two ports, and callers at 80 each by themselves
 ```
 
-The app itself does not change otherwise, and whoever names no group has it as before: each connection by itself. While a machine divides, newcomers to its groups wait too, 660 ms at most in the test below.
+The app itself does not change otherwise, and whoever names no group has it as before: each connection by itself. While a machine divides, newcomers to its groups wait too, 706 ms at most in the test below.
 
-`e2e/rooms.py` shows it with the arena. In every tick a player is told how many are in the room, and the swarm counts the ticks in which somebody was missing. With eight rooms that are not named it counts 16,800 after one division. With the same rooms named it counts 0, from 1 machine to 8, while 480 players join ([`m12/e2e.txt`](docs/evidence/m12/e2e.txt)). The demo checks it too, with 16 rooms and 2,000 players.
+`e2e/rooms.py` shows it with the arena. In every tick a player is told how many are in the room, and the swarm counts the ticks in which somebody was missing. With eight rooms that are not named it counts 13,500 after one division. With the same rooms named it counts 0, from 1 machine to 8, while 480 players join ([`m12/e2e.txt`](docs/evidence/m12/e2e.txt)). The demo checks it too, with 16 rooms and 2,000 players.
 
 What it cannot do is under [Limits](#limits).
 
@@ -166,19 +166,19 @@ All from one server: a boxd machine with 8 processors and 32 GiB, itself virtual
 
 | | 200 callers connected, 100 moving, 20 divisions | 2,000 connected, 1,000 moving, 6 divisions |
 |---|---|---|
-| How long a caller who moves hears nothing | p50 380 ms, p99 430, worst 433 | p50 842 ms, p99 1,014, worst 1,017 |
-| How long one who stays hears nothing | p50 49 ms, p99 74, worst 80 | p50 332 ms, p99 536, worst 544 |
-| The same with nothing dividing | p50 16 ms, p99 27, worst 27 | p50 95 ms, p99 126, worst 201 |
-| How long the gate is shut | p50 366 ms, worst 411 | p50 596 ms, worst 611 |
+| How long a caller who moves hears nothing | p50 378 ms, p99 416, worst 418 | p50 851 ms, p99 990, worst 1,028 |
+| How long one who stays hears nothing | p50 49 ms, p99 65, worst 66 | p50 363 ms, p99 551, worst 568 |
+| The same with nothing dividing | p50 14 ms, p99 27, worst 27 | p50 107 ms, p99 151, worst 205 |
+| How long the gate is shut | p50 362 ms, worst 399 | p50 594 ms, worst 607 |
 | | `e2e/pause.py 20`, `m12/pause-200.txt` | `e2e/pause.py 6 2000`, `m12/pause-2000.txt` |
 
-Series differ, mostly in the tail. Two earlier ones had 449 and 569 ms at worst for those who move with 200 connected, and 1,029 and 1,075 with 2,000 (`m10/pause.txt`, `m7/2000-callers.txt`, `m11/pause.txt`). The 569 are one of 20 divisions, in which virtax took 488 ms to start the machine instead of 276.
+Series differ, mostly in the tail. Three earlier ones had 433, 449 and 569 ms at worst for those who move with 200 connected, and 1,017, 1,029 and 1,075 with 2,000 (`m12/pause-with-open.txt`, `m10/pause.txt`, `m11/pause.txt`, `m12/pause-2000-earlier.txt`, `m7/2000-callers.txt`). The 569 are one of 20 divisions, in which virtax took 488 ms to start the machine instead of 276.
 
 | | |
 |---|---|
-| 1,000 divisions and retirements, four families at once | 800 connections and 733,000 short ones: none lost, none hanging, no wrong byte. Gate shut p50 639 ms, p99 1,149, worst 4,786. One division was called off (`make soak`, `m10/soak.txt`) |
-| The arena, from 1 machine to 8 | 2,000 players, nobody cut off, in each of three runs with one room (`m8/demo.txt`) and three with 16, none of which was split (`make demo`, `m12/demo.txt`). The longest any player heard nothing in those three was 1,614, 1,535 and 1,534 ms. That is longer than the 1,017 above, which were measured with a small test server and not with the arena |
-| Eight rooms, from 1 machine to 8 while 480 players join | no tick in which a room was not whole. Gate shut 390 to 477 ms (`e2e/rooms.py grow`, `m12/e2e.txt`) |
+| 1,000 divisions and retirements, four families at once | 800 connections and 749,000 short ones: none lost, none hanging, no wrong byte. Gate shut p50 687 ms, p99 1,359, worst 2,210. One division was called off after 5 s, while the server's disk stood still, and `make soak` counts that as a failure (`make soak`, `m12/soak.txt`) |
+| The arena, from 1 machine to 8 | 2,000 players, nobody cut off, in each of three runs with one room (`m8/demo.txt`) and three with 16, none of which was split (`make demo`, `m12/demo.txt`). The longest any player heard nothing in those three was 2,021, 1,702 and 1,731 ms. That is longer than the 1,028 above, which were measured with a small test server and not with the arena |
+| Eight rooms, from 1 machine to 8 while 480 players join | no tick in which a room was not whole. Gate shut 456 to 540 ms (`e2e/rooms.py grow`, `m12/e2e.txt`) |
 | Callers from outside: a runner of GitHub Actions, over the internet and raw TCP forwards | 100 connections, three divisions: none lost, none hanging, no wrong byte, longest silence 450 ms. All 100 begin with the same sequence numbers at both ends, both ways. So nothing in between ended TCP, and it was the callers' own connections that were divided (`e2e/outside.py`, the workflow `outside`, `m12/outside.txt`) |
 | The model of the gate | 195,777 states, no broken connection (`make model`, `m12/model.txt`) |
 
@@ -197,7 +197,7 @@ Series differ, mostly in the tail. Two earlier ones had 449 and 569 ms at worst 
 - The first machine is the door. All packets of callers come in at her tap, and she has to live as long as the family. All members are on one worker, 32 at most.
 - A terminal or a command that somebody runs in the mother with `vx machine exec` does not go on in the daughter: virtax 0.1.21 ends it there as she starts. SSH sessions do.
 - Random numbers: the kernel's, OpenSSL 3's and BoringSSL's are made new. A generator a program seeded itself goes on the same in both halves: `Math.random` in Node does, and so do up to 128 UUIDs Node keeps ready.
-- When the server's disk stops answering while a gate is shut, the callers behind it wait too. After 5 seconds the division is called off and the mother goes on with everyone. It happened once in the 1,000 divisions above, and the longest silence was 7.6 seconds ([`docs/pause.md`](docs/pause.md#what-is-left)).
+- When the server's disk stops answering while a gate is shut, the callers behind it wait too. After 5 seconds the division is called off and the mother goes on with everyone. It happened once in the 1,000 divisions above, and the longest silence was 7.2 seconds ([`docs/pause.md`](docs/pause.md#what-is-left)).
 - The daemon is needed to divide, not to run: connections go on without it, and it takes up its families when it is back. New callers are then spread by the last counts it wrote down.
 - `amoeba isolate` moves a connection and does not clean the mother: what that caller left running there still runs. The fakes cover files and the memory of processes, not free pages of the kernel, and only secrets that lie there as they are, not encoded or encrypted.
 

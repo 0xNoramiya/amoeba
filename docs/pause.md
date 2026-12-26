@@ -41,14 +41,14 @@ And with the code as it is now, on the same day. These are the figures in the RE
 
 | | | p50 | p99 | worst |
 |---|---|---|---|---|
-| 200 connected, 100 moving, 20 divisions | moved | 380 | 430 | 433 |
-| | stayed | 49 | 74 | 80 |
-| | nothing divides | 16 | 27 | 27 |
-| | gate shut | 366 | 411 | 411 |
-| 2,000 connected, 1,000 moving, 6 divisions | moved | 842 | 1,014 | 1,017 |
-| | stayed | 332 | 536 | 544 |
-| | nothing divides | 95 | 126 | 201 |
-| | gate shut | 596 | 611 | 611 |
+| 200 connected, 100 moving, 20 divisions | moved | 378 | 416 | 418 |
+| | stayed | 49 | 65 | 66 |
+| | nothing divides | 14 | 27 | 27 |
+| | gate shut | 362 | 399 | 399 |
+| 2,000 connected, 1,000 moving, 6 divisions | moved | 851 | 990 | 1,028 |
+| | stayed | 363 | 551 | 568 |
+| | nothing divides | 107 | 151 | 205 |
+| | gate shut | 594 | 607 | 607 |
 
 ## What it is made of
 
@@ -71,7 +71,7 @@ Holding what the callers say was the first idea, and by itself did little: the s
 
 ### Opening by itself
 
-The table above adds five changes up. What it is worth today to pass on what was held was measured by itself on 26 December: 20 divisions with the daemon as it is, and 20 right after with one that throws all of it away when the gate opens (`cargo build --release -p amoebad --features without-open`, `docs/evidence/m12/pause-200.txt` and `pause-without-open.txt`).
+The table above adds five changes up. What it is worth today to pass on what was held was measured by itself on 26 December: 20 divisions with the daemon as it was then, and 20 right after with one that throws all of it away when the gate opens (`cargo build --release -p amoebad --features without-open`, `docs/evidence/m12/pause-with-open.txt` and `pause-without-open.txt`).
 
 | | | p50 | p99 | worst |
 |---|---|---|---|---|
@@ -101,7 +101,7 @@ Starting a machine from a point, and waiting for the point to be ready, is virta
 
 virtax's live Move holds a machine still for 31 ms at the median, by its own figures. Why that is another thing, and measured in another way, is in the [README](../README.md#move-and-amoeba).
 
-**The server's disk sometimes stops.** In the last soak it did so twice in half an hour, and `e2e/freeze.py` saw it. The disk had 67 to 151 writes to do, finished none of them for up to 4 seconds, and then all at once. The rest of the server went on: programs ran, sleeps ended in time, virtax's control node answered. Not the causes:
+**The server's disk sometimes stops.** In a soak on 26 December it did so twice in half an hour, and `e2e/freeze.py` saw it (`docs/evidence/m10/freezes.txt`). The disk had 67 to 151 writes to do, finished none of them for up to 4 seconds, and then all at once. The rest of the server went on: programs ran, sleeps ended in time, virtax's control node answered. Not the causes:
 
 - Too much to write: 2 to 4 MiB were dirty, and 13 to 15 in writeback.
 - virtax's module: no task waited in it.
@@ -112,5 +112,9 @@ Whoever needed the disk waited: virtax, its storage server, and our probe, which
 Without virtax's machines it did not happen, but that proves little. Four programs wrote 13 MiB each, synced it and rested for about a second, over and over, for 12 minutes: no freeze, and the slowest fsync of the probe took 143 ms (`docs/evidence/m10/writes.txt`). At two in 31 minutes, 12 quiet minutes come up almost every second time by chance. So we cannot say whether the disk also stops by itself, or only under what a soak does to it.
 
 What it does to callers: the gate opens once the point is on the disk. One that was shut during the second stop opened after 4.8 seconds. Another reached 5 seconds, so that division was called off, and its callers had heard nothing for 7.6 seconds at worst. A division that has not shut its gate yet waits before it, and nobody notices.
+
+Two more soaks on the same day saw it again, three times and twice for more than a second, and again no task waited in virtax's module. In the first of them a gate stayed shut for 8.8 seconds, and that was our own doing (`docs/evidence/m12/soak-before.txt`). The daughter was born after 0.7. Then the daemon wrote down that she is a member, in a file on the same disk, and waited for `fsync`. Nothing ended that wait after 5 seconds. The families are written down in `/run` now, which is memory. They are good for as long as the pinned maps are, and those go when the server starts anew. `e2e/divide.py frozen` stops the disk below the daemon for 12 seconds: its callers heard nothing for 11.8 seconds before, and the gate is shut for 0.5 now (`frozen-before.txt`, `frozen.txt`).
+
+In the second the disk stopped while a point was being written, and that is virtax's. The division was called off after 5 seconds, and its callers had heard nothing for 7.2 at worst. Writing her down took 2.7 ms at most in 1,000 divisions (`docs/evidence/m12/soak.txt`).
 
 The five times on 25 December, of 5 to 12 seconds, looked the same from outside (`docs/evidence/m7/soak-stalled.txt`). Nothing recorded the disk then, so we do not know that it was the same.

@@ -100,7 +100,7 @@ Read on 26 December 2026, all 82 issues and the pull requests that touch points,
 
 **When the server stands still.** `e2e/freeze.py` runs beside `make soak`. It times an fsync, a read from the disk, a sleep and a question to virtax's control node, all the time. When one of them takes too long it writes down dirty pages, pages in writeback, the disk's queue, the processors, and every task that waits uninterruptibly, with the functions of the kernel it waits in. Tasks in virtax's module are marked. It changes nothing in virtax.
 
-It saw two freezes in the soak of 26 December (`docs/evidence/m10/freezes.txt`), and in both the server's disk had stopped finishing writes. No task waited in virtax's module, and `put_away` is off, so 2138 and 2139 are ruled out for these two. 2140 is not the cause either: the storage server waited for its fsync like everybody else. With 2140 a point would no longer wait for that one sync. Our pool file is on the same disk, though, so we do not expect it to help much here. More in [`pause.md`](pause.md#what-is-left).
+It saw two freezes in the first soak of 26 December (`docs/evidence/m10/freezes.txt`), and in both the server's disk had stopped finishing writes. No task waited in virtax's module, and `put_away` is off, so 2138 and 2139 are ruled out for these two. 2140 is not the cause either: the storage server waited for its fsync like everybody else. With 2140 a point would no longer wait for that one sync. Our pool file is on the same disk, though, so we do not expect it to help much here. More in [`pause.md`](pause.md#what-is-left).
 
 ## Before an upgrade
 

@@ -1,4 +1,4 @@
-# make decide, a fresh clone of 1ff2555 on amoeba, 2026-12-26
+# make decide, a fresh clone of 2e52f7a on amoeba, 2026-12-26
 clang -O2 -g -Wall -Werror -target bpf -I/usr/include/$(uname -m)-linux-gnu -Ibpf -c bpf/amoeba.bpf.c -o bpf/amoeba.bpf.o
 gcc -O2 -fno-strict-aliasing -Wall -static -o rig/decide rig/decide.c -lbpf -lelf -lz -lzstd 2>/dev/null
 sudo unshare -n sh -c "ip link add door type dummy; ip link add daughter type dummy; rig/decide bpf/amoeba.bpf.o"

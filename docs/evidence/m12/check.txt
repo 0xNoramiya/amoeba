@@ -1,4 +1,4 @@
-# make check, a fresh clone of 1ff2555 on amoeba, 2026-12-26
+# make check, a fresh clone of 2e52f7a on amoeba, 2026-12-26
 cargo fmt --all --check
 cargo clippy --all-targets -- -D warnings
    Compiling proc-macro2 v1.0.107
@@ -12,149 +12,149 @@ cargo clippy --all-targets -- -D warnings
    Compiling regex-syntax v0.8.12
    Compiling itertools v0.15.0
    Compiling cfg-if v1.0.5
-    Checking pin-project-lite v0.2.19
-   Compiling thiserror v2.0.24
    Compiling aho-corasick v1.1.5
+   Compiling thiserror v2.0.24
+    Checking pin-project-lite v0.2.19
    Compiling fnv v1.0.7
-   Compiling heck v0.5.0
+   Compiling bitflags v2.13.2
    Compiling syn v3.0.10
    Compiling syn v2.0.119
+   Compiling heck v0.5.0
    Compiling unicode-width v0.1.14
-   Compiling bitflags v2.13.2
     Checking errno v0.3.15
     Checking socket2 v0.6.7
-    Checking mio v1.2.6
     Checking signal-hook-registry v1.4.9
+    Checking mio v1.2.6
+   Compiling rustix v1.1.7
    Compiling getrandom v0.4.4
+    Checking futures-core v0.3.34
     Checking itoa v1.0.19
    Compiling pulldown-cmark v0.13.6
-   Compiling regex-automata v0.4.19
-   Compiling rustix v1.1.7
-    Checking futures-core v0.3.34
-   Compiling unicase v2.10.0
-   Compiling hashbrown v0.17.2
    Compiling linux-raw-sys v0.12.1
+   Compiling regex-automata v0.4.19
     Checking equivalent v1.0.3
-    Checking foldhash v0.2.0
    Compiling prettyplease v0.2.37
+    Checking foldhash v0.2.0
    Compiling prettyplease v0.3.0
    Compiling foldhash v0.1.5
+   Compiling unicase v2.10.0
+   Compiling hashbrown v0.17.2
    Compiling hashbrown v0.15.5
    Compiling indexmap v2.15.0
+   Compiling fastrand v2.5.0
    Compiling once_cell v1.21.4
    Compiling fixedbitset v0.5.9
-   Compiling fastrand v2.5.0
-   Compiling petgraph v0.8.3
-   Compiling log v0.4.35
    Compiling serde_core v1.0.230
-   Compiling multimap v0.10.1
+   Compiling petgraph v0.8.3
    Compiling pulldown-cmark-to-cmark v22.0.3
    Compiling tempfile v3.27.0
+   Compiling multimap v0.10.1
+   Compiling log v0.4.35
+   Compiling tonic-build v0.14.11
     Checking http v1.6.0
    Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.18
    Compiling logos-codegen v0.16.2
    Compiling regex v1.13.2
-   Compiling tonic-build v0.14.11
-   Compiling find-msvc-tools v0.1.18
    Compiling cc v1.16.0
+   Compiling prost-derive v0.14.6
+   Compiling miette-derive v7.6.0
+    Checking futures-sink v0.3.34
     Checking slab v0.4.12
     Checking tracing-core v0.1.37
    Compiling thiserror-impl v2.0.24
-   Compiling prost-derive v0.14.6
-   Compiling miette-derive v7.6.0
    Compiling tokio-macros v2.7.2
    Compiling tracing-attributes v0.1.32
    Compiling logos-derive v0.16.2
-   Compiling logos v0.16.2
     Checking tokio v1.55.0
-    Checking futures-sink v0.3.34
-    Checking http-body v1.1.0
-    Checking sync_wrapper v1.0.3
-   Compiling httparse v1.10.1
-   Compiling prost v0.14.6
+   Compiling logos v0.16.2
    Compiling miette v7.6.0
+   Compiling ring v0.17.14
+   Compiling prost v0.14.6
+    Checking http-body v1.1.0
+   Compiling httparse v1.10.1
     Checking tower-service v0.3.3
+   Compiling prost-types v0.14.6
     Checking futures-task v0.3.34
     Checking zeroize v1.9.2
+    Checking sync_wrapper v1.0.3
     Checking futures-util v0.3.34
-    Checking rustls-pki-types v1.16.0
-   Compiling prost-types v0.14.6
     Checking getrandom v0.2.17
-   Compiling ring v0.17.14
+    Checking rustls-pki-types v1.16.0
+    Checking atomic-waker v1.1.2
     Checking untrusted v0.9.0
     Checking try-lock v0.2.5
-    Checking atomic-waker v1.1.2
     Checking want v0.3.2
     Checking tracing v0.1.45
     Checking futures-channel v0.3.34
-   Compiling rustls v0.23.49
-    Checking smallvec v1.16.7
     Checking tower-layer v0.3.3
     Checking httpdate v1.0.4
+   Compiling rustls v0.23.49
+    Checking smallvec v1.16.7
     Checking http-body-util v0.1.5
     Checking mime v0.3.18
    Compiling serde v1.0.230
     Checking subtle v2.6.1
     Checking axum-core v0.5.6
-   Compiling serde_derive v1.0.230
    Compiling pin-project-internal v1.2.0
-    Checking base64 v0.22.1
+   Compiling serde_derive v1.0.230
+   Compiling prost-reflect v0.16.5
+   Compiling protox-parse v0.10.0
+   Compiling prost-build v0.14.6
+   Compiling tonic-prost-build v0.14.11
     Checking openssl-probe v0.2.2
    Compiling zmij v1.0.23
-   Compiling protox-parse v0.10.0
-   Compiling prost-reflect v0.16.5
-   Compiling prost-build v0.14.6
     Checking matchit v0.8.4
-   Compiling tonic-prost-build v0.14.11
     Checking percent-encoding v2.3.2
-    Checking pin-project v1.2.0
+    Checking base64 v0.22.1
     Checking rustls-native-certs v0.8.5
+    Checking pin-project v1.2.0
+   Compiling protox v0.10.0
    Compiling async-trait v0.1.92
    Compiling serde_json v1.0.157
    Compiling autocfg v1.5.2
     Checking tokio-util v0.7.20
     Checking tokio-stream v0.1.19
    Compiling num-traits v0.2.19
+    Checking utf8parse v0.2.2
     Checking h2 v0.4.21
     Checking tower v0.5.3
-    Checking utf8parse v0.2.2
+    Checking rustls-webpki v0.103.17
     Checking anstyle-parse v1.0.1
+    Checking is_terminal_polyfill v1.70.2
+    Checking anstyle v1.0.15
     Checking anstyle-query v1.1.6
     Checking colorchoice v1.0.6
    Compiling crc32fast v1.5.6
-    Checking axum v0.8.9
-    Checking is_terminal_polyfill v1.70.2
-    Checking anstyle v1.0.15
-    Checking rustls-webpki v0.103.17
-    Checking ordered-float v2.10.1
-   Compiling protox v0.10.0
     Checking anstream v1.0.1
     Checking clap_lex v1.1.2
     Checking strsim v0.11.1
-    Checking serde-value v0.7.0
    Compiling clap_derive v4.6.9
+    Checking axum v0.8.9
     Checking clap_builder v4.6.10
     Checking object v0.40.0
-    Checking hyper v1.13.1
-   Compiling amoebad v0.1.0 (/home/boxd/fresh/crates/amoebad)
-    Checking assert_matches v1.5.0
+    Checking ordered-float v2.10.1
+   Compiling virtax-machine v0.1.21
+   Compiling newborn v0.1.0 (/home/boxd/fresh/crates/newborn)
+   Compiling virtax-cluster-proto v0.1.21
+   Compiling virtax-control-api v0.1.21
+    Checking serde-value v0.7.0
+   Compiling virtax-client v0.1.21
     Checking clap v4.6.10
+    Checking hyper v1.13.1
+    Checking assert_matches v1.5.0
+   Compiling amoebad v0.1.0 (/home/boxd/fresh/crates/amoebad)
     Checking scopeguard v1.2.0
     Checking swarm v0.1.0 (/home/boxd/fresh/crates/swarm)
-    Checking hyper-util v0.1.22
-   Compiling virtax-machine v0.1.21
-   Compiling virtax-cluster-proto v0.1.21
-   Compiling newborn v0.1.0 (/home/boxd/fresh/crates/newborn)
-   Compiling virtax-control-api v0.1.21
-   Compiling virtax-client v0.1.21
     Checking tokio-rustls v0.26.6
+    Checking hyper-util v0.1.22
     Checking hyper-timeout v0.5.2
     Checking tonic v0.14.11
-    Checking tonic-prost v0.14.11
     Checking aya-obj v0.6.0
+    Checking tonic-prost v0.14.11
     Checking aya v0.16.0
     Checking virtax v0.1.21
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 23.07s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 23.68s
 cargo test
    Compiling bytes v1.12.2
    Compiling memchr v2.8.4
@@ -169,36 +169,36 @@ cargo test
    Compiling thiserror v2.0.24
    Compiling miette v7.6.0
    Compiling futures-core v0.3.34
-   Compiling itoa v1.0.19
    Compiling foldhash v0.2.0
+   Compiling itoa v1.0.19
    Compiling indexmap v2.15.0
    Compiling hashbrown v0.17.2
    Compiling prost-derive v0.14.6
+   Compiling getrandom v0.4.4
    Compiling aho-corasick v1.1.5
    Compiling pulldown-cmark v0.13.6
-   Compiling getrandom v0.4.4
-   Compiling http v1.6.0
    Compiling tempfile v3.27.0
    Compiling petgraph v0.8.3
+   Compiling http v1.6.0
    Compiling errno v0.3.15
    Compiling mio v1.2.6
    Compiling signal-hook-registry v1.4.9
+   Compiling socket2 v0.6.7
    Compiling regex-automata v0.4.19
    Compiling prost v0.14.6
-   Compiling socket2 v0.6.7
+   Compiling tokio v1.55.0
    Compiling pulldown-cmark-to-cmark v22.0.3
-   Compiling futures-sink v0.3.34
    Compiling slab v0.4.12
+   Compiling prost-types v0.14.6
    Compiling tracing-core v0.1.37
+   Compiling futures-sink v0.3.34
    Compiling serde_core v1.0.230
    Compiling http-body v1.1.0
-   Compiling prost-types v0.14.6
-   Compiling tokio v1.55.0
-   Compiling tower-service v0.3.3
-   Compiling zeroize v1.9.2
-   Compiling tracing v0.1.45
-   Compiling futures-task v0.3.34
    Compiling sync_wrapper v1.0.3
+   Compiling tracing v0.1.45
+   Compiling tower-service v0.3.3
+   Compiling futures-task v0.3.34
+   Compiling zeroize v1.9.2
    Compiling futures-util v0.3.34
    Compiling rustls-pki-types v1.16.0
    Compiling getrandom v0.2.17
@@ -209,149 +209,149 @@ cargo test
    Compiling want v0.3.2
    Compiling httparse v1.10.1
    Compiling futures-channel v0.3.34
-   Compiling smallvec v1.16.7
    Compiling tower-layer v0.3.3
    Compiling httpdate v1.0.4
+   Compiling smallvec v1.16.7
    Compiling http-body-util v0.1.5
-   Compiling subtle v2.6.1
    Compiling mime v0.3.18
+   Compiling subtle v2.6.1
+   Compiling axum-core v0.5.6
    Compiling percent-encoding v2.3.2
    Compiling openssl-probe v0.2.2
-   Compiling axum-core v0.5.6
-   Compiling base64 v0.22.1
    Compiling matchit v0.8.4
+   Compiling base64 v0.22.1
+   Compiling logos-codegen v0.16.2
+   Compiling regex v1.13.2
    Compiling rustls-webpki v0.103.17
+   Compiling prost-build v0.14.6
    Compiling rustls-native-certs v0.8.5
+   Compiling tonic-prost-build v0.14.11
+   Compiling rustls v0.23.49
    Compiling pin-project v1.2.0
    Compiling serde v1.0.230
    Compiling zmij v1.0.23
-   Compiling logos-codegen v0.16.2
-   Compiling regex v1.13.2
-   Compiling rustls v0.23.49
-   Compiling prost-build v0.14.6
-   Compiling serde_json v1.0.157
    Compiling num-traits v0.2.19
+   Compiling serde_json v1.0.157
    Compiling utf8parse v0.2.2
    Compiling anstyle-parse v1.0.1
-   Compiling anstyle-query v1.1.6
    Compiling is_terminal_polyfill v1.70.2
-   Compiling tonic-prost-build v0.14.11
-   Compiling ordered-float v2.10.1
    Compiling anstyle v1.0.15
    Compiling colorchoice v1.0.6
-   Compiling serde-value v0.7.0
-   Compiling crc32fast v1.5.6
+   Compiling anstyle-query v1.1.6
    Compiling logos-derive v0.16.2
+   Compiling crc32fast v1.5.6
+   Compiling clap_lex v1.1.2
+   Compiling anstream v1.0.1
+   Compiling strsim v0.11.1
+   Compiling object v0.40.0
+   Compiling logos v0.16.2
    Compiling tokio-util v0.7.20
    Compiling tokio-stream v0.1.19
-   Compiling anstream v1.0.1
-   Compiling clap_lex v1.1.2
-   Compiling logos v0.16.2
-   Compiling strsim v0.11.1
-   Compiling protox-parse v0.10.0
    Compiling prost-reflect v0.16.5
+   Compiling protox-parse v0.10.0
    Compiling h2 v0.4.21
    Compiling tower v0.5.3
-   Compiling clap_builder v4.6.10
+   Compiling ordered-float v2.10.1
+   Compiling serde-value v0.7.0
    Compiling axum v0.8.9
-   Compiling tokio-rustls v0.26.6
-   Compiling object v0.40.0
+   Compiling clap_builder v4.6.10
    Compiling protox v0.10.0
    Compiling hyper v1.13.1
-   Compiling clap v4.6.10
-   Compiling assert_matches v1.5.0
-   Compiling amoebad v0.1.0 (/home/boxd/fresh/crates/amoebad)
-   Compiling bitflags v2.13.2
+   Compiling tokio-rustls v0.26.6
    Compiling virtax-machine v0.1.21
+   Compiling newborn v0.1.0 (/home/boxd/fresh/crates/newborn)
    Compiling hyper-util v0.1.22
    Compiling virtax-cluster-proto v0.1.21
-   Compiling newborn v0.1.0 (/home/boxd/fresh/crates/newborn)
    Compiling virtax-control-api v0.1.21
    Compiling hyper-timeout v0.5.2
-   Compiling virtax-client v0.1.21
    Compiling tonic v0.14.11
-   Compiling scopeguard v1.2.0
-   Compiling swarm v0.1.0 (/home/boxd/fresh/crates/swarm)
-   Compiling tonic-prost v0.14.11
+   Compiling virtax-client v0.1.21
+   Compiling clap v4.6.10
    Compiling aya-obj v0.6.0
+   Compiling bitflags v2.13.2
+   Compiling assert_matches v1.5.0
+   Compiling scopeguard v1.2.0
+   Compiling amoebad v0.1.0 (/home/boxd/fresh/crates/amoebad)
+   Compiling swarm v0.1.0 (/home/boxd/fresh/crates/swarm)
    Compiling aya v0.16.0
+   Compiling tonic-prost v0.14.11
    Compiling virtax v0.1.21
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.41s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.60s
      Running unittests src/main.rs (target/debug/build/amoebad/b90e38dd558ae6e0/out/amoeba-b90e38dd558ae6e0)
 
 running 36 tests
-test divide::tests::one_caller_is_taken_out_of_a_group ... ok
-test dish::tests::a_connection_keeps_its_number_and_another_daemon_gives_another ... ok
 test divide::tests::a_daughter_whose_programs_may_draw_as_her_mothers_do_has_no_callers ... ok
-test daemon::tests::secrets_are_hidden_and_never_said ... ok
-test dish::tests::only_a_get_request_asks_for_something ... ok
 test divide::tests::a_group_moves_whole_or_not_at_all ... ok
-test divide::tests::who_is_just_coming_goes_with_the_group ... ok
+test dish::tests::only_a_get_request_asks_for_something ... ok
+test dish::tests::a_connection_keeps_its_number_and_another_daemon_gives_another ... ok
+test daemon::tests::secrets_are_hidden_and_never_said ... ok
+test divide::tests::one_caller_is_taken_out_of_a_group ... ok
 test family::tests::a_family_from_before_there_were_groups_is_read ... ok
-test divide::tests::who_says_nothing_of_groups_is_halved_as_ever ... ok
-test family::tests::strays_are_copies_of_what_another_has ... ok
-test family::tests::half_is_every_second_one ... ok
-test family::tests::the_first_machine_owns_what_nobody_was_given ... ok
 test family::tests::callers_of_one_group_cannot_part ... ok
+test divide::tests::who_is_just_coming_goes_with_the_group ... ok
+test family::tests::half_is_every_second_one ... ok
+test family::tests::only_callers_on_named_ports_is_caller ... ok
+test family::tests::strays_are_copies_of_what_another_has ... ok
+test divide::tests::who_says_nothing_of_groups_is_halved_as_ever ... ok
+test family::tests::the_first_machine_owns_what_nobody_was_given ... ok
+test held::tests::a_report_that_says_more_than_it_holds_is_none ... ok
 test family::tests::what_is_saved_comes_back ... ok
 test groups::tests::the_owner_names_ports_or_a_row_of_groups ... ok
 test groups::tests::whole_groups_are_shared_out ... ok
-test held::tests::a_report_that_says_more_than_it_holds_is_none ... ok
 test programs::tests::a_flow_is_the_programs_key ... ok
 test programs::tests::a_gate_that_is_lifted_leaves_things_as_they_were ... ok
-test record::tests::a_recording_is_what_tcpdump_reads ... ok
 test held::tests::what_is_said_again_is_kept_once_and_the_order_stays ... ok
-test family::tests::only_callers_on_named_ports_is_caller ... ok
-test strays::tests::a_tap_that_floods_uses_up_its_own_allowance_only ... ok
-test tend::tests::one_goes_at_a_time_and_stays_when_she_is_needed ... ok
-test tend::tests::a_port_that_is_dialed_from_again_is_another_connection ... ok
-test tend::tests::only_what_is_missing_for_long_is_closed ... ok
-test tend::tests::whoever_is_busy_long_enough_is_divided ... ok
+test record::tests::a_recording_is_what_tcpdump_reads ... ok
 test tend::tests::a_pause_starts_the_count_again ... ok
+test tend::tests::a_port_that_is_dialed_from_again_is_another_connection ... ok
+test tend::tests::one_goes_at_a_time_and_stays_when_she_is_needed ... ok
+test tend::tests::only_what_is_missing_for_long_is_closed ... ok
 test tend::tests::processor_time_is_found_behind_any_name ... ok
+test tend::tests::there_are_never_more_than_were_asked_for ... ok
+test tend::tests::whoever_is_busy_long_enough_is_divided ... ok
 test tend::tests::with_little_to_do_the_emptiest_daughter_goes ... ok
 test wire::tests::a_reset_goes_from_the_caller_to_the_machine_with_the_number_it_expects ... ok
-test tend::tests::there_are_never_more_than_were_asked_for ... ok
-test wire::tests::a_large_packet_is_cut_into_frames_that_say_the_same ... ok
 test wire::tests::both_checksums_hold ... ok
 test wire::tests::no_window_holds_the_nonsense_of_two_rounds ... ok
 test wire::tests::only_a_first_packet_dials ... ok
+test wire::tests::a_large_packet_is_cut_into_frames_that_say_the_same ... ok
+test strays::tests::a_tap_that_floods_uses_up_its_own_allowance_only ... ok
 
 test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
      Running unittests src/lib.rs (target/debug/build/newborn/81f75b2b8c141859/out/newborn-81f75b2b8c141859)
 
 running 28 tests
-test fresh::tests::a_process_in_a_container_knows_itself_by_its_last_pid ... ok
 test fresh::tests::a_page_that_cannot_be_read_hides_nothing_behind_it ... ok
-test fresh::tests::a_generator_that_cannot_be_renewed_is_named ... ok
+test fresh::tests::a_process_in_a_container_knows_itself_by_its_last_pid ... ok
 test fresh::tests::generators_are_found_by_their_shape_and_pid ... ok
-test memory::tests::only_a_programs_own_memory_is_looked_at ... ok
-test program::tests::the_program_is_the_first_of_the_namespace_below ... ok
-test fresh::tests::a_live_process_that_cannot_be_searched_is_named ... ok
-test fresh::tests::a_process_whose_first_thread_has_ended_is_searched_by_another ... ok
 test fresh::tests::one_that_never_reseeded_or_did_so_in_the_future_is_none ... ok
-test fresh::tests::marked_memory_is_wiped_by_its_marks_of_now ... ok
-test memory::tests::a_page_nobody_may_touch_is_no_loss ... ok
-test program::tests::a_file_for_the_program_goes_through_its_root ... ok
-test service::tests::a_daughter_does_not_pass_on_her_mothers_report_as_her_own ... ok
+test memory::tests::only_a_programs_own_memory_is_looked_at ... ok
+test fresh::tests::a_generator_that_cannot_be_renewed_is_named ... ok
+test program::tests::the_program_is_the_first_of_the_namespace_below ... ok
 test service::tests::a_copy_made_long_after_belongs_to_nobody ... ok
+test fresh::tests::a_process_whose_first_thread_has_ended_is_searched_by_another ... ok
+test service::tests::a_config_is_none_or_ours ... ok
+test fresh::tests::a_live_process_that_cannot_be_searched_is_named ... ok
+test fresh::tests::marked_memory_is_wiped_by_its_marks_of_now ... ok
+test service::tests::a_daughter_does_not_pass_on_her_mothers_report_as_her_own ... ok
+test program::tests::a_file_for_the_program_goes_through_its_root ... ok
 test sockets::tests::a_server_on_every_address_has_its_ipv4_callers_in_tcp6 ... ok
+test sockets::tests::nonsense_is_no_socket ... ok
+test sockets::tests::one_that_is_being_opened_is_neither_live_nor_gone ... ok
 test service::tests::a_daughter_wakes_up_knowing_her_family_once ... ok
 test sockets::tests::a_table_of_ipv4_gives_the_live_ones_only ... ok
-test sockets::tests::nonsense_is_no_socket ... ok
-test service::tests::a_config_is_none_or_ours ... ok
-test sockets::tests::one_that_is_being_opened_is_neither_live_nor_gone ... ok
 test swap::tests::a_pair_is_of_one_length_and_not_too_short ... ok
-test swap::tests::what_can_be_read_is_searched_and_the_kernels_pages_are_not ... ok
 test sockets::tests::a_table_that_cannot_be_read_is_not_an_empty_one ... ok
-test sockets::tests::when_one_process_of_a_namespace_has_ended_another_is_asked ... ok
+test swap::tests::what_can_be_read_is_searched_and_the_kernels_pages_are_not ... ok
+test memory::tests::a_page_nobody_may_touch_is_no_loss ... ok
 test swap::tests::a_process_that_cannot_be_searched_may_hold_a_secret ... ok
+test sockets::tests::when_one_process_of_a_namespace_has_ended_another_is_asked ... ok
 test fresh::tests::what_was_found_is_written_only_while_it_is_still_there ... ok
 test swap::tests::a_program_that_runs_is_given_the_fake ... ok
 test swap::tests::every_secret_in_a_file_is_replaced_also_across_pieces ... ok
 
-test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.51s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.58s
 
      Running unittests src/main.rs (target/debug/build/newborn/2cb1cf77b873948a/out/newborn-2cb1cf77b873948a)
 
@@ -372,14 +372,14 @@ running 0 tests
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 node --test demo/arena/arena.test.js
-✔ a player hears of the players in the same room, and of no others (1418.671383ms)
-(node:941568) TimeoutNegativeWarning: -0.002310000000022683 is a negative number.
+✔ a player hears of the players in the same room, and of no others (1431.903347ms)
+(node:1090586) TimeoutNegativeWarning: -0.001109999999982847 is a negative number.
 Timeout duration was set to 1.
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ a player who hangs up while they are let in takes nobody along (257.321906ms)
-✔ a player at the last place of all is told where they are (1381.224006ms)
-✔ a player at the first is told where they are (1378.678941ms)
-✔ a player at any is told where they are (1381.692173ms)
+✔ a player who hangs up while they are let in takes nobody along (261.377666ms)
+✔ a player at the last place of all is told where they are (1382.341302ms)
+✔ a player at the first is told where they are (1382.82837ms)
+✔ a player at any is told where they are (1383.483345ms)
 ℹ tests 5
 ℹ suites 0
 ℹ pass 5
@@ -387,5 +387,5 @@ Timeout duration was set to 1.
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 5879.290682
+ℹ duration_ms 5908.249434
 exit 0
