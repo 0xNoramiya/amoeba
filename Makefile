@@ -54,9 +54,9 @@ model:
 	bash model/check.sh
 # What the programs decide, packet by packet.
 decide:
-	clang -O2 -g -Wall -Werror -target bpf -I/usr/include/$$(uname -m)-linux-gnu -Ibpf -c bpf/amoeba.bpf.c -o bpf/amoeba.bpf.o
+	clang -O2 -g -Wall -Werror -target bpf -mcpu=v3 -I/usr/include/$$(uname -m)-linux-gnu -Ibpf -c bpf/amoeba.bpf.c -o bpf/amoeba.bpf.o
 	gcc -O2 -fno-strict-aliasing -Wall -static -o rig/decide rig/decide.c -lbpf -lelf -lz -lzstd 2>/dev/null
-	$(SUDO) unshare -n sh -c "ip link add door type dummy; ip link add daughter type dummy; rig/decide bpf/amoeba.bpf.o"
+	$(SUDO) unshare -n sh -c "for i in door daughter; do ip link add \$$i type dummy; ip link set \$$i up; done; rig/decide bpf/amoeba.bpf.o"
 clean:
 	$(SUDO) rm -rf rig/out
-	rm -f bpf/*.o rig/*.o rig/hostd rig/server rig/callers rig/upstream rig/bulk rig/decide rig/wipes rig/reseed rig/find rig/knock rig/asks rig/boring guest/newborn
+	rm -f bpf/*.o rig/*.o rig/hostd rig/server rig/callers rig/upstream rig/bulk rig/decide rig/wipes rig/reseed rig/find rig/knock rig/asks rig/flood rig/boring guest/newborn

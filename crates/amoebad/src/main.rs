@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! `amoeba serve` is the daemon; every other command is an order to it.
 
+mod asks;
 mod cluster;
 mod daemon;
 mod dish;
@@ -126,15 +127,18 @@ fn show_division(it: &Division) {
 
 fn show_family(it: &Shown) {
     let ports: Vec<String> = it.family.ports.iter().map(ToString::to_string).collect();
+    let together = |ports: &BTreeSet<u16>| ports.iter().map(ToString::to_string).collect::<Vec<_>>().join(",");
     println!("the family at {}, ports {}", it.family.address, ports.join(" "));
+    if let Some(asks) = &it.family.asks {
+        println!("  callers at {} are grouped by {:?}", together(&asks.ports), asks.by);
+    }
     if let Some(watch) = &it.family.watch {
         let Watch { above, below, seconds, at_most } = watch;
         println!("  divides above {above}% and shrinks below {below}%, after {seconds} s, up to {at_most} members");
     }
     println!("  {:<26} {:<10} {:<15} {:>8} {:>6}", "MACHINE", "GENERATION", "ADDRESS", "CALLERS", "LOAD");
-    let together = |ports: &BTreeSet<u16>| ports.iter().map(ToString::to_string).collect::<Vec<_>>().join(",");
-    let of = it.connections.iter().zip(&it.loads);
-    for (member, (callers, load)) in it.family.members.iter().zip(of) {
+    let of = it.connections.iter().zip(&it.loads).enumerate();
+    for (member, (at, (callers, load))) in it.family.members.iter().zip(of) {
         let callers = callers.map_or("?".into(), |callers| callers.to_string());
         let load = load.map_or("?".into(), |load| format!("{load:.0}%"));
         let more = match member {
@@ -150,6 +154,9 @@ fn show_family(it: &Shown) {
         let groups: Vec<String> = groups.collect();
         if !groups.is_empty() {
             println!("    has the groups at {}", groups.join(" "));
+        }
+        if it.family.asks.is_some() {
+            println!("    has {} groups that were asked for", it.asked.get(at).copied().unwrap_or_default());
         }
     }
 }

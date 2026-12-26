@@ -18,7 +18,7 @@ use virtax::{Machine, Point};
 
 use crate::cluster;
 use crate::daemon::Daemon;
-use crate::family::{Family, Member, half};
+use crate::family::{Belongs, Family, Member, half};
 use crate::groups::share;
 use crate::programs::{self, Flow, MOST_HOMES, Owner, name_of, tap_of};
 
@@ -50,27 +50,41 @@ struct Chosen {
     callers: Vec<Flow>,
     /// The groups that move, by their place in the family's list.
     groups: Vec<usize>,
+    /// And those that were asked for.
+    asked: Vec<u64>,
     /// Every connection the gate shuts for: the callers, and what is just being opened or closed in the groups.
     gated: Vec<Flow>,
 }
 
-/// Whoever is alone goes by halves, and so do groups, each of them whole. `owned` are the connections with an entry.
-fn choose(family: &Family, mother: u32, who: &Who, seen: &Seen, owned: &BTreeMap<Flow, Owner>) -> Chosen {
+/// Whoever is alone goes by halves, and so do groups, each of them whole. `asked` are the groups of hers that callers
+/// asked for, and `owned` the connections with an entry.
+fn choose(
+    family: &Family,
+    mother: u32,
+    who: &Who,
+    seen: &Seen,
+    asked: &[u64],
+    owned: &BTreeMap<Flow, Owner>,
+) -> Chosen {
     let owner = |flow: &Flow| owned.get(flow).copied();
     let is_caller = |socket: &&Socket| family.is_caller(mother, socket, owner(&Flow::from(**socket)));
     let movable: Vec<Flow> = seen.live.iter().filter(is_caller).map(|socket| Flow::from(*socket)).collect();
     let count = movable.len();
     if let Who::One(caller, _) = who {
         let callers: Vec<Flow> = movable.into_iter().filter(|flow| flow.is_from(*caller)).collect();
-        return Chosen { movable: count, gated: callers.clone(), callers, groups: Vec::new() };
+        return Chosen { movable: count, gated: callers.clone(), callers, ..Default::default() };
     }
-    let hers = family.groups_of(mother);
-    let callers_of = |at: &usize| movable.iter().filter(|flow| family.group_of(flow) == Some(*at)).count();
-    let sizes: Vec<usize> = hers.iter().map(callers_of).collect();
-    let groups: Vec<usize> = share(&sizes).into_iter().map(|at| hers[at]).collect();
-    let goes = |flow: &Flow| family.group_of(flow).is_some_and(|at| groups.contains(&at));
+    let belongs = |flow: &Flow| family.belongs(flow, owner(flow));
+    let mut sizes = BTreeMap::<Belongs, usize>::new();
+    movable.iter().for_each(|flow| *sizes.entry(belongs(flow)).or_default() += 1);
+    let size = |of: &Belongs| sizes.get(of).copied().unwrap_or(0);
+    let hers = family.groups_of(mother).into_iter().map(Belongs::Port);
+    let hers: Vec<Belongs> = hers.chain(asked.iter().copied().map(Belongs::Asked)).collect();
+    let going = share(&hers.iter().map(size).collect::<Vec<_>>(), size(&Belongs::Unknown));
+    let going: BTreeSet<Belongs> = going.into_iter().map(|at| hers[at]).collect();
+    let goes = |flow: &Flow| going.contains(&belongs(flow));
     let (alone, together): (Vec<Flow>, Vec<Flow>) =
-        movable.into_iter().partition(|flow| family.group_of(flow).is_none());
+        movable.into_iter().partition(|flow| belongs(flow) == Belongs::Alone);
     let mut callers = half(alone);
     callers.extend(together.into_iter().filter(goes));
     // Of a group also those the mother has just heard of, or has not heard of yet: they are to meet the others.
@@ -80,7 +94,10 @@ fn choose(family: &Family, mother: u32, who: &Who, seen: &Seen, owned: &BTreeMap
     let entries = owned.iter().filter(|(flow, owner)| owner.member == mother && flow.at == here).map(|(flow, _)| *flow);
     let more = passing.chain(entries).filter(goes);
     let gated: BTreeSet<Flow> = callers.iter().copied().chain(more).collect();
-    Chosen { movable: count, callers, groups, gated: gated.into_iter().collect() }
+    let groups = going.iter().filter_map(|it| if let Belongs::Port(at) = it { Some(*at) } else { None }).collect();
+    let asked =
+        going.iter().filter_map(|it| if let Belongs::Asked(group) = it { Some(*group) } else { None }).collect();
+    Chosen { movable: count, callers, groups, asked, gated: gated.into_iter().collect() }
 }
 
 impl Who {
@@ -180,8 +197,9 @@ impl Daemon {
         ensure!(!mother.isolated, "{} is isolated, with one caller", mother.machine);
         let groups = if who.is_one() { Vec::new() } else { family.groups_of(mother.tap) };
         let one_group = || format!("{} has one group, and a group is never split", mother.machine);
-        let alone = family.ports.len() - family.groups.iter().map(|group| group.ports.len()).sum::<usize>();
-        ensure!(who.is_one() || alone > 0 || groups.len() > 1, one_group());
+        // Those of a port that asks are not known before the look.
+        let others = family.ports.len() - family.groups.iter().map(|group| group.ports.len()).sum::<usize>();
+        ensure!(who.is_one() || others > 0 || groups.len() > 1, one_group());
         println!("dividing {}, generation {}, of the family {}", mother.machine, mother.generation, family.id());
 
         let mut steps = Steps(Instant::now(), Vec::new());
@@ -199,17 +217,28 @@ impl Daemon {
         // Nobody may come to a group between the look and the gate, or they would be left behind.
         let listed = async {
             self.halt(&family, &groups)?;
+            if !who.is_one() {
+                self.halt_hers(&family, mother.tap);
+            }
             let seen = self.cluster.seen(&mother.machine).await?;
-            let chosen = choose(&family, mother.tap, who, &seen, &self.programs().owned()?);
+            let chosen = {
+                let programs = self.programs();
+                let asked = programs.groups_at(family.door()).into_iter().filter(|(_, home)| *home == mother.tap);
+                let asked: Vec<u64> = asked.map(|(group, _)| group).collect();
+                choose(&family, mother.tap, who, &seen, &asked, &programs.owned()?)
+            };
             if let Who::One(caller, _) = who {
                 ensure!(!chosen.callers.is_empty(), "{caller} is no caller of {}", mother.machine);
             }
-            ensure!(groups.is_empty() || !chosen.groups.is_empty() || !chosen.callers.is_empty(), one_group());
+            // Of groups that are asked for only those with callers count: a name that nobody uses is no group.
+            let together = if family.asks.is_some() { chosen.movable > 0 } else { !groups.is_empty() };
+            ensure!(!together || !chosen.groups.is_empty() || !chosen.callers.is_empty(), one_group());
             Ok(chosen)
         };
-        let Chosen { movable, callers, groups: going, gated: moving } = match listed.await {
+        let Chosen { movable, callers, groups: going, asked, gated: moving } = match listed.await {
             Ok(chosen) => chosen,
             Err(error) => {
+                self.halt_nobody(&family);
                 self.settle(&family, groups)?;
                 return Err(error);
             }
@@ -217,13 +246,16 @@ impl Daemon {
         steps.done("listed");
 
         let (shut, mut tap) = (Instant::now(), None);
+        let mut unheard = Vec::new();
         let born = {
             let gated = self.programs().gate(&moving, mother.tap);
             steps.done("gate");
             self.dish.tell("gate", &mother.machine, json!(self.dish.numbers(&callers)));
             let birth = async {
-                gated?;
+                unheard = gated?;
                 self.settle(&family, groups.iter().copied().filter(|at| !going.contains(at)))?;
+                self.halt_these(&family, &asked);
+                self.let_all_in(&family);
                 let mut born = self.birth(&family, &mother, &machine, who.is_one(), &mut steps, &mut tap).await?;
                 if let Who::One(_, pairs) = who {
                     self.isolate(&mut born, pairs, &mut steps).await?;
@@ -232,25 +264,35 @@ impl Daemon {
             };
             let patience = PATIENCE + if who.is_one() { cluster::SWAP } else { Duration::ZERO };
             let admitted = match tokio::time::timeout(patience, birth).await {
-                Ok(Ok(born)) => self.admit(&family, &born, &going).map(|()| born),
+                Ok(Ok(born)) => self.admit(&family, &born, &going, &asked).map(|()| born),
                 Ok(Err(error)) => Err(error),
                 Err(_) => Err(anyhow::anyhow!("not ready after {patience:?}")),
             };
             match admitted {
                 Ok(born) => born,
-                Err(error) => return Err(self.call_off(&family, &mother, &moving, tap, error).await),
+                Err(error) => return Err(self.call_off(&family, &mother, &moving, &asked, tap, error).await),
             }
         };
         steps.done("admit");
-        // The point of no return, for each connection by itself.
-        if let Err(error) = self.programs().open_gate(&moving, born.member.tap) {
+        // The point of no return, for each connection by itself. Of those who have not been answered the daughter may know
+        // nothing. They wait until she can take newcomers.
+        let known: Vec<Flow> = moving.iter().filter(|flow| !unheard.contains(flow)).copied().collect();
+        if let Err(error) = self.programs().open_gate(&known, born.member.tap) {
             // Some are hers and some still wait. A daemon that starts gives those back to the mother, and ends the rest.
             println!("the gate opened only in part, starting anew: {error:#}");
             std::process::exit(1);
         }
         let gate_shut_ms = shut.elapsed().as_secs_f64() * 1e3;
-        self.play(&moving);
-        let settled = self.family_of(&mother.machine).and_then(|family| self.settle(&family, going));
+        self.play(&known);
+        let settled = match self.family_of(&mother.machine) {
+            Ok(family) => {
+                let begun = self.begin_again(&unheard, born.member.tap);
+                let attended = self.take_newcomers(&family).await;
+                self.halt_nobody(&family);
+                self.settle(&family, going).and(begun).and(attended)
+            }
+            Err(error) => Err(error),
+        };
         self.show_opened(&family, &mother, &born.member, &callers, gate_shut_ms);
         steps.done("open");
 
@@ -409,11 +451,13 @@ impl Daemon {
 
     /// Writes her down as a member, before the gate opens: a daemon that dies in between must not take a machine with
     /// callers for one that was left behind.
-    fn admit(&self, family: &Family, born: &Born, groups: &[usize]) -> Result<()> {
+    fn admit(&self, family: &Family, born: &Born, groups: &[usize], asked: &[u64]) -> Result<()> {
         self.change(family.id(), |family| {
             family.members.push(born.member.clone());
             groups.iter().for_each(|at| family.groups[*at].home = born.member.tap);
-        })
+        })?;
+        let mut programs = self.programs();
+        asked.iter().try_for_each(|group| programs.give_group(family.door(), *group, born.member.tap))
     }
 
     /// The daughter is not to be. The gate is lifted first: nothing was said on those connections since it shut, so
@@ -423,6 +467,7 @@ impl Daemon {
         family: &Family,
         mother: &Member,
         moving: &[Flow],
+        asked: &[u64],
         tap: Option<u32>,
         why: anyhow::Error,
     ) -> anyhow::Error {
@@ -440,6 +485,12 @@ impl Daemon {
             now.members.retain(|member| known.contains(&member.machine));
             now.groups.clone_from(&family.groups);
         });
+        {
+            let mut programs = self.programs();
+            // They are in the table, so there is room for them.
+            asked.iter().for_each(|group| drop(programs.give_group(family.door(), *group, mother.tap)));
+        }
+        self.halt_nobody(family);
         if let Err(error) = self.settle(family, family.groups_of(mother.tap)) {
             println!("  newcomers of her groups wait for the next look: {error:#}");
         }
@@ -495,6 +546,7 @@ impl Daemon {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::asks::Asks;
     use crate::groups::Group;
 
     const DOOR: u32 = 3;
@@ -515,6 +567,7 @@ mod tests {
             net: "eth0".into(),
             ports: ports.iter().chain(groups).copied().collect(),
             groups: groups.iter().map(|port| Group { ports: [*port].into(), home: DOOR }).collect(),
+            asks: None,
             members: vec![member],
             watch: None,
         }
@@ -526,7 +579,7 @@ mod tests {
         let live = ports.iter().enumerate();
         let live =
             live.flat_map(|(at, (port, many))| (0..*many).map(move |it| socket(*port, 40000 + at as u16 * 1000 + it)));
-        Seen { live: live.collect(), passing: BTreeSet::new() }
+        Seen { live: live.collect(), ..Default::default() }
     }
 
     #[test]
@@ -545,7 +598,7 @@ mod tests {
     #[test]
     fn who_says_nothing_of_groups_is_halved_as_ever() {
         let seen = live(&[(7000, 101)]);
-        let chosen = choose(&family(&[7000], &[]), DOOR, &Who::Half, &seen, &BTreeMap::new());
+        let chosen = choose(&family(&[7000], &[]), DOOR, &Who::Half, &seen, &[], &BTreeMap::new());
         assert_eq!((chosen.movable, chosen.callers.len(), chosen.groups.len()), (101, 50, 0));
         assert_eq!(chosen.gated, half(seen.live.iter().map(|it| Flow::from(*it)).collect()));
     }
@@ -553,10 +606,29 @@ mod tests {
     #[test]
     fn a_group_moves_whole_or_not_at_all() {
         let seen = live(&[(7000, 30), (7001, 5), (7002, 25), (80, 11)]);
-        let chosen = choose(&family(&[80], &[7000, 7001, 7002]), DOOR, &Who::Half, &seen, &BTreeMap::new());
+        let chosen = choose(&family(&[80], &[7000, 7001, 7002]), DOOR, &Who::Half, &seen, &[], &BTreeMap::new());
         let moving = |port| chosen.callers.iter().filter(|flow| flow.port() == port).count();
         assert_eq!([7000, 7001, 7002, 80].map(moving), [0, 5, 25, 5]);
         assert_eq!((chosen.movable, chosen.groups), (71, vec![1, 2]));
+    }
+
+    #[test]
+    fn what_was_asked_for_moves_whole_and_who_is_unknown_stays() {
+        let asks = Asks { ports: [8080].into(), by: "GET /room/([^ /?]+)".parse().unwrap() };
+        let family = Family { asks: Some(asks), ..family(&[8080], &[]) };
+        // Three rooms of 30, 20 and 5, and 7 who were there before.
+        let seen = live(&[(8080, 62)]);
+        let room =
+            |at: usize| [(30, 11), (50, 12), (55, 13)].into_iter().find(|(end, _)| at < *end).map_or(0, |it| it.1);
+        let entry = |(at, socket): (usize, &Socket)| (Flow::from(*socket), Owner::live(DOOR).asking(room(at)));
+        let owned: BTreeMap<Flow, Owner> = seen.live.iter().enumerate().map(entry).collect();
+        let chosen = choose(&family, DOOR, &Who::Half, &seen, &[11, 12, 13, 14], &owned);
+        let gone: BTreeSet<u64> = chosen.callers.iter().map(|flow| owned[flow].group).collect();
+        assert_eq!((chosen.movable, chosen.callers.len()), (62, 30), "7 and 25 stay");
+        assert_eq!(gone, [11].into());
+        assert!(chosen.asked.contains(&11) && !chosen.asked.contains(&12) && !chosen.asked.contains(&13));
+        let one_room = owned.iter().map(|(flow, owner)| (*flow, owner.asking(11))).collect();
+        assert!(choose(&family, DOOR, &Who::Half, &seen, &[11], &one_room).callers.is_empty(), "never split");
     }
 
     #[test]
@@ -567,7 +639,7 @@ mod tests {
         // The mother has not heard of this one: the packet is on its way to her.
         let unheard = Flow::from(socket(7001, 50002));
         let owned = [(unheard, Owner::live(DOOR)), (Flow::from(socket(7001, 50003)), Owner::live(9))].into();
-        let chosen = choose(&family(&[], &[7000, 7001]), DOOR, &Who::Half, &seen, &owned);
+        let chosen = choose(&family(&[], &[7000, 7001]), DOOR, &Who::Half, &seen, &[], &owned);
         assert_eq!((chosen.callers.len(), chosen.gated.len()), (2, 4), "two callers, and two who are coming");
         assert!(chosen.gated.contains(&Flow::from(dialing)) && chosen.gated.contains(&unheard));
     }
@@ -575,7 +647,7 @@ mod tests {
     #[test]
     fn one_caller_is_taken_out_of_a_group() {
         let who = Who::One(SocketAddrV4::new(Ipv4Addr::new(10, 64, 0, 4), 40001), Vec::new());
-        let chosen = choose(&family(&[], &[7000]), DOOR, &who, &live(&[(7000, 3)]), &BTreeMap::new());
+        let chosen = choose(&family(&[], &[7000]), DOOR, &who, &live(&[(7000, 3)]), &[], &BTreeMap::new());
         assert_eq!((chosen.callers.len(), chosen.gated.len(), chosen.groups.len()), (1, 1, 0));
     }
 }

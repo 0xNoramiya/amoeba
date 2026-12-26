@@ -9,6 +9,7 @@ use std::{fs, io};
 use newborn::sockets::Socket;
 use serde::{Deserialize, Serialize};
 
+use crate::asks::Asks;
 use crate::groups::Group;
 use crate::programs::{Flow, Owner};
 
@@ -51,10 +52,26 @@ pub struct Family {
     /// Connections that belong together, by their ports. Those at any other port go each their own way.
     #[serde(default)]
     pub groups: Vec<Group>,
+    /// The ports at which a newcomer says what group they want.
+    #[serde(default)]
+    pub asks: Option<Asks>,
     /// The first machine first.
     pub members: Vec<Member>,
     #[serde(default)]
     pub watch: Option<Watch>,
+}
+
+/// What a connection belongs to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Belongs {
+    /// Nothing: it may go its own way.
+    Alone,
+    /// The group at its port, by the group's place in the list.
+    Port(usize),
+    /// The group its caller has asked for.
+    Asked(u64),
+    /// Nobody knows: it was there before anybody was asked, or its caller named none. The first machine keeps it.
+    Unknown,
 }
 
 impl Family {
@@ -84,12 +101,19 @@ impl Family {
         self.groups.iter().position(|group| group.ports.contains(&flow.port()))
     }
 
-    /// Whether these callers of one member can be divided: two at least who do not belong together.
-    pub fn can_part(&self, callers: &[Flow]) -> bool {
-        let groups: BTreeSet<Option<usize>> = callers.iter().map(|flow| self.group_of(flow)).collect();
-        let alone = callers.iter().filter(|flow| self.group_of(flow).is_none()).count();
-        // One group and one caller without any are not enough: groups and those callers are halved each by themselves.
-        groups.iter().flatten().count() > 1 || alone > 1
+    /// Whether newcomers say at this port what group they want.
+    pub fn asks_at(&self, port: u16) -> bool {
+        self.asks.as_ref().is_some_and(|asks| asks.ports.contains(&port))
+    }
+
+    /// What a connection with this entry belongs to.
+    pub fn belongs(&self, flow: &Flow, owner: Option<Owner>) -> Belongs {
+        match (self.group_of(flow), owner.map_or(0, |owner| owner.group)) {
+            (Some(at), _) => Belongs::Port(at),
+            (None, _) if !self.asks_at(flow.port()) => Belongs::Alone,
+            (None, 0) => Belongs::Unknown,
+            (None, group) => Belongs::Asked(group),
+        }
     }
 
     /// Whether the member at `tap` owns this connection, going by its entry. The first machine has what nobody was
@@ -108,6 +132,21 @@ impl Family {
     pub fn is_caller(&self, tap: u32, socket: &Socket, owner: Option<Owner>) -> bool {
         socket.here == self.address && self.ports.contains(&socket.port) && self.owns(tap, owner)
     }
+}
+
+/// Whether callers who belong to these can be divided: two at least who do not belong together.
+pub fn can_part(callers: impl IntoIterator<Item = Belongs>) -> bool {
+    let (mut groups, mut alone, mut unknown) = (BTreeSet::new(), 0, 0);
+    for it in callers {
+        match it {
+            Belongs::Alone => alone += 1,
+            Belongs::Unknown => unknown += 1,
+            Belongs::Port(_) | Belongs::Asked(_) => drop(groups.insert(it)),
+        }
+    }
+    // One group and one caller without any are not enough: groups and those callers are halved each by themselves. But
+    // whoever the first machine keeps anyway makes up her half.
+    groups.len() > 1 || alone > 1 || (groups.len() == 1 && unknown > 0)
 }
 
 /// Every second one, so that both halves have callers of every kind that lie next to each other in order.
@@ -133,11 +172,11 @@ pub fn save(path: &Path, families: &[Family]) -> io::Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
 
-    const DOOR: u32 = 3;
-    const DAUGHTER: u32 = 7;
+    pub const DOOR: u32 = 3;
+    pub const DAUGHTER: u32 = 7;
 
     fn member(machine: &str, last: u8, tap: u32, generation: u32) -> Member {
         Member {
@@ -150,10 +189,10 @@ mod tests {
             isolated: false,
         }
     }
-    fn family() -> Family {
+    pub fn family() -> Family {
         let members = vec![member("mch_a", 3, DOOR, 0), member("mch_b", 5, DAUGHTER, 1)];
         let (address, net, ports) = (members[0].address, "eth0".into(), [7000].into());
-        Family { address, net, ports, groups: vec![], members, watch: None }
+        Family { address, net, ports, groups: vec![], asks: None, members, watch: None }
     }
     fn socket(here: u8, port: u16) -> Socket {
         let address = |last| Ipv4Addr::new(10, 64, 0, last);
@@ -191,7 +230,7 @@ mod tests {
         let group = |port| Group { ports: [port].into(), home: DOOR };
         let family = Family { ports: [7000, 7001, 80].into(), groups: vec![group(7000), group(7001)], ..family() };
         let can =
-            |ports: &[u16]| family.can_part(&ports.iter().map(|port| Flow::from(socket(3, *port))).collect::<Vec<_>>());
+            |ports: &[u16]| can_part(ports.iter().map(|port| family.belongs(&Flow::from(socket(3, *port)), None)));
         assert!(!can(&[]) && !can(&[7000]) && !can(&[7000, 7000]) && !can(&[80]));
         assert!(can(&[7000, 7001]) && can(&[80, 80]) && can(&[7000, 80, 80]));
         assert!(!can(&[7000, 80]));
@@ -199,9 +238,23 @@ mod tests {
     }
 
     #[test]
+    fn callers_who_asked_part_by_what_they_asked_for() {
+        let asks = Asks { ports: [8080].into(), by: "GET /room/([^ /?]+)".parse().unwrap() };
+        let family = Family { ports: [8080].into(), asks: Some(asks), ..family() };
+        let entry = |group| Some(Owner::live(DOOR).asking(group));
+        let can = |groups: &[u64]| {
+            can_part(groups.iter().map(|group| family.belongs(&Flow::from(socket(3, 8080)), entry(*group))))
+        };
+        assert!(!can(&[]) && !can(&[5, 5, 5]) && !can(&[0, 0]), "nobody knows who belongs together");
+        assert!(can(&[5, 6]) && can(&[5, 5, 0]));
+        assert_eq!(family.belongs(&Flow::from(socket(3, 8080)), None), Belongs::Unknown);
+    }
+
+    #[test]
     fn a_family_from_before_there_were_groups_is_read() {
         let mut text = serde_json::to_value(family()).unwrap();
         text.as_object_mut().unwrap().remove("groups");
+        text.as_object_mut().unwrap().remove("asks");
         assert_eq!(serde_json::from_value::<Family>(text).unwrap(), family());
     }
 

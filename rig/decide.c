@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // What the two programs decide, row by row: the kernel runs them on packets made here.
-//   sudo unshare -n sh -c 'ip link add door type dummy; ip link add daughter type dummy; rig/decide bpf/amoeba.bpf.o'
+//   sudo unshare -n sh -c 'for i in door daughter; do ip link add $i type dummy; ip link set $i up; done; rig/decide bpf/amoeba.bpf.o'
 #include <arpa/inet.h>
 #include <net/if.h>
 #include <stdio.h>
@@ -16,7 +16,7 @@
 #include <bpf/libbpf.h>
 #include "../bpf/amoeba.h"
 enum { NEXT = -1, DROP = 2, REDIRECT = 7 };
-enum { SYN = 1, ACK = 2, RST = 4 };
+enum { SYN = 1, ACK = 2, RST = 4, FIN = 8 };
 #define FAMILY "10.64.0.3"
 #define OWN "10.64.0.5"
 #define CALLER "10.64.0.4"
@@ -33,7 +33,7 @@ static struct packet tcp(const char *from, int from_port, const char *to, int to
 	struct packet p = { .length = 54 }; struct ethhdr *e = (void *)p.bytes; struct iphdr *i = (void *)(e + 1); struct tcphdr *t = (void *)(i + 1);
 	e->h_proto = htons(ETH_P_IP); memset(e->h_dest, 0xee, 6); memset(e->h_source, 0xdd, 6);
 	i->version = 4; i->ihl = 5; i->ttl = 64; i->protocol = IPPROTO_TCP; i->tot_len = htons(40); i->saddr = inet_addr(from); i->daddr = inet_addr(to);
-	t->source = htons(from_port); t->dest = htons(to_port); t->doff = 5; t->syn = !!(flags & SYN); t->ack = !!(flags & ACK); t->rst = !!(flags & RST); t->ack_seq = htonl(4711);
+	t->source = htons(from_port); t->dest = htons(to_port); t->doff = 5; t->syn = !!(flags & SYN); t->ack = !!(flags & ACK); t->rst = !!(flags & RST); t->fin = !!(flags & FIN); t->seq = htonl(1234); t->ack_seq = htonl(4711);
 	return p;
 }
 // An error about a packet the family sent: outer header, eight bytes of ICMP, the packet's IP header and eight bytes of it.
@@ -65,6 +65,9 @@ static int owner(int caller_port, struct owner *o) { struct flow f = flow(caller
 static void homes(int doors, int hers) { struct homes h = { { { door, doors }, { daughter, hers } } }; bpf_map_update_elem(map("HOMES"), &door, &h, 0); }
 static int callers(int i) { struct homes h; bpf_map_lookup_elem(map("HOMES"), &door, &h); return h.of[i].callers; }
 static void member(__u32 tap, const char *own) { struct member m = { .door = door, .family = inet_addr(FAMILY), .own = inet_addr(own), .hardware = {2, 0} }; memcpy(m.hardware + 2, &m.own, 4); bpf_map_update_elem(map("MEMBERS"), &tap, &m, 0); }
+// Not from /sys, which shows the links of whoever mounted it.
+static long long sent(const char *to) { char line[512], *at; long long n = -1; FILE *f = fopen("/proc/net/dev", "r"); while (f && fgets(line, sizeof line, f)) if ((at = strchr(line, ':')) && (*at = 0, !strcmp(line + strspn(line, " "), to))) sscanf(at + 1, "%*s %*s %*s %*s %*s %*s %*s %*s %*s %lld", &n); if (f) fclose(f); if (n < 0) { printf("no link %s\n", to); exit(1); } return n; }
+static void hear(__u32 first, __u32 second) { struct hearing h = { { first, second } }; bpf_map_update_elem(map("HEARING"), &door, &h, 0); }
 static __u64 counted(__u32 what) { __u64 each[1024] = {0}, all = 0; bpf_map_lookup_elem(map("COUNTED"), &what, each); for (int i = 0; i < libbpf_num_possible_cpus(); i++) all += each[i]; return all; }
 static int load(const char *file, int most)
 {
@@ -150,6 +153,31 @@ int main(int count, char **words)
 	is("she may ask for a hardware address", judge("from_guest", daughter, 0, question) == NEXT);
 	is("and her caller hears her", judge("from_guest", daughter, 0, out(10, ACK)) == REDIRECT && judge("to_guest", door, 0, in(10, ACK)) == REDIRECT);
 	is("her strays are still found", judge("from_guest", daughter, 0, out(1, ACK)) == DROP && strays == 1);
+
+	printf("a port whose newcomers say what they want\n"); if (!load(words[1], 0)) return 1;
+	member(door, FAMILY); member(daughter, OWN); homes(0, 9); hear(daughter, door); to = ASKS; bpf_map_update_elem(map("PORTS"), &named, &to, 0); give(10, daughter, LIVE); give(11, door, LIVE);
+	long long before = sent("daughter"); int in_too = judge("to_guest", door, 0, in(50, SYN)) == NEXT;
+	is("a SYN goes to every member", in_too && hardware(0, FAMILY) && sent("daughter") == before + 1);
+	is("and is written down nowhere, but counted", !owner(50, &o) && !kept && counted(DIALED) == 1);
+	is("the one who is furthest behind answers, in the family's name", judge("from_guest", daughter, 0, out(50, SYN | ACK)) == REDIRECT && hardware(6, FAMILY) && mark_after == MARK_HANDED);
+	is("the others' answers are dropped, and nobody told", judge("from_guest", door, 0, out(50, SYN | ACK)) == DROP && !strays);
+	hear(door, daughter); is("also when that is the first machine", judge("from_guest", door, 0, out(50, SYN | ACK)) == NEXT && judge("from_guest", daughter, 0, out(50, SYN | ACK)) == DROP && !strays);
+	is("one who refuses is heard only if she answers", judge("from_guest", door, 0, out(50, RST | ACK)) == NEXT && judge("from_guest", daughter, 0, out(50, RST | ACK)) == DROP && !strays);
+	__u32 begins = 0; struct flow silent = flow(50);
+	is("an ACK that says nothing goes to nobody", judge("to_guest", door, 0, in(50, ACK)) == DROP && !kept && !owner(50, &o));
+	is("but where the caller's words will begin is known from it", !bpf_map_lookup_elem(map("BEGINS"), &silent, &begins) && begins == htonl(1234));
+	is("nor does a reset", judge("to_guest", door, 0, in(50, RST)) == DROP && !kept);
+	struct packet asks = with(in(50, ACK), 30); is("the first words go to the daemon", judge("to_guest", door, 0, asks) == DROP && is_held(0, 50, asks) && !owner(50, &o));
+	struct packet leaves = in(50, ACK | FIN); is("so does the end of one who said nothing", judge("to_guest", door, 0, leaves) == DROP && is_held(0, 50, leaves));
+	give(50, daughter, COMING); is("while the daemon passes them on, what the caller says next waits", judge("to_guest", door, 0, asks) == DROP && is_held(0, 50, asks));
+	is("a refusal of hers passes, and changes nothing", judge("from_guest", daughter, 0, out(50, RST)) == REDIRECT && owner(50, &o) && o.state == COMING);
+	is("her answer passes", judge("from_guest", daughter, 0, out(50, ACK)) == REDIRECT && mark_after == MARK_HANDED);
+	is("and with that she has the connection: the caller reaches her as any other", owner(50, &o) && o.state == LIVE && judge("to_guest", door, 0, asks) == REDIRECT);
+	is("who has an owner is led to her", judge("to_guest", door, 0, in(10, ACK)) == REDIRECT && hardware(0, OWN) && judge("to_guest", door, 0, in(11, ACK)) == NEXT);
+	before = sent("daughter"); is("one who dials from a port that has an entry is the daemon's to look at", judge("to_guest", door, 0, in(10, SYN)) == DROP && is_held(0, 10, in(10, SYN)) && sent("daughter") == before && owner(10, &o) && !o.dialed);
+	is("a stray is found here too", judge("from_guest", door, 0, out(10, ACK)) == DROP && strays == 1);
+	is("another port is as it was", judge("to_guest", door, 0, tcp(CALLER, 22, FAMILY, 22, SYN)) == NEXT && judge("to_guest", door, 0, tcp(CALLER, 22, FAMILY, 22, ACK)) == NEXT && sent("daughter") == before);
+	hear(door, 4242); is("a member who is gone hears nothing, and the others do", judge("to_guest", door, 0, in(51, SYN)) == NEXT);
 
 	// The same with room for one connection, and that one taken.
 	printf("a full table\n"); if (!load(words[1], 1)) return 1;

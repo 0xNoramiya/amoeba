@@ -17,13 +17,14 @@ use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
 
+use crate::asks::{Asks, Coming, Pattern};
 use crate::cluster::{self, Cluster};
 use crate::dish::Dish;
 use crate::divide::{Division, Who};
-use crate::family::{self, Family, Member, Watch};
+use crate::family::{self, Belongs, Family, Member, Watch};
 use crate::groups::{Group, Named};
 use crate::held::{self, Held};
-use crate::programs::{self, ANYBODY, Home, MOST_HOMES, Programs, tap_of};
+use crate::programs::{self, ANYBODY, Home, MOST_HOMES, Programs, WAIT, tap_of};
 use crate::record;
 use crate::strays;
 use crate::tend::Tended;
@@ -60,6 +61,13 @@ pub enum Order {
         #[arg(long = "group", value_name = "PORTS")]
         #[serde(default)]
         groups: Vec<Named>,
+        /// Connections at the ports given with --port belong together when their callers ask for the same: a regular
+        /// expression for the first thing a caller says, from its first byte on, with the name of the group in the one
+        /// pair of parentheses. 'GET /room/([^ /?]+)' makes a group of each room. The caller has to speak first, and
+        /// unencrypted. Callers who say something else stay with the first machine
+        #[arg(long = "group-by", value_name = "PATTERN", requires = "ports")]
+        #[serde(default)]
+        by: Option<Pattern>,
         /// The net its callers come by, when it has several
         #[arg(long)]
         net: Option<String>,
@@ -169,6 +177,9 @@ pub struct Shown {
     // Of each member, in the order of the members.
     /// Live callers, if she says.
     pub connections: Vec<Option<usize>>,
+    /// Groups she has that callers asked for.
+    #[serde(default)]
+    pub asked: Vec<usize>,
     /// Percent of her processors in use.
     pub loads: Vec<Option<f64>>,
     /// Packets the programs judged, on this server, and resets the daemon sent since it started.
@@ -197,6 +208,9 @@ pub struct Daemon {
     resets: Arc<AtomicU64>,
     tended: Mutex<HashMap<String, Tended>>,
     held: Mutex<Held>,
+    coming: Mutex<Coming>,
+    /// Newcomers who asked for a group when there was no room for another connection. They ask again.
+    pub turned_away: AtomicU64,
     pub dish: Dish,
 }
 
@@ -219,13 +233,23 @@ impl Daemon {
         lock(&self.held)
     }
 
+    /// Newcomers who have not been given to anybody. Never locked before the programs by the same hand.
+    pub fn coming(&self) -> MutexGuard<'_, Coming> {
+        lock(&self.coming)
+    }
+
+    /// Something of the family at this address.
+    pub fn family_at<T>(&self, address: Ipv4Addr, what: impl FnOnce(&Family) -> T) -> Option<T> {
+        lock(&self.families).iter().find(|family| family.address == address).map(what)
+    }
+
     pub fn families(&self) -> Vec<Family> {
         lock(&self.families).clone()
     }
 
     /// The tap callers of this address come in by.
     pub fn door_at(&self, address: Ipv4Addr) -> Option<u32> {
-        lock(&self.families).iter().find(|family| family.address == address).map(Family::door)
+        self.family_at(address, Family::door)
     }
 
     pub fn ids(&self) -> Vec<String> {
@@ -281,6 +305,8 @@ impl Daemon {
             resets: Arc::default(),
             tended: Mutex::default(),
             held: Mutex::default(),
+            coming: Mutex::default(),
+            turned_away: AtomicU64::default(),
             dish: Dish::default(),
         });
         let reports = daemon.programs().reports("STRAYS")?;
@@ -313,7 +339,11 @@ impl Daemon {
             let mut programs = self.programs();
             // But where a group is written down for the daughter already, some of it may be hers: then all of it is.
             for flow in gated.iter().filter(|flow| flow.at == here) {
-                let home = family.group_of(flow).map(|at| family.groups[at].home);
+                let home = match family.belongs(flow, programs.owner(flow)) {
+                    Belongs::Port(at) => Some(family.groups[at].home),
+                    Belongs::Asked(group) => programs.home_of(family.door(), group),
+                    Belongs::Alone | Belongs::Unknown => None,
+                };
                 if let Some(home) = home.filter(|home| programs.owner(flow).is_some_and(|it| it.member != *home)) {
                     programs.open_gate(&[*flow], home)?;
                 }
@@ -411,7 +441,10 @@ impl Daemon {
             let mut programs = self.programs();
             if member.tap == family.door() {
                 let alone = family.ports.iter().filter(|port| family.groups.iter().all(|it| !it.ports.contains(port)));
+                let (asking, alone): (Vec<_>, Vec<_>) = alone.partition(|port| family.asks_at(**port));
                 programs.send_newcomers(member.tap, alone, ANYBODY)?;
+                // Not before those are written down who are there already.
+                programs.send_newcomers(member.tap, asking, WAIT)?;
                 for group in &family.groups {
                     programs.send_newcomers(member.tap, &group.ports, group.home)?;
                 }
@@ -465,7 +498,14 @@ impl Daemon {
         Ok(())
     }
 
-    async fn adopt(&self, machine: &str, ports: Vec<u16>, groups: Vec<Named>, net: Option<&str>) -> Result<Answer> {
+    async fn adopt(
+        self: &Arc<Self>,
+        machine: &str,
+        ports: Vec<u16>,
+        groups: Vec<Named>,
+        by: Option<Pattern>,
+        net: Option<&str>,
+    ) -> Result<Answer> {
         let groups: Vec<BTreeSet<u16>> = groups.into_iter().flat_map(|named| named.0).collect();
         let mut all = BTreeSet::new();
         for port in ports.iter().chain(groups.iter().flatten()) {
@@ -495,10 +535,31 @@ impl Daemon {
             isolated: false,
         };
         let groups = groups.into_iter().map(|ports| Group { ports, home: tap }).collect();
-        let family = Family { address, net, ports: all, groups, members: vec![first], watch: None };
+        let asks = by.map(|by| Asks { ports: ports.into_iter().collect(), by });
+        if let Some(asks) = &asks {
+            self.cluster.cookies(machine, &asks.ports, false).await.context("having her answer with SYN cookies")?;
+        }
+        let family = Family { address, net, ports: all, groups, asks, members: vec![first], watch: None };
         self.bring_in(&family, family.first())?;
-        self.replace(|families| families.push(family))?;
+        self.replace(|families| families.push(family.clone()))?;
+        let turn = self.turn_of(machine)?;
+        let _turn = turn.lock().await;
+        if let Err(error) = self.begin_to_ask(&family).await {
+            self.let_go(&family).await?;
+            return Err(error);
+        }
         Ok(Answer::Said(format!("{machine} is the first of a family at {address}")))
+    }
+
+    /// A family of one is none any more.
+    async fn let_go(&self, family: &Family) -> Result<()> {
+        self.programs().dismiss(family.door())?;
+        self.replace(|families| families.retain(|other| other.id() != family.id()))?;
+        match &family.asks {
+            Some(asks) => self.cluster.cookies(family.id(), &asks.ports, true).await.map(drop),
+            None => Ok(()),
+        }
+        .context("she is let go of, but her kernel still answers with SYN cookies")
     }
 
     /// The live callers of a member: connections to the family address that are hers.
@@ -520,8 +581,7 @@ impl Daemon {
                 family.members.len() == 1,
                 "{machine} is the first of her family, and has daughters: retire them first"
             );
-            self.programs().dismiss(member.tap)?;
-            self.replace(|families| families.retain(|other| other.id() != machine))?;
+            self.let_go(&family).await?;
             return Ok(Answer::Said(format!("{machine} is a machine like any other again")));
         }
         let callers = self.callers(&family, member).await?;
@@ -578,7 +638,7 @@ impl Daemon {
         let mut shown = Vec::new();
         for family in families {
             let seen = self.seen(&family).await;
-            let (connections, counts) = {
+            let (connections, asked, counts) = {
                 let programs = self.programs();
                 let callers = |member: &Member| {
                     let live = &seen[&member.tap].as_ref().ok()?.live;
@@ -586,7 +646,9 @@ impl Daemon {
                     Some(live.iter().filter(|socket| family.is_caller(member.tap, socket, owner(socket))).count())
                 };
                 let connections = family.members.iter().map(callers).collect();
-                (connections, programs.counts()?)
+                let groups = programs.groups_at(family.door());
+                let asked = |member: &Member| groups.iter().filter(|(_, home)| *home == member.tap).count();
+                (connections, family.members.iter().map(asked).collect(), programs.counts()?)
             };
             let loads = {
                 let tended = self.tended();
@@ -596,14 +658,17 @@ impl Daemon {
             let mut counts: BTreeMap<String, u64> =
                 counts.into_iter().map(|(name, count)| (name.to_owned(), count)).collect();
             counts.insert("resets".into(), self.resets.load(Ordering::Relaxed));
-            shown.push(Shown { connections, loads, counts, family });
+            counts.insert("turned_away".into(), self.turned_away.load(Ordering::Relaxed));
+            shown.push(Shown { connections, asked, loads, counts, family });
         }
         Ok(Answer::Families(shown))
     }
 
     async fn obey(self: &Arc<Self>, order: Order) -> Answer {
         let done = match order {
-            Order::Adopt { machine, ports, groups, net } => self.adopt(&machine, ports, groups, net.as_deref()).await,
+            Order::Adopt { machine, ports, groups, by, net } => {
+                self.adopt(&machine, ports, groups, by, net.as_deref()).await
+            }
             Order::Divide { machine } => self.divide(&machine, &Who::Half).await.map(Answer::Divided),
             Order::Isolate { machine, caller, pairs, .. } => {
                 self.divide(&machine, &Who::One(caller, pairs)).await.map(Answer::Divided)

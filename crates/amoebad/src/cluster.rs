@@ -7,10 +7,10 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use newborn::proto::amoeba::{
-    PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer, ReportRequest, SocketsAnswer,
-    SocketsRequest, SwapAnswer, SwapRequest,
+    CookiesAnswer, CookiesRequest, PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer,
+    ReportRequest, SocketsAnswer, SocketsRequest, SwapAnswer, SwapRequest,
 };
-use newborn::sockets::{Seen, Socket};
+use newborn::sockets::{self, Clock, Seen, Socket};
 use newborn::swap::{Pair, Swapped};
 use prost::Message;
 use tokio_stream::StreamExt;
@@ -204,6 +204,12 @@ impl Cluster {
         self.ask(daughter, "Report", ReportRequest {}).await
     }
 
+    /// Has the kernel of a first machine answer with SYN cookies, or as before.
+    pub async fn cookies(&self, machine: &str, ports: &BTreeSet<u16>, off: bool) -> Result<CookiesAnswer> {
+        let request = CookiesRequest { ports: ports.iter().map(|port| (*port).into()).collect(), off };
+        self.ask(machine, "Cookies", request).await
+    }
+
     pub async fn release(&self, machine: &str) -> Result<ReleaseAnswer> {
         self.ask(machine, "Release", ReleaseRequest {}).await
     }
@@ -240,7 +246,12 @@ impl Cluster {
     }
 
     pub async fn seen(&self, machine: &str) -> Result<Seen> {
+        let asked = sockets::clock();
         let answer: SocketsAnswer = self.ask(machine, "Sockets", SocketsRequest {}).await?;
+        let took = (sockets::clock() - asked) as i64;
+        // One of before it was asked for says 0. She told the time at some moment while we waited.
+        let clock = (answer.clock > 0)
+            .then(|| Clock { behind: asked as i64 + took / 2 - answer.clock as i64, unsure: took / 2 });
         let socket = |it: newborn::proto::amoeba::Socket| Socket {
             here: Ipv4Addr::from_bits(it.here),
             port: it.port as u16,
@@ -250,6 +261,7 @@ impl Cluster {
         Ok(Seen {
             live: answer.sockets.into_iter().map(socket).collect(),
             passing: answer.passing.into_iter().map(socket).collect(),
+            clock,
         })
     }
 }

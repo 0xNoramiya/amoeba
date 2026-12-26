@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Rooms behind one port: a newcomer says which one they want, and gets to the machine that has it.
+  . ~/virtax-one/env; bash deploy/install.sh; bash rig/images.sh; cargo build --release --target x86_64-unknown-linux-musl -p swarm; python3 e2e/asked.py WHAT
+  words      every way to say it, and to say nothing or something else; then the machine is let go of
+  grow       1 to 8 machines while players keep coming, then a daughter leaves
+  trouble    while players wait at the gate the division is called off, then the daemon is killed; then a daughter is removed
+  flood      300,000 callers dial who are not there: no table fills, and players do not notice
+  minutes    three divisions in six minutes, with newcomers all the while: a cookie holds the minute it was made in
+"""
+import sys, time
+from lab import *
+what = sys.argv[1]; ROOMS, SEATS, BY = 16, 20, 'GET /room/([^ /?]+)'
+if f"what == '{what}'" not in open(__file__).read(): sys.exit(f'no such test: {what}')
+COOKIES = ('/proc/sys/net/ipv4/tcp_syncookies', '/proc/sys/net/ipv4/tcp_max_tw_buckets')
+
+def until(wait, sees):
+    t = time.monotonic()
+    while not (it := sees()) and time.monotonic() - t < wait: time.sleep(0.3)
+    return it
+
+with Arena('asked-' + what, ROOMS, by_name=True) as lab:
+    def words(*w): return [json.loads(l) for l in inside(lab.outside, 'node', '/words.mjs', lab.address, '8080', *map(str, w)).splitlines()]
+    def adopt(): say(amoeba('adopt', lab.mother, '--port', '7000', '--port', '8080', '--group-by', BY))
+    def whole(swarm, more=''): time.sleep(2.5); lab.is_('every room is whole' + more, swarm.well(), swarm.last)
+    def places(many=ROOMS, rooms=None):
+        """Who has the players of each room. Each room has to be with one member."""
+        at = {r: it for r, it in lab.where().items() if rooms is None or r in rooms}; lab.is_('every room is in one machine', len(at) == many and all(len(it) == 1 for it in at.values()), sorted(len(it) for it in at.values())); return {r: next(iter(it)) for r, it in at.items()}
+    def divided(m, moved=None):
+        d = amoeba('divide', m); lab.is_('a division in whole rooms, and no stray is left', d['strays_left'] == 0 and not d['remarks'] and (moved is None or d['moved'] == moved), {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks', 'gate_shut_ms')}); return d
+    before = [inside(lab.mother, 'cat', f) for f in COOKIES]
+    if what == 'words':
+        why = amoeba('adopt', lab.mother, '--port', '9999', '--group-by', BY, check=False); lab.is_('a port where nobody listens is refused', 'nobody listens at port 9999' in str(why) and 'no family' in str(amoeba('family', lab.mother, check=False)), why)
+        lab.is_('and nothing is changed', [inside(lab.mother, 'cat', f) for f in COOKIES] == before)
+        adopt(); d = divided(lab.mother)['daughter']
+        many = words('many', 60); lab.is_('60 rooms of one caller each are served', all(it['served'] for it in many), f"{sum(it['served'] for it in many)}, the slowest after {max(it['ms'] for it in many)} ms")
+        hers = {m: len(lab.hers(m) & {it['port'] for it in many[1:]}) for m in lab.members()}; lab.is_('who names no room gets to the first machine', 29999 in lab.hers(lab.mother)); lab.is_('about half of them by each', min(hers.values()) >= 25, list(hers.values()))
+        each = {it['way']: it for it in words('each')}; one = 'asked=GET /room/one HTTP/1.1'
+        for way in ('at once', 'in pieces', 'byte by byte'): lab.is_(f'said {way}', each[way]['first'] == one and each[way]['bytes'] == len(one) + 20001 and each[way]['end'] == 'closed', each[way])
+        it = each['much at once']; lab.is_('said with much behind it', it['first'].startswith('asked=GET /room/one yyy') and it['end'] == 'closed', it)
+        it = each['ends with the name']; lab.is_('the last word is the name', it['first'] == 'asked=GET /room/one' and it['end'] == 'closed', it)
+        it = each['no room']; lab.is_('who names no room is served', it['first'] == 'asked=POST /else HTTP/1.1' and it['end'] == 'closed', it)
+        it = each['no word']; lab.is_('who hangs up without a word is refused', it['bytes'] == 0 and it['ms'] < 5000, it)
+        it = each['never finished']; lab.is_('who never finishes is refused after half a minute', it['bytes'] == 0 and it['end'] == 'ECONNRESET' and 28000 < it['ms'] < 40000, it)
+        it = each['again']; lab.is_('20 times from one port', it['served'] == it['of'] == 20, it)
+        sh('sudo', 'amoeba', 'retire', d, '--drain'); amoeba('retire', lab.mother); lab.is_('let go of, she is as before', [inside(lab.mother, 'cat', f) for f in COOKIES] == before, before)
+        many = words('many', 5); lab.is_('and serves', all(it['served'] for it in many))
+    if what == 'grow':
+        # Who was there before anybody was asked. Their rooms are others, so that everybody can tell.
+        old = Swarm(lab, 32, '--first', '100'); old.all_there(); adopt()
+        first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first)
+        # They come all the while: 40 a second.
+        second = Swarm(lab, 480, '--ramp', '40', '--seats', str(SEATS + 480 // ROOMS)); shut = []
+        while len(members := lab.members()) < 8:
+            for m in members: shut.append(divided(m)['gate_shut_ms'])
+        say('the gate was shut for', [round(ms) for ms in shut], 'ms; meanwhile there were', second.last['players'], 'newcomers'); second.all_there(); whole(second, ', with all who came meanwhile'); whole(first); whole(old, ' of those who were there before')
+        lab.is_('newcomers waited at a gate, and not for long', 200 < second.last['dial'] < 2000, f"{second.last['dial']} ms at most"); at = places(rooms=range(ROOMS)); lab.is_('each machine has some', len(set(at.values())) == 8, list(lab.spread().values()))
+        lab.is_('the first machine has whom nobody asked', set(places(rooms=range(100, 100 + ROOMS)).values()) == {lab.mother}); print(sh('sudo', 'amoeba', 'family', lab.mother), end='')
+        she = next(m for m in at.values() if m != lab.mother); hers = [r for r in at if at[r] == she]; leaving = subprocess.Popen(['sudo', 'amoeba', 'retire', she, '--drain'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); time.sleep(1.5)
+        third = Swarm(lab, 80, '--seats', str(SEATS + 480 // ROOMS + 5)); third.all_there(); whole(third, ' while a daughter is leaving: newcomers still find theirs with her'); lab.is_('her rooms are with her', [places(rooms=range(ROOMS))[r] for r in hers] == [she] * len(hers))
+        for swarm in (first, second, third): lab.is_('nobody was lost', swarm.well(), swarm.last); swarm.leave()
+        lab.is_('she goes when her rooms are empty', until(10, lambda: she not in lab.members()), leaving.communicate(timeout=10)[0].strip()); last = Swarm(lab, 160); last.all_there(); whole(last, ' in the seven who are left'); at = places(rooms=range(ROOMS)); lab.is_('her rooms are others\'', she not in at.values()); last.leave(); lab.is_('who was there before still is', old.well(), old.last)
+    if what == 'trouble':
+        made = lambda: [m['id'] for m in json.loads(vx('machine', 'list', '--label', f'amoeba.family={lab.mother}', '--json'))['machines']]
+        adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); coming = Swarm(lab, 160, '--ramp', '40', '--seats', str(SEATS + 10)); time.sleep(0.5); it = at_the_gate(lab.mother)
+        while not made(): pass
+        lab.gone(made()[0]); why = it.communicate()[0].strip(); lab.is_('without a daughter the division is called off', 'called off' in why, why)
+        coming.all_there(); whole(coming, ', with those who came meanwhile'); lab.is_('the mother has them all', set(places().values()) == {lab.mother}, coming.last['dial'])
+        more = Swarm(lab, 160, '--ramp', '40', '--seats', str(SEATS + 20)); time.sleep(0.5); it = at_the_gate(lab.mother); killed(lab); say('whoever asked was told:', it.communicate()[0].strip())
+        more.all_there(); whole(more, ' after the daemon was killed at the gate'); places(); time.sleep(2); lab.is_('nothing is left over', lab.left_over() == [], lab.left_over())
+        d = divided(lab.mother)['daughter'] if len(lab.members()) == 1 else lab.members()[1]; whole(more, ' in two machines'); at = places(); hers = [r for r in at if at[r] == d]; killed(lab); again = Swarm(lab, 80); again.all_there(); whole(again, ': newcomers after another death of the daemon'); lab.is_('every room is where it was', places() == at); again.leave()
+        lab.gone(d); time.sleep(3); lab.is_('with a daughter only her rooms are lost', first.last['lost'] == len(hers) * SEATS and first.last['players'] == (ROOMS - len(hers)) * SEATS, first.last)
+        last = Swarm(lab, 80); last.all_there(); whole(last, ': who comes to them now meets the others'); lab.is_('at the first machine', set(places().values()) == {lab.mother})
+    if what == 'flood':
+        adopt(); divided(lab.mother); first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first); name = next(l['ifname'] for l in json.loads(sh('ip', '-j', 'link')) if l['ifindex'] == lab.family()['family']['members'][0]['tap'])
+        counts = lambda: lab.family()['counts']; was, entries, t = counts(), lab.entries(), time.monotonic(); said = sh('sudo', 'rig/flood', name, lab.address, '8080', '300000').strip()
+        coming = Swarm(lab, 160, '--seats', str(SEATS + 10)); coming.all_there(); now = counts(); lab.is_('every one of them was heard', now['dialed'] - was['dialed'] >= 300000, f"{said}; {now['dialed'] - was['dialed']} dialed")
+        lab.is_('none is written down', lab.entries() == entries + 160 and now['no_room'] == was['no_room'], f'{entries} entries before, {lab.entries()} now, 160 of them players who came since'); whole(first); whole(coming, ', with those who came since')
+        mothers = lambda m: next(l.split()[at] for l in [inside(m, 'grep', '^TcpExt', '/proc/net/netstat').splitlines()] for at in [l[0].split().index('SyncookiesSent')] for l in [l[1]]); say('cookies made by each member:', [mothers(m) for m in lab.members()])
+    if what == 'minutes':
+        adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first); start, FOR = time.time(), 370
+        # 740 players who come one after the other and stay, and 100 calls a second to a server at the other port.
+        coming = Swarm(lab, FOR * 2, '--ramp', '2'); steady = subprocess.Popen(['vx', 'machine', 'exec', lab.outside, '--', 'node', '/words.mjs', lab.address, '8080', 'steady', '100', str(FOR)], stdout=subprocess.PIPE, text=True)
+        for nth, due in ((0, 60), (0, 150), (1, 240)): time.sleep(max(0, start + due - time.time())); divided(lab.members()[nth]); lab.is_('nobody was lost so far', first.well() and coming.last['lost'] == coming.last['wrong'] == 0, coming.last)
+        sum_ = json.loads(steady.communicate()[0]); say(f'{int(time.time() // 60) - int(start // 60)} changes of the minute by this server\'s clock'); lab.is_('every call was served', sum_['served'] == sum_['calls'] > 35000, sum_)
+        coming.all_there(); time.sleep(2.5); lab.is_('nobody was lost', first.well() and coming.last['lost'] == coming.last['wrong'] == 0 and coming.last['players'] == FOR * 2, [first.last, coming.last]); at = places(); lab.is_('each of the four has some', len(set(at.values())) == 4, list(lab.spread().values()))
+sys.exit(lab.end())

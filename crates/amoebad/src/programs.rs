@@ -49,6 +49,12 @@ type Homes = [Home; MOST_HOMES];
 pub const ANYBODY: u32 = 0;
 /// Nobody yet: the group at this port is moving. Any other number is the tap of the member who has the group.
 pub const WAIT: u32 = u32::MAX;
+/// Whoever has the group they ask for.
+pub const ASKS: u32 = u32::MAX - 1;
+/// The taps of those who hear a newcomer dial at a port that `ASKS`. The first of them answers.
+type Hearing = [u32; MOST_HOMES];
+/// How many groups the programs have room for that were asked for.
+pub const MOST_GROUPS: usize = 65536;
 
 /// A port of the family at `door` whose connections may move.
 #[repr(C)]
@@ -57,6 +63,15 @@ struct Port {
     door: u32,
     port: [u8; 2],
     pad: [u8; 2],
+}
+
+/// A group of the family at `door` that was asked for.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct Group {
+    door: u32,
+    pad: u32,
+    group: u64,
 }
 
 /// A connection, by its machine's end and its caller's.
@@ -77,6 +92,8 @@ pub struct Owner {
     /// When the caller last sent a SYN, by the kernel's clock. It tells a connection from an earlier one of the same
     /// addresses and ports.
     pub dialed: u64,
+    /// What the caller has asked for at a port that `ASKS`: the number of a group, or 0 for none we know of.
+    pub group: u64,
 }
 
 #[repr(C)]
@@ -90,7 +107,7 @@ pub struct Stray {
 const _: () = assert!(
     size_of::<Member>() == 20 && size_of::<Homes>() == 256 && size_of::<Flow>() == 12 && size_of::<Port>() == 8
 );
-const _: () = assert!(size_of::<Owner>() == 16 && size_of::<Stray>() == 20);
+const _: () = assert!(size_of::<Owner>() == 24 && size_of::<Stray>() == 20 && size_of::<Group>() == 16);
 
 // SAFETY: plain numbers and bytes, without padding (`Member` names its own).
 unsafe impl Pod for Member {}
@@ -102,6 +119,8 @@ unsafe impl Pod for Port {}
 unsafe impl Pod for Flow {}
 // SAFETY: as above.
 unsafe impl Pod for Owner {}
+// SAFETY: as above.
+unsafe impl Pod for Group {}
 
 pub const MARK_DAEMON: u32 = 0x0a3e_ba01;
 const LIVE: u32 = 0;
@@ -111,8 +130,9 @@ const BPF_MAP_LOOKUP_AND_DELETE_ELEM: libc::c_long = 21;
 const BPF_PROG_TEST_RUN: libc::c_long = 10;
 const BPF_F_TEST_XDP_LIVE_FRAMES: u32 = 2;
 const GATED: u32 = 1;
-const COUNTS: [&str; 8] =
-    ["gated_in", "gated_out", "steered_in", "steered_out", "strayed", "no_member", "kept_in", "no_room"];
+const COMING: u32 = 2;
+const COUNTS: [&str; 9] =
+    ["gated_in", "gated_out", "steered_in", "steered_out", "strayed", "no_member", "kept_in", "no_room", "dialed"];
 
 impl Member {
     pub fn new(door: u32, family: Ipv4Addr, own: Ipv4Addr, isolated: bool) -> Self {
@@ -126,10 +146,14 @@ impl Member {
 
 impl Owner {
     pub fn live(member: u32) -> Self {
-        Self { member, state: LIVE, dialed: 0 }
+        Self { member, state: LIVE, dialed: 0, group: 0 }
+    }
+    /// The same, of a caller who has asked for this group.
+    pub fn asking(self, group: u64) -> Self {
+        Self { group, ..self }
     }
     fn gated(member: u32) -> Self {
-        Self { member, state: GATED, dialed: 0 }
+        Self { state: GATED, ..Self::live(member) }
     }
     /// Of a caller who dials now, by the clock of the programs.
     fn dialed_now(member: u32) -> Self {
@@ -141,10 +165,15 @@ impl Owner {
     pub fn is_gated(self) -> bool {
         self.state == GATED
     }
+    /// Whether the member has said something to the caller.
+    pub fn is_live(self) -> bool {
+        self.state == LIVE
+    }
     /// What a gated entry goes back to when its division is called off: the mother has it as before. The first machine
-    /// has whatever nobody was given, so there it goes back to nothing.
-    fn lifted(self, door: u32) -> Option<Self> {
-        (self.member != door).then_some(Self::live(self.member))
+    /// has whatever nobody was given, so there it goes back to nothing. Not at a port that asks: who is written down
+    /// nowhere has not begun to speak there.
+    fn lifted(self, door: u32, asks: bool) -> Option<Self> {
+        (asks || self.member != door).then_some(Self::live(self.member).asking(self.group))
     }
 }
 
@@ -220,6 +249,11 @@ pub struct Programs {
     owners_raw: MapData,
     ports: HashMap<MapData, Port, u32>,
     homes: HashMap<MapData, u32, Homes>,
+    hearing: HashMap<MapData, u32, Hearing>,
+    begins: HashMap<MapData, Flow, [u8; 4]>,
+    groups: HashMap<MapData, Group, u32>,
+    /// The same as in `groups`. Only we write there, and we ask at every newcomer.
+    known: BTreeMap<Group, u32>,
     counted: PerCpuArray<MapData, u64>,
     as_she_would: ProgramFd,
 }
@@ -261,7 +295,8 @@ impl Programs {
         as_she_would.load()?;
         as_she_would.pin(pins.join("as_she_would"))?;
         // OWNERS last: it is what says that the rest is there.
-        for name in ["MEMBERS", "HOMES", "PORTS", "STRAYS", "HELD", "COUNTED", "OWNERS"] {
+        for name in ["MEMBERS", "HOMES", "PORTS", "HEARING", "GROUPS", "BEGINS", "STRAYS", "HELD", "COUNTED", "OWNERS"]
+        {
             object.map(name).context(name)?.pin(pins.join(name))?;
         }
         Ok(())
@@ -269,7 +304,12 @@ impl Programs {
 
     fn take_up(pins: &Path) -> Result<Self> {
         let map = |name: &str| MapData::from_pin(pins.join(name)).with_context(|| format!("the pinned map {name}"));
+        let groups: HashMap<_, Group, u32> = HashMap::try_from(Map::HashMap(map("GROUPS")?))?;
         Ok(Self {
+            hearing: HashMap::try_from(Map::HashMap(map("HEARING")?))?,
+            begins: HashMap::try_from(Map::LruHashMap(map("BEGINS")?))?,
+            known: groups.iter().collect::<Result<_, _>>()?,
+            groups,
             members: HashMap::try_from(Map::HashMap(map("MEMBERS")?))?,
             owners: HashMap::try_from(Map::HashMap(map("OWNERS")?))?,
             owners_raw: map("OWNERS")?,
@@ -338,7 +378,99 @@ impl Programs {
         for port in self.ports.keys().collect::<Result<Vec<_>, _>>()?.iter().filter(|port| port.door == tap) {
             self.ports.remove(port)?;
         }
+        // Whoever asks for a group of hers next finds a new home for it.
+        let hers: Vec<Group> =
+            self.known.iter().filter(|(group, home)| group.door == tap || **home == tap).map(|(it, _)| *it).collect();
+        hers.iter().try_for_each(|it| self.forget_group(it.door, it.group))?;
+        for door in self.hearing.keys().collect::<Result<Vec<_>, _>>()? {
+            let hear = self.hearing(door);
+            if door == tap {
+                self.hearing.remove(&door)?;
+            } else if hear.contains(&tap) {
+                self.set_hearing(door, &hear.into_iter().filter(|other| *other != tap).collect::<Vec<_>>())?;
+            }
+        }
         Ok(())
+    }
+
+    /// Who hears newcomers dial at the ports of `door` that ask, the one who answers them first.
+    pub fn hearing(&self, door: u32) -> Vec<u32> {
+        let hear = self.hearing.get(&door, 0).unwrap_or_default();
+        hear.into_iter().take_while(|tap| *tap != 0).collect()
+    }
+
+    pub fn set_hearing(&mut self, door: u32, taps: &[u32]) -> Result<()> {
+        let mut hear = Hearing::default();
+        hear.iter_mut().zip(taps).for_each(|(at, tap)| *at = *tap);
+        self.hearing.insert(&door, &hear, 0).context("saying who hears newcomers")
+    }
+
+    /// The number of the first byte of a caller who has said nothing yet, if we saw them acknowledge our answer.
+    pub fn begins(&self, flow: &Flow) -> Option<u32> {
+        self.begins.get(flow, 0).ok().map(u32::from_be_bytes)
+    }
+
+    /// Who has a group that was asked for.
+    pub fn home_of(&self, door: u32, group: u64) -> Option<u32> {
+        self.known.get(&Group { door, pad: 0, group }).copied()
+    }
+
+    /// The groups that were asked for in the family at `door`, and who has them.
+    pub fn groups_at(&self, door: u32) -> Vec<(u64, u32)> {
+        let all = Group { door, pad: 0, group: 0 }..=Group { door, pad: 0, group: u64::MAX };
+        self.known.range(all).map(|(it, home)| (it.group, *home)).collect()
+    }
+
+    pub fn give_group(&mut self, door: u32, group: u64, home: u32) -> Result<()> {
+        let group = Group { door, pad: 0, group };
+        self.groups.insert(&group, &home, 0).context("writing down who has a group")?;
+        self.known.insert(group, home);
+        Ok(())
+    }
+
+    pub fn forget_group(&mut self, door: u32, group: u64) -> Result<()> {
+        let group = Group { door, pad: 0, group };
+        if self.known.remove(&group).is_some() {
+            self.groups.remove(&group)?;
+        }
+        Ok(())
+    }
+
+    /// The member with the fewest callers among those who take newcomers.
+    pub fn emptiest(&self, door: u32) -> u32 {
+        let homes = self.homes.get(&door, 0).unwrap_or_default();
+        let named = homes.iter().filter(|home| home.tap != 0 && self.member(home.tap).is_some());
+        named.min_by_key(|home| home.callers).map_or(door, |home| home.tap)
+    }
+
+    /// Gives a newcomer to the member who has the group they ask for. She has not heard of them yet. Says whether there
+    /// was room.
+    pub fn let_in(&mut self, flow: &Flow, home: u32, group: u64) -> Result<bool> {
+        let door = self.member(home).map_or(home, |member| member.door);
+        if !self.write(flow, Owner { state: COMING, group, ..Owner::dialed_now(home) })? {
+            return Ok(false);
+        }
+        // Or all who come until the next look go to the same one.
+        if let Ok(mut homes) = self.homes.get(&door, 0)
+            && let Some(it) = homes.iter_mut().find(|it| it.tap == home)
+        {
+            it.callers += 1;
+            self.homes.insert(&door, &homes, 0)?;
+        }
+        Ok(true)
+    }
+
+    /// Writes a caller down whom the member at `tap` has already, and of whom nobody knows what they asked for.
+    pub fn keep(&mut self, flow: &Flow, tap: u32) -> Result<bool> {
+        self.write(flow, Owner::live(tap))
+    }
+
+    /// False when the table is full.
+    fn write(&mut self, flow: &Flow, owner: Owner) -> Result<bool> {
+        match self.owners.insert(flow, &owner, 0) {
+            Err(MapError::SyscallError(error)) if error.io_error.raw_os_error() == Some(libc::E2BIG) => Ok(false),
+            other => Ok(other.map(|()| true)?),
+        }
     }
 
     pub fn taps(&self) -> Result<Vec<u32>> {
@@ -395,15 +527,28 @@ impl Programs {
         Ok(self.owners.iter().collect::<Result<_, _>>()?)
     }
 
-    /// Shuts the gate for connections of the member at `tap`: from here no packet of theirs passes, either way.
-    pub fn gate(&mut self, flows: &[Flow], tap: u32) -> Result<()> {
-        flows.iter().try_for_each(|flow| Ok(self.owners.insert(flow, &Owner::gated(tap), 0)?))
+    /// Shuts the gate for connections of the member at `tap`: from here no packet of theirs passes, either way. Returns
+    /// those who have asked for a group and had no answer yet: she may not have heard them.
+    pub fn gate(&mut self, flows: &[Flow], tap: u32) -> Result<Vec<Flow>> {
+        let mut unheard = Vec::new();
+        for flow in flows {
+            let before = self.owner(flow);
+            let group = before.map_or(0, |owner| owner.group);
+            self.owners.insert(flow, &Owner::gated(tap).asking(group), 0)?;
+            if before.is_some_and(|owner| owner.state == COMING) {
+                unheard.push(*flow);
+            }
+        }
+        Ok(unheard)
     }
 
     /// Opens it, to the member at `tap`. Each connection is one entry and whole in itself: one that was opened is
     /// hers for good, one that was not can still go back.
     pub fn open_gate(&mut self, flows: &[Flow], tap: u32) -> Result<()> {
-        flows.iter().try_for_each(|flow| Ok(self.owners.insert(flow, &Owner::live(tap), 0)?))
+        flows.iter().try_for_each(|flow| {
+            let group = self.owner(flow).map_or(0, |owner| owner.group);
+            Ok(self.owners.insert(flow, &Owner::live(tap).asking(group), 0)?)
+        })
     }
 
     /// Lifts the gate from whichever of `flows` are still behind it. The mother has them as before.
@@ -411,7 +556,7 @@ impl Programs {
         let mut lifted = 0;
         for flow in flows {
             let Some(owner) = self.owner(flow).filter(|owner| owner.is_gated()) else { continue };
-            match owner.lifted(door) {
+            match owner.lifted(door, self.newcomers(door, flow.port()) == Some(ASKS)) {
                 Some(back) => self.owners.insert(flow, &back, 0)?,
                 None => self.forget(flow)?,
             }
@@ -531,8 +676,10 @@ mod tests {
     #[test]
     fn a_gate_that_is_lifted_leaves_things_as_they_were() {
         let (door, daughter) = (3, 7);
-        assert_eq!(Owner::gated(door).lifted(door), None, "the first machine has what nobody was given");
-        assert_eq!(Owner::gated(daughter).lifted(door), Some(Owner::live(daughter)));
+        assert_eq!(Owner::gated(door).lifted(door, false), None, "the first machine has what nobody was given");
+        assert_eq!(Owner::gated(daughter).lifted(door, false), Some(Owner::live(daughter)));
+        let asked = Owner::gated(door).asking(9).lifted(door, true);
+        assert_eq!(asked, Some(Owner::live(door).asking(9)), "without an entry they would be a newcomer");
     }
 
     #[test]

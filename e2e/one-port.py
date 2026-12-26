@@ -57,7 +57,7 @@ class Callers:
         if answers.name not in said: return 'no answer to the SYN', said
         _, theirs, _, _, clock, _ = said[answers.name]; request = f'GET /room/{room} HTTP/1.1\r\n\r\n'.encode(); body, tries, back = b'', 0, False
         owner = [*self.at, *self.me, *struct.pack('!HH', self.port, to)]  # so that the daemon does not take her connection for a stray
-        subprocess.run(['bpftool', 'map', 'update', 'pinned', '/sys/fs/bpf/amoeba/OWNERS', 'key', *map(str, owner), 'value', *map(str, struct.pack('=IIQ', serves.tap, 0, time.clock_gettime_ns(time.CLOCK_MONOTONIC)))], check=True)
+        subprocess.run(['bpftool', 'map', 'update', 'pinned', '/sys/fs/bpf/amoeba/OWNERS', 'key', *map(str, owner), 'value', *map(str, struct.pack('=IIQQ', serves.tap, 0, time.clock_gettime_ns(time.CLOCK_MONOTONIC), 0))], check=True)
         mine, wanted = first + 1, theirs + 1; ask = lambda: self.segment(to, first + 1, theirs + 1, 0x18, b'\1\1\x08\n' + struct.pack('!II', now(), clock or 0), request)
         serves.say(ask()); mine += len(request)
         while True:
@@ -76,16 +76,18 @@ class Callers:
             if ends: return ('the clock ran back' if back else 'served' if body == f'asked={request.split(bytes([13]))[0].decode()}\n'.encode() + b'x' * 20000 else 'wrong'), said
 def behind(said, one, other): return (said[one][4] - said[other][4] & 0xffffffff ^ 0x80000000) - 0x80000000
 def play(it):
-    taps = [Tap(m) for m in it['members']]; callers = Callers(it['family'], it['me'], it['first']); say = lambda *w: print(*w, flush=True); T0 = time.monotonic()
+    taps = [Tap(m) for m in it['members']]; callers = Callers(it['family'], it['me'], it['first']); say = lambda *w: print(*w, flush=True); T0 = time.monotonic(); bad = 0
+    def is_(what, ok, seen): nonlocal bad; bad += not ok; say(f'{"pass" if ok else "FAIL"}: {what}: {seen}')
+    all_ = lambda count, what: set(+count) == {what}
     if it['part'] == 'cold':
-        for n in range(5): what, said = callers.call(taps, taps[1], taps[0], n); say('divided before the first cookie:', what, '| first numbers', {k: v[1] for k, v in said.items()})
-        return
+        for n in range(5): what, said = callers.call(taps, taps[1], taps[0], n); is_('divided before the first cookie, each half has a secret of its own', what == 'reset' and len({v[1] for v in said.values()}) == 2, f'{what}, first numbers {[v[1] for v in said.values()]}')
     if it['part'] == 'again':
         mother, daughter = taps; first, went = callers.port, {name: Counter() for name in ('daughter, then mother', 'mother, then daughter', 'daughter, then daughter')}
         for turn in range(2):
             callers.port = first
             for n in range(150): name = list(went)[n % 3]; what, _ = callers.call(taps, daughter, {'mother': mother, 'daughter': daughter}[name.split(', then ')[turn]], n); went[name][what] += turn
-        for name, count in went.items(): say(f'  {it["how"]}: the same port served by the {name}:', dict(+count))
+        if it['tidy']: is_('without TIME_WAIT the same port is served again, whoever has it', all(all_(count, 'served') for count in went.values()), {name: dict(+count) for name, count in went.items()})
+        else: is_('as the kernel has it, some who dial again from the same port are reset', sum(count['reset'] for count in went.values()) > 0, {name: dict(+count) for name, count in went.items()})
     if it['part'] == 'two':
         mother, daughter = taps; went, same, late, cut = {'the daughter answers, the mother serves': Counter(), 'the mother answers, the daughter serves': Counter()}, Counter(), [], []
         while time.monotonic() - T0 < FOR:
@@ -95,25 +97,26 @@ def play(it):
                 if what == 'reset': cut.append((round(time.monotonic() - T0, 1), answers.name))
             callers.call([mother], mother, mother, 1, QUIET); time.sleep(0.01)
         late.sort(); say(f'{sum(map(lambda c: sum(c.values()), went.values()))} callers in {FOR} s, both members get every SYN')
-        for name, count in went.items(): say(f'  {name}:', dict(count))
+        one, other = went; is_(one, all_(went[one], 'served'), dict(went[one])); is_(f'{other}: that is no way', went[other]['the clock ran back'] > 0 and went[other]['reset'] > 0, dict(went[other]))
         say('  the same first number from both:', dict(same)); say(f"  the daughter's clock is behind the mother's by {late[len(late) // 2]} ms (median)"); say('  reset at', cut)
-        say(f'  at a port where the daughter heard no SYN for {FOR} s:', dict(Counter(callers.call([mother], mother, daughter, n, QUIET)[0] for n in range(5))))
-        say('  and once both hear them again:', dict(Counter(callers.call(taps, daughter, daughter, n, QUIET)[0] for n in range(5))))
+        count = Counter(callers.call([mother], mother, daughter, n, QUIET)[0] for n in range(5)); is_(f'at a port where she heard no SYN for {FOR} s the daughter refuses', all_(count, 'reset'), dict(count))
+        count = Counter(callers.call(taps, daughter, daughter, n, QUIET)[0] for n in range(5)); is_('and once both hear them again she does not', all_(count, 'served'), dict(count))
     if it['part'] == 'four':
         _, said = callers.call(taps, taps[0], taps[0], 0); clocks = {t.name: behind(said, 'mother', t.name) for t in taps}; say('clocks behind the mother, in ms:', clocks)
         last = max(taps, key=lambda t: clocks[t.name]); say('the furthest behind is', last.name); went = {t.name: Counter() for t in taps}; n = 0; cut = []
         while time.monotonic() - T0 < 70:
             to = taps[n % 4]; what, _ = callers.call(taps, last, to, n); went[to.name][what] += 1; n += 1; time.sleep(0.005)
             if what != 'served': cut.append((round(time.monotonic() - T0, 1), to.name, what))
-        for name, count in went.items(): say(f'  {last.name} answers, {name} serves:', dict(count))
-        say('  not served:', cut[:20], len(cut))
-if sys.argv[1:] == ['wire']: play(json.load(sys.stdin)); sys.exit()
+        for name, count in went.items(): is_(f'{last.name} answers, {name} serves', all_(count, 'served'), dict(count))
+        if cut: say('  not served:', cut[:20], len(cut))
+    return bad
+if sys.argv[1:] == ['wire']: sys.exit(play(json.load(sys.stdin)))
 
 from lab import *
 what = (sys.argv[1:] or ['two'])[0]; cold = what == 'cold'
-def wire(part, members, first=20000, how=''):
-    here = lab.address.split('.'); it = {'part': part, 'members': members, 'family': lab.address, 'me': '.'.join(here[:3] + ['250']), 'first': first, 'how': how}
-    subprocess.run(['sudo', 'python3', __file__, 'wire'], input=json.dumps(it), text=True, check=True)
+def wire(part, members, first=20000, tidy=False):
+    here = lab.address.split('.'); it = {'part': part, 'members': members, 'family': lab.address, 'me': '.'.join(here[:3] + ['250']), 'first': first, 'tidy': tidy}
+    lab.bad += subprocess.run(['sudo', 'python3', __file__, 'wire'], input=json.dumps(it), text=True).returncode
 with Lab('one-port-' + what) as lab:
     write(lab.mother, 'rig/asks'); inside(lab.mother, 'sh', '-c', f'echo 2 > /proc/sys/net/ipv4/tcp_syncookies; cat /proc/sys/net/ipv4/tcp_syncookies; setsid /asks {PORT} {QUIET} > /dev/null 2>&1 &'); time.sleep(0.5)
     if not cold:
@@ -122,9 +125,9 @@ with Lab('one-port-' + what) as lab:
     say(amoeba('adopt', lab.mother, '--port', str(PORT), '--port', str(QUIET))); amoeba('divide', lab.mother)
     named = lambda names: [{'name': n, 'tap': m['tap'], 'address': m['address']} for n, m in zip(names, lab.family()['family']['members'])]
     if what == 'again':
-        wire('again', named(['mother', 'daughter']), 20000, 'as it is')
+        wire('again', named(['mother', 'daughter']), 20000)
         for m in lab.members(): inside(m, 'sh', '-c', 'echo 0 > /proc/sys/net/ipv4/tcp_max_tw_buckets')
-        wire('again', named(['mother', 'daughter']), 21000, 'without TIME_WAIT')
+        wire('again', named(['mother', 'daughter']), 21000, True)
     else: wire(what, named(['mother', 'daughter']))
     if what == 'two':
         daughter = lab.members()[1]; amoeba('divide', daughter); amoeba('divide', lab.mother); wire('four', named(['mother', 'daughter', "the daughter's daughter", 'second daughter']), 47000)

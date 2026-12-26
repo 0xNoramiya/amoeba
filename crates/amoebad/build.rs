@@ -7,7 +7,20 @@ fn main() {
     let out = env::var("OUT_DIR").expect("cargo sets OUT_DIR") + "/amoeba.bpf.o";
     let headers = format!("-I/usr/include/{}-linux-gnu", env::consts::ARCH);
     let built = Command::new("clang")
-        .args(["-O2", "-g", "-Wall", "-Werror", "-target", "bpf", &headers, "-c", "../../bpf/amoeba.bpf.c", "-o", &out])
+        .args([
+            "-O2",
+            "-g",
+            "-Wall",
+            "-Werror",
+            "-target",
+            "bpf",
+            "-mcpu=v3",
+            &headers,
+            "-c",
+            "../../bpf/amoeba.bpf.c",
+            "-o",
+            &out,
+        ])
         .status()
         .expect("clang builds the programs");
     assert!(built.success(), "clang could not build bpf/amoeba.bpf.c");

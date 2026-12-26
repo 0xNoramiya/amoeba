@@ -88,13 +88,12 @@ impl Daemon {
                 let of = of?;
                 let mut callers = of.callers.get(&member.tap)?.clone();
                 // Those of a group next to each other, and whoever is in none at the end.
-                let place = |flow: &Flow| family.group_of(flow).unwrap_or(usize::MAX);
-                callers.sort_by_key(place);
+                // A page counts in fewer bits than the number of a group has that was asked for.
+                let asked = |flow: &Flow| of.asked.get(flow).map(|group| (*group & 0xffff_ffff) as usize);
+                let group = |flow: &Flow| family.group_of(flow).or_else(|| asked(flow));
+                callers.sort_by_key(|flow| group(flow).unwrap_or(usize::MAX));
                 let mut groups: BTreeMap<usize, usize> = BTreeMap::new();
-                callers
-                    .iter()
-                    .filter_map(|flow| family.group_of(flow))
-                    .for_each(|at| *groups.entry(at).or_default() += 1);
+                callers.iter().filter_map(group).for_each(|at| *groups.entry(at).or_default() += 1);
                 Some(json!({
                     "machine": member.machine,
                     "generation": member.generation,

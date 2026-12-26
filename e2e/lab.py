@@ -132,7 +132,7 @@ class Swarm:
     n = itertools.count(1)
     def __init__(self, lab, players, *more, heard=False):
         self.m, self.pid, self.players, self.last, self.longest = lab.outside, f'/swarm{next(Swarm.n)}.pid', players, None, 0; self.more = {}
-        words = ['/swarm', f'{lab.address}:7000', '--players', players, '--seconds', 86400, *(['--rooms', lab.rooms] if lab.rooms > 1 else []), *more]
+        words = ['/swarm', f'{lab.address}:7000', '--players', players, '--seconds', 86400, *(['--rooms', lab.rooms] if lab.rooms > 1 else []), *(['--by-name'] if lab.by_name else []), *more]
         self.it = subprocess.Popen(['vx', 'machine', 'exec', self.m, '--', 'sh', '-c', f'echo $$ > {self.pid}; exec {" ".join(map(str, words))}'], stdout=subprocess.PIPE, text=True)
         # What they say goes to the dish too.
         self.dish = subprocess.Popen(['sudo', 'amoeba', 'heard', '-'], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True) if heard else None
@@ -150,23 +150,27 @@ class Swarm:
     def leave(self): inside(self.m, 'sh', '-c', f'kill $(cat {self.pid})'); self.it.wait()
 
 class Arena(Lab):
-    """The arena in a mother with one processor, and a machine for swarms. With several rooms there is one at each port from 7000 on."""
-    def __init__(self, name, rooms=1):
-        self.name, self.rooms, self.label, self.bad = name, rooms, ['--label', f'amoeba.family={name}'], 0; self.clean()
+    """The arena in a mother with one processor, and a machine for swarms. With several rooms there is one at each port from 7000 on.
+    `by_name`: all of them are at port 7000, where players ask for them by name, and rig/asks is at 8080 in the same machine."""
+    def __init__(self, name, rooms=1, by_name=False):
+        self.name, self.rooms, self.by_name, self.label, self.bad = name, rooms, by_name, ['--label', f'amoeba.family={name}'], 0; self.clean()
         self.network = self.made('network', 'create'); net = ['--net', f'eth0={self.network}']
-        disks = [self.made('disk', 'from-image', image) for image in (NODE, BUSYBOX)]
+        disks = [self.made('disk', 'from-image', image) for image in (NODE, NODE if by_name else BUSYBOX)]
         for disk in disks: vx('disk', 'wait', disk)
-        self.mother = self.made('machine', 'create', disks[0], '--name', 'arena', '--cpus', '1', '--memory', '512MiB', *net, '--service', 'amoeba', '--', 'sh', '-c', f'while [ ! -e /go ]; do sleep 0.1; done; exec node /arena.js 7000 {rooms}')
+        self.mother = self.made('machine', 'create', disks[0], '--name', 'arena', '--cpus', '1', '--memory', '512MiB', *net, '--service', 'amoeba', '--', 'sh', '-c', f'while [ ! -e /go ]; do sleep 0.1; done; {"/asks 8080 & " if by_name else ""}exec node /arena.js 7000 {1 if by_name else rooms}')
         self.outside = self.made('machine', 'create', disks[1], '--name', 'swarm', *net, '--', 'sleep', '86400')
         for m in (self.mother, self.outside): vx('machine', 'wait', m, 'running')
-        write(self.mother, 'demo/arena/arena.js'); write(self.outside, 'target/x86_64-unknown-linux-musl/release/swarm')
+        write(self.mother, 'demo/arena/arena.js', *(['rig/asks'] if by_name else [])); write(self.outside, 'target/x86_64-unknown-linux-musl/release/swarm', *(['e2e/words.mjs'] if by_name else []))
         self.address = address(self.mother); inside(self.mother, 'touch', '/go')
-        while f':{6999 + rooms:04X} ' not in inside(self.mother, 'cat', '/proc/net/tcp', '/proc/net/tcp6'): time.sleep(0.05)
-        say(f'the arena is {self.mother}, at {self.address}, rooms at ports 7000 to {6999 + rooms}')
+        while f':{6999 + (1 if by_name else rooms):04X} ' not in inside(self.mother, 'cat', '/proc/net/tcp', '/proc/net/tcp6'): time.sleep(0.05)
+        say(f'the arena is {self.mother}, at {self.address}, ' + ('rooms by their names at port 7000' if by_name else f'rooms at ports 7000 to {6999 + rooms}'))
     def where(self):
-        """The members who have players of each room, by the sockets of the machines themselves and nothing of ours."""
+        """The members who have players of each room, by the machines' own word and nothing of ours."""
         rooms = {}
         for member in self.members():
+            if self.by_name:
+                for room in json.loads(inside(member, 'wget', '-qO-', 'http://127.0.0.1:7000/rooms')): rooms.setdefault(int(room), set()).add(member)
+                continue
             for words in map(str.split, inside(member, 'cat', '/proc/net/tcp', '/proc/net/tcp6').splitlines()):
                 room = int(words[1].rsplit(':', 1)[1], 16) - 7000 if words[3] == '01' else -1
                 if 0 <= room < self.rooms: rooms.setdefault(room, set()).add(member)

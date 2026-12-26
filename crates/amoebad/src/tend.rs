@@ -8,14 +8,15 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
-use newborn::sockets::{Seen, processes};
+use newborn::sockets::{Clock, Seen, processes};
 use serde_json::Value;
 use tokio::task::JoinSet;
 
+use crate::asks::silent;
 use crate::daemon::Daemon;
 use crate::divide::Who;
-use crate::family::{Family, Watch};
-use crate::programs::{Flow, Home, Owner, name_of};
+use crate::family::{Family, Watch, can_part};
+use crate::programs::{ASKS, Flow, Home, Owner, name_of};
 
 /// How long a watched family is left alone after a division of it was called off.
 const AFTER_A_FAILURE: Duration = Duration::from_secs(30);
@@ -33,6 +34,10 @@ pub struct Tended {
     pub loads: HashMap<u32, f64>,
     /// The callers of each member, by her tap.
     pub callers: HashMap<u32, Vec<Flow>>,
+    /// What callers have asked for, those who did.
+    pub asked: HashMap<Flow, u64>,
+    /// How far behind ours each member's clock is, by her tap.
+    pub clocks: HashMap<u32, Clock>,
     judge: Judge,
     /// Said once, not at every look.
     said: String,
@@ -165,13 +170,22 @@ fn used(vmm: i32) -> Option<Duration> {
 
 impl Daemon {
     /// Looks after a family once. Whoever calls has its turn.
-    pub async fn tend(&self, id: &str) -> Result<Option<Wish>> {
+    pub async fn tend(self: &Arc<Self>, id: &str) -> Result<Option<Wish>> {
         self.look_after(&self.family_of(id)?)?;
         // She may have been the first.
         let Ok(family) = self.family_of(id) else { return Ok(None) };
         let asked = Instant::now();
         let seen = self.seen(&family).await;
         let looks = self.keep_up(&family, &seen, asked)?;
+        if let Some(asks) = &family.asks {
+            self.keep_time(&family, &seen);
+            let asked = |port| self.programs().newcomers(family.door(), port) == Some(ASKS);
+            if !asks.ports.iter().all(|port| asked(*port)) {
+                self.begin_to_ask(&family).await?;
+            }
+            self.attend(&family, &silent(&seen))?;
+            self.forget_groups(&family)?;
+        }
         self.rehome(&family, &looks)?;
         let family = self.family_of(id)?;
         for member in family.members.iter().filter(|member| member.leaving) {
@@ -224,7 +238,8 @@ impl Daemon {
             let live = seen.live.iter().map(|socket| (socket, Flow::from(*socket)));
             let hers = live.filter(|(it, flow)| family.is_caller(member.tap, it, owned.get(flow).copied()));
             let callers: Vec<Flow> = hers.map(|(_, flow)| flow).collect();
-            let (can_part, leaving) = (family.can_part(&callers), member.leaving);
+            let belong = callers.iter().map(|flow| family.belongs(flow, owned.get(flow).copied()));
+            let (can_part, leaving) = (can_part(belong), member.leaving);
             looks.push(Look { tap: member.tap, callers: callers.len(), can_part, load: None, leaving });
             theirs.insert(member.tap, callers);
         }
@@ -236,6 +251,8 @@ impl Daemon {
                 theirs.insert(member.tap, before);
             }
         }
+        let group = |flow: &Flow| owned.get(flow).map(|owner| (*flow, owner.group)).filter(|(_, group)| *group != 0);
+        tended.asked = theirs.values().flatten().filter_map(group).collect();
         tended.callers = theirs;
         for (flow, owner) in tended.missing.closed(missing, asked, read) {
             programs.forget_closed(&flow, owner)?;
@@ -300,6 +317,7 @@ impl Daemon {
         if let Err(error) = self.forget_taps(|tap| name_of(tap).is_none()) {
             println!("taps that are gone: {error:#}");
         }
+        self.tidy_up();
         for id in self.ids() {
             let Ok(turn) = self.turn_of(&id) else { continue };
             let Ok(turn) = turn.try_lock_owned() else { continue };

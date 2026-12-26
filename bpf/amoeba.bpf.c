@@ -32,6 +32,14 @@ struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 4096);
 // Not in MEMBERS: this one is written all the time, and a pointer into it may find another door's by then.
 struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 1024);
          __type(key, __u32); __type(value, struct homes); } HOMES SEC(".maps");
+struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 1024);
+         __type(key, __u32); __type(value, struct hearing); } HEARING SEC(".maps");
+struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 65536); __uint(map_flags, BPF_F_NO_PREALLOC);
+         __type(key, struct group); __type(value, __u32); } GROUPS SEC(".maps");
+// The number the first byte of a caller has who has said nothing yet. An LRU: whoever is pushed out of it is only read
+// with less certainty, and a flood of callers fills nothing.
+struct { __uint(type, BPF_MAP_TYPE_LRU_HASH); __uint(max_entries, 65536);
+         __type(key, struct flow); __type(value, __be32); } BEGINS SEC(".maps");
 struct { __uint(type, BPF_MAP_TYPE_RINGBUF); __uint(max_entries, 1 << 20); } STRAYS SEC(".maps");
 struct { __uint(type, BPF_MAP_TYPE_RINGBUF); __uint(max_entries, 1 << 24); } HELD SEC(".maps");
 struct { __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY); __uint(max_entries, COUNTS);
@@ -119,6 +127,47 @@ static __always_inline void hold(struct __sk_buff *skb, struct flow *flow, __u32
 	else HOLD(HELD_LARGE);
 }
 
+static __always_inline int asks(__u32 door, __be16 at)
+{
+	struct port port = { .door = door, .port = at };
+	__u32 *named = bpf_map_lookup_elem(&PORTS, &port);
+	return named && *named == ASKS;
+}
+
+// Whoever dials at a port that ASKS is heard by every member, each under her own hardware address. That is for the
+// kernels in them: one that has made no cookie for two minutes believes in none.
+static __always_inline int to_everybody(struct __sk_buff *skb, struct member *door, __u32 here)
+{
+	struct hearing *all = bpf_map_lookup_elem(&HEARING, &here);
+	int here_too = !all;
+	counted(DIALED);
+	for (__u32 i = 0; all && i < MOST_HOMES; i++) {
+		__u32 tap = all->tap[i];
+		if (!tap) break;
+		if (tap == here) here_too = 1;
+		struct member *member = tap == here ? 0 : bpf_map_lookup_elem(&MEMBERS, &tap);
+		if (!member || member->door != here) continue;
+		if (!bpf_skb_store_bytes(skb, 0, member->hardware, ETH_ALEN, 0)) bpf_clone_redirect(skb, tap, 0);
+	}
+	bpf_skb_store_bytes(skb, 0, door->hardware, ETH_ALEN, 0);
+	return here_too ? TCX_NEXT : TCX_DROP;
+}
+
+// What a caller says at a port that ASKS, and is written down nowhere yet. Their first words are the daemon's to read.
+// Until then no member has the connection, and one who heard an ACK would have it.
+static __always_inline int first_words(struct __sk_buff *skb, struct heads *h, struct flow *flow)
+{
+	int said = bpf_ntohs(h->ip->tot_len) - h->ip->ihl * 4 - h->tcp->doff * 4;
+	if (h->tcp->rst) return TCX_DROP;
+	if (!said && !h->tcp->fin) {
+		__be32 begins = h->tcp->seq;
+		bpf_map_update_elem(&BEGINS, flow, &begins, BPF_ANY);
+		return TCX_DROP;
+	}
+	hold(skb, flow, 0);
+	return TCX_DROP;
+}
+
 SEC("classifier") int to_guest(struct __sk_buff *skb)
 {
 	__u32 here = skb->ifindex;
@@ -136,6 +185,12 @@ SEC("classifier") int to_guest(struct __sk_buff *skb)
 
 	struct owner *owner = bpf_map_lookup_elem(&OWNERS, &flow);
 	int dials = !error && h.tcp->syn && !h.tcp->ack;
+	if (!error && (dials || !owner) && asks(here, flow.port)) {
+		if (!owner) return dials ? to_everybody(skb, door, here) : first_words(skb, &h, &flow);
+		// Whether the connection they had from this port is over, the daemon has to find out.
+		hold(skb, &flow, 0);
+		return TCX_DROP;
+	}
 	if (!owner && !dials) return TCX_NEXT;
 	if (dials) {
 		struct port port = { .door = here, .port = flow.port };
@@ -167,7 +222,7 @@ SEC("classifier") int to_guest(struct __sk_buff *skb)
 			}
 		}
 	}
-	if (owner->state == GATED) {
+	if (owner->state != LIVE) {
 		if (!error) hold(skb, &flow, 0);
 		counted(GATED_IN);
 		return TCX_DROP;
@@ -190,6 +245,17 @@ static __always_inline int not_ours(struct __sk_buff *skb, struct member *self)
 	return TCX_DROP;
 }
 
+// What a daughter says to a caller of hers goes out at the door, as if the first machine said it.
+static __always_inline int out_at_the_door(struct __sk_buff *skb, struct heads *h, __u32 door)
+{
+	struct member *mother = bpf_map_lookup_elem(&MEMBERS, &door);
+	if (!mother) { counted(NO_MEMBER); return TCX_DROP; }
+	__builtin_memcpy(h->eth->h_source, mother->hardware, ETH_ALEN);
+	skb->mark = MARK_HANDED;
+	counted(STEERED_OUT);
+	return bpf_redirect(door, BPF_F_INGRESS);
+}
+
 SEC("classifier") int from_guest(struct __sk_buff *skb)
 {
 	__u32 here = skb->ifindex;
@@ -209,6 +275,13 @@ SEC("classifier") int from_guest(struct __sk_buff *skb)
 			     .caller_port = h.tcp->dest, .port = h.tcp->source };
 	// Neither name: an address only her mother has, on a copy of a call her mother made. Always a stray.
 	struct owner *owner = in_the_familys ? bpf_map_lookup_elem(&OWNERS, &flow) : 0;
+	if (!owner && in_the_familys && h.tcp->ack && (h.tcp->syn || h.tcp->rst) && asks(self->door, flow.port)) {
+		// Every member answers who dials here, and all but for the clock with the same number. The caller hears one.
+		__u32 door = self->door;
+		struct hearing *all = bpf_map_lookup_elem(&HEARING, &door);
+		if ((all ? all->tap[0] : door) != here) return TCX_DROP;
+		return at_the_door ? TCX_NEXT : out_at_the_door(skb, &h, door);
+	}
 	// The first machine keeps whatever nobody was given: its calls out, and callers never moved.
 	if (!owner && at_the_door) return TCX_NEXT;
 	if (owner && owner->state == GATED) {
@@ -219,14 +292,10 @@ SEC("classifier") int from_guest(struct __sk_buff *skb)
 		return TCX_DROP;
 	}
 	if (owner && owner->member == here) {
-		if (at_the_door) return TCX_NEXT;
-		__u32 door = self->door;
-		struct member *mother = bpf_map_lookup_elem(&MEMBERS, &door);
-		if (!mother) { counted(NO_MEMBER); return TCX_DROP; }
-		__builtin_memcpy(h.eth->h_source, mother->hardware, ETH_ALEN);
-		skb->mark = MARK_HANDED;
-		counted(STEERED_OUT);
-		return bpf_redirect(door, BPF_F_INGRESS);
+		// Her first answer says that she has the connection. In one step: the entry may be another's by now, and a gate
+		// that has just shut must not be opened here.
+		if (owner->state == COMING && !h.tcp->rst) __sync_val_compare_and_swap(&owner->state, COMING, LIVE);
+		return at_the_door ? TCX_NEXT : out_at_the_door(skb, &h, self->door);
 	}
 	// A copy of a connection another member has. Nothing it says may reach the caller. What it
 	// acknowledges is the one number a reset must carry to be believed: the daemon is told it.

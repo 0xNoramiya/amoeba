@@ -21,6 +21,7 @@ dependencies = [
  "libc",
  "newborn",
  "prost",
+ "regex-automata",
  "serde",
  "serde_json",
  "tokio",

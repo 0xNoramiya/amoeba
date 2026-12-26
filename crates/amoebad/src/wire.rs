@@ -2,12 +2,15 @@
 //! What the daemon says to a machine: bare segments in a caller's name, straight into the tap.
 
 use std::io;
+use std::net::Ipv4Addr;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 
 use crate::programs::{Flow, MARK_DAEMON};
 
 /// The gateway of every machine, as virtax writes it.
 const GATEWAY: [u8; 6] = [2, 0, 10, 64, 0, 1];
+/// 192.0.2.1, an address of documents only.
+const NOBODY: [u8; 4] = [192, 0, 2, 1];
 /// Outside the window, so that it is taken for a mistake and answered with what the socket expects. A window may lie
 /// around any number, but none is as large as the step from one round to the next.
 fn nonsense(round: u32) -> [u8; 4] {
@@ -49,6 +52,12 @@ impl Wire {
         self.say(tap, hardware, &segment(hardware, flow, nonsense(round), ACK))
     }
 
+    /// Dials a machine as a caller nobody has.
+    pub fn dial(&self, tap: u32, hardware: [u8; 6], at: Ipv4Addr, port: u16) -> io::Result<()> {
+        let flow = Flow { at: at.octets(), caller: NOBODY, caller_port: [0, 1], port: port.to_be_bytes() };
+        self.say(tap, hardware, &segment(hardware, &flow, [0; 4], SYN))
+    }
+
     /// Puts a frame into a tap, to the machine behind it.
     pub fn say(&self, tap: u32, hardware: [u8; 6], segment: &[u8]) -> io::Result<()> {
         let mut to = libc::sockaddr_ll {
@@ -73,9 +82,14 @@ impl Wire {
 
 /// An Ethernet frame with a TCP segment that carries nothing, from the caller to the machine.
 fn segment(hardware: [u8; 6], flow: &Flow, sequence: [u8; 4], flags: u8) -> [u8; 54] {
+    frame(GATEWAY, hardware, flow, sequence, [0; 4], flags)
+}
+
+/// The same between any two: from the flow's caller to whom they call.
+fn frame(from: [u8; 6], to: [u8; 6], flow: &Flow, sequence: [u8; 4], heard: [u8; 4], flags: u8) -> [u8; 54] {
     let mut frame = [0; 54];
-    frame[..6].copy_from_slice(&hardware);
-    frame[6..12].copy_from_slice(&GATEWAY);
+    frame[..6].copy_from_slice(&to);
+    frame[6..12].copy_from_slice(&from);
     frame[12] = 0x08; // IPv4
     let (ip, tcp) = frame[14..].split_at_mut(20);
     ip[0] = 0x45;
@@ -89,6 +103,7 @@ fn segment(hardware: [u8; 6], flow: &Flow, sequence: [u8; 4], flags: u8) -> [u8;
     tcp[..2].copy_from_slice(&flow.caller_port);
     tcp[2..4].copy_from_slice(&flow.port);
     tcp[4..8].copy_from_slice(&sequence);
+    tcp[8..12].copy_from_slice(&heard);
     tcp[12] = 5 << 4;
     tcp[13] = flags;
     // The pseudo header: both addresses, the protocol and the length of the segment.
@@ -111,6 +126,34 @@ fn parts(frame: &[u8]) -> Option<(usize, usize, usize)> {
 pub fn place(packet: &[u8]) -> Option<([u8; 4], usize, u8)> {
     let (tcp, payload, end) = parts(packet)?;
     Some((packet[tcp + 4..tcp + 8].try_into().ok()?, end - payload, packet[tcp + 13] & (FIN | SYN | RST)))
+}
+
+/// The number of a packet's first byte, what it says, and whether that is the last its side has to say.
+pub fn words(packet: &[u8]) -> Option<(u32, &[u8], bool)> {
+    let (tcp, payload, end) = parts(packet)?;
+    let sequence = u32::from_be_bytes(packet[tcp + 4..tcp + 8].try_into().ok()?);
+    Some((sequence, &packet[payload..end], packet[tcp + 13] & FIN != 0))
+}
+
+/// Whether a packet opens the connection whose first byte has the number `begins`.
+pub fn opens(packet: &[u8], begins: u32) -> bool {
+    dials(packet) && words(packet).is_some_and(|(sequence, ..)| sequence.wrapping_add(1) == begins)
+}
+
+/// What the machine with this hardware address would say to hang up on whoever said `packet`.
+pub fn refusal(packet: &[u8], hardware: [u8; 6]) -> Option<[u8; 54]> {
+    let (tcp, ..) = parts(packet)?;
+    let (sequence, said, last) = words(packet)?;
+    let to: [u8; 6] = packet[6..12].try_into().ok()?;
+    let there = Flow {
+        at: packet[26..30].try_into().ok()?,
+        caller: packet[30..34].try_into().ok()?,
+        caller_port: packet[tcp + 2..tcp + 4].try_into().ok()?,
+        port: packet[tcp..tcp + 2].try_into().ok()?,
+    };
+    let heard = sequence.wrapping_add(said.len() as u32 + u32::from(last));
+    let expected = packet[tcp + 8..tcp + 12].try_into().ok()?;
+    Some(frame(hardware, to, &there, expected, heard.to_be_bytes(), RST | ACK))
 }
 
 /// Whether a packet opens a connection.
@@ -205,6 +248,24 @@ pub mod tests {
         let with = |flags| segment([2, 0, 10, 64, 0, 3], &FLOW, [1, 2, 3, 4], flags);
         assert!(dials(&with(SYN)));
         assert!(!dials(&with(SYN | ACK)) && !dials(&with(ACK)) && !dials(&with(SYN)[..40]));
+    }
+
+    #[test]
+    fn a_refusal_goes_back_with_the_numbers_the_caller_expects() {
+        let said = packet(1000, 77, b"GET /");
+        let hers = [2, 0, 10, 64, 0, 9];
+        let frame = refusal(&said, hers).unwrap();
+        assert_eq!((&frame[..6], &frame[6..12]), (&said[6..12], &hers[..]));
+        assert_eq!((&frame[26..30], &frame[30..34]), (&said[30..34], &said[26..30]));
+        assert_eq!((&frame[34..36], &frame[36..38]), (&said[36..38], &said[34..36]));
+        assert_eq!((&frame[38..42], &frame[42..46]), (&77_u32.to_be_bytes()[..], &1005_u32.to_be_bytes()[..]));
+        assert_eq!(frame[47], RST | ACK);
+    }
+
+    #[test]
+    fn a_first_packet_said_again_is_known_by_its_number() {
+        let first = segment([2, 0, 10, 64, 0, 3], &FLOW, u32::MAX.to_be_bytes(), SYN);
+        assert!(opens(&first, 0) && !opens(&first, 1) && !opens(&packet(u32::MAX, 0, b""), 0));
     }
 
     #[test]

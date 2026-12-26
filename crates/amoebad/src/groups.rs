@@ -40,12 +40,13 @@ impl FromStr for Named {
 }
 
 /// Which of these groups go to the daughter, by their place in the list: as near to half of the callers as whole groups
-/// allow. Each is given by how many callers it has. One alone stays.
-pub fn share(callers: &[usize]) -> Vec<usize> {
+/// allow. Each is given by how many callers it has. `kept` callers stay whatever happens. One group alone stays if
+/// there are none of them.
+pub fn share(callers: &[usize], kept: usize) -> Vec<usize> {
     let mut order: Vec<usize> = (0..callers.len()).collect();
     order.sort_by_key(|at| Reverse(callers[*at]));
     // How many callers and how many groups the mother and the daughter have so far.
-    let (mut stay, mut go, mut going) = ((0, 0), (0, 0), Vec::new());
+    let (mut stay, mut go, mut going) = ((kept, 0), (0, 0), Vec::new());
     for at in order {
         // The empty ones are shared out by their number: newcomers will come to them.
         let hers = if callers[at] > 0 { go < stay } else { go.1 < stay.1 };
@@ -129,12 +130,13 @@ mod tests {
 
     #[test]
     fn whole_groups_are_shared_out() {
-        assert_eq!(share(&[25; 8]).len(), 4);
-        assert_eq!(share(&[10, 1, 1, 1, 7]), [1, 2, 3, 4], "10 and 10");
-        assert_eq!(share(&[100, 3]), [1], "the large one is not split");
-        assert_eq!(share(&[100]), [0; 0], "nor is one alone");
-        assert_eq!(share(&[]), [0; 0]);
-        assert_eq!(share(&[5, 3, 0, 0, 0, 0]).len(), 3, "the empty ones are not all given to one");
+        assert_eq!(share(&[25; 8], 0).len(), 4);
+        assert_eq!(share(&[10, 1, 1, 1, 7], 0), [1, 2, 3, 4], "10 and 10");
+        assert_eq!(share(&[100, 3], 0), [1], "the large one is not split");
+        assert_eq!(share(&[100], 0), [0; 0], "nor is one alone");
+        assert_eq!(share(&[], 0), [0; 0]);
+        assert_eq!(share(&[30, 10], 25), [0], "with 25 who stay anyway");
+        assert_eq!(share(&[5, 3, 0, 0, 0, 0], 0).len(), 3, "the empty ones are not all given to one");
     }
 
     #[test]

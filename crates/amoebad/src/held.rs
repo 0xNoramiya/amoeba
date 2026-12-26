@@ -22,7 +22,7 @@ const HEAD: usize = size_of::<Flow>() + 8;
 
 /// A caller, or the machine behind a tap.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum By {
+pub enum By {
     Caller,
     Machine(u32),
 }
@@ -36,7 +36,7 @@ pub struct Held {
 
 impl Held {
     /// Keeps a packet. One that says the same bytes again replaces the earlier one: it acknowledges as much or more.
-    fn keep(&mut self, flow: Flow, by: By, packet: &[u8]) {
+    pub fn keep(&mut self, flow: Flow, by: By, packet: &[u8]) {
         let Some(place) = wire::place(packet) else { return };
         if self.bytes + packet.len() > MOST {
             return;
@@ -102,7 +102,10 @@ pub async fn listen(reports: RingBuf<MapData>, daemon: Arc<Daemon>) -> Result<()
 impl Daemon {
     /// Keeps a packet while its gate is shut, or a newcomer's while the group is moving. That may be over since the
     /// program saw it: then it is played now.
-    fn hold(&self, flow: Flow, by: By, packet: &[u8]) {
+    fn hold(self: &Arc<Self>, flow: Flow, by: By, packet: &[u8]) {
+        if let Some((door, pattern)) = self.asked_at(&flow).filter(|_| by == By::Caller) {
+            return self.hear_out(door, &pattern, flow, packet);
+        }
         let door = self.door_at(flow.at.into()).filter(|_| by == By::Caller && wire::dials(packet));
         // Under the lock of the programs, so that no gate opens between the look and the keeping.
         let mut programs = self.programs();
@@ -131,7 +134,7 @@ impl Daemon {
 
     /// A caller's packet to whoever owns the connection, or the owner's to the caller. What anybody else said, as a
     /// daughter who was not to be, is nobody's word. One that gets lost is said again by whoever said it.
-    fn say(&self, flow: &Flow, by: By, packet: &[u8]) {
+    pub fn say(&self, flow: &Flow, by: By, packet: &[u8]) {
         // The first machine has whatever nobody was given.
         let door = self.door_at(flow.at.into());
         let programs = self.programs();
