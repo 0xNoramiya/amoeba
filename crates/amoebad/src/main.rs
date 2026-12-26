@@ -150,7 +150,9 @@ fn show_family(it: &Shown) {
             "  {:<26} {:<10} {:<15} {callers:>8} {load:>6}{more}",
             member.machine, member.generation, member.address
         );
-        let groups = it.family.groups_of(member.tap).into_iter().map(|at| together(&it.family.groups[at].ports));
+        let pinned = |at: &usize| if it.family.groups[*at].pinned { " (pinned)" } else { "" };
+        let groups = it.family.groups_of(member.tap).into_iter();
+        let groups = groups.map(|at| together(&it.family.groups[at].ports) + pinned(&at));
         let groups: Vec<String> = groups.collect();
         if !groups.is_empty() {
             println!("    has the groups at {}", groups.join(" "));

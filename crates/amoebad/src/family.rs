@@ -70,8 +70,9 @@ pub enum Belongs {
     Port(usize),
     /// The group its caller has asked for.
     Asked(u64),
-    /// Nobody knows: it was there before anybody was asked, or its caller named none. The first machine keeps it.
-    Unknown,
+    /// The first machine keeps it: its group is pinned, or nobody knows of one. Then it was there before anybody was
+    /// asked, or its caller named none.
+    First,
 }
 
 impl Family {
@@ -96,6 +97,12 @@ impl Family {
         (0..self.groups.len()).filter(|at| self.groups[*at].home == tap).collect()
     }
 
+    /// Of these groups those that may move, and how many are pinned.
+    pub fn free(&self, groups: Vec<usize>) -> (Vec<usize>, usize) {
+        let (pinned, free): (Vec<usize>, _) = groups.into_iter().partition(|at| self.groups[*at].pinned);
+        (free, pinned.len())
+    }
+
     /// The group a connection belongs to, if any.
     pub fn group_of(&self, flow: &Flow) -> Option<usize> {
         self.groups.iter().position(|group| group.ports.contains(&flow.port()))
@@ -109,9 +116,10 @@ impl Family {
     /// What a connection with this entry belongs to.
     pub fn belongs(&self, flow: &Flow, owner: Option<Owner>) -> Belongs {
         match (self.group_of(flow), owner.map_or(0, |owner| owner.group)) {
+            (Some(at), _) if self.groups[at].pinned => Belongs::First,
             (Some(at), _) => Belongs::Port(at),
             (None, _) if !self.asks_at(flow.port()) => Belongs::Alone,
-            (None, 0) => Belongs::Unknown,
+            (None, group) if group == 0 || self.asks.as_ref().is_some_and(|asks| asks.pins(group)) => Belongs::First,
             (None, group) => Belongs::Asked(group),
         }
     }
@@ -136,17 +144,17 @@ impl Family {
 
 /// Whether callers who belong to these can be divided: two at least who do not belong together.
 pub fn can_part(callers: impl IntoIterator<Item = Belongs>) -> bool {
-    let (mut groups, mut alone, mut unknown) = (BTreeSet::new(), 0, 0);
+    let (mut groups, mut alone, mut first) = (BTreeSet::new(), 0, 0);
     for it in callers {
         match it {
             Belongs::Alone => alone += 1,
-            Belongs::Unknown => unknown += 1,
+            Belongs::First => first += 1,
             Belongs::Port(_) | Belongs::Asked(_) => drop(groups.insert(it)),
         }
     }
     // One group and one caller without any are not enough: groups and those callers are halved each by themselves. But
     // whoever the first machine keeps anyway makes up her half.
-    groups.len() > 1 || alone > 1 || (groups.len() == 1 && unknown > 0)
+    groups.len() > 1 || alone > 1 || (groups.len() == 1 && first > 0)
 }
 
 /// Every second one, so that both halves have callers of every kind that lie next to each other in order.
@@ -227,7 +235,7 @@ pub mod tests {
 
     #[test]
     fn callers_of_one_group_cannot_part() {
-        let group = |port| Group { ports: [port].into(), home: DOOR };
+        let group = |port| Group { ports: [port].into(), home: DOOR, pinned: false };
         let family = Family { ports: [7000, 7001, 80].into(), groups: vec![group(7000), group(7001)], ..family() };
         let can =
             |ports: &[u16]| can_part(ports.iter().map(|port| family.belongs(&Flow::from(socket(3, *port)), None)));
@@ -238,8 +246,24 @@ pub mod tests {
     }
 
     #[test]
+    fn what_is_pinned_is_the_first_machines() {
+        let group = |port, pinned| Group { ports: [port].into(), home: DOOR, pinned };
+        let by = "GET /room/([^ /?]+)".parse().unwrap();
+        let asks = Asks { ports: [8080].into(), by, pinned: ["lobby".into()].into() };
+        let groups = vec![group(7000, true), group(7001, false)];
+        let family = Family { ports: [7000, 7001, 8080].into(), groups, asks: Some(asks), ..family() };
+        assert_eq!(family.free(family.groups_of(DOOR)), (vec![1], 1));
+        let belongs = |port, of| family.belongs(&Flow::from(socket(3, port)), Some(Owner::live(DOOR).asking(of)));
+        assert_eq!([belongs(7000, 0), belongs(7001, 0)], [Belongs::First, Belongs::Port(1)]);
+        let lobby = family.asks.as_ref().unwrap().number("GET /room/lobby HTTP/1.1");
+        assert_eq!([belongs(8080, lobby), belongs(8080, 5)], [Belongs::First, Belongs::Asked(5)]);
+        assert!(can_part([Belongs::First, Belongs::Port(1)]) && !can_part([Belongs::First, Belongs::First]));
+    }
+
+    #[test]
     fn callers_who_asked_part_by_what_they_asked_for() {
-        let asks = Asks { ports: [8080].into(), by: "GET /room/([^ /?]+)".parse().unwrap() };
+        let by = "GET /room/([^ /?]+)".parse().unwrap();
+        let asks = Asks { ports: [8080].into(), by, pinned: [].into() };
         let family = Family { ports: [8080].into(), asks: Some(asks), ..family() };
         let entry = |group| Some(Owner::live(DOOR).asking(group));
         let can = |groups: &[u64]| {
@@ -247,7 +271,7 @@ pub mod tests {
         };
         assert!(!can(&[]) && !can(&[5, 5, 5]) && !can(&[0, 0]), "nobody knows who belongs together");
         assert!(can(&[5, 6]) && can(&[5, 5, 0]));
-        assert_eq!(family.belongs(&Flow::from(socket(3, 8080)), None), Belongs::Unknown);
+        assert_eq!(family.belongs(&Flow::from(socket(3, 8080)), None), Belongs::First);
     }
 
     #[test]

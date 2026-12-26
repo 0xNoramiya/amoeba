@@ -148,6 +148,22 @@ impl<'de> Deserialize<'de> for Pattern {
 pub struct Asks {
     pub ports: BTreeSet<u16>,
     pub by: Pattern,
+    /// The names of groups that stay with the first machine, always.
+    #[serde(default)]
+    pub pinned: BTreeSet<String>,
+}
+
+impl Asks {
+    /// Whether this group stays with the first machine.
+    pub fn pins(&self, group: u64) -> bool {
+        self.pinned.iter().any(|name| number_of(name.as_bytes()) == group)
+    }
+
+    /// The number of the group that is asked for with these words.
+    #[cfg(test)]
+    pub fn number(&self, said: &str) -> u64 {
+        if let Wants::Group(group) = self.by.read(said.as_bytes(), true) { group } else { 0 }
+    }
 }
 
 /// A caller who has begun to speak.
@@ -708,6 +724,7 @@ impl Daemon {
                     ensure!(programs.keep(&flow, door)?, "she has more callers than the programs have room for");
                 }
             }
+            asks.pinned.iter().try_for_each(|name| programs.give_group(door, number_of(name.as_bytes()), door))?;
             if programs.hearing(door).is_empty() {
                 programs.set_hearing(door, &[door])?;
             }
@@ -723,7 +740,8 @@ impl Daemon {
     /// others when there is hardly room for more.
     pub fn forget_groups(&self, family: &Family) -> Result<()> {
         let mut programs = self.programs();
-        let groups = programs.groups_at(family.door());
+        let pinned = |group| family.asks.as_ref().is_some_and(|asks| asks.pins(group));
+        let groups: Vec<_> = programs.groups_at(family.door()).into_iter().filter(|(it, _)| !pinned(*it)).collect();
         let leaving: BTreeSet<u32> = family.members.iter().filter(|it| it.leaving).map(|it| it.tap).collect();
         let crowded = groups.len() > MOST_GROUPS / 4 * 3;
         if !crowded && !groups.iter().any(|(_, home)| leaving.contains(home)) {

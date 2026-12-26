@@ -68,6 +68,14 @@ pub enum Order {
         #[arg(long = "group-by", value_name = "PATTERN", requires = "ports")]
         #[serde(default)]
         by: Option<Pattern>,
+        /// A group, as with --group, that stays with the first machine whatever divides
+        #[arg(long = "pin", value_name = "PORTS")]
+        #[serde(default)]
+        pins: Vec<Named>,
+        /// The name of a group that callers ask for, and that stays with the first machine
+        #[arg(long = "pin-name", value_name = "NAME", requires = "by")]
+        #[serde(default)]
+        pin_names: Vec<String>,
         /// The net its callers come by, when it has several
         #[arg(long)]
         net: Option<String>,
@@ -184,6 +192,15 @@ pub struct Shown {
     pub loads: Vec<Option<f64>>,
     /// Packets the programs judged, on this server, and resets the daemon sent since it started.
     pub counts: BTreeMap<String, u64>,
+}
+
+/// Which connections belong together, as the owner names them.
+struct Together {
+    ports: Vec<u16>,
+    groups: Vec<Named>,
+    pins: Vec<Named>,
+    by: Option<Pattern>,
+    pin_names: Vec<String>,
 }
 
 /// The programs have room for four such families.
@@ -342,7 +359,7 @@ impl Daemon {
                 let home = match family.belongs(flow, programs.owner(flow)) {
                     Belongs::Port(at) => Some(family.groups[at].home),
                     Belongs::Asked(group) => programs.home_of(family.door(), group),
-                    Belongs::Alone | Belongs::Unknown => None,
+                    Belongs::Alone | Belongs::First => None,
                 };
                 if let Some(home) = home.filter(|home| programs.owner(flow).is_some_and(|it| it.member != *home)) {
                     programs.open_gate(&[*flow], home)?;
@@ -501,14 +518,12 @@ impl Daemon {
     async fn adopt(
         self: &Arc<Self>,
         machine: &str,
-        ports: Vec<u16>,
-        groups: Vec<Named>,
-        by: Option<Pattern>,
+        Together { ports, groups, pins, by, pin_names }: Together,
         net: Option<&str>,
     ) -> Result<Answer> {
-        let groups: Vec<BTreeSet<u16>> = groups.into_iter().flat_map(|named| named.0).collect();
         let mut all = BTreeSet::new();
-        for port in ports.iter().chain(groups.iter().flatten()) {
+        let grouped = groups.iter().chain(&pins).flat_map(|named| named.0.iter().flatten());
+        for port in ports.iter().chain(grouped) {
             ensure!(all.insert(*port), "port {port} is named twice: its connections belong to one group or to none");
         }
         ensure!(all.len() <= MOST_PORTS, "a family has at most {MOST_PORTS} ports");
@@ -534,8 +549,11 @@ impl Daemon {
             leaving: false,
             isolated: false,
         };
-        let groups = groups.into_iter().map(|ports| Group { ports, home: tap }).collect();
-        let asks = by.map(|by| Asks { ports: ports.into_iter().collect(), by });
+        let group = |pinned| move |ports| Group { ports, home: tap, pinned };
+        let each = |named: Vec<Named>| named.into_iter().flat_map(|named| named.0);
+        let groups = each(groups).map(group(false)).chain(each(pins).map(group(true))).collect();
+        let pinned = pin_names.into_iter().collect();
+        let asks = by.map(|by| Asks { ports: ports.into_iter().collect(), by, pinned });
         if let Some(asks) = &asks {
             self.cluster.cookies(machine, &asks.ports, false).await.context("having her answer with SYN cookies")?;
         }
@@ -666,8 +684,8 @@ impl Daemon {
 
     async fn obey(self: &Arc<Self>, order: Order) -> Answer {
         let done = match order {
-            Order::Adopt { machine, ports, groups, by, net } => {
-                self.adopt(&machine, ports, groups, by, net.as_deref()).await
+            Order::Adopt { machine, ports, groups, pins, by, pin_names, net } => {
+                self.adopt(&machine, Together { ports, groups, pins, by, pin_names }, net.as_deref()).await
             }
             Order::Divide { machine } => self.divide(&machine, &Who::Half).await.map(Answer::Divided),
             Order::Isolate { machine, caller, pairs, .. } => {
