@@ -12,12 +12,14 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/socket.h>
 #include <time.h>
 #include "../bpf/amoeba.h"
 #define MOST 65536
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
-static struct { double due; int length; unsigned char bytes[2048]; } waiting[MOST];
+// What a machine sends at once may be 64 KB, cut into packets only on its way out.
+static struct { double due; int length; unsigned char *bytes; } waiting[MOST]; static unsigned char heard[1 << 17];
 int main(int count, char **words)
 {
 	if (count != 3) return 2;
@@ -46,12 +48,13 @@ int main(int count, char **words)
 	for (unsigned first = 0, next = 0; if_nametoindex(words[1]) == (unsigned)tap;) {
 		struct pollfd p = { .fd = s, .events = next - first < MOST ? POLLIN : 0 }; poll(&p, 1, 1);
 		while (next - first < MOST) {
-			struct sockaddr_ll from; socklen_t l = sizeof from; int r = recvfrom(s, waiting[next % MOST].bytes, sizeof waiting->bytes, MSG_DONTWAIT, (void *)&from, &l);
+			struct sockaddr_ll from; socklen_t l = sizeof from; int r = recvfrom(s, heard, sizeof heard, MSG_DONTWAIT, (void *)&from, &l);
 			if (r <= 0) break;
 			if (from.sll_pkttype == PACKET_OUTGOING) continue;
-			waiting[next % MOST].length = r; waiting[next++ % MOST].due = now() + late;
+			unsigned char *kept = malloc(r); if (!kept) return 1;
+			waiting[next % MOST].bytes = memcpy(kept, heard, r); waiting[next % MOST].length = r; waiting[next++ % MOST].due = now() + late;
 		}
-		for (; first != next && waiting[first % MOST].due <= now(); first++) sendto(s, waiting[first % MOST].bytes, waiting[first % MOST].length, 0, (void *)&to, sizeof to);
+		for (; first != next && waiting[first % MOST].due <= now(); first++) sendto(s, waiting[first % MOST].bytes, waiting[first % MOST].length, 0, (void *)&to, sizeof to), free(waiting[first % MOST].bytes);
 	}
 	snprintf(pair, sizeof pair, "ip link del late%d", tap); return system(pair) != 0; // and its other end with it
 }
