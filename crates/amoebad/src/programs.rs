@@ -405,9 +405,17 @@ impl Programs {
         self.hearing.insert(&door, &hear, 0).context("saying who hears newcomers")
     }
 
-    /// The number of the first byte of a caller who has said nothing yet, if we saw them acknowledge our answer.
+    /// The number of the first byte of a caller who has said nothing yet, from their SYN or their acknowledgement.
     pub fn begins(&self, flow: &Flow) -> Option<u32> {
         self.begins.get(flow, 0).ok().map(u32::from_be_bytes)
+    }
+
+    /// Writes that number down for a SYN that the programs did not hand round themselves.
+    pub fn dialed(&mut self, flow: &Flow, syn: &[u8]) -> Result<()> {
+        if let Some((sequence, ..)) = crate::wire::words(syn) {
+            self.begins.insert(flow, &sequence.wrapping_add(1).to_be_bytes(), 0)?;
+        }
+        Ok(())
     }
 
     /// Who has a group that was asked for.

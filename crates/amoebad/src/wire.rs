@@ -58,7 +58,8 @@ impl Wire {
         self.say(tap, hardware, &segment(hardware, &flow, [0; 4], SYN))
     }
 
-    /// Puts a frame into a tap, to the machine behind it.
+    /// Puts a frame into a tap, to the machine behind it. One that her queue has no room for is lost like any other on
+    /// its way: whoever waits for an answer says it again.
     pub fn say(&self, tap: u32, hardware: [u8; 6], segment: &[u8]) -> io::Result<()> {
         let mut to = libc::sockaddr_ll {
             sll_family: libc::AF_PACKET as u16,
@@ -76,7 +77,10 @@ impl Wire {
             let segment = (segment.as_ptr().cast(), segment.len());
             libc::sendto(self.0.as_raw_fd(), segment.0, segment.1, 0, (&raw const to).cast(), length)
         };
-        if sent < 0 { Err(io::Error::last_os_error()) } else { Ok(()) }
+        match io::Error::last_os_error() {
+            error if sent < 0 && error.raw_os_error() != Some(libc::ENOBUFS) => Err(error),
+            _ => Ok(()),
+        }
     }
 }
 

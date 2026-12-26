@@ -136,10 +136,13 @@ static __always_inline int asks(__u32 door, __be16 at)
 
 // Whoever dials at a port that ASKS is heard by every member, each under her own hardware address. That is for the
 // kernels in them: one that has made no cookie for two minutes believes in none.
-static __always_inline int to_everybody(struct __sk_buff *skb, struct member *door, __u32 here)
+static __always_inline int to_everybody(struct __sk_buff *skb, struct heads *h, struct flow *flow, struct member *door, __u32 here)
 {
 	struct hearing *all = bpf_map_lookup_elem(&HEARING, &here);
+	// The acknowledgement and the first words may both get lost. What comes after them must not pass for the first.
+	__be32 begins = bpf_htonl(bpf_ntohl(h->tcp->seq) + 1);
 	int here_too = !all;
+	bpf_map_update_elem(&BEGINS, flow, &begins, BPF_ANY);
 	counted(DIALED);
 	for (__u32 i = 0; all && i < MOST_HOMES; i++) {
 		__u32 tap = all->tap[i];
@@ -160,8 +163,10 @@ static __always_inline int first_words(struct __sk_buff *skb, struct heads *h, s
 	int said = bpf_ntohs(h->ip->tot_len) - h->ip->ihl * 4 - h->tcp->doff * 4;
 	if (h->tcp->rst) return TCX_DROP;
 	if (!said && !h->tcp->fin) {
+		// Only if their SYN's was pushed out. Who has said nothing for long may show that they are still there, and
+		// that is an ACK of the number before.
 		__be32 begins = h->tcp->seq;
-		bpf_map_update_elem(&BEGINS, flow, &begins, BPF_ANY);
+		bpf_map_update_elem(&BEGINS, flow, &begins, BPF_NOEXIST);
 		return TCX_DROP;
 	}
 	hold(skb, flow, 0);
@@ -186,7 +191,7 @@ SEC("classifier") int to_guest(struct __sk_buff *skb)
 	struct owner *owner = bpf_map_lookup_elem(&OWNERS, &flow);
 	int dials = !error && h.tcp->syn && !h.tcp->ack;
 	if (!error && (dials || !owner) && asks(here, flow.port)) {
-		if (!owner) return dials ? to_everybody(skb, door, here) : first_words(skb, &h, &flow);
+		if (!owner) return dials ? to_everybody(skb, &h, &flow, door, here) : first_words(skb, &h, &flow);
 		// Whether the connection they had from this port is over, the daemon has to find out.
 		hold(skb, &flow, 0);
 		return TCX_DROP;

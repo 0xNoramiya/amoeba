@@ -151,7 +151,7 @@ pub struct Asks {
 /// A caller who has begun to speak.
 struct Caller {
     since: Instant,
-    /// The number of their first byte, and whether we know it: with the acknowledgement lost it is the first one we saw.
+    /// The number of their first byte, and whether we know it. After a flood of callers it may be the first one we saw.
     begins: u32,
     known: bool,
     packets: Vec<Vec<u8>>,
@@ -219,12 +219,14 @@ pub struct Coming {
 }
 
 impl Coming {
-    /// Keeps a packet. `begins` is what the caller's first acknowledgement said: another connection from the same port
+    /// Keeps a packet. `begins` is what the caller's SYN or acknowledgement said: another connection from the same port
     /// begins elsewhere.
     fn keep(&mut self, flow: Flow, packet: &[u8], begins: Option<u32>, now: Instant) -> Option<&mut Caller> {
         let (first, ..) = wire::words(packet)?;
-        // An acknowledgement that got lost leaves the one of an earlier connection.
-        let begins = begins.filter(|begins| first.wrapping_sub(*begins) < 1 << 20);
+        // What was said before the beginning is of an earlier connection, and came late.
+        if begins.is_some_and(|begins| first.wrapping_sub(begins) >= 1 << 20) {
+            return None;
+        }
         if begins.is_some_and(|begins| self.callers.get(&flow).is_some_and(|caller| caller.begins != begins)) {
             self.forget(&flow);
         }
@@ -305,7 +307,7 @@ impl Daemon {
         }
         if wire::dials(packet) {
             return match owner {
-                None => self.to_everybody(&programs, door, packet),
+                None => self.to_everybody(&mut programs, door, &flow, packet),
                 // They dial again after a second.
                 Some(owner) if owner.is_gated() => {}
                 // Said again by one who is connected by now.
@@ -317,10 +319,15 @@ impl Daemon {
         let Some(caller) = (match owner {
             Some(owner) if owner.is_gated() => return self.held().keep(flow, By::Caller, packet),
             // The member has their first words, or will have them before this.
-            Some(_) => {
+            Some(owner) => {
                 if coming.callers.contains_key(&flow) {
-                    let begins = programs.begins(&flow);
-                    coming.keep(flow, packet, begins, now);
+                    let caller = coming.keep(flow, packet, programs.begins(&flow), now);
+                    // She has not answered. If their first words got lost at her tap, she would refuse these.
+                    if let Some(caller) = caller.filter(|caller| caller.passed_on && !owner.is_live())
+                        && let Some((member, mtu)) = programs.member(owner.member).zip(mtu_of(owner.member))
+                    {
+                        return self.pass_on(caller, owner.member, member.hardware, mtu);
+                    }
                 }
                 drop((coming, programs));
                 return self.say(&flow, By::Caller, packet);
@@ -420,7 +427,10 @@ impl Daemon {
         self.play(&let_in);
     }
 
-    fn to_everybody(&self, programs: &Programs, door: u32, packet: &[u8]) {
+    fn to_everybody(&self, programs: &mut Programs, door: u32, flow: &Flow, packet: &[u8]) {
+        if let Err(error) = programs.dialed(flow, packet) {
+            println!("where a caller begins is not known: {error:#}");
+        }
         for tap in programs.hearing(door) {
             let Some(member) = programs.member(tap) else { continue };
             for frame in cut(packet, member.hardware, mtu_of(tap).unwrap_or(1500)) {
@@ -460,7 +470,7 @@ impl Daemon {
             }
             daemon.coming().forget(&flow);
             match programs.forget(&flow) {
-                Ok(()) => daemon.to_everybody(&programs, door, &packet),
+                Ok(()) => daemon.to_everybody(&mut programs, door, &flow, &packet),
                 Err(error) => println!("the entry of a closed connection stays: {error:#}"),
             }
         });
@@ -770,6 +780,15 @@ mod tests {
         assert_eq!(caller.words().0, b"GET /room/two ");
         let lost = coming.keep(Flow { caller_port: [1, 1], ..FLOW }, &packet(500, 7, b"GET "), None, now).unwrap();
         assert_eq!(lost.words().0, b"GET ", "nobody saw where they begin");
+        let late =
+            |coming: &mut Coming, at, begins| coming.keep(FLOW, &packet(at, 7, b"late"), Some(begins), now).is_some();
+        assert!(!late(&mut coming, 107, 9000), "a word of the connection before");
+        assert_eq!(coming.callers[&FLOW].words().0, b"GET /room/two ");
+        coming.forget(&FLOW);
+        assert!(
+            !late(&mut coming, 107, 9000) && !coming.callers.contains_key(&FLOW),
+            "also when the new one has said nothing yet"
+        );
     }
 
     #[test]
