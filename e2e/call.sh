@@ -3,8 +3,10 @@
 # call.sh [ADDRESS TALKING QUIET [SECONDS]]: the callers of e2e/outside.py, on another computer. TALKING and QUIET are the
 # public ports that lead to ports 30000 and 30002 of the server. 80 callers talk, and 20 say nothing until the end.
 # Without an address they call a server on this computer, to see that all of this works.
+# call.sh ADDRESS TALKING QUIET rooms: the callers of  e2e/outside.py rooms . TALKING leads to the arena, where 320 players
+# come at once and 740 one after the other, and stay. QUIET leads to rig/asks, which 100 callers a second ask for something.
 set -u; cd "$(dirname "$0")/.."
-address=${1:-127.0.0.1} talking=${2:-7000} quiet=${3:-7002} seconds=${4:-60}; said=$(mktemp -d); trap 'rm -rf "$said"; kill $(jobs -p) 2> /dev/null' EXIT
+address=${1:-127.0.0.1} talking=${2:-7000} quiet=${3:-7002} seconds=${4:-60}; [ "$seconds" = rooms ] && rooms=1 seconds=${5:-370} || rooms=; said=$(mktemp -d); trap 'rm -rf "$said"; kill $(jobs -p) 2> /dev/null' EXIT
 for p in callers server; do gcc -O2 -static -o rig/$p rig/$p.c || exit 1; done
 
 # A network that ends TCP itself answers for everybody, and then it is not our callers' connections that move.
@@ -13,6 +15,25 @@ opens github.com 443 || { echo 'FAIL: this network lets nobody out'; exit 1; }
 opens 192.0.2.1 4242; how=$?
 [ $how != 0 ] || { echo 'FAIL: 192.0.2.1:4242 answers, an address nobody has: this network ends TCP itself'; exit 1; }
 echo "pass: 192.0.2.1:4242, an address nobody has, does not answer ($([ $how = 124 ] && echo 'nothing in 10 s' || echo 'refused'))"
+
+if [ -n "$rooms" ]; then
+	cargo build -q --release -p swarm || exit 1
+	swarm=${CARGO_TARGET_DIR:-target}/release/swarm
+	if [ -z "${1:-}" ]; then
+		echo 'no address given: the arena is on this computer'; gcc -O2 -static -o rig/asks rig/asks.c || exit 1
+		node demo/arena/arena.js "$talking" 1 > /dev/null & rig/asks "$quiet" > /dev/null & sleep 1
+	fi
+	sleep 20 | bash e2e/first-seq.sh "$talking" "$quiet" > "$said/first" & first=$!
+	sleep 3; play() { "$swarm" "$address:$talking" --rooms 16 --by-name "$@"; }
+	# Those who come one after the other are all there at the end, and everybody stays for half a minute more.
+	play --players 320 --seconds $((seconds + 40)) > "$said/early" & a=$!
+	play --players $((2 * seconds)) --ramp 2 --seconds 40 > "$said/late" & b=$!
+	node e2e/words.mjs "$address" "$quiet" steady 100 "$seconds" > "$said/steady" & c=$!
+	wait $a $b $c $first; for one in early late; do echo "$one: $(tail -1 "$said/$one")"; done; echo "steady: $(cat "$said/steady")"; cat "$said/first"
+	well() { tail -1 "$said/$1" | jq -e ".players == $2 and .lost == 0 and .wrong == 0 and .apart == 0" > /dev/null; }
+	well early 320 && well late $((2 * seconds)) && jq -e '.calls > 0 and .served == .calls' "$said/steady" > /dev/null || { echo 'FAIL: not all callers are well'; exit 1; }
+	echo pass; exit
+fi
 
 [ -n "${1:-}" ] || { echo 'no address given: the server is on this computer'; rig/server - > /dev/null & sleep 1; }
 sleep "$seconds" | bash e2e/first-seq.sh "$talking" "$quiet" > "$said/first" & first=$!

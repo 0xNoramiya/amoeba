@@ -12,12 +12,15 @@ on:
         description: Public port that leads to port 30000 of the server
       quiet:
         description: Public port that leads to port 30002 of the server
+      rooms:
+        description: Callers who say which room they want, for "outside.py rooms". Takes eight minutes
+        type: boolean
 permissions:
   contents: read
 jobs:
   call:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - run: command -v tcpdump || { sudo apt-get update && sudo apt-get install -y tcpdump; }
@@ -25,4 +28,4 @@ jobs:
       - run: |
           given() { jq -r ".inputs.$1 // empty" "$GITHUB_EVENT_PATH"; }
           [ -z "$(given address)" ] || echo "::add-mask::$(given address)"
-          bash e2e/call.sh "$(given address)" "$(given talking)" "$(given quiet)"
+          bash e2e/call.sh "$(given address)" "$(given talking)" "$(given quiet)" $([ "$(given rooms)" != true ] || echo rooms)
