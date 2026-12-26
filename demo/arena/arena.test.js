@@ -103,6 +103,67 @@ test('who is with the other half of a machine that divided is not announced', as
   }
 });
 
+const at = async (port, words, env = {}, before = '') => {
+  const arena = spawn(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(before)}`, new URL('arena.js', import.meta.url).pathname, port, ...words], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, ...env } });
+  await once(arena.stdout, 'data');
+  return arena;
+};
+// Who calls, and by the number of the tick what they were told in it.
+const listen = (port) => {
+  const caller = new WebSocket(`ws://127.0.0.1:${port}/`), told = new Map();
+  caller.binaryType = 'arraybuffer';
+  caller.onmessage = ({ data }) => typeof data === 'string' || told.set(new DataView(data).getUint32(0), new DataView(data));
+  return { caller, told };
+};
+const until = async (true_) => { for (let wait = 0; !true_(); wait++) { assert.ok(wait < 100, 'it does not come'); await new Promise((done) => setTimeout(done, 50)); } };
+// Whether a watcher was told in the same tick where this player is, and how many ticks both have got.
+const sees = ({ told }, player) => [...told].filter(([tick]) => player.told.has(tick)).map(([tick, news]) => {
+  const place = player.told.get(tick).getUint32(8), places = Array.from({ length: news.getUint32(4) }, (_, at) => news.getUint32(8 + 4 * at));
+  assert.equal(news.byteLength, 8 + 4 * places.length);
+  return places.includes(place);
+});
+
+test('who watches is told where everybody in the room is, and is no player', async () => {
+  const port = 13000 + Math.floor(Math.random() * 500), arena = await at(port, [1, port + 500]);
+  try {
+    const players = Array.from({ length: 3 }, () => listen(port)), watcher = listen(port + 500);
+    await until(() => watcher.told.size > 40);
+    for (const player of players) { const seen = sees(watcher, player); assert.ok(seen.length > 20 && seen.every(Boolean)); }
+    assert.equal([...watcher.told.values()].at(-1).getUint32(4), 3);
+  } finally {
+    arena.kill();
+  }
+});
+
+test('the watchers of a daughter are told of the game in the first machine, and of no other', async () => {
+  const port = 12000 + Math.floor(Math.random() * 200), born = join(await mkdtemp(join(tmpdir(), 'arena-')), 'born');
+  const is = async (it) => { await writeFile(`${born}.new`, JSON.stringify(it)); await rename(`${born}.new`, born); };
+  // Both are on one computer here, so the first machine's port for watchers is another one.
+  const there = `const Real = WebSocket; globalThis.WebSocket = class extends Real { constructor(url) { super(url.replace(':${port + 600}', ':${port + 400}')); } };`;
+  let first = await at(port, [1, port + 400]), daughter;
+  try {
+    daughter = await at(port + 200, [1, port + 600], { AMOEBA_BORN: born }, there);
+    const player = listen(port), copy = listen(port + 200), watcher = listen(port + 600);
+    await until(() => watcher.told.size > 10);
+    await is({ family: '10.64.0.3', generation: 1 });
+    await new Promise((done) => setTimeout(done, 200));
+    watcher.told.clear(); copy.told.clear();
+    await new Promise((done) => setTimeout(done, 300));
+    assert.equal(watcher.told.size + copy.told.size, 0, 'she plays on by herself');
+    await is({ family: '10.64.0.3', generation: 1, mother: '127.0.0.1', first: '127.0.0.1' });
+    await until(() => watcher.told.size > 40);
+    const seen = sees(watcher, player);
+    assert.ok(seen.length > 20 && seen.every(Boolean));
+    // The first machine's program is started again: she calls again.
+    first.kill(); await once(first, 'exit'); first = await at(port, [1, port + 400]);
+    watcher.told.clear();
+    await until(() => watcher.told.size > 10);
+  } finally {
+    first.kill();
+    daughter?.kill();
+  }
+});
+
 // It happens in each half of a machine that divides while players are coming in.
 test('a player who hangs up while they are let in takes nobody along', async () => {
   const port = 19000 + Math.floor(Math.random() * 1000);

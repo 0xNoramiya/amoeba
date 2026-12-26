@@ -4,7 +4,11 @@
 // it, and then half its players hanging up at once is a bad day like any other. All it does for it is not to call them
 // gone: see isElsewhere.
 //
-//   node arena.js [PORT [ROOMS]]     the first room is at PORT, the next at the port after it
+//   node arena.js [PORT [ROOMS [WATCHERS]]]     the first room is at PORT, the next at the port after it
+//
+// Whoever calls at port WATCHERS plays no part, and is told of the first room. For this one the program does help: a
+// room that is watched cannot be halved with its watchers, so in a daughter it stands still, and she watches the first
+// machine's herself, as one caller, and passes on what she hears. Its players must stay with the first machine (--pin).
 //
 // Whoever asks for /room/NAME is let into the room of that name, and whoever asks for anything else into the port's own.
 // /rooms says how many are in each room that has a name.
@@ -13,6 +17,8 @@
 // where you are (x, y, heading, 16 bits each). And when somebody in this room is gone, before that a text:
 // {"gone": ["ADDRESS:PORT"]}, by what they are called in their own first text.
 // A player may steer by sending a heading, 2 bytes.
+// A watcher gets the same texts, and each tick its number and how many players there are (32 bits each), and where each
+// of them is (x and y, 16 bits each).
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -35,6 +41,41 @@ function isElsewhere(name) {
   return elsewhere.delete(name);
 }
 
+// A daughter finds word of being one before anybody hears her, and of where the first machine is once she can call there.
+const BORN = process.env.AMOEBA_BORN ?? '/run/amoeba/born';
+let born, source;
+function isDaughter() {
+  const word = statSync(BORN, { throwIfNoEntry: false }), which = `${word?.ino} ${word?.mtimeMs}`;
+  if (word && which !== born) {
+    born = which;
+    source?.close();
+    const { first } = JSON.parse(readFileSync(BORN));
+    if (first) watch(first, which);
+  }
+  return Boolean(word);
+}
+
+// Until she is somebody else's daughter.
+function watch(first, which) {
+  if (which !== born) return;
+  source = new WebSocket(`ws://${first}:${watchersAt}/`);
+  source.binaryType = 'arraybuffer';
+  // The first text is for her, and says who she is.
+  source.onmessage = () => { source.onmessage = ({ data }) => pass(typeof data === 'string' ? 1 : 2, Buffer.from(data)); };
+  source.onclose = () => setTimeout(watch, 200, first, which);
+}
+
+// The same to every watcher, so it is put together once.
+function pass(opcode, payload) {
+  const bytes = frame(opcode, payload);
+  for (const watcher of [...watchers]) watcher.send(bytes);
+}
+
+function frame(opcode, payload) {
+  const { length } = payload;
+  return Buffer.concat([Buffer.from(length < 126 ? [0x80 | opcode, length] : [0x80 | opcode, 126, length >> 8, length & 255]), payload]);
+}
+
 class Player {
   constructor(room, socket, name) {
     this.room = room;
@@ -53,12 +94,15 @@ class Player {
     players[at] = players.at(-1);
     players.pop();
     this.socket.destroy();
-    if (!isElsewhere(this.name)) players.gone.push(this.name);
+    if (players !== watchers && !isElsewhere(this.name)) players.gone.push(this.name);
   }
 
   say(opcode, payload) {
-    const { length } = payload;
-    this.socket.write(Buffer.concat([Buffer.from(length < 126 ? [0x80 | opcode, length] : [0x80 | opcode, 126, length >> 8, length & 255]), payload]));
+    this.send(frame(opcode, payload));
+  }
+
+  send(bytes) {
+    this.socket.write(bytes);
     // Whoever does not listen for this long is not playing.
     if (this.socket.writableLength > MOST_UNSENT) this.leave();
   }
@@ -118,12 +162,21 @@ function tell(players) {
     news.writeUInt16BE(Math.floor(player.heading), 12);
     player.say(2, news);
   }
+  if (players !== rooms[0] || !watchers.length) return;
+  if (bad) pass(1, bad);
+  const news = Buffer.allocUnsafe(8 + 4 * players.length);
+  news.writeUInt32BE(tick, 0);
+  news.writeUInt32BE(players.length, 4);
+  players.forEach(({ x, y }, at) => { news.writeUInt16BE(Math.floor(x), 8 + 4 * at); news.writeUInt16BE(Math.floor(y), 10 + 4 * at); });
+  pass(2, news);
 }
 
 let due = performance.now();
 function play() {
   tick = (tick + 1) >>> 0;
+  const watched = watchersAt && isDaughter() ? rooms[0] : null;
   for (const room of [...rooms, ...named.values()]) {
+    if (room === watched) continue;
     move(room);
     tell(room);
   }
@@ -141,8 +194,7 @@ function roomOf(path) {
   return named.get(name);
 }
 
-function open(port) {
-  const own = empty();
+function open(port, own = empty()) {
   const server = createServer((request, response) => {
     if (request.url !== '/rooms') return response.writeHead(426, { Upgrade: 'websocket' }).end();
     const rooms = [...named].filter(([, players]) => players.length).map(([name, players]) => [name, players.length]);
@@ -166,7 +218,9 @@ function open(port) {
   return new Promise((done) => server.listen(port, '0.0.0.0', 4096, () => done(own)));
 }
 
-const first = Number(process.argv[2] ?? 7000), count = Number(process.argv[3] ?? 1);
+const first = Number(process.argv[2] ?? 7000), count = Number(process.argv[3] ?? 1), watchersAt = Number(process.argv[4] ?? 0);
+const watchers = [];
 const rooms = await Promise.all(Array.from({ length: count }, (_, at) => open(first + at)));
+if (watchersAt) await open(watchersAt, watchers);
 console.log('open');
 play();
