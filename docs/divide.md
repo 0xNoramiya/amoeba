@@ -88,7 +88,7 @@ On its way from a machine:
 - Commands that somebody runs in the mother with `vx machine exec`, terminals included, are ended in her as she starts, and go on in the mother: whoever ran them is connected to the mother. This is how virtax 0.1.21 has it ([measured](evidence/m9/exec.txt)). One that was started apart from its terminal (`setsid`) runs on in both.
 - She has the connections that moved to her, and the mother has those that stayed. To the program in each half, the other half's callers have disconnected.
 - Calls the mother had made herself, to a database say, stay with the mother. The daughter's copies are reset, and her program has to call again.
-- Her kernel's random numbers are new, and her clock is right. virtax does both.
+- Her kernel's random numbers are new, and her clock is right. virtax does both. It also sets the mother's wall clock, each time she goes on after a pause, which is twice in a division, and that can be [a little back](virtax-notes.md#a-clock-that-goes-back).
 - OpenSSL 3 draws from a new seed in every process, and so does BoringSSL, which marks its state with `MADV_WIPEONFORK`. `fork(2)` tells such libraries by the process id, which a copied machine keeps, or by wiping the page, which a copied machine does not do.
 - `/run/amoeba/born` says that she is a daughter, and more is there for a program that wants to know: see [Help for programs that want it](#help-for-programs-that-want-it).
 
@@ -124,7 +124,7 @@ A connection's pause is the time its gate is shut, and a few milliseconds. How l
 
 Up to 16 MiB are held behind a gate, for all divisions at once. What does not fit is dropped, as everything was before, and said again by whoever said it when their retransmission timer runs out.
 
-The mother's program is not asked, and needs no change. It does need to survive that half its callers vanish at once, and two copies of it have to make sense. Divide a database and you have two databases.
+The mother's program is not asked, and needs no change. It does need to survive that half its callers vanish at once, and two copies of it have to make sense. Divide a database and you have two databases, unless it is [set up for it](postgres.md).
 
 ### Groups
 
@@ -167,17 +167,19 @@ vx machine create ... --service amoeba --config 'amoeba={
   "before_division": {"command": ["/bin/sh", "/pause"], "seconds": 5},
   "after_division":  {"command": ["/bin/sh", "/resume"], "seconds": 5},
   "on_born": ["/bin/sh", "/wake"],
-  "on_settled": {"command": ["/bin/sh", "/follow"], "seconds": 20}}'
+  "on_settled": {"command": ["/bin/sh", "/follow"], "seconds": 20},
+  "on_gone": {"command": ["/bin/sh", "/forget"], "seconds": 5}}'
 ```
 
-Each runs where the program runs, in its namespaces, with `AMOEBA_FAMILY` (the address) and `AMOEBA_GENERATION` (the daughter's) set.
+Each runs where the program runs, in its namespaces, with `AMOEBA_FAMILY` (the address), `AMOEBA_GENERATION` (the daughter's) and `AMOEBA_DIVISION` set. The last is a number no other division of the family has: all daughters of the first machine have the same generation.
 
 | | Runs | Besides | If it fails |
 |---|---|---|---|
 | `before_division` | in the mother, before the gate shuts | | there is no division, and `after_division` runs |
-| `after_division` | in the mother, once: as soon as the gate is open, or the division is called off. Her guest service runs it by itself if the daemon dies in between | `AMOEBA_OUTCOME`: `divided`, `called-off`, or `unknown` when nobody came to say. `AMOEBA_DAUGHTER` and `AMOEBA_DAUGHTER_ADDRESS` | a remark on the division |
+| `after_division` | in the mother, once: as soon as the gate is open, or the division is called off. Her guest service runs it by itself if the daemon dies in between | `AMOEBA_OUTCOME`: `divided`, `called-off`, or `unknown` when nobody came to say. Then it runs once more when a daemon is back that knows. `AMOEBA_DAUGHTER` and `AMOEBA_DAUGHTER_ADDRESS` | a remark on the division |
 | `on_born` | in the daughter, before the gate opens. Callers wait for it, 2 seconds at most, and then it runs on | | a remark |
 | `on_settled` | in the daughter, when her copies of the other half's connections are gone | `AMOEBA_MOTHER` and `AMOEBA_FIRST`: where she can call her mother, and the first machine | a remark |
+| `on_gone` | in the mother, when a daughter has retired or died, also if that was while no daemon ran. In the first machine, if the mother is gone too | `AMOEBA_DAUGHTER`, and the `AMOEBA_DIVISION` she came by | it runs again every 5 seconds until it does not |
 
 A command with `seconds` is killed when they are over, with all that it started, and that counts as failing. It gets 5 when nothing is said, and 60 at most. `before_division` runs before anybody waits, so it lengthens no silence, unless it makes the program itself wait: that lasts until `after_division` has run.
 
@@ -195,7 +197,7 @@ A command with `seconds` is killed when they are over, with all that it started,
 {"family": "10.64.0.3", "generation": 2, "mother": "10.64.0.6", "first": "10.64.1.2"}
 ```
 
-`e2e/helped.py` tries all of it.
+`e2e/helped.py` tries all of it but `on_gone`, and that is in `e2e/postgres.py gone`. [Dividing a Postgres](postgres.md) uses it.
 
 ### What the gate is for
 

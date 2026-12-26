@@ -22,12 +22,13 @@ virtax can fork a machine while it runs. The fork has a new address, so everybod
 
 From an empty server to a machine that is divided, and back. You need an x86-64 server with Ubuntu 24.04 or later, KVM, a kernel of 6.17 or later ([how to get one](https://docs.virtax.dev/setup/install/servers#what-you-need)) and 90 GiB of free disk, and a computer with Linux that reaches it over SSH as a user with passwordless `sudo`. The first line of the first block is the only one to change.
 
-**On your own computer:** [virtax](https://docs.virtax.dev/setup/install/one-server) 0.1.21. We have tried no other release ([what to repeat before an upgrade](docs/virtax-notes.md#before-an-upgrade)). Its pool file takes 64 GiB. Leave 20 beside it: with less, machines hang at their first write.
+**On your own computer:** [virtax](https://docs.virtax.dev/setup/install/one-server) 0.1.21. We have tried no other release ([what to repeat before an upgrade](docs/virtax-notes.md#before-an-upgrade)). Its pool file takes 64 GiB. Leave 20 beside it: with less, machines hang at their first write. It builds a kernel module, so the server needs its kernel's headers first. If Docker is on the server, `virtax-install` says that machines reach nothing outside, and which two rules change that. The commands below do not need them.
 
 ```sh
 SERVER=ubuntu@203.0.113.10
 AT=$(ssh "$SERVER" ip -4 route get 1.1.1.1 | sed -n 's/.* src \([^ ]*\).*/\1/p')
 CARD=$(ssh "$SERVER" ip -4 route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p')
+ssh "$SERVER" 'sudo apt-get update && sudo apt-get install -y linux-headers-$(uname -r)'
 mkdir -p ~/virtax-one && cd ~/virtax-one
 curl -fsSL https://storage.googleapis.com/virtax-releases/install-virtax-install.sh | VIRTAX_VERSION=0.1.21 sh
 ./virtax-install init --example single-node
@@ -198,7 +199,7 @@ Series differ, mostly in the tail. Three earlier ones had 433, 449 and 569 ms at
 
 ## Limits
 
-- It is for servers whose connections do not depend on each other, or only within a group: game rooms, WebSocket gateways, SSH, streaming. Divide a database and you have two databases.
+- It is for servers whose connections do not depend on each other, or only within a group: game rooms, WebSocket gateways, SSH, streaming. Divide a database and you have two databases. A Postgres can be [set up for it](docs/postgres.md): then one half takes all writes, and the other is a copy for readers that lags a little.
 - Many rooms behind one port are split, unless the whole port is one group or `--group-by` can tell them apart. A family has at most 1,024 named ports.
 - `--group-by` needs callers who speak first and unencrypted. SSH cannot use it, and of TLS one could see the server's name at most, which is not built. Only the first request of a connection counts, so it does not work behind a proxy that sends requests for several rooms through one connection. Callers who were connected before `adopt` have no known group and stay with the first machine: adopt before they come. One who dials and says nothing for one to two minutes is refused when they speak, and so is one who does not finish the name within 30 seconds. It sets `tcp_syncookies=2` and `tcp_max_tw_buckets=0` in the machine. At most 65,536 groups.
 - One server keeps track of 262,144 connections of families, for at least two seconds each. A SYN flood at a port named with `--port` or `--group` alone can fill that. Then newcomers to a group that lives in a daughter are dropped, and counted as `no_room` in `amoeba --json family`, and all other newcomers stay with the first machine.
@@ -206,10 +207,11 @@ Series differ, mostly in the tail. Three earlier ones had 433, 449 and 569 ms at
 - A daughter who is leaving keeps her groups, newcomers included, until each has been empty once. A room that is never empty keeps her.
 - `amoeba isolate` takes one caller out of their group, on purpose.
 - To the program, the other half's callers have disconnected, all at once, and some of them while they were still being let in. If it tells the world about that (marks a user offline, saves and closes a session), both halves will, unless it looks into the file that says [who moved](docs/divide.md#help-for-programs-that-want-it). If it falls over it, it takes its half of the callers along: the game of our own demo did once ([`m11/arena-crash.txt`](docs/evidence/m11/arena-crash.txt)).
+- virtax sets the mother's wall clock twice in a division, and if she is busy it can go back by some hundredths of a second. A program that measures waits by the time of day can stumble over that: [PgBouncer did](docs/virtax-notes.md#a-clock-that-goes-back).
 - What a machine does on its own account both halves do from then on: timers, queue consumers, cron.
 - Calls the machine made stay with the mother. The daughter's copies are reset, and her program has to call again. She cannot call the first machine at the family's address, which she holds herself: that takes [a second net](docs/divide.md#help-for-programs-that-want-it).
 - TCP over IPv4 only. No UDP, no QUIC. TCP in IP fragments is not followed: a fragment goes to the first machine, whoever has the connection. Only `oci` machines: the others run no guest service.
-- The first machine is the door. All packets of callers come in at her tap, and she has to live as long as the family. All members are on one worker, 32 at most.
+- The first machine is the door. All packets of callers come in at her tap, and she has to live as long as the family. All members are on one worker, 32 at most. What we measured between two servers is in [`docs/two-servers.md`](docs/two-servers.md).
 - A terminal or a command that somebody runs in the mother with `vx machine exec` does not go on in the daughter: virtax 0.1.21 ends it there as she starts. SSH sessions do.
 - Random numbers: the kernel's, OpenSSL 3's and BoringSSL's are made new. A generator a program seeded itself goes on the same in both halves: `Math.random` in Node does, and so do up to 128 UUIDs Node keeps ready.
 - When the server's disk stops answering while a gate is shut, the callers behind it wait too. After 5 seconds the division is called off and the mother goes on with everyone. It happened once in the 1,000 divisions above, and the longest silence was 7.2 seconds ([`docs/pause.md`](docs/pause.md#what-is-left)).

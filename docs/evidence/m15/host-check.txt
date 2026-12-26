@@ -1,0 +1,79 @@
+# bash e2e/host-check.sh at 7eaed87, 26 December 2026, on amoeba-2: a boxd machine with 16 processors and 32 GiB, Frankfurt
+== 1. kernel
+6.18.0-boxd6
+RESULT kernel: pass
+
+== 2a. who can open /dev/kvm
+crw-rw---- 1 root kvm 10, 232 Dec 26 15:12 /dev/kvm
+as boxd (groups: boxd adm dialout cdrom floppy sudo audio dip video plugdev docker):
+PermissionError: [Errno 13] Permission denied: '/dev/kvm'
+as boxd with the group kvm:
+opened
+as root:
+opened
+
+== 2b. boot a small machine with -accel kvm and nothing to fall back to
+image: /boot/vmlinuz-7.0.0-56-generic
+[    0.015934] KHO: Failed to reserve nid 0 scratch buffer
+GUEST-UP kernel 7.0.0-56-generic
+[    0.000000] Hypervisor detected: KVM
+[    0.000000] kvm-clock: Using msrs 4b564d01 and 4b564d00
+[    0.000003] kvm-clock: using sched offset of 358187396 cycles
+model name	: AMD EPYC
+GUEST-LOOP done, uptime 1.36s
+[    1.382169] reboot: Power down
+qemu exit 0
+RESULT kvm: pass
+
+== 3. CONFIG_MAPPING_DIRTY_HELPERS
+no /proc/config.gz
+no /boot/config-6.18.0-boxd6
+read from /lib/modules/6.18.0-boxd6/build/.config
+CONFIG_MAPPING_DIRTY_HELPERS=y
+in the running kernel:
+ffffffff815a6d20 T wp_shared_mapping_range
+ffffffff815a6dc0 T clean_record_shared_mapping_range
+RESULT dirty-helpers: pass
+
+== 4. headers, and a module built, loaded and unloaded
+/usr/src/linux-headers-6.18.0-boxd6
+linux-headers-6.18.0-boxd6: /usr/src/linux-headers-6.18.0-boxd6
+make[1]: Entering directory '/tmp/tmp.XKktpDys4q/m'
+  CC [M]  amoeba_check.o
+  MODPOST Module.symvers
+  CC [M]  amoeba_check.mod.o
+  CC [M]  .module-common.o
+  LD [M]  amoeba_check.ko
+make[1]: Leaving directory '/tmp/tmp.XKktpDys4q/m'
+make: Leaving directory '/usr/src/linux-headers-6.18.0-boxd6'
+amoeba_check 12288 0 - Live 0x0000000000000000 (O)
+[  719.978007] amoeba_check: loaded
+[  719.988267] amoeba_check: unloaded
+[  747.207578] amoeba_check: loaded
+[  747.219723] amoeba_check: unloaded
+RESULT module: pass
+
+== 5. eBPF: load bpf/amoeba.bpf.o and attach both programs with tcx to a dummy interface
+ls: cannot access '/sys/kernel/btf/vmlinux': No such file or directory
+CONFIG_DEBUG_INFO_NONE=y
+RESULT btf: fail
+xdp:
+
+tc:
+amoeba-check(12) tcx/ingress from_guest prog_id 291 link_id 16 
+amoeba-check(12) tcx/egress to_guest prog_id 290 link_id 15 
+
+flow_dissector:
+
+netfilter:
+
+loaded
+member amoeba-check
+STAT gated_in=0 gated_out=0 steered_in=0 steered_out=0 strayed=0 no_member=0 kept_in=0 no_room=0 dialed=0 provoked=0 resets=0 standin_spoofed=0 standin_arp_refused=0
+after the loader has gone:
+nothing attached
+Device "amoeba-check" does not exist.
+RESULT tcx: pass
+
+== 6. what the preflight of virtax itself says, if its source is in ~/src/virtax (nothing is installed)
+RESULT virtax-preflight: unknown
