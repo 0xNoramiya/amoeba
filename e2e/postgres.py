@@ -97,10 +97,10 @@ class Halves(Lab):
 if what in ('follow', 'no-pause'):
     with Halves(NAME) as lab:
         if what == 'no-pause': inside(lab.mother, 'touch', '/amoeba/no-pause')
-        wrong, gates, held, slowest, lost = [], [], [], [], 0; times = times or (20 if what == 'follow' else 6)
+        wrong, gates, held, slowest, strays, lost = [], [], [], [], [], 0; times = times or (20 if what == 'follow' else 6)
         for nth in range(1, times + 1):
             benches = lab.run(100); time.sleep(1.5); d = amoeba('divide', lab.mother); daughter = d['daughter']; time.sleep(1.5); ends = Bench.stop(benches); lost += not all(e[0] for e in ends)
-            why = '; '.join(d['remarks']) or lab.followed(daughter); alike, ours, hers = lab.same(daughter); gates.append(d['gate_shut_ms']); held.append(ends[0][2]); slowest.append(max(e[2] for e in ends[1:]))
+            why = '; '.join(d['remarks']) or lab.followed(daughter); strays.append(d['strays_left']); alike, ours, hers = lab.same(daughter); gates.append(d['gate_shut_ms']); held.append(ends[0][2]); slowest.append(max(e[2] for e in ends[1:]))
             refused = [lab.sql(daughter, 'update steps set n = 0', user='writer', check=False), inside(daughter, 'sh', '-c', f"PGPASSWORD=writer psql -XqAt -h 127.0.0.1 -p {READERS[0]} -U writer app -c 'update steps set n = 0' 2>&1", check=False)]
             fine = not why and alike and (d['moved'], d['stayed']) == (20, 28) and 'read-only' in refused[0] and 'ERROR' in refused[1]; wrong += [] if fine else [nth]
             say(f"{'' if fine else 'NOT '}well {nth}: moved {d['moved']}, stayed {d['stayed']}, gate {d['gate_shut_ms']:.0f} ms, {ends[0][1]} writes and {sum(e[1] for e in ends[1:])} reads, a writer waited {held[-1]:.0f} ms at most and a reader {slowest[-1]:.0f}, rows {ours} and {hers}" + (f': {why or refused}' if not fine else '') + ''.join(str(e[3]) for e in ends if e[3]))
@@ -111,6 +111,7 @@ if what in ('follow', 'no-pause'):
             if lab.slots(): lab.is_('no slot is left', False, lab.slots()); break
         q = lambda v, p: sorted(v)[min(len(v) - 1, int(p * len(v)))]
         for name, v in (('gate shut', gates), ('longest wait of a writer', held), ('longest wait of a reader', slowest)): say(f'{name}, ms: p50 {q(v, .5):.0f}, worst {max(v):.0f}')
+        lab.is_('no copy of a connection is left', sum(strays) == 0, strays)
         lab.is_('no connection was lost, and no reader saw half a transaction or an older state', lost == 0, f'{lost} runs of {times}')
         if what == 'follow': lab.is_('each time both halves had the same rows, and the daughter refused to write', wrong == [], f'{times - len(wrong)} of {times}')
         else: lab.is_('without the pause some of them end up different', wrong != [], f'{len(wrong)} of {times}')
