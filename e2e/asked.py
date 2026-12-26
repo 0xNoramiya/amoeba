@@ -36,7 +36,6 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         lab.is_('and nothing is changed', [inside(lab.mother, 'cat', f) for f in COOKIES] == before)
         adopt(); d = divided(lab.mother)['daughter']
         many = words('many', 60); lab.is_('60 rooms of one caller each are served', all(it['served'] for it in many), f"{sum(it['served'] for it in many)}, the slowest after {max(it['ms'] for it in many)} ms")
-        lab.is_('whoever has them does not take the way for longer than it is', max(it['again'] for it in many[1:]) <= 1000, f"what gets lost is said again after {sorted({it['again'] for it in many[1:]})} ms")
         hers = {m: len(lab.hers(m) & {it['port'] for it in many[1:]}) for m in lab.members()}; lab.is_('who names no room gets to the first machine', 29999 in lab.hers(lab.mother)); lab.is_('about half of them by each', min(hers.values()) >= 25, list(hers.values()))
         each = {it['way']: it for it in words('each')}; one = 'asked=GET /room/one HTTP/1.1'
         for way in ('at once', 'in pieces', 'byte by byte'): lab.is_(f'said {way}', each[way]['first'] == one and each[way]['bytes'] == len(one) + 20001 and each[way]['end'] == 'closed', each[way])
@@ -44,6 +43,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         it = each['much at once']; lab.is_('said with much behind it', it['first'].startswith('asked=GET /room/one yyy') and it['end'] == 'closed', it)
         it = each['ends with the name']; lab.is_('the last word is the name', it['first'] == 'asked=GET /room/one' and it['end'] == 'closed', it)
         it = each['no room']; lab.is_('who names no room is served', it['first'] == 'asked=POST /else HTTP/1.1' and it['end'] == 'closed', it)
+        again = {it['way']: it['again'] for it in each.values() if it.get('again')} | {'a room each': max(it['again'] for it in many[1:])}; lab.is_('nobody who has a caller takes the way for longer than anyone would who knows nothing of it: a second', max(again.values()) <= 1000, f'what gets lost is said again after {again} ms')
         it = each['no word']; lab.is_('who hangs up without a word is refused', it['bytes'] == 0 and it['ms'] < 5000, it)
         it = each['never finished']; lab.is_('who never finishes is refused after half a minute', it['bytes'] == 0 and it['end'] == 'ECONNRESET' and 28000 < it['ms'] < 40000, it)
         it = each['again']; lab.is_('20 times from one port', it['served'] == it['of'] == 20, it)
