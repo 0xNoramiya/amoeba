@@ -1,0 +1,15 @@
+# node e2e/udp.mjs, from two places outside, through a raw UDP forward of boxd, 26 December 2026, while e2e/udp.py ran. The addresses are taken out.
+## from a laptop: ask FORWARD PORT 190. The machine divided while it listened.
+{"FORWARD:PORT you are SOMEWHERE:65151":1,"FORWARD:PORT beat":379}
+## from the laptop: silent FORWARD PORT 10 20 25 30 40 60 100 130
+{ '10 s': 'arrives', '20 s': 'arrives', '25 s': 'arrives', '30 s': 'is lost', '40 s': 'is lost', '60 s': 'is lost', '100 s': 'is lost', '130 s': 'is lost', '10 s, known': 'arrives', '20 s, known': 'arrives', '25 s, known': 'arrives', '30 s, known': 'is lost', '40 s, known': 'is lost', '60 s, known': 'is lost', '100 s, known': 'is lost', '130 s, known': 'is lost' } 
+## from the server itself, by the public address: ask FORWARD PORT 3, and silent FORWARD PORT 10 25 30 40 60 100 130
+{"FORWARD:PORT you are SOMEWHERE:36422":1,"FORWARD:PORT beat":6}
+{ '10 s': 'arrives', '25 s': 'arrives', '30 s': 'is lost', '40 s': 'is lost', '60 s': 'is lost', '100 s': 'is lost', '130 s': 'is lost', '10 s, known': 'arrives', '25 s, known': 'is lost', '30 s, known': 'is lost', '40 s, known': 'is lost', '60 s, known': 'is lost', '100 s, known': 'is lost', '130 s, known': 'is lost' } 
+## from the laptop: again FORWARD PORT 5 20 40 60
+{
+  '5 s': 'the same',
+  '20 s': 'the same',
+  '40 s': 'the same',
+  '60 s': 'the same'
+}
