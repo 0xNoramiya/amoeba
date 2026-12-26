@@ -27,6 +27,30 @@ test('a player hears of the players in the same room, and of no others', async (
   }
 });
 
+test('rooms are found by their names at one port too', async () => {
+  const port = 16000 + Math.floor(Math.random() * 1000);
+  const arena = spawn(process.execPath, [new URL('arena.js', import.meta.url).pathname, port], { stdio: ['ignore', 'pipe', 'inherit'] });
+  try {
+    await once(arena.stdout, 'data');
+    const heard = [['room/one', 2], ['room/two', 1], ['', 1]].flatMap(([path, many]) => Array.from({ length: many }, async () => {
+      const player = new WebSocket(`ws://127.0.0.1:${port}/${path}`);
+      player.binaryType = 'arraybuffer';
+      const ticks = [];
+      await new Promise((done, failed) => {
+        player.onmessage = ({ data }) => typeof data === 'string' || ticks.push(new DataView(data)) < 40 || done();
+        player.onclose = player.onerror = () => failed(new Error('the arena hung up'));
+      });
+      assert.equal(ticks.at(-1).getUint32(4), many);
+      return player;
+    }));
+    await Promise.all(heard);
+    const rooms = await (await fetch(`http://127.0.0.1:${port}/rooms`)).json();
+    assert.deepEqual(rooms, { one: 2, two: 1 });
+  } finally {
+    arena.kill();
+  }
+});
+
 // It happens in each half of a machine that divides while players are coming in.
 test('a player who hangs up while they are let in takes nobody along', async () => {
   const port = 19000 + Math.floor(Math.random() * 1000);

@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: Apache-2.0
+// Callers of rig/asks, who say the room they want in every way a caller may. One line of JSON for each call: from which
+// port, what came back and how it ended.
+//   node words.mjs ADDRESS PORT each                    every way once, and one who never finishes: takes half a minute
+//   node words.mjs ADDRESS PORT many ROOMS              one call for each room, from ports 30000 on, and before them one that names none
+//   node words.mjs ADDRESS PORT steady A-SECOND SECONDS calls all the while, for 50 rooms. Only the sum is said
+import { connect } from 'node:net';
+const [address, port, what, ...more] = process.argv.slice(2);
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+function call(way, pieces, { from, wait = 0, hangs = false } = {}) {
+  const began = Date.now();
+  return new Promise((done) => {
+    const it = connect({ host: address, port, localPort: from, allowHalfOpen: true });
+    let said = '', local, end = 'closed';
+    it.setNoDelay(true).setTimeout(60000, () => { end = 'nothing'; it.destroy(); });
+    it.on('connect', async () => {
+      local = it.localPort;
+      for (const piece of pieces) { if (it.destroyed) return; it.write(piece); if (wait) await pause(wait); }
+      if (hangs) it.end();
+    });
+    it.on('data', (bytes) => { said += bytes; });
+    it.on('end', () => { it.end(); });
+    it.on('error', (error) => { end = error.code; });
+    it.on('close', () => { done({ way, port: local, first: said.split('\n')[0].slice(0, 80), bytes: said.length, end, ms: Date.now() - began, at: began }); });
+  });
+}
+const ask = (room) => `GET /room/${room} HTTP/1.1\r\n\r\n`;
+const served = (it, room) => it.end === 'closed' && it.first === `asked=GET /room/${room} HTTP/1.1` && it.bytes === it.first.length + 20001;
+const say = (it) => console.log(JSON.stringify(it));
+
+if (what === 'each') {
+  const one = ask('one');
+  const calls = [
+    call('at once', [one], { from: 41001 }),
+    call('in pieces', ['GE', 'T /ro', 'om/on', 'e HTTP/1.1\r\n', '\r\n'], { from: 41002, wait: 50 }),
+    call('byte by byte', [...one], { from: 41003, wait: 5 }),
+    call('much at once', [`GET /room/one ${'y'.repeat(480)}\r\n`], { from: 41004 }),
+    call('no room', ['POST /else HTTP/1.1\r\n\r\n'], { from: 41005 }),
+    call('no word', [], { from: 41006, hangs: true }),
+    call('never finished', ['GET /room/on'], { from: 41007 }),
+    call('ends with the name', ['GET /room/one'], { from: 41008, hangs: true }),
+  ];
+  // As soon as the server has hung up, from the same port.
+  calls.push((async () => {
+    const all = [];
+    for (let i = 0; i < 20; i++) all.push(await call('again', [ask('one')], { from: 41009 }));
+    return { way: 'again', port: 41009, of: all.length, served: all.filter((it) => served(it, 'one')).length, slowest: Math.max(...all.map((it) => it.ms)), ends: [...new Set(all.map((it) => it.end))] };
+  })());
+  (await Promise.all(calls)).forEach(say);
+} else if (what === 'many') {
+  const rooms = Array.from({ length: Number(more[0]) }, (_, at) => at);
+  const none = await call('many', ['POST /else HTTP/1.1\r\n\r\n'], { from: 29999 }); say({ room: null, port: none.port, served: none.first === 'asked=POST /else HTTP/1.1', end: none.end, ms: none.ms });
+  for (const room of rooms) { const it = await call('many', [ask(room)], { from: 30000 + room }); say({ room, port: it.port, served: served(it, room), end: it.end, ms: it.ms }); }
+} else {
+  const [rate, seconds] = more.map(Number), sum = { calls: 0, served: 0, slowest: 0, minutes: 0, failed: [] }, open = new Set();
+  const start = Date.now();
+  for (let n = 0; Date.now() - start < seconds * 1000; n++) {
+    const wait = start + n * 1000 / rate - Date.now(); if (wait > 0) await pause(wait);
+    const one = (async () => {
+      const it = await call('steady', n % 2 ? [ask(n % 50)] : ['GET /ro', `om/${n % 50} HTTP/1.1\r\n\r\n`], { wait: n % 2 ? 0 : 5 });
+      sum.calls++; sum.slowest = Math.max(sum.slowest, it.ms);
+      if (served(it, n % 50)) sum.served++; else if (sum.failed.length < 10) sum.failed.push(it);
+    })();
+    open.add(one); one.then(() => open.delete(one));
+  }
+  await Promise.all(open); sum.seconds = Math.round((Date.now() - start) / 1000); delete sum.minutes; say(sum);
+}

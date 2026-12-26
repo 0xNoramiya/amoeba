@@ -1,26 +1,47 @@
 // SPDX-License-Identifier: Apache-2.0
 //! As much of WebSocket as a player of the arena needs.
 
+use std::time::Duration;
+
 use anyhow::{Context, Result, bail, ensure};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
+
+/// Between the two pieces of a request.
+const PAUSE: Duration = Duration::from_millis(20);
 
 pub enum Said {
     Text(String),
     Bytes(Vec<u8>),
 }
 
+/// How a request is said.
+#[derive(Clone, Copy)]
+pub enum Way {
+    AtOnce,
+    /// In two packets, the first of which does not get as far as the name of the room.
+    InPieces,
+}
+
 /// Asks for a WebSocket. The key is the one of the standard's own example: nothing here depends on it being secret.
-pub async fn open(address: &str) -> Result<(BufReader<OwnedReadHalf>, OwnedWriteHalf)> {
+pub async fn open(address: &str, path: &str, way: Way) -> Result<(BufReader<OwnedReadHalf>, OwnedWriteHalf)> {
     let stream = TcpStream::connect(address).await.context("connecting")?;
     stream.set_nodelay(true)?;
     let (read, mut write) = stream.into_split();
     let ask = format!(
-        "GET / HTTP/1.1\r\nHost: {address}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
+        "GET {path} HTTP/1.1\r\nHost: {address}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
          Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n"
     );
-    write.write_all(ask.as_bytes()).await?;
+    let first = match way {
+        Way::AtOnce => 0,
+        Way::InPieces => "GET /ro".len(),
+    };
+    if first > 0 {
+        write.write_all(&ask.as_bytes()[..first]).await?;
+        tokio::time::sleep(PAUSE).await;
+    }
+    write.write_all(&ask.as_bytes()[first..]).await?;
     let mut read = BufReader::with_capacity(1024, read);
     let mut line = String::new();
     read.read_line(&mut line).await?;

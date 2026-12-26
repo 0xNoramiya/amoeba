@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, ensure};
 use clap::Parser;
 use serde::{Deserialize, Serialize};
-use socket::Said;
+use socket::{Said, Way};
 use tokio::task::JoinSet;
 
 #[derive(Parser)]
@@ -27,9 +27,15 @@ struct Words {
     /// How long to play once all are there.
     #[arg(long, default_value_t = 60)]
     seconds: u64,
-    /// The arena has this many rooms, one at each port from the first on. Players are spread evenly.
+    /// The arena has this many rooms, one at each port from the first on. Players are spread evenly
     #[arg(long)]
     rooms: Option<u16>,
+    /// The rooms are all at the first port, and players ask for them by name. Every second one says it in two packets
+    #[arg(long, requires = "rooms")]
+    by_name: bool,
+    /// The number in the name of the first room
+    #[arg(long, default_value_t = 0)]
+    first: usize,
     /// How many are in each room once all are there, when others than these play too.
     #[arg(long, requires = "rooms")]
     seats: Option<u32>,
@@ -107,12 +113,14 @@ struct Whole {
 /// Where a player goes, and how many are to be there.
 struct Room {
     arena: String,
+    path: String,
+    way: Way,
     seats: Option<u32>,
 }
 
 async fn play(room: Room, me: Arc<Player>, seen: Arc<Seen>, start: Instant, here: Arc<AtomicU64>) -> Result<()> {
     let dialed = Instant::now();
-    let (mut read, mut write) = socket::open(&room.arena).await?;
+    let (mut read, mut write) = socket::open(&room.arena, &room.path, room.way).await?;
     let hello: Hello = match socket::next(&mut read).await? {
         Said::Text(first) => serde_json::from_str(&first).context("the arena's first words")?,
         Said::Bytes(_) => anyhow::bail!("the arena did not say who I am"),
@@ -168,8 +176,11 @@ async fn main() -> Result<()> {
     let room = |at: usize| {
         let rooms = usize::from(words.rooms.unwrap_or(1));
         let evenly = (words.players / rooms + usize::from(at % rooms < words.players % rooms)) as u32;
+        let (name, by_name) = (at % rooms, words.by_name);
         Room {
-            arena: format!("{host}:{}", port + (at % rooms) as u16),
+            arena: format!("{host}:{}", if by_name { port } else { port + name as u16 }),
+            path: if by_name { format!("/room/{}", words.first + name) } else { "/".into() },
+            way: if by_name && at / rooms % 2 == 1 { Way::InPieces } else { Way::AtOnce },
             seats: words.rooms.map(|_| words.seats.unwrap_or(evenly)),
         }
     };

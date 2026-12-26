@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-// Game rooms, one at each port. One thread, 30 ticks a second for all of them, and every player can bump into every other
+// Game rooms: one at each port, and as many more at any port as players ask for by name. One thread, 30 ticks a second for all of them, and every player can bump into every other
 // in the same room, so the more players there are the longer a tick takes. It knows nothing of machines that divide: half
 // its players hanging up at once is a bad day like any other.
 //
 //   node arena.js [PORT [ROOMS]]     the first room is at PORT, the next at the port after it
 //
+// Whoever asks for /room/NAME is let into the room of that name, and whoever asks for anything else into the port's own.
+// /rooms says how many are in each room that has a name.
 // Speaks WebSocket. First a text: {"you": "ADDRESS:PORT", "ticks": 30}, the number it wants to make a second. Then, each
 // tick, 14 bytes: the tick's number and how many players are in this room (32 bits each, the highest byte first), and
 // where you are (x, y, heading, 16 bits each).
@@ -99,7 +101,7 @@ function tell(players) {
 let due = performance.now();
 function play() {
   tick = (tick + 1) >>> 0;
-  for (const room of rooms) {
+  for (const room of [...rooms, ...named.values()]) {
     move(room);
     tell(room);
   }
@@ -108,9 +110,20 @@ function play() {
   setTimeout(play, due - performance.now());
 }
 
+const named = new Map();
+function roomOf(path) {
+  const name = /^\/room\/([^ /?]+)/.exec(path)?.[1];
+  if (name && !named.has(name)) named.set(name, []);
+  return named.get(name);
+}
+
 function open(port) {
-  const room = [];
-  const server = createServer((request, response) => response.writeHead(426, { Upgrade: 'websocket' }).end());
+  const own = [];
+  const server = createServer((request, response) => {
+    if (request.url !== '/rooms') return response.writeHead(426, { Upgrade: 'websocket' }).end();
+    const rooms = [...named].filter(([, players]) => players.length).map(([name, players]) => [name, players.length]);
+    response.end(JSON.stringify(Object.fromEntries(rooms)));
+  });
   server.on('upgrade', (request, socket) => {
     const key = request.headers['sec-websocket-key'];
     // Whoever has hung up since they asked has no address any more.
@@ -119,13 +132,14 @@ function open(port) {
     const accept = createHash('sha1').update(key + GUID).digest('base64');
     socket.setNoDelay();
     socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+    const room = roomOf(request.url) ?? own;
     const player = new Player(room, socket);
     socket.on('data', (bytes) => player.hear(bytes));
     for (const end of ['error', 'end', 'close']) socket.on(end, () => player.leave());
     player.say(1, Buffer.from(JSON.stringify({ you: `${address.replace('::ffff:', '')}:${remotePort}`, ticks: TICKS })));
     room.push(player);
   });
-  return new Promise((done) => server.listen(port, '0.0.0.0', 4096, () => done(room)));
+  return new Promise((done) => server.listen(port, '0.0.0.0', 4096, () => done(own)));
 }
 
 const first = Number(process.argv[2] ?? 7000), count = Number(process.argv[3] ?? 1);
