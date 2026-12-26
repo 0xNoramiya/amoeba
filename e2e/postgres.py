@@ -6,6 +6,7 @@ the daughter without dialing again, and she follows what is written from the cut
   follow    so many divisions (20), each with writers and readers who run on through it. Then both halves have the same rows
   no-pause  the same (6) without holding the writers back during the cut: what that is for
   gone      nothing is kept for a daughter who is killed, retired, or never was, also when the daemon dies meanwhile
+  clock     the first machine's clock goes back ten times, as virtax may let it when it goes on after a pause
   rates     reads a second before and after, and how far she is behind
 """
 import sys, time
@@ -133,6 +134,12 @@ if what == 'gone':
         inside(lab.outside, 'sh', '-c', f"PGPASSWORD=writer setsid psql -h {lab.address} -p {WRITER} -U writer app -c 'begin; update accounts set balance = 0 where id = 1; select pg_sleep(20); commit' > /tmp/long 2>&1 < /dev/null &"); time.sleep(1)
         why = str(amoeba('divide', lab.mother, check=False)); lab.is_('a transaction that takes longer than the pause may: no division', 'still ran after 10 s' in why, why); lab.no_slots('and no slot is left'); writes_on('and the writers go on')
         (fine, done, longest, said), = Bench.stop([writers]); lab.is_('no writer noticed any of it', fine and done > 0, f'{done} writes, one waited {longest:.0f} ms' + str(said or ''))
+
+if what == 'clock':
+    with Halves(NAME) as lab:
+        benches = lab.run(100); time.sleep(2)
+        for _ in range(10): inside(lab.mother, 'sh', '-c', 'date -s @$(date +%s)'); time.sleep(0.5)  # to the last whole second
+        ends = Bench.stop(benches); lab.is_('nobody was lost', all(e[0] for e in ends), [e[3] for e in ends if e[3]])
 
 if what == 'rates':
     with Halves('rates') as lab:
