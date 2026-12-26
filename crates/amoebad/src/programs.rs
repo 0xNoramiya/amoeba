@@ -165,6 +165,10 @@ impl Owner {
     pub fn is_gated(self) -> bool {
         self.state == GATED
     }
+    /// Whether this member was told what the caller said first, and has not answered yet.
+    pub fn is_coming_to(self, member: u32) -> bool {
+        self.state == COMING && self.member == member
+    }
     /// Whether the member has said something to the caller.
     pub fn is_live(self) -> bool {
         self.state == LIVE

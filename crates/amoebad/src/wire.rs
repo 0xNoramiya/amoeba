@@ -205,6 +205,11 @@ fn answer(packet: &[u8], hardware: [u8; 6], heard: u32, flags: u8) -> Option<[u8
     Some(frame(hardware, to, &there, expected, heard.to_be_bytes(), flags))
 }
 
+/// Whether a packet breaks a connection off.
+pub fn resets(packet: &[u8]) -> bool {
+    parts(packet).is_some_and(|(tcp, ..)| packet[tcp + 13] & RST != 0)
+}
+
 /// Whether a packet opens a connection.
 pub fn dials(packet: &[u8]) -> bool {
     parts(packet).is_some_and(|(tcp, ..)| packet[tcp + 13] & (SYN | ACK) == SYN)

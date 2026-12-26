@@ -297,9 +297,11 @@ SEC("classifier") int from_guest(struct __sk_buff *skb)
 		return TCX_DROP;
 	}
 	if (owner && owner->member == here) {
-		// Her first answer says that she has the connection. In one step: the entry may be another's by now, and a gate
-		// that has just shut must not be opened here.
-		if (owner->state == COMING && !h.tcp->rst) __sync_val_compare_and_swap(&owner->state, COMING, LIVE);
+		// Before she has the connection she refuses whatever is not the beginning of it, and that may have got lost.
+		if (owner->state == COMING && h.tcp->rst) { hold(skb, &flow, here); return TCX_DROP; }
+		// Her first answer says that she has it. In one step: the entry may be another's by now, and a gate that has
+		// just shut must not be opened here.
+		if (owner->state == COMING) __sync_val_compare_and_swap(&owner->state, COMING, LIVE);
 		return at_the_door ? TCX_NEXT : out_at_the_door(skb, &h, self->door);
 	}
 	// A copy of a connection another member has. Nothing it says may reach the caller. What it

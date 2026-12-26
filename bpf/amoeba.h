@@ -30,7 +30,8 @@ enum { ANYBODY = 0 };
 struct hearing { __u32 tap[MOST_HOMES]; };
 struct flow { __u32 at, caller; __u16 caller_port, port; }; /* at: the machine's end */
 /* COMING: the daemon has passed on what the caller said first, and the member has not answered yet. What the caller says
- * meanwhile goes through the daemon too: whatever overtakes the first words finds no connection, and is refused. */
+ * meanwhile goes through the daemon too: whatever overtakes the first words finds no connection, and is refused. So does
+ * the refusal: the daemon says the first words again before it believes it. */
 enum { LIVE = 0, GATED = 1, COMING = 2 };
 /* dialed: when the caller last sent a SYN. A port is used again. group: what the caller of a port that ASKS has asked for,
  * by a number of the daemon's. 0 at any other port. */

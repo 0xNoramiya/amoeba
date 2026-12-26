@@ -106,6 +106,12 @@ impl Daemon {
         if let Some((door, pattern)) = self.asked_at(&flow).filter(|_| by == By::Caller) {
             return self.hear_out(door, &pattern, flow, packet);
         }
+        if let By::Machine(member) = by
+            && wire::resets(packet)
+            && self.programs().owner(&flow).is_some_and(|owner| owner.is_coming_to(member))
+        {
+            return self.refused(&flow, member);
+        }
         let door = self.door_at(flow.at.into()).filter(|_| by == By::Caller && wire::dials(packet));
         // Under the lock of the programs, so that no gate opens between the look and the keeping.
         let mut programs = self.programs();

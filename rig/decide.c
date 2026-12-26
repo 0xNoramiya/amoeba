@@ -173,9 +173,10 @@ int main(int count, char **words)
 	struct packet asks = with(in(50, ACK), 30); is("the first words go to the daemon", judge("to_guest", door, 0, asks) == DROP && is_held(0, 50, asks) && !owner(50, &o));
 	struct packet leaves = in(50, ACK | FIN); is("so does the end of one who said nothing", judge("to_guest", door, 0, leaves) == DROP && is_held(0, 50, leaves));
 	give(50, daughter, COMING); is("while the daemon passes them on, what the caller says next waits", judge("to_guest", door, 0, asks) == DROP && is_held(0, 50, asks));
-	is("a refusal of hers passes, and changes nothing", judge("from_guest", daughter, 0, out(50, RST)) == REDIRECT && owner(50, &o) && o.state == COMING);
+	struct packet refuses = out(50, RST); is("a refusal of hers goes to the daemon, and changes nothing", judge("from_guest", daughter, 0, refuses) == DROP && is_held(daughter, 50, refuses) && !strays && owner(50, &o) && o.state == COMING);
 	is("her answer passes", judge("from_guest", daughter, 0, out(50, ACK)) == REDIRECT && mark_after == MARK_HANDED);
 	is("and with that she has the connection: the caller reaches her as any other", owner(50, &o) && o.state == LIVE && judge("to_guest", door, 0, asks) == REDIRECT);
+	is("from then on what she refuses is refused", judge("from_guest", daughter, 0, refuses) == REDIRECT && !kept);
 	is("who has an owner is led to her", judge("to_guest", door, 0, in(10, ACK)) == REDIRECT && hardware(0, OWN) && judge("to_guest", door, 0, in(11, ACK)) == NEXT);
 	before = sent("daughter"); is("one who dials from a port that has an entry is the daemon's to look at", judge("to_guest", door, 0, in(10, SYN)) == DROP && is_held(0, 10, in(10, SYN)) && sent("daughter") == before && owner(10, &o) && !o.dialed);
 	is("a stray is found here too", judge("from_guest", door, 0, out(10, ACK)) == DROP && strays == 1);

@@ -36,6 +36,8 @@ const MOST_WORDS: usize = 8 << 10;
 const PATIENCE: Duration = Duration::from_secs(30);
 /// All that is kept of callers who have not finished, in bytes.
 const MOST_KEPT: usize = 16 << 20;
+/// How often a member may refuse a caller before we believe that she means it, and not only that she missed something.
+const BELIEVED_AFTER: u32 = 3;
 /// How large the table of a pattern may get, in bytes.
 const LARGEST: usize = 4 << 20;
 /// What the clocks of two members are given for being asked one after the other.
@@ -164,6 +166,8 @@ struct Caller {
     heard: usize,
     /// They were told so, and will not say it again. We have to, until the member has it.
     told: bool,
+    /// How often the member has refused them.
+    refused: u32,
 }
 
 impl Caller {
@@ -174,11 +178,12 @@ impl Caller {
         again && self.known && said > 0
     }
 
-    /// What the member hears of it. Words they were told we have come in one piece: it arrives whole or not at all.
+    /// What the member hears of it. It comes in one piece, and arrives whole or not at all: she would refuse the end
+    /// without the beginning.
     fn packets(&self) -> Vec<Vec<u8>> {
         let first = self.packets.iter().find(|packet| wire::words(packet).is_some_and(|(at, ..)| at == self.begins));
         let (said, ended) = self.words();
-        let whole = first.filter(|_| self.told).and_then(|first| wire::saying(first, &said, ended));
+        let whole = first.and_then(|first| wire::saying(first, &said, ended));
         whole.map_or_else(|| self.packets.clone(), |whole| vec![whole])
     }
 
@@ -236,8 +241,17 @@ impl Coming {
         let known = begins.is_some();
         let begins = begins.unwrap_or(first);
         let packets = Vec::new();
-        let fresh =
-            || Caller { since: now, begins, known, packets, wants: None, passed_on: false, heard: 0, told: false };
+        let fresh = || Caller {
+            since: now,
+            begins,
+            known,
+            packets,
+            wants: None,
+            passed_on: false,
+            heard: 0,
+            told: false,
+            refused: 0,
+        };
         let caller = self.callers.entry(flow).or_insert_with(fresh);
         if !caller.packets.iter().any(|kept| wire::place(kept) == wire::place(packet)) {
             self.bytes += packet.len();
@@ -399,6 +413,27 @@ impl Daemon {
             if let Err(error) = self.wire.say(to, hardware, &frame) {
                 println!("a newcomer's words are lost: {error}");
             }
+        }
+    }
+
+    /// A member refuses a caller whose first words we have passed on. If they are long, the beginning may have got lost
+    /// on the way into her. So she hears them again a few times, and the caller hears of it only after that.
+    pub fn refused(&self, flow: &Flow, member: u32) {
+        let (mut programs, mut coming) = (self.programs(), self.coming());
+        if !programs.owner(flow).is_some_and(|owner| owner.is_coming_to(member)) {
+            return;
+        }
+        if let Some(caller) = coming.callers.get_mut(flow).filter(|caller| caller.refused < BELIEVED_AFTER)
+            && let Some((she, mtu)) = programs.member(member).zip(mtu_of(member))
+        {
+            caller.refused += 1;
+            return self.pass_on(caller, member, she.hardware, mtu);
+        }
+        // Of whom we know no words, they say them again.
+        let door = programs.member(member).map_or(member, |she| she.door);
+        match programs.forget(flow) {
+            Ok(()) => self.refuse(&programs, &mut coming, door, flow),
+            Err(error) => println!("a caller waits for a member who does not want them: {error:#}"),
         }
     }
 
@@ -759,8 +794,6 @@ mod tests {
         assert!(waits(0, "GE", Some(100)), "nothing new in it");
         assert!(!waits(2, "T", Some(100)));
         let caller = coming.callers.get_mut(&FLOW).unwrap();
-        assert_eq!(caller.packets().len(), 4);
-        caller.told = true;
         let all = caller.packets();
         assert_eq!(all.iter().map(|it| wire::words(it).unwrap()).collect::<Vec<_>>(), [(100, &b"GET"[..], false)]);
         coming.forget(&FLOW);
