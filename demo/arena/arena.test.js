@@ -3,7 +3,10 @@
 import assert from 'node:assert';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { mkdtemp, rename, writeFile } from 'node:fs/promises';
 import { connect } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 
 test('a player hears of the players in the same room, and of no others', async () => {
@@ -70,6 +73,31 @@ test('who leaves a room is announced in it, however many go at once', async () =
     for (let wait = 0; stays.gone.length < 20 && wait < 50; wait++) await new Promise((done) => setTimeout(done, 100));
     assert.deepEqual(stays.gone.toSorted(), others.map(({ name }) => name).sort());
     assert.deepEqual(elsewhere.gone, []);
+  } finally {
+    arena.kill();
+  }
+});
+
+test('who is with the other half of a machine that divided is not announced', async () => {
+  const port = 14000 + Math.floor(Math.random() * 1000), word = join(await mkdtemp(join(tmpdir(), 'arena-')), 'moved');
+  const arena = spawn(process.execPath, [new URL('arena.js', import.meta.url).pathname, port], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, AMOEBA_MOVED: word } });
+  try {
+    await once(arena.stdout, 'data');
+    const enter = async () => {
+      const player = new WebSocket(`ws://127.0.0.1:${port}/`), gone = [];
+      const name = await new Promise((done) => { player.onmessage = ({ data }) => { if (typeof data !== 'string') return; const it = JSON.parse(data); if (it.you) done(it.you); else gone.push(...it.gone); }; });
+      return { player, name, gone };
+    };
+    const [stays, ...others] = await Promise.all(Array.from({ length: 6 }, enter));
+    const [first, second] = [others.slice(0, 2), others.slice(2, 4)];
+    for (const moved of [first, second]) {
+      await writeFile(`${word}.new`, JSON.stringify({ half: 'mother', callers: moved.map(({ name }) => name) })); await rename(`${word}.new`, word);
+      moved.forEach(({ player }) => player.close());
+      await new Promise((done) => setTimeout(done, 300));
+    }
+    others[4].player.close();
+    await new Promise((done) => setTimeout(done, 300));
+    assert.deepEqual(stays.gone, [others[4].name]);
   } finally {
     arena.kill();
   }

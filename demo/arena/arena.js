@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Game rooms: one at each port, and as many more at any port as players ask for by name. One thread, 30 ticks a second for all of them, and every player can bump into every other
-// in the same room, so the more players there are the longer a tick takes. It knows nothing of machines that divide: half
-// its players hanging up at once is a bad day like any other.
+// in the same room, so the more players there are the longer a tick takes. It would divide without knowing anything of
+// it, and then half its players hanging up at once is a bad day like any other. All it does for it is not to call them
+// gone: see isElsewhere.
 //
 //   node arena.js [PORT [ROOMS]]     the first room is at PORT, the next at the port after it
 //
@@ -13,12 +14,26 @@
 // {"gone": ["ADDRESS:PORT"]}, by what they are called in their own first text.
 // A player may steer by sending a heading, 2 bytes.
 import { createHash } from 'node:crypto';
+import { readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 
 const TICKS = 30, SIZE = 65536, SPEED = 180, REACH = 220, TURN = 65536;
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const MOST_UNSENT = 1 << 20;
 let tick = 0;
+
+// A machine that divides finds word of whom its other half has, before their connections end here. They play on there.
+const WORD = process.env.AMOEBA_MOVED ?? '/run/amoeba/moved';
+let elsewhere = new Set(), read;
+function isElsewhere(name) {
+  const word = statSync(WORD, { throwIfNoEntry: false }), which = `${word?.ino} ${word?.mtimeMs}`;
+  if (word && which !== read) {
+    read = which;
+    elsewhere = new Set(JSON.parse(readFileSync(WORD)).callers);
+  }
+  // Only once: later somebody may call from the same address again.
+  return elsewhere.delete(name);
+}
 
 class Player {
   constructor(room, socket, name) {
@@ -38,7 +53,7 @@ class Player {
     players[at] = players.at(-1);
     players.pop();
     this.socket.destroy();
-    players.gone.push(this.name);
+    if (!isElsewhere(this.name)) players.gone.push(this.name);
   }
 
   say(opcode, payload) {
