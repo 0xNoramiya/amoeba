@@ -61,6 +61,37 @@ pub fn others_on_loopback(family: Ipv4Addr) -> io::Result<Vec<Ipv4Addr>> {
     Ok(on_loopback.filter(|address| *address != family && !address.is_loopback()).collect())
 }
 
+/// Packets to `there` leave by `link`, in the name of the link's own address. virtax sends by a second net only what is
+/// in its address's name already, and a program that calls somebody has no name yet: it gets one by the route.
+pub fn route(there: Ipv4Addr, link: &str) -> io::Result<()> {
+    let link = std::ffi::CString::new(link)?;
+    // SAFETY: rtentry is plain integers, pointers and addresses, for which zero is a valid value.
+    let mut route: libc::rtentry = unsafe { mem::zeroed() };
+    let to = libc::sockaddr_in {
+        sin_family: libc::AF_INET as u16,
+        sin_port: 0,
+        sin_addr: libc::in_addr { s_addr: u32::from_ne_bytes(there.octets()) },
+        sin_zero: [0; 8],
+    };
+    // SAFETY: both are 16 bytes, and a sockaddr is what a sockaddr_in is passed as.
+    route.rt_dst = unsafe { mem::transmute::<libc::sockaddr_in, libc::sockaddr>(to) };
+    (route.rt_flags, route.rt_dev) = (libc::RTF_UP | libc::RTF_HOST, link.as_ptr().cast_mut());
+    // SAFETY: a socket of our own, and a route whose link's name lives until the call is over.
+    let done = unsafe {
+        let socket = libc::socket(libc::AF_INET, libc::SOCK_DGRAM | libc::SOCK_CLOEXEC, 0);
+        if socket < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        let socket = OwnedFd::from_raw_fd(socket);
+        match libc::ioctl(socket.as_raw_fd(), libc::SIOCADDRT as _, &raw const route) {
+            0 => Ok(()),
+            _ => Err(io::Error::last_os_error()),
+        }
+    };
+    // Her mother had it too.
+    done.or_else(|error| if error.raw_os_error() == Some(libc::EEXIST) { Ok(()) } else { Err(error) })
+}
+
 /// Every IPv4 address of this network namespace, with the name of its link.
 fn addresses() -> io::Result<Vec<(String, Ipv4Addr)>> {
     let mut first = ptr::null_mut();

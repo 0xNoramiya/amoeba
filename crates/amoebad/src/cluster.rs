@@ -223,9 +223,10 @@ impl Cluster {
     }
 
     /// Tells a daughter where she can call her mother and the first machine, and runs the owner's command for that.
-    pub async fn settled(&self, daughter: &str, mother: Option<Ipv4Addr>, first: Option<Ipv4Addr>) -> Result<bool> {
-        let text = |address: Option<Ipv4Addr>| address.map(|it| it.to_string()).unwrap_or_default();
-        let request = SettledRequest { mother: text(mother), first: text(first) };
+    pub async fn settled(&self, daughter: &str, mother: Option<Alone>, first: Option<Alone>) -> Result<bool> {
+        let text = |it: &Option<Alone>| it.as_ref().map(|it| it.address.to_string()).unwrap_or_default();
+        let (mother, at) = (text(&mother), text(&first));
+        let request = SettledRequest { mother, first: at, net: first.and_then(|it| it.net).unwrap_or_default() };
         Ok(unless_older(self.ask_for::<_, SettledAnswer>(HOOK, daughter, "Settled", request).await)?.ran)
     }
 
@@ -313,6 +314,12 @@ impl Cluster {
             clock,
         })
     }
+}
+
+/// An address that is one machine's and no other's, and the net it is on when that is not the family's.
+pub struct Alone {
+    pub address: Ipv4Addr,
+    pub net: Option<String>,
 }
 
 /// A guest service from before there was help for programs knows of no commands and of no word to leave. A machine that

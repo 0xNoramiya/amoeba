@@ -221,12 +221,15 @@ impl Service {
         fs::rename(unfinished, place.join(name))
     }
 
-    async fn settled(&self, mother: &str, first: &str) -> io::Result<bool> {
+    async fn settled(&self, mother: &str, first: &str, net: &str) -> io::Result<bool> {
         let (note, hook) = {
             let mut state = self.state();
             let Some(note) = state.unsettled.take() else { return Ok(false) };
             (note, state.config.on_settled.clone())
         };
+        if !net.is_empty() {
+            links::route(first.parse().map_err(io::Error::other)?, net)?;
+        }
         let word = serde_json::json!({
             "family": note.family, "generation": note.generation, "mother": mother, "first": first
         });
@@ -441,9 +444,9 @@ impl Newborn for Service {
     }
 
     async fn settled(&self, request: Request<SettledRequest>) -> Result<Response<SettledAnswer>, Status> {
-        let SettledRequest { mother, first } = request.into_inner();
+        let SettledRequest { mother, first, net } = request.into_inner();
         let service = self.clone();
-        let ran = tokio::spawn(async move { service.settled(&mother, &first).await });
+        let ran = tokio::spawn(async move { service.settled(&mother, &first, &net).await });
         Ok(Response::new(SettledAnswer { ran: ended(ran.await)? }))
     }
 
@@ -553,10 +556,10 @@ mod tests {
         let service = Service { proc: "/no/such".into(), words: place.to_string(), ..Default::default() };
         service.state().config.on_settled =
             Some(Hook { command: vec!["/bin/sh".into(), "-c".into(), script], seconds: 5 });
-        assert!(!service.settled("10.64.1.3", "10.64.1.3").await.unwrap(), "a mother is no daughter");
+        assert!(!service.settled("10.64.1.3", "10.64.1.3", "").await.unwrap(), "a mother is no daughter");
         service.state().unsettled = Some(Note { family: HOME, generation: 2, good_until: NOW });
-        assert!(service.settled("10.64.0.4", "10.64.1.3").await.unwrap());
-        assert!(!service.settled("10.64.0.4", "10.64.1.3").await.unwrap());
+        assert!(service.settled("10.64.0.4", "10.64.1.3", "").await.unwrap());
+        assert!(!service.settled("10.64.0.4", "10.64.1.3", "").await.unwrap());
         assert_eq!(fs::read_to_string(words.join("told")).unwrap(), "2 10.64.0.4 10.64.1.3\n");
         let word = r#"{"family":"10.64.0.3","first":"10.64.1.3","generation":2,"mother":"10.64.0.4"}"#;
         assert_eq!(fs::read_to_string(words.join("born")).unwrap().trim_end(), word);

@@ -117,5 +117,6 @@ message MovedAnswer {}
 message SettledRequest {
   string mother = 1;
   string first = 2;
+  string net = 3;  // the second net, by which the first machine is reached at that address
 }
 message SettledAnswer { bool ran = 1; }

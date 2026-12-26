@@ -16,9 +16,10 @@ use newborn::swap::{Pair, SHORTEST};
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
+use virtax::Net;
 
 use crate::asks::{Asks, Coming, Pattern};
-use crate::cluster::{self, Cluster};
+use crate::cluster::{self, Alone, Cluster};
 use crate::dish::Dish;
 use crate::divide::{Division, Who};
 use crate::family::{self, Belongs, Family, Member, Watch};
@@ -514,14 +515,16 @@ impl Daemon {
 
     /// Where others can call a member and mean her alone. The first machine's own address is the family's, and every
     /// daughter holds that herself: with one net only, she cannot be called by her daughters.
-    async fn alone_at(&self, family: &Family, member: &str) -> Result<Option<Ipv4Addr>> {
+    async fn alone_at(&self, family: &Family, member: &str) -> Result<Option<Alone>> {
         let member = family.member(member).with_context(|| format!("{member} is no member any more"))?;
         if member.tap != family.door() {
-            return Ok(Some(member.address));
+            return Ok(Some(Alone { address: member.address, net: None }));
         }
         let first = self.cluster.machine(&member.machine).await?;
         let others = first.shape.nets().filter(|net| net.name != family.net);
-        Ok(others.filter_map(|net| net.address.as_deref()?.parse().ok()).next())
+        let at =
+            |net: &Net| Some(Alone { address: net.address.as_deref()?.parse().ok()?, net: Some(net.name.clone()) });
+        Ok(others.filter_map(at).next())
     }
 
     /// The last thing in a division: her daughter can call her now.
