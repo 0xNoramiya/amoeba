@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """What do two machines started from one point draw, on real virtax?
 
-A warm Node from docker.io/library/node:22, unmodified, and a generator that marks its page the way BoringSSL does.
+A warm Node from docker.io/library/node:22, unmodified, and a program with a real BoringSSL (`bash rig/boring.sh` builds
+it). On an Intel processor BoringSSL mixes the processor's random numbers into each draw, and copies differ by themselves.
+On any other it does not, so there are two of it here: one as it is, and one that is told this processor has none.
   . ~/virtax-one/env; python3 e2e/twins.py              copies as virtax makes them, then `newborn fresh` by hand in one
   . ~/virtax-one/env; python3 e2e/twins.py --service    the machine has the guest service, and nothing is done by hand
 """
@@ -26,28 +28,29 @@ SERVER = r'''
 const c = require('crypto'); c.randomUUID(); c.randomBytes(8); Math.random();
 require('net').createServer(s => { s.on('error', () => {}); let o = ''; for (let i = 0; i < 130; i++) o += c.randomBytes(16).toString('hex') + ' ' + c.randomUUID() + ' ' + Math.random() + '\n'; s.end(o); }).listen(7001, '127.0.0.1', () => console.log('node', process.version, 'openssl', process.versions.openssl));
 '''
-ASK = "node -e \"require('net').connect(7001,'127.0.0.1').pipe(process.stdout)\"; echo > /tmp/w; sleep 0.3; echo wipes $(tail -1 /tmp/wipes.log); echo kernel $(od -An -N16 -tx1 /dev/urandom | tr -d ' \\n')"
+ASK = "node -e \"require('net').connect(7001,'127.0.0.1').pipe(process.stdout)\"; for it in told plain; do yes '' | head -130 > /tmp/$it; done; sleep 0.5; for it in told plain; do tail -130 /tmp/$it.log | sed s/^/$it' '/; done; echo kernel $(od -An -N16 -tx1 /dev/urandom | tr -d ' \\n')"
 def draws(m):
     out = inside(m, ASK); rows = re.findall(r'^([0-9a-f]{32}) ([0-9a-f-]{36}) (\S+)$', out, re.M); assert len(rows) == N, out[-300:]
-    return rows, re.search(r'^wipes (\S+)', out, re.M)[1], re.search(r'^kernel (\S+)', out, re.M)[1]
+    boring = [re.findall(rf'^{it} ([0-9a-f]{{32}})$', out, re.M) for it in ('told', 'plain')]; assert [len(b) for b in boring] == [N, N], out[-300:]
+    return rows, boring, re.search(r'^kernel (\S+)', out, re.M)[1]
 
 clean()
 try:
     network = made('network', 'create'); disk = made('disk', 'from-image', 'docker.io/library/node:22'); vx('disk', 'wait', disk)
     one = made('machine', 'create', disk, '--net', f'eth0={network}', *['--service', 'amoeba'] * SERVICE, '--', 'sleep', '86400'); vx('machine', 'wait', one, 'running')
-    for f in ('guest/newborn', 'rig/wipes'): vx('machine', 'fs', 'write', one, '/' + os.path.basename(f), '--input', f, '--mode', '755')
+    for f in ('guest/newborn', 'rig/boring'): vx('machine', 'fs', 'write', one, '/' + os.path.basename(f), '--input', f, '--mode', '755')
     vx('machine', 'fs', 'write', one, '/s.js', input=SERVER)
-    inside(one, 'setsid node /s.js > /tmp/node.log 2>&1 < /dev/null & mkfifo /tmp/w; (setsid sleep 86400 > /tmp/w &); setsid /wipes < /tmp/w > /tmp/wipes.log & sleep 1.5; echo > /tmp/w')
-    print(inside(one, 'cat /tmp/node.log')); draws(one)
+    inside(one, 'setsid node /s.js > /tmp/node.log 2>&1 < /dev/null & export OPENSSL_ia32cap=~0x4000000000000000; for it in told plain; do mkfifo /tmp/$it; (setsid sleep 86400 > /tmp/$it 2> /dev/null &); setsid /boring < /tmp/$it > /tmp/$it.log 2>&1 & unset OPENSSL_ia32cap; done; sleep 1.5')
+    print(inside(one, 'cat /tmp/node.log; grep -m1 vendor_id /proc/cpuinfo')); draws(one)
     point = made('machine', 'capture', one); vx('point', 'wait', point); frozen = json.loads(vx('point', 'get', point, '--json'))['disks'][0]['disk']
     def start():
         d = made('disk', 'copy', frozen); vx('disk', 'wait', d); m = made('machine', 'create', d, '--point', point, '--net', f'eth0={network}'); vx('machine', 'wait', m, 'running'); SERVICE and print(m, pb.report(m)); return m
     rows = []
     for title, before in [('the guest service in both, nothing by hand', '')] if SERVICE else [('nothing done', ''), ('`newborn fresh` in the second', '/newborn fresh')]:
         a, b = start(), start(); said = inside(b, before) if before else ''
-        (x, xw, xk), (y, yw, yk) = draws(a), draws(b); same = lambda i: sum(p[i] == q[i] for p, q in zip(x, y))
-        rows.append(f'| {title} | {same(0)} of {N} | {same(1)} of {N} | {same(2)} of {N} | {"yes" if xw == yw else "no"} | {"yes" if xk == yk else "no"} |')
+        (x, xw, xk), (y, yw, yk) = draws(a), draws(b); same = lambda i: sum(p[i] == q[i] for p, q in zip(x, y)); alike = lambda i: sum(p == q for p, q in zip(xw[i], yw[i]))
+        rows.append(f'| {title} | {same(0)} of {N} | {same(1)} of {N} | {same(2)} of {N} | {alike(0)} of {N} | {alike(1)} of {N} | {"yes" if xk == yk else "no"} |')
         if said: print('newborn:', said)
         for m in (a, b): vx('machine', 'stop', '--force', '--wait', m); vx('machine', 'remove', m)
-    print('\n| Two machines from one point | same `randomBytes` | same `randomUUID` | same `Math.random` | BoringSSL-like page the same | `/dev/urandom` the same |\n|---|---|---|---|---|---|\n' + '\n'.join(rows))
+    print('\n| Two machines from one point | same `randomBytes` | same `randomUUID` | same `Math.random` | same from BoringSSL, told of no RDRAND | same from BoringSSL as it is | `/dev/urandom` the same |\n|---|---|---|---|---|---|---|\n' + '\n'.join(rows))
 finally: clean()
