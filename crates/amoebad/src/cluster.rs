@@ -208,7 +208,7 @@ impl Cluster {
     /// run by her guest service itself when nobody asks for it within `patience`.
     pub async fn before(&self, mother: &str, family: Ipv4Addr, generation: u32, patience: Duration) -> Result<bool> {
         let request = BeforeRequest { family: family.to_string(), generation, seconds: patience.as_secs() as u32 };
-        Ok(self.ask_for::<_, BeforeAnswer>(HOOK, mother, "Before", request).await?.ran)
+        Ok(unless_older(self.ask_for::<_, BeforeAnswer>(HOOK, mother, "Before", request).await)?.ran)
     }
 
     /// Runs the owner's command for after a division: with a `daughter`, or without one if it was called off.
@@ -219,14 +219,14 @@ impl Cluster {
             }
             None => AfterRequest { outcome: "called-off".into(), ..Default::default() },
         };
-        self.ask_for::<_, AfterAnswer>(HOOK, mother, "After", request).await.map(drop)
+        unless_older(self.ask_for::<_, AfterAnswer>(HOOK, mother, "After", request).await).map(drop)
     }
 
     /// Tells a daughter where she can call her mother and the first machine, and runs the owner's command for that.
     pub async fn settled(&self, daughter: &str, mother: Option<Ipv4Addr>, first: Option<Ipv4Addr>) -> Result<bool> {
         let text = |address: Option<Ipv4Addr>| address.map(|it| it.to_string()).unwrap_or_default();
         let request = SettledRequest { mother: text(mother), first: text(first) };
-        Ok(self.ask_for::<_, SettledAnswer>(HOOK, daughter, "Settled", request).await?.ran)
+        Ok(unless_older(self.ask_for::<_, SettledAnswer>(HOOK, daughter, "Settled", request).await)?.ran)
     }
 
     /// Leaves word for the program of which half of a division it is in, and which `callers` the other half has.
@@ -246,7 +246,7 @@ impl Cluster {
         };
         let callers = callers.iter().map(socket).collect();
         let request = MovedRequest { family: family.to_string(), generation, daughter, callers };
-        self.ask::<_, MovedAnswer>(machine, "Moved", request).await.map(drop)
+        unless_older(self.ask::<_, MovedAnswer>(machine, "Moved", request).await).map(drop)
     }
 
     pub async fn report(&self, daughter: &str) -> Result<ReportAnswer> {
@@ -313,6 +313,15 @@ impl Cluster {
             clock,
         })
     }
+}
+
+/// A guest service from before there was help for programs knows of no commands and of no word to leave. A machine that
+/// has it divides as she did then.
+fn unless_older<A: Default>(answer: Result<A>) -> Result<A> {
+    let older = |error: &anyhow::Error| {
+        matches!(error.downcast_ref(), Some(virtax::Error::Unavailable(virtax::error::Unavailable::NotInApi)))
+    };
+    answer.or_else(|error| if older(&error) { Ok(A::default()) } else { Err(error) })
 }
 
 /// The net of `machine` a family lives on: the one named, or her only one. Its name and address.
