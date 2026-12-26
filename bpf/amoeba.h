@@ -33,5 +33,5 @@ struct stray { struct flow flow; __u32 member, acknowledged; };
  * caller said it. */
 struct held { struct flow flow; __u32 length, said_by; __u8 packet[]; };
 enum { HELD_SMALL = 1600, HELD_LARGE = 65600 };
-enum { GATED_IN, GATED_OUT, STEERED_IN, STEERED_OUT, STRAYED, NO_MEMBER, KEPT_IN, COUNTS };
+enum { GATED_IN, GATED_OUT, STEERED_IN, STEERED_OUT, STRAYED, NO_MEMBER, KEPT_IN, NO_ROOM, COUNTS };
 #endif

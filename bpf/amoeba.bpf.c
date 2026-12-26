@@ -152,12 +152,19 @@ SEC("classifier") int to_guest(struct __sk_buff *skb)
 		} else {
 			// An entry that sends a newcomer elsewhere than to the group is of such an earlier one: the group
 			// has moved since.
-			if (home == ANYBODY && !(home = home_of(here))) return TCX_NEXT;
+			int in_a_group = home != ANYBODY;
+			if (!in_a_group && !(home = home_of(here))) return TCX_NEXT;
 			// Written down for the door's own machine too: one who asks again must not be sent to another.
 			struct owner fresh = { .member = home, .state = LIVE, .dialed = bpf_ktime_get_ns() };
 			bpf_map_update_elem(&OWNERS, &flow, &fresh, owner ? BPF_ANY : BPF_NOEXIST);
 			owner = bpf_map_lookup_elem(&OWNERS, &flow);
-			if (!owner) return TCX_NEXT;
+			if (!owner) {
+				// The table is full. Who is written down nowhere is the first machine's, and there a caller of a
+				// group that lives elsewhere would be parted from it. Dropped, they dial again.
+				if (!in_a_group || home == here) return TCX_NEXT;
+				counted(NO_ROOM);
+				return TCX_DROP;
+			}
 		}
 	}
 	if (owner->state == GATED) {

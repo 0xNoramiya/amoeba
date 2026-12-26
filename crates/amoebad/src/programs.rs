@@ -111,12 +111,16 @@ const BPF_MAP_LOOKUP_AND_DELETE_ELEM: libc::c_long = 21;
 const BPF_PROG_TEST_RUN: libc::c_long = 10;
 const BPF_F_TEST_XDP_LIVE_FRAMES: u32 = 2;
 const GATED: u32 = 1;
-const COUNTS: [&str; 7] = ["gated_in", "gated_out", "steered_in", "steered_out", "strayed", "no_member", "kept_in"];
+const COUNTS: [&str; 8] =
+    ["gated_in", "gated_out", "steered_in", "steered_out", "strayed", "no_member", "kept_in", "no_room"];
 
 impl Member {
     pub fn new(door: u32, family: Ipv4Addr, own: Ipv4Addr, isolated: bool) -> Self {
         let (family, own, hardware) = (family.octets(), own.octets(), hardware(own));
         Self { door, family, own, hardware, isolated: isolated.into(), pad: 0 }
+    }
+    pub fn is_isolated(&self) -> bool {
+        self.isolated != 0
     }
 }
 
@@ -513,9 +517,10 @@ impl Programs {
         if result < 0 { Err(std::io::Error::last_os_error().into()) } else { Ok(()) }
     }
 
+    /// What the programs counted. Those of an earlier build may count less.
     pub fn counts(&self) -> Result<BTreeMap<&'static str, u64>> {
-        let count = |(at, name): (usize, &&'static str)| Ok((*name, self.counted.get(&(at as u32), 0)?.iter().sum()));
-        COUNTS.iter().enumerate().map(count).collect()
+        let count = |(at, name): (u32, &&'static str)| Ok((*name, self.counted.get(&at, 0)?.iter().sum()));
+        (0..self.counted.len()).zip(&COUNTS).map(count).collect()
     }
 }
 

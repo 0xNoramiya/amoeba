@@ -65,14 +65,22 @@ static int owner(int caller_port, struct owner *o) { struct flow f = flow(caller
 static void homes(int doors, int hers) { struct homes h = { { { door, doors }, { daughter, hers } } }; bpf_map_update_elem(map("HOMES"), &door, &h, 0); }
 static int callers(int i) { struct homes h; bpf_map_lookup_elem(map("HOMES"), &door, &h); return h.of[i].callers; }
 static void member(__u32 tap, const char *own) { struct member m = { .door = door, .family = inet_addr(FAMILY), .own = inet_addr(own), .hardware = {2, 0} }; memcpy(m.hardware + 2, &m.own, 4); bpf_map_update_elem(map("MEMBERS"), &tap, &m, 0); }
+static __u64 counted(__u32 what) { __u64 each[1024] = {0}, all = 0; bpf_map_lookup_elem(map("COUNTED"), &what, each); for (int i = 0; i < libbpf_num_possible_cpus(); i++) all += each[i]; return all; }
+static int load(const char *file, int most)
+{
+	if (object) { ring_buffer__free(reports); ring_buffer__free(held); bpf_object__close(object); }
+	object = bpf_object__open_file(file, 0);
+	if (!object || (most && bpf_map__set_max_entries(bpf_object__find_map_by_name(object, "OWNERS"), most)) || bpf_object__load(object)) return 0;
+	reports = ring_buffer__new(map("STRAYS"), heard, 0, 0); held = ring_buffer__new(map("HELD"), hold, 0, 0);
+	return reports && held;
+}
 static struct packet in(int port, int flags) { return tcp(CALLER, port, FAMILY, PORT, flags); }
 static struct packet out(int port, int flags) { return tcp(FAMILY, PORT, CALLER, port, flags); }
 
 int main(int count, char **words)
 {
 	if (count != 2 || !(door = if_nametoindex("door")) || !(daughter = if_nametoindex("daughter"))) return 2;
-	object = bpf_object__open_file(words[1], 0); if (!object || bpf_object__load(object)) return 1;
-	reports = ring_buffer__new(map("STRAYS"), heard, 0, 0); held = ring_buffer__new(map("HELD"), hold, 0, 0); struct owner o;
+	struct owner o; if (!load(words[1], 0)) return 1;
 	is("a tap that is no member's is left alone", judge("to_guest", door, 0, in(1, ACK)) == NEXT && judge("from_guest", door, 0, out(1, ACK)) == NEXT);
 	member(door, FAMILY); member(daughter, OWN);
 	struct port named = { .door = door, .port = htons(PORT) }; __u32 anybody = ANYBODY; bpf_map_update_elem(map("PORTS"), &named, &anybody, 0);
@@ -142,5 +150,19 @@ int main(int count, char **words)
 	is("she may ask for a hardware address", judge("from_guest", daughter, 0, question) == NEXT);
 	is("and her caller hears her", judge("from_guest", daughter, 0, out(10, ACK)) == REDIRECT && judge("to_guest", door, 0, in(10, ACK)) == REDIRECT);
 	is("her strays are still found", judge("from_guest", daughter, 0, out(1, ACK)) == DROP && strays == 1);
+
+	// The same with room for one connection, and that one taken.
+	printf("a full table\n"); if (!load(words[1], 1)) return 1;
+	member(door, FAMILY); member(daughter, OWN); homes(9, 0); give(10, daughter, LIVE); to = daughter; bpf_map_update_elem(map("PORTS"), &named, &to, 0);
+	is("a newcomer to a daughter's group is dropped, not left with the mother", judge("to_guest", door, 0, in(40, SYN)) == DROP && !owner(40, &o));
+	is("and counted", counted(NO_ROOM) == 1);
+	is("who is connected stays connected", judge("to_guest", door, 0, in(10, ACK)) == REDIRECT && judge("to_guest", door, 0, in(10, SYN)) == REDIRECT && judge("from_guest", daughter, 0, out(10, ACK)) == REDIRECT);
+	to = door; bpf_map_update_elem(map("PORTS"), &named, &to, 0);
+	is("one to a group the mother has is hers all the same", judge("to_guest", door, 0, in(41, SYN)) == NEXT && !owner(41, &o));
+	is("one who dials again from a port that has an entry needs no other", judge("to_guest", door, 0, in(10, SYN)) == NEXT && owner(10, &o) && o.member == door);
+	bpf_map_update_elem(map("PORTS"), &named, &anybody, 0);
+	is("one without a group stays with the mother", judge("to_guest", door, 0, in(42, SYN)) == NEXT && !owner(42, &o) && counted(NO_ROOM) == 1);
+	to = daughter; bpf_map_update_elem(map("PORTS"), &named, &to, 0); struct flow done = flow(10); bpf_map_delete_elem(map("OWNERS"), &done);
+	is("once there is room, the one who was dropped asks again and is led to the group", judge("to_guest", door, 0, in(40, SYN)) == REDIRECT && hardware(0, OWN) && owner(40, &o) && o.member == daughter);
 	printf(bad ? "%d failed\n" : "pass\n", bad); return bad > 0;
 }
