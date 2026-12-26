@@ -20,29 +20,81 @@ virtax can fork a machine while it runs. The fork has a new address, so everybod
 
 ## Run it
 
-You need a server that virtax runs on (x86-64, KVM, a kernel its installer accepts) with Rust, clang, libbpf and Go.
+From an empty server to a machine that is divided, and back. You need an x86-64 server with Ubuntu 24.04 or later, KVM, a kernel of 6.17 or later and 90 GiB of free disk, and a computer with Linux that reaches it over SSH as a user with passwordless `sudo`. The first line of the first block is the only one to change.
 
-1. Install [virtax](https://github.com/boxd-sh/virtax) 0.1.21 on it, with the cluster file for one host that comes with its installer. Leave 20 GiB of the disk free beside the pool file: with less, machines hang at their first write. We have tried no other release ([what to repeat before an upgrade](docs/virtax-notes.md#before-an-upgrade)).
-2. `bash e2e/image.sh` builds our guest service, puts it into a small registry on the server and prints its name. Add it to `cluster.toml` and run `virtax-install up cluster.toml` again. No machine may be running then.
-
-```toml
-[[cluster.guest_services]]
-name = "amoeba"
-image = "WHAT e2e/image.sh PRINTED"
-command = ["/newborn", "serve"]
-hooks = ["after-start-from-point"]
-```
-
-3. With `VIRTAX_API` and `VIRTAX_API_KEY` in your environment, on the server:
+**On your own computer:** [virtax](https://docs.virtax.dev/setup/install/one-server) 0.1.21. We have tried no other release ([what to repeat before an upgrade](docs/virtax-notes.md#before-an-upgrade)). Its pool file takes 64 GiB. Leave 20 beside it: with less, machines hang at their first write.
 
 ```sh
-make install                             # the daemon, as a service
-vx machine create DISK --net eth0=NETWORK --service amoeba -- YOUR-SERVER
-sudo amoeba adopt MACHINE --port 7000    # the connections on port 7000 may move, each by itself
-sudo amoeba divide MACHINE
-sudo amoeba family                       # who has how many callers
-sudo amoeba watch MACHINE --above 85%    # divide when busy, shrink when not
+SERVER=ubuntu@203.0.113.10
+AT=$(ssh "$SERVER" ip -4 route get 1.1.1.1 | sed -n 's/.* src \([^ ]*\).*/\1/p')
+CARD=$(ssh "$SERVER" ip -4 route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p')
+mkdir -p ~/virtax-one && cd ~/virtax-one
+curl -fsSL https://storage.googleapis.com/virtax-releases/install-virtax-install.sh | sh
+./virtax-install init --example single-node
+sed -i "s/ubuntu@192.0.2.10/$SERVER/; s/192.0.2.10/$AT/; s/\"eth0\"/\"$CARD\"/; s/\"latest\"/\"0.1.21\"/" cluster.toml
+./virtax-install up cluster.toml
+ssh "$SERVER" 'umask 077; cat > virtax.env' <<< "export VIRTAX_API=$AT:7400 VIRTAX_API_KEY=$(cat .virtax-state/api-key)"
 ```
+
+**On the server:** what Amoeba is built with, virtax's command `vx`, and this repository.
+
+```sh
+sudo apt-get update
+sudo apt-get install -y git curl jq make clang gcc libbpf-dev libelf-dev zlib1g-dev libzstd-dev musl-tools golang-go
+curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal -t x86_64-unknown-linux-musl
+curl -fsSL https://storage.googleapis.com/virtax-releases/install-vx.sh | sh
+git clone https://github.com/0xNoramiya/amoeba ~/amoeba
+```
+
+**On your own computer again**, in the same shell: our guest service. `e2e/image.sh` builds it, puts it into a small registry that only the server reaches, and prints its name. No machine may be running when `virtax-install` brings it to the worker.
+
+```sh
+IMAGE=$(ssh "$SERVER" '. ~/.cargo/env; bash ~/amoeba/e2e/image.sh')
+cat >> cluster.toml <<E
+
+[[cluster.guest_services]]
+name = "amoeba"
+image = "$IMAGE"
+command = ["/newborn", "serve"]
+hooks = ["after-start-from-point"]
+E
+./virtax-install up cluster.toml
+```
+
+**On the server**, in one shell of `bash`: a machine whose server repeats what it hears, two callers, and a division.
+
+```sh
+. ~/virtax.env; . ~/.cargo/env; cd ~/amoeba
+make install                                    # the daemon, as a service
+
+NET=$(vx network create --name first --json | jq -r .id)
+DISK=$(vx disk from-image docker.io/library/busybox:1.37 --json | jq -r .id)
+vx disk wait "$DISK"
+M=$(vx machine create "$DISK" --net "eth0=$NET" --service amoeba --json -- nc -ll -p 7000 -e cat | jq -r .id)
+vx machine wait "$M" running
+AT=$(vx machine get "$M" --json | jq -r '.shape.devices[] | select(.kind == "net").address')
+
+exec 3<> "/dev/tcp/$AT/7000" 4<> "/dev/tcp/$AT/7000"
+sudo amoeba adopt "$M" --port 7000              # the connections on port 7000 may move, each by itself
+sudo amoeba divide "$M"
+sudo amoeba family                              # two machines, with one caller each
+for caller in 3 4; do echo "caller $caller is still here" >&$caller; read -rt 10 said <&$caller; echo "$said"; done
+```
+
+**And back:** the callers hang up, the daughter goes, then the first machine. The last two lines take Amoeba off the server.
+
+```sh
+exec 3>&- 4>&-
+D=$(sudo amoeba --json family "$M" | jq -r '.families[0].family.members[1].machine')
+sudo amoeba retire "$D" --drain
+sudo amoeba retire "$M"
+vx machine stop "$M" --force --wait; vx machine remove "$M"; vx disk remove "$DISK"; vx network remove "$NET"
+
+sudo systemctl disable --now amoeba; sudo systemctl stop amoeba-registry
+sudo rm -rf /sys/fs/bpf/amoeba /var/lib/amoeba /etc/amoeba /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
+```
+
+With a server of your own in the machine the rest is the same. `sudo amoeba watch MACHINE --above 85%` has it divide when it is busy, and shrink when it is not.
 
 If callers of yours belong together, as the players of a room do, give each such group a port of its own and say `--group` instead: `sudo amoeba adopt MACHINE --group 7000-7015`. More on that [below](#connections-that-belong-together).
 
@@ -80,7 +132,7 @@ Every step is there because of what happens without it. The right column is meas
 
 | Step | Left out |
 |---|---|
-| **Gate.** Packets of the moving connections are stopped, both ways, and held. | 30 of 30 that talk hang for ever: they heard answers the daughter does not know she gave |
+| **Gate.** Packets of the moving connections are stopped, both ways, and held. | 30 of 30 that talk heard nothing more until the test ended, 20 seconds later: they had heard answers the daughter does not know she gave |
 | **Capture** the mother, and start the daughter from the point. | |
 | **Address.** The daughter wakes up holding the family's address. | the same 30 hang, and the 10 silent ones get no answer |
 | **ARP rule.** She asks for hardware addresses in her own name. | the same: virtax refuses her questions as forged, and she never sends a packet |
@@ -133,13 +185,14 @@ Measured again with the code that knows groups, those who move heard nothing for
 
 - It is for servers whose connections do not depend on each other, or only within a group: game rooms, WebSocket gateways, SSH, streaming. Divide a database and you have two databases.
 - A group is a port. Many rooms behind one port cannot be told apart, and are split unless the whole port is one group. The app has to give each room a port, and tell its players which. A family has at most 1,024 named ports.
+- One server keeps track of 262,144 connections of families, for at least two seconds each. A SYN flood at a named port can fill that. Then newcomers to a group that lives in a daughter are dropped, and counted as `no_room` in `amoeba --json family`, and all other newcomers stay with the first machine.
 - A machine with one group cannot be divided, however busy it is. Groups are shared out by how many callers they have, so one large group and a few small ones do not halve the work.
 - A daughter who is leaving keeps her groups, newcomers included, until each has been empty once. A room that is never empty keeps her.
 - `amoeba isolate` takes one caller out of their group, on purpose.
 - To the program, the other half's callers have disconnected, all at once, and some of them while they were still being let in. If it tells the world about that (marks a user offline, saves and closes a session), both halves will. If it falls over it, it takes its half of the callers along: the game of our own demo did once ([`m11/arena-crash.txt`](docs/evidence/m11/arena-crash.txt)).
 - What a machine does on its own account both halves do from then on: timers, queue consumers, cron.
 - Calls the machine made stay with the mother. The daughter's copies are reset, and her program has to call again.
-- TCP over IPv4 only. No UDP, no QUIC. Only `oci` machines: the others run no guest service.
+- TCP over IPv4 only. No UDP, no QUIC. TCP in IP fragments is not followed: a fragment goes to the first machine, whoever has the connection. Only `oci` machines: the others run no guest service.
 - The first machine is the door. All packets of callers come in at her tap, and she has to live as long as the family. All members are on one worker, 32 at most.
 - A terminal or a command that somebody runs in the mother with `vx machine exec` does not go on in the daughter: virtax 0.1.21 ends it there as she starts. SSH sessions do.
 - Random numbers: the kernel's, OpenSSL 3's and BoringSSL's are made new. A generator a program seeded itself goes on the same in both halves: `Math.random` in Node does, and so do up to 128 UUIDs Node keeps ready.
@@ -149,14 +202,17 @@ Measured again with the code that knows groups, those who move heard nothing for
 
 ## What is new here
 
-All of it was made during the hackathon. What is ours is that each connection goes on with exactly one of two halves that both remember it, decided and carried out from outside. The ideas have older roots:
+One running machine becomes two, and its open client connections are divided between them, without changing the program. That is our claim. All of it was made during the hackathon, and the ideas in it have older roots:
 
-- connections that go on while their machine changes servers: live migration (Clark et al., 2005), and virtax's own Move
-- cloning machines to take load: SnowFlock (Lagar-Cavilla et al., 2009) and Kaleidoscope (Bryant et al., 2011)
-- moving one attacker's session to a decoy: honey-patches (Araujo et al., 2014)
-- making a connection say its sequence number by provoking an acknowledgement: `killcx`
-- memory a library wants wiped in a copy: BoringSSL and `MADV_WIPEONFORK`
-- forking whole clusters with the connections inside them: k7d
+- **Connections that go on while their machine changes servers:** live migration ([Clark et al., NSDI 2005](https://www.usenix.org/conference/nsdi-05/live-migration-virtual-machines)), and virtax's own [Move](https://docs.virtax.dev/build/move). One machine before, and one after.
+- **Live flows divided between copies of a machine:** Split/Merge ([Rajagopalan et al., NSDI 2013](https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/rajagopalan)). It adds and removes replicas of virtual middleboxes, such as an intrusion detection system, and moves the state of single flows between them while a switch leads the packets along. The flows pass through a middlebox and end elsewhere, and its program is ported to a library that knows which state belongs to which flow. Here the connections end in the machine, and the program is as it was.
+- **Cloning machines to take load:** SnowFlock (Lagar-Cavilla et al., EuroSys 2009) and Kaleidoscope (Bryant et al., EuroSys 2011).
+- **Moving one attacker's session to a decoy:** honey-patches (Araujo et al., CCS 2014).
+- **Making a connection say its sequence number by provoking an acknowledgement:** `killcx`.
+- **Memory a library wants wiped in a copy:** BoringSSL and `MADV_WIPEONFORK`.
+- **Forking whole clusters with the connections inside them:** k7d.
+
+Copied machines repeating random numbers is a known problem, and others repair it too. We do it because a clean division needs it, not as something new.
 
 ## Licences
 
