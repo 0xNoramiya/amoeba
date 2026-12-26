@@ -122,14 +122,39 @@ static int pid_inside(int pid)
 	char path[64], line[256]; int inside = pid;
 	snprintf(path, sizeof path, "/proc/%d/status", pid);
 	FILE *f = fopen(path, "r");
-	while (f && fgets(line, sizeof line, f)) if (!strncmp(line, "NSpid:", 6)) { char *last = strrchr(line, '\t'); if (last) inside = atoi(last + 1); }
+	while (f && fgets(line, sizeof line, f)) if (!strncmp(line, "NStgid:", 7)) { char *last = strrchr(line, '\t'); if (last) inside = atoi(last + 1); }
 	if (f) fclose(f);
 	return inside;
 }
 
-static void freshen(int pid, int *wiped, int *generators)
+// Whether a process has memory: a thread of the kernel has none, nor has one that has ended.
+static int has_memory(int pid)
 {
-	char path[64], line[512]; static char piece[1 << 20];
+	char path[64], line[256]; int found = 0;
+	snprintf(path, sizeof path, "/proc/%d/status", pid);
+	FILE *f = fopen(path, "r");
+	while (f && fgets(line, sizeof line, f)) found |= !strncmp(line, "VmSize:", 7);
+	if (f) fclose(f);
+	return found;
+}
+
+// How many pages from `at` on hold nothing: never touched, or forbidden by the program to itself (bits 63, 62 and 58 of
+// /proc/PID/pagemap). What cannot be read anywhere else may be a generator.
+static unsigned long nothing(int pid, unsigned long at)
+{
+	char path[64]; uint64_t said[512]; unsigned long pages = 0;
+	snprintf(path, sizeof path, "/proc/%d/pagemap", pid);
+	int fd = open(path, O_RDONLY);
+	ssize_t got = fd < 0 ? 0 : pread(fd, said, sizeof said, at / 4096 * 8);
+	while ((ssize_t)((pages + 1) * 8) <= got && (!(said[pages] >> 62) || said[pages] >> 58 & 1)) pages++;
+	if (fd >= 0) close(fd);
+	return pages;
+}
+
+static void freshen(int pid, int *wiped, int *generators, int *stale)
+{
+	char path[64], line[512]; static char piece[1 << 20]; int missed = 0;
+	if (!has_memory(pid)) return;
 	snprintf(path, sizeof path, "/proc/%d/mem", pid);
 	int mem = open(path, O_RDWR), inside = pid_inside(pid); time_t now = time(0);
 	snprintf(path, sizeof path, "/proc/%d/smaps", pid);
@@ -143,32 +168,40 @@ static void freshen(int pid, int *wiped, int *generators)
 			// A page fork(2) would have wiped: a library's own mark for "you are a copy now".
 			if (strstr(line, " wf")) {
 				memset(piece, 0, sizeof piece);
-				for (unsigned long at = from; at < to; at += sizeof piece) if (pwrite(mem, piece, to - at < sizeof piece ? to - at : sizeof piece, at) > 0) ++*wiped;
+				for (unsigned long at = from; at < to; at += sizeof piece) if (pwrite(mem, piece, to - at < sizeof piece ? to - at : sizeof piece, at) > 0) ++*wiped; else missed = 1;
 				continue;
 			}
-			for (unsigned long at = from; at < to; at += sizeof piece - sizeof(struct drbg)) {
+			for (unsigned long at = from; at < to;) {
 				ssize_t got = pread(mem, piece, to - at < sizeof piece ? to - at : sizeof piece, at);
+				if (got <= 0) {
+					unsigned long pages = nothing(pid, at);
+					if (!pages) { missed = 1; break; }
+					at = (at / 4096 + pages) * 4096; continue;
+				}
 				for (ssize_t i = 0; i + (ssize_t)sizeof(struct drbg) <= got; i += 8) if (is_drbg((void *)(piece + i), inside, now)) {
 					int32_t other = 0;
-					if (pwrite(mem, &other, sizeof other, at + i) == sizeof other) ++*generators;
+					if (pwrite(mem, &other, sizeof other, at + i) == sizeof other) ++*generators; else missed = 1;
 				}
-				if (got < (ssize_t)sizeof piece) break;
+				// Overlap, so that one across two pieces is seen whole in one of them.
+				ssize_t overlap = sizeof(struct drbg) - 8;
+				at += at + got == to || got <= overlap ? got : got - overlap;
 			}
 		}
 	}
+	if (mem < 0 || !maps || missed) if (has_memory(pid)) { fprintf(stderr, "process %d may draw what it draws in the other machine\n", pid); ++*stale; }
 	if (maps) fclose(maps);
 	if (mem >= 0) close(mem);
 }
 
 static int fresh(void)
 {
-	struct timespec a, b; int processes = 0, wiped = 0, generators = 0;
+	struct timespec a, b; int processes = 0, wiped = 0, generators = 0, stale = 0;
 	clock_gettime(CLOCK_MONOTONIC, &a);
 	DIR *all = opendir("/proc"); struct dirent *entry;
-	while (all && (entry = readdir(all))) if (isdigit(entry->d_name[0]) && atoi(entry->d_name) != getpid()) { processes++; freshen(atoi(entry->d_name), &wiped, &generators); }
+	while (all && (entry = readdir(all))) if (isdigit(entry->d_name[0]) && atoi(entry->d_name) != getpid()) { processes++; freshen(atoi(entry->d_name), &wiped, &generators, &stale); }
 	clock_gettime(CLOCK_MONOTONIC, &b);
 	printf("processes=%d wiped=%d generators=%d ms=%.1f\n", processes, wiped, generators, (b.tv_sec - a.tv_sec) * 1e3 + (b.tv_nsec - a.tv_nsec) / 1e6);
-	return 0;
+	return stale > 0;
 }
 
 static void sockets_of(const char *path, int mapped, void (*with)(struct in_addr, unsigned, struct in_addr, unsigned))

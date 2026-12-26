@@ -51,7 +51,7 @@ struct State {
     config: Config,
     note: Option<Note>,
     /// Where the mother's programs keep their generators, found before her callers had to wait.
-    found: Vec<fresh::Places>,
+    found: Option<fresh::Found>,
     born: Option<ReportAnswer>,
 }
 
@@ -86,10 +86,10 @@ impl Service {
             (state.wake(SystemTime::now()), state.config.clone(), std::mem::take(&mut state.found))
         };
         // Without a note they can be from long ago.
-        let found = if note.is_some() { found } else { Vec::new() };
-        let search_again = !found.is_empty();
+        let found = found.filter(|_| note.is_some());
+        let search_again = found.is_some();
         let family = note.clone();
-        let mut report = tokio::task::spawn_blocking(move || first_things(family.as_ref(), &found))
+        let mut report = tokio::task::spawn_blocking(move || first_things(family.as_ref(), found.as_ref()))
             .await
             .unwrap_or_else(|error| ReportAnswer { failed: vec![error.to_string()], ..Default::default() });
         if let Some(note) = note {
@@ -127,7 +127,7 @@ fn aside(nice: i32, work: impl FnOnce() + Send + 'static) {
 }
 
 /// The four things, in their order: the ARP rule, the family address, the borrowed ones, fresh randomness.
-fn first_things(note: Option<&Note>, found: &[fresh::Places]) -> ReportAnswer {
+fn first_things(note: Option<&Note>, found: Option<&fresh::Found>) -> ReportAnswer {
     let mut report = ReportAnswer::default();
     let ms = |since: Instant| since.elapsed().as_secs_f64() * 1e3;
     if let Some(note) = note {
@@ -145,10 +145,14 @@ fn first_things(note: Option<&Note>, found: &[fresh::Places]) -> ReportAnswer {
     }
     let start = Instant::now();
     let proc = Path::new(PROC);
-    match if found.is_empty() { fresh::fresh(proc) } else { Ok(fresh::freshen(proc, found)) } {
-        Ok(done) => (report.processes, report.wiped, report.generators) = (done.processes, done.wiped, done.generators),
-        Err(error) => report.failed.push(format!("making the programs draw fresh: {error}")),
+    match found.map_or_else(|| fresh::fresh(proc), |found| Ok(fresh::freshen(proc, found))) {
+        Ok(done) => {
+            (report.processes, report.wiped, report.generators) = (done.processes, done.wiped, done.generators);
+            report.stale = done.stale;
+        }
+        Err(error) => report.stale.push(format!("all of them: {error}")),
     }
+    report.fresh = report.stale.is_empty();
     report.fresh_ms = ms(start);
     report
 }
@@ -221,7 +225,11 @@ impl Newborn for Service {
             drop(tell.send(found));
         });
         let found = found.await.map_err(|_| Status::internal("the search ended early"))??;
-        let processes = found.len() as u32;
+        if !found.unsearched.is_empty() {
+            let why = found.unsearched.join("; ");
+            return Err(Status::failed_precondition(format!("a daughter would draw the same random numbers: {why}")));
+        }
+        let processes = found.places.len() as u32;
         let good_for = if request.seconds == 0 { NOTE } else { Duration::from_secs(request.seconds.into()) };
         let note = Note {
             family: family(&request.family)?,
@@ -230,7 +238,7 @@ impl Newborn for Service {
         };
         {
             let mut state = self.state();
-            (state.note, state.found) = (Some(note), found);
+            (state.note, state.found) = (Some(note), Some(found));
         }
         Ok(Response::new(PrepareAnswer { processes }))
     }
@@ -257,7 +265,7 @@ impl Newborn for Service {
         // Only what was borrowed at her own birth: a machine may have addresses of its own on `lo`.
         let borrowed = {
             let mut state = self.state();
-            (state.note, state.found) = (None, Vec::new());
+            (state.note, state.found) = (None, None);
             state.born.as_mut().map(|born| std::mem::take(&mut born.borrowed)).unwrap_or_default()
         };
         let borrowed: Vec<Ipv4Addr> = borrowed.iter().filter_map(|address| address.parse().ok()).collect();

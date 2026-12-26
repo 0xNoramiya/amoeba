@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::memory::{Process, about, walk};
 use crate::sockets::processes;
 
 /// A shorter one would be found where it is not meant.
@@ -84,27 +85,48 @@ struct Search<'a> {
 }
 
 impl Search<'_> {
-    /// Replaces between `from` and `to`. A place that cannot be written counts as left.
-    fn through(&mut self, bytes: &File, from: u64, to: u64) -> (u32, u32) {
-        let overlap = self.pairs.iter().map(Pair::len).max().unwrap_or(1) as u64 - 1;
-        let (mut at, mut done, mut left) = (from, 0, 0);
-        while at < to {
-            let length = self.piece.len().min((to - at) as usize);
-            let part = &mut self.piece[..length];
-            let Ok(got) = bytes.read_at(part, at) else { break };
+    /// Replaces between two places, and says how many it did and how many cannot be written. Where nothing can be read,
+    /// `past` says where to go on.
+    fn through(
+        &mut self,
+        bytes: &File,
+        range: (u64, u64),
+        past: impl Fn(u64, &io::Error) -> io::Result<u64>,
+    ) -> io::Result<(u32, u32)> {
+        let overlap = self.pairs.iter().map(Pair::len).max().unwrap_or(1) - 1;
+        let (mut done, mut left) = (0, 0);
+        let read = |piece: &mut [u8], at| bytes.read_at(piece, at);
+        walk(range, (&mut self.piece, overlap), &|| true, read, past, |at, part| {
             for pair in self.pairs {
-                pair.replace(&mut part[..got], |place| match bytes.write_all_at(&pair.fake, at + place as u64) {
+                pair.replace(part, |place| match bytes.write_all_at(&pair.fake, at + place as u64) {
                     Ok(()) => done += 1,
                     Err(_) => left += 1,
                 });
             }
-            if got == 0 || at + got as u64 >= to {
-                break;
-            }
-            // Overlap, so that one lying across two pieces is seen whole. Short reads go on where they ended.
-            at += (got as u64).saturating_sub(overlap).max(1);
+        })?;
+        Ok((done, left))
+    }
+
+    /// Replaces in a file.
+    fn file(&mut self, file: &File) -> io::Result<(u32, u32)> {
+        // One that has become shorter meanwhile ends there.
+        let past = |_, error: &io::Error| match error.kind() {
+            io::ErrorKind::UnexpectedEof => Ok(u64::MAX),
+            _ => Err(about("a file", error)),
+        };
+        self.through(file, (0, file.metadata()?.len()), past)
+    }
+
+    /// Replaces in all memory of a process that can be read.
+    fn memory(&mut self, process: &Process) -> io::Result<(u32, u32)> {
+        let maps = fs::read_to_string(process.of.join("maps"))?;
+        let memory = OpenOptions::new().read(true).write(true).open(process.of.join("mem"))?;
+        let mut all = (0, 0);
+        for range in readable(&maps) {
+            let (done, left) = self.through(&memory, range, |at, error| process.past(at, error))?;
+            all = (all.0 + done, all.1 + left);
         }
-        (done, left)
+        Ok(all)
     }
 }
 
@@ -199,21 +221,16 @@ pub fn swap(proc: &Path, pairs: &[Pair]) -> io::Result<Swapped> {
             let how = |write| OpenOptions::new().read(true).write(write).custom_flags(libc::O_NONBLOCK).open(path);
             // One that cannot be written may be a program that runs: those hold a secret only as part of an image.
             let Ok(file) = how(true).or_else(|_| how(false)) else { return };
-            let length = file.metadata().map_or(0, |it| it.len());
-            let (done, left) = search.through(&file, 0, length);
+            let (done, left) = search.file(&file).unwrap_or((0, 1));
             (all.in_files, all.left, found) = (all.in_files + done, all.left + left, found + done + left);
         };
         roots.iter().for_each(|root| files(root, &mut in_file));
         nameless.iter().for_each(|path| in_file(path));
         for pid in pids {
-            // One that has ended meanwhile needs nothing.
-            let of = proc.join(pid.to_string());
-            let Ok(maps) = fs::read_to_string(of.join("maps")) else { continue };
-            let Ok(memory) = OpenOptions::new().read(true).write(true).open(of.join("mem")) else { continue };
-            for (from, to) in readable(&maps) {
-                let (done, left) = search.through(&memory, from, to);
-                (all.in_memory, all.left, found) = (all.in_memory + done, all.left + left, found + done + left);
-            }
+            // What cannot be searched may hold one.
+            let searched = Process::attempt(proc, pid, |process| search.memory(process));
+            let (done, left) = searched.map_or((0, 1), Option::unwrap_or_default);
+            (all.in_memory, all.left, found) = (all.in_memory + done, all.left + left, found + done + left);
         }
         if found == 0 {
             return Ok(all);
@@ -258,14 +275,14 @@ mod tests {
         let file = OpenOptions::new().read(true).write(true).open(&path).unwrap();
         let pairs = [pair()];
         let mut search = Search { pairs: &pairs, piece: vec![0; PIECE] };
-        assert_eq!(search.through(&file, 0, bytes.len() as u64), (places.len() as u32, 0));
-        assert_eq!(search.through(&file, 0, bytes.len() as u64), (0, 0));
+        assert_eq!(search.file(&file).unwrap(), (places.len() as u32, 0));
+        assert_eq!(search.file(&file).unwrap(), (0, 0));
         places.iter().for_each(|&at| bytes[at..at + 16].copy_from_slice(FAKE));
         assert!(fs::read(&path).unwrap() == bytes, "nothing else has changed");
         let only_read = File::open(&path).unwrap();
         let other = [Pair::new(vec![0; 16], FAKE.to_vec(), secret()).unwrap()];
         let mut search = Search { pairs: &other, piece: vec![0; PIECE] };
-        assert_eq!(search.through(&only_read, 0, bytes.len() as u64), (0, places.len() as u32));
+        assert_eq!(search.file(&only_read).unwrap(), (0, places.len() as u32));
         fs::remove_file(&path).unwrap();
     }
 
@@ -277,6 +294,18 @@ mod tests {
     }
 
     #[test]
+    fn a_process_that_cannot_be_searched_may_hold_a_secret() {
+        let proc = std::env::temp_dir().join(format!("swap-proc-{}", std::process::id()));
+        fs::create_dir_all(proc.join("7/mem")).unwrap();
+        fs::write(proc.join("7/maps"), "00001000-00002000 rw-p 00000000 00:00 0\n").unwrap();
+        fs::write(proc.join("7/status"), "Name:\tserver\nVmSize:\t4 kB\n").unwrap();
+        assert!(swap(&proc, &[pair()]).unwrap().left > 0);
+        fs::write(proc.join("7/status"), "Name:\tserver\nState:\tZ (zombie)\n").unwrap();
+        assert_eq!(swap(&proc, &[pair()]).unwrap(), Swapped { passes: 1, ..Default::default() });
+        fs::remove_dir_all(&proc).unwrap();
+    }
+
+    #[test]
     fn a_program_that_runs_is_given_the_fake() {
         let shell = |script: &str| {
             let mut it = std::process::Command::new("sh");
@@ -285,12 +314,10 @@ mod tests {
         };
         let child = shell("read x; echo $SECRET");
         std::thread::sleep(std::time::Duration::from_millis(200));
-        let maps = fs::read_to_string(format!("/proc/{}/maps", child.id())).unwrap();
-        let memory = OpenOptions::new().read(true).write(true).open(format!("/proc/{}/mem", child.id())).unwrap();
+        let process = Process::look(Path::new("/proc"), child.id() as i32).unwrap().unwrap();
         let pairs = [pair()];
         let mut search = Search { pairs: &pairs, piece: vec![0; PIECE] };
-        let done: u32 = readable(&maps).map(|(from, to)| search.through(&memory, from, to).0).sum();
-        assert!(done > 0);
+        assert!(search.memory(&process).unwrap().0 > 0);
         let said = child.wait_with_output().unwrap().stdout;
         assert_eq!(said.trim_ascii_end(), FAKE);
     }

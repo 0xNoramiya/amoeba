@@ -34,7 +34,7 @@ pub fn hold(family: Ipv4Addr) -> io::Result<Held> {
         on_loopback(libc::RTM_NEWADDR, family)?;
     }
     let mut held = Held::default();
-    for socket in sockets::of(Path::new("/proc/self/net")).live {
+    for socket in sockets::of(Path::new("/proc/self/net"))?.live {
         if have.insert(socket.here) {
             match on_loopback(libc::RTM_NEWADDR, socket.here) {
                 Ok(()) => held.borrowed.push(socket.here),

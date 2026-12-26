@@ -1,0 +1,12 @@
+$ cargo test -p newborn swap   (26 December 2026, a laptop; a new test on the swap.rs of e3feb5e)
+running 5 tests
+.. 2/5
+swap::tests::a_process_that_cannot_be_searched_may_hold_a_secret --- FAILED
+..
+failures:
+---- swap::tests::a_process_that_cannot_be_searched_may_hold_a_secret stdout ----
+thread 'swap::tests::a_process_that_cannot_be_searched_may_hold_a_secret' (762368) panicked at crates/newborn/src/swap.rs:285:9:
+assertion failed: swap(&proc, &[pair()]).unwrap().left > 0
+failures:
+    swap::tests::a_process_that_cannot_be_searched_may_hold_a_secret
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 2.42s

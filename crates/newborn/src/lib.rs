@@ -6,6 +6,7 @@
 
 pub mod fresh;
 pub mod links;
+mod memory;
 pub mod program;
 pub mod service;
 pub mod sockets;

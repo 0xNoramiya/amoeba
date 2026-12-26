@@ -37,4 +37,5 @@ def call(machine, method, fields={}):
 def report(machine):
     r = call(machine, 'Report'); one = lambda n, none=0: r.get(n, [none])[0]
     return {'born': bool(one(1)), 'family': one(2, b'').decode(), 'generation': one(3), 'borrowed': [x.decode() for x in r.get(4, [])],
-            'processes': one(5), 'wiped': one(6), 'generators': one(7), 'failed': [x.decode() for x in r.get(8, [])]}
+            'processes': one(5), 'wiped': one(6), 'generators': one(7), 'failed': [x.decode() for x in r.get(8, [])],
+            'fresh': bool(one(11)), 'stale': [x.decode() for x in r.get(12, [])]}

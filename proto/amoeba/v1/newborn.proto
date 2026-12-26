@@ -35,6 +35,8 @@ message ReportAnswer {
   repeated string failed = 8;  // what could not be done, in words
   double hold_ms = 9;
   double fresh_ms = 10;
+  bool fresh = 11;             // no program in her draws what her mother's do, as far as we know how to tell
+  repeated string stale = 12;  // those that may, and what was in the way
 }
 
 message SocketsRequest {}

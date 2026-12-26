@@ -8,26 +8,33 @@
 //!   copied machine keeps every pid, so the guard never fires. We find the generators (`PROV_DRBG` in
 //!   `providers/implementations/rands/drbg_local.h`) by the shape of the fields around that pid, and change it.
 //! - **BoringSSL and others** ask the kernel to wipe a page on fork. We find such pages by their flag and wipe them.
+//!
+//! What a live process keeps where we cannot get at it is said by name: two machines may draw the same from it.
 
 use std::fs::{File, OpenOptions};
-use std::io::{self, BufRead, BufReader};
+use std::io;
 use std::os::unix::fs::FileExt;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::memory::{Process, about, walk};
 use crate::sockets::processes;
 
 /// What was found and changed.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Freshened {
     pub processes: u32,
     pub wiped: u32,
     pub generators: u32,
+    /// The processes that may still draw what those in the other machine do, each with what was in the way.
+    pub stale: Vec<String>,
 }
 
 /// The fields of a `PROV_DRBG` from `fork_id` on, up to and with `reseed_time_interval`.
 const SHAPE: usize = 96;
 const PIECE: usize = 1 << 20;
+/// A generator that is cut off here has its whole in the next piece. They are aligned to eight bytes.
+const OVERLAP: usize = SHAPE - 8;
 
 fn is_generator(at: &[u8], pid: i32, now: i64) -> bool {
     let int = |from: usize| i32::from_ne_bytes(at[from..from + 4].try_into().expect("four bytes"));
@@ -53,48 +60,11 @@ fn generators(piece: &[u8], pid: i32, now: i64) -> impl Iterator<Item = usize> +
         .filter(move |&at| piece[at..at + 4] == wanted && is_generator(&piece[at..at + SHAPE], pid, now))
 }
 
-/// A stretch of memory worth looking at.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Stretch {
-    from: u64,
-    to: u64,
-    wiped_on_fork: bool,
-}
-
-/// The private, writable, anonymous memory in the text of a `/proc/PID/smaps`.
-fn stretches(smaps: impl BufRead) -> io::Result<Vec<Stretch>> {
-    let mut found = Vec::new();
-    let mut at = None;
-    for line in smaps.lines() {
-        let line = line?;
-        if let Some(flags) = line.strip_prefix("VmFlags:") {
-            if let Some((from, to)) = at.take() {
-                let wiped_on_fork = flags.split_ascii_whitespace().any(|flag| flag == "wf");
-                found.push(Stretch { from, to, wiped_on_fork });
-            }
-        } else if let Some(range) = header(&line) {
-            at = range;
-        }
-    }
-    Ok(found)
-}
-
-/// The first line of a mapping: its range when it is the program's own memory, `Some(None)` when it is another
-/// mapping, `None` when the line is none.
-fn header(line: &str) -> Option<Option<(u64, u64)>> {
-    let mut words = line.split_ascii_whitespace();
-    let (from, to) = words.next()?.split_once('-')?;
-    let (from, to) = (u64::from_str_radix(from, 16).ok()?, u64::from_str_radix(to, 16).ok()?);
-    let rights = words.next()?;
-    let inode = words.nth(2)?;
-    Some((rights.starts_with("rw") && rights.ends_with('p') && inode == "0").then_some((from, to)))
-}
-
 /// The pid a process has in its own namespace, the one a library in it knows.
 fn pid_inside(status: &str, pid: i32) -> i32 {
     status
         .lines()
-        .find_map(|line| line.strip_prefix("NSpid:")?.split_ascii_whitespace().last()?.parse().ok())
+        .find_map(|line| line.strip_prefix("NStgid:")?.split_ascii_whitespace().last()?.parse().ok())
         .unwrap_or(pid)
 }
 
@@ -104,89 +74,96 @@ pub struct Places {
     pid: i32,
     /// The pid it knows itself by.
     inside: i32,
-    wiped_on_fork: Vec<(u64, u64)>,
+    /// Whether it has memory that is to be wiped on fork.
+    marked: bool,
     generators: Vec<u64>,
+}
+
+/// What a search came to.
+#[derive(Clone, Debug, Default)]
+pub struct Found {
+    pub places: Vec<Places>,
+    /// The live processes that could not be searched, each with what was in the way.
+    pub unsearched: Vec<String>,
 }
 
 fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_secs() as i64)
 }
 
-fn stretches_of(proc: &Path, pid: i32) -> io::Result<Vec<Stretch>> {
-    stretches(BufReader::new(File::open(proc.join(pid.to_string()).join("smaps"))?))
-}
-
-/// Reads all of a process's own memory, as long as it is `wanted`. With gigabytes that takes seconds, and far more right
-/// after a capture, when the first look at each page is slow.
-fn search(proc: &Path, pid: i32, piece: &mut [u8], wanted: &impl Fn() -> bool) -> io::Result<Places> {
-    let of = proc.join(pid.to_string());
-    let inside = pid_inside(&std::fs::read_to_string(of.join("status"))?, pid);
-    let mut places = Places { pid, inside, ..Default::default() };
-    let stretches = stretches_of(proc, pid)?;
-    if stretches.is_empty() {
-        return Ok(places); // a kernel thread
-    }
-    let memory = File::open(of.join("mem"))?;
-    for stretch in stretches {
+/// Reads all of a process's own memory. With gigabytes that takes seconds, and far more right after a capture, when the
+/// first look at each page is slow.
+fn search(process: &Process, piece: &mut [u8], wanted: &impl Fn() -> bool) -> io::Result<Places> {
+    let inside = pid_inside(&process.status, process.pid);
+    let mut places = Places { pid: process.pid, inside, ..Default::default() };
+    let memory = File::open(process.of.join("mem")).map_err(|error| about("its memory", &error))?;
+    for stretch in process.stretches()? {
         if stretch.wiped_on_fork {
-            places.wiped_on_fork.push((stretch.from, stretch.to));
+            places.marked = true;
             continue;
         }
-        let mut at = stretch.from;
-        while at < stretch.to && wanted() {
-            let length = piece.len().min((stretch.to - at) as usize);
-            let part = &mut piece[..length];
-            let Ok(got) = memory.read_at(part, at) else { break };
-            places.generators.extend(generators(&part[..got], inside, now()).map(|place| at + place as u64));
-            if got < length || at + length as u64 == stretch.to {
-                break;
-            }
-            // Overlap, so that one lying across two pieces is seen whole, in one of them.
-            at += (length - SHAPE + 8) as u64;
-        }
+        walk(
+            (stretch.from, stretch.to),
+            (piece, OVERLAP),
+            wanted,
+            |piece, at| memory.read_at(piece, at),
+            |at, error| process.past(at, error),
+            |at, piece| places.generators.extend(generators(piece, inside, now()).map(|place| at + place as u64)),
+        )?;
     }
     Ok(places)
 }
 
 /// Every process but this one, and where it keeps its generators. Changes nothing. What it answers once it is no longer
 /// `wanted` is not whole.
-pub fn find(proc: &Path, wanted: impl Fn() -> bool) -> io::Result<Vec<Places>> {
-    let mut piece = vec![0; PIECE];
-    let others = processes(proc)?.into_iter().filter(|pid| pid.unsigned_abs() != std::process::id());
-    // One that has ended meanwhile needs nothing.
-    Ok(others
-        .map(|pid| search(proc, pid, &mut piece, &wanted).unwrap_or(Places { pid, ..Default::default() }))
-        .collect())
+pub fn find(proc: &Path, wanted: impl Fn() -> bool) -> io::Result<Found> {
+    let (mut piece, mut found) = (vec![0; PIECE], Found::default());
+    for pid in processes(proc)?.into_iter().filter(|pid| pid.unsigned_abs() != std::process::id()) {
+        match Process::attempt(proc, pid, |process| search(process, &mut piece, &wanted)) {
+            Ok(places) => found.places.push(places.unwrap_or(Places { pid, ..Default::default() })),
+            Err(why) => found.unsearched.push(why),
+        }
+    }
+    Ok(found)
 }
 
 /// Writes at the places found, as far as they still are what they were: the program may have gone on since.
-fn renew(proc: &Path, places: &Places, done: &mut Freshened) -> io::Result<()> {
-    if places.wiped_on_fork.is_empty() && places.generators.is_empty() {
-        return Ok(());
-    }
-    let memory = OpenOptions::new().read(true).write(true).open(proc.join(places.pid.to_string()).join("mem"))?;
+fn renew(process: &Process, places: &Places, done: &mut Freshened) -> io::Result<()> {
+    let memory = OpenOptions::new().read(true).write(true).open(process.of.join("mem"));
+    let memory = memory.map_err(|error| about("its memory", &error))?;
     for &at in &places.generators {
         let mut shape = [0; SHAPE];
-        if memory.read_exact_at(&mut shape, at).is_ok()
-            && is_generator(&shape, places.inside, now())
-            && memory.write_all_at(&0i32.to_ne_bytes(), at).is_ok()
-        {
-            done.generators += 1;
+        // One whose memory is gone is gone with it.
+        match memory.read_exact_at(&mut shape, at) {
+            Ok(()) if !is_generator(&shape, places.inside, now()) => {}
+            Ok(()) => {
+                memory
+                    .write_all_at(&0i32.to_ne_bytes(), at)
+                    .map_err(|error| about(&format!("its generator at {at:x}"), &error))?;
+                done.generators += 1;
+            }
+            Err(error) => drop(process.past(at, &error)?),
         }
     }
-    if places.wiped_on_fork.is_empty() {
+    if !places.marked {
         return Ok(());
     }
-    // Wiping what has become something else by now would be the end of the program.
-    let still: Vec<_> = stretches_of(proc, places.pid)?.into_iter().filter(|it| it.wiped_on_fork).collect();
-    for &(from, to) in
-        places.wiped_on_fork.iter().filter(|&&(from, to)| still.iter().any(|it| (it.from, it.to) == (from, to)))
-    {
-        let zeros = vec![0; PIECE.min((to - from) as usize)];
-        for at in (from..to).step_by(zeros.len()) {
-            let length = zeros.len().min((to - at) as usize);
-            if memory.write_all_at(&zeros[..length], at).is_ok() {
-                done.wiped += 1;
+    // By the marks as they are now. Wiping what has become something else would be the end of the program.
+    let zeros = vec![0; PIECE];
+    for stretch in process.stretches()?.into_iter().filter(|it| it.wiped_on_fork) {
+        let mut at = stretch.from;
+        while at < stretch.to {
+            let length = zeros.len().min((stretch.to - at) as usize);
+            let wrote = match memory.write_at(&zeros[..length], at) {
+                Ok(0) => Err(io::ErrorKind::WriteZero.into()),
+                other => other,
+            };
+            match wrote {
+                Ok(wrote) => {
+                    done.wiped += 1;
+                    at += wrote as u64;
+                }
+                Err(error) => at = process.past(at, &error)?,
             }
         }
     }
@@ -194,11 +171,16 @@ fn renew(proc: &Path, places: &Places, done: &mut Freshened) -> io::Result<()> {
 }
 
 /// Makes what was found fresh.
-pub fn freshen(proc: &Path, found: &[Places]) -> Freshened {
-    let mut done = Freshened { processes: found.len() as u32, ..Default::default() };
-    for places in found {
-        // One that has ended meanwhile needs nothing.
-        let _ = renew(proc, places, &mut done);
+pub fn freshen(proc: &Path, found: &Found) -> Freshened {
+    let mut done = Freshened {
+        processes: (found.places.len() + found.unsearched.len()) as u32,
+        stale: found.unsearched.clone(),
+        ..Default::default()
+    };
+    for places in found.places.iter().filter(|it| it.marked || !it.generators.is_empty()) {
+        if let Err(why) = Process::attempt(proc, places.pid, |process| renew(process, places, &mut done)) {
+            done.stale.push(why);
+        }
     }
     done
 }
@@ -210,6 +192,9 @@ pub fn fresh(proc: &Path) -> io::Result<Freshened> {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+    use std::path::PathBuf;
+
     use super::*;
 
     /// A generator as OpenSSL 3.5 lays it out.
@@ -242,18 +227,6 @@ mod tests {
         assert_eq!(generators(&[0; SHAPE - 1], 0, 2_000).count(), 0);
     }
 
-    #[test]
-    fn only_a_programs_own_memory_is_looked_at() {
-        let found = stretches(include_bytes!("../tests/proc/smaps").as_slice()).unwrap();
-        assert_eq!(
-            found,
-            [
-                Stretch { from: 0x0062_c000, to: 0x0064_d000, wiped_on_fork: false },
-                Stretch { from: 0x7f3a_1c00_0000, to: 0x7f3a_1c00_1000, wiped_on_fork: true },
-            ]
-        );
-    }
-
     /// This test's own process, as another would see it.
     #[test]
     fn what_was_found_is_written_only_while_it_is_still_there() {
@@ -263,18 +236,132 @@ mod tests {
         let bytes: Vec<u64> =
             generator(me).chunks(8).map(|word| u64::from_ne_bytes(word.try_into().unwrap())).collect();
         memory[..bytes.len()].copy_from_slice(&bytes);
-        let found = search(proc, me, &mut vec![0; PIECE], &|| true).unwrap();
+        let process = Process::look(proc, me).unwrap().unwrap();
+        let found = search(&process, &mut vec![0; PIECE], &|| true).unwrap();
         assert!(found.generators.contains(&at));
-        let only = Places { generators: vec![at, at + SHAPE as u64], wiped_on_fork: vec![(at, at + 8)], ..found };
-        assert_eq!(freshen(proc, std::slice::from_ref(&only)), Freshened { processes: 1, wiped: 0, generators: 1 });
+        // The second is nothing any more, and at the third there is no memory.
+        let only = Places { generators: vec![at, at + SHAPE as u64, 4096], ..found };
+        let only = Found { places: vec![only], ..Default::default() };
+        assert_eq!(freshen(proc, &only), Freshened { processes: 1, generators: 1, ..Default::default() });
         // SAFETY: our own vector, changed behind the compiler's back.
         assert_eq!(unsafe { memory.as_ptr().read_volatile() } as u32, 0, "it no longer remembers its pid");
-        assert_eq!(freshen(proc, &[only]).generators, 0, "and is none until it has drawn again");
+        assert_eq!(freshen(proc, &only).generators, 0, "and is none until it has drawn again");
+    }
+
+    /// Reads from `memory`, where the pages of 128 bytes in `holes` cannot be read.
+    fn walked(memory: &[u8], holes: &[usize], may_pass: bool) -> io::Result<Vec<u64>> {
+        let mut found = Vec::new();
+        let read = |piece: &mut [u8], at: u64| {
+            let at = at as usize;
+            let end = holes.iter().map(|hole| hole * 128).filter(|hole| hole + 128 > at).min().unwrap_or(memory.len());
+            if at >= end {
+                return Err(io::Error::from_raw_os_error(libc::EIO));
+            }
+            let got = piece.len().min(end - at);
+            piece[..got].copy_from_slice(&memory[at..at + got]);
+            Ok(got)
+        };
+        let past = |at: u64, error: &io::Error| {
+            if may_pass { Ok((at / 128 + 1) * 128) } else { Err(about("a hole", error)) }
+        };
+        walk((0, memory.len() as u64), (&mut [0; 512], OVERLAP), &|| true, read, past, |at, piece| {
+            found.extend(generators(piece, 7, 2_000).map(|place| at + place as u64));
+        })?;
+        Ok(found)
+    }
+
+    #[test]
+    fn a_page_that_cannot_be_read_hides_nothing_behind_it() {
+        let mut memory = vec![0u8; 4096];
+        // Across the pieces of 512 bytes, right before a hole, right behind one, and at the end.
+        let places = [456, 1024 + 32, 1280, 4096 - SHAPE];
+        places.iter().for_each(|&at| memory[at..at + SHAPE].copy_from_slice(&generator(7)));
+        let places = places.map(|at| at as u64);
+        assert_eq!(walked(&memory, &[], true).unwrap(), places);
+        assert_eq!(walked(&memory, &[9, 20, 21], true).unwrap(), places);
+        assert!(walked(&memory, &[9], false).is_err(), "and one that hides something is not passed over");
+    }
+
+    /// A directory like `/proc` with one process in it, whose memory is a file or whatever else is at `mem`.
+    struct Proc(PathBuf);
+    impl Proc {
+        fn new(name: &str) -> Self {
+            let it = Self(std::env::temp_dir().join(format!("newborn-{name}-{}", std::process::id())));
+            fs::create_dir_all(it.0.join("7")).unwrap();
+            it.write("status", b"Name:\tserver\nState:\tS (sleeping)\nNStgid:\t7\nVmSize:\t   16 kB\n");
+            it.write("smaps", b"00001000-00003000 rw-p 00000000 00:00 0 \nVmFlags: rd wr mr mw me ac sd \n");
+            // Two pages that are there.
+            it.write("pagemap", &[[0; 8], (1u64 << 63).to_ne_bytes(), (1u64 << 63).to_ne_bytes()].concat());
+            it.write("mem", &[vec![0; 0x2000], generator(7).to_vec(), vec![0; 0x1000 - SHAPE]].concat());
+            it
+        }
+        fn write(&self, name: &str, bytes: &[u8]) {
+            fs::write(self.0.join("7").join(name), bytes).unwrap();
+        }
+        /// From here nobody can read or write its memory.
+        fn lock(&self) {
+            fs::remove_file(self.0.join("7/mem")).unwrap();
+            fs::create_dir(self.0.join("7/mem")).unwrap();
+        }
+    }
+    impl Drop for Proc {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn a_live_process_that_cannot_be_searched_is_named() {
+        let proc = Proc::new("searched");
+        assert_eq!(fresh(&proc.0).unwrap(), Freshened { processes: 1, generators: 1, ..Default::default() });
+        proc.lock();
+        let done = fresh(&proc.0).unwrap();
+        assert_eq!((done.processes, done.generators, done.stale.len()), (1, 0, 1));
+        assert!(done.stale[0].starts_with("server (7): its memory"), "{:?}", done.stale);
+        proc.write("status", b"Name:\tserver\nState:\tZ (zombie)\nNStgid:\t7\n");
+        assert_eq!(fresh(&proc.0).unwrap().stale, [""; 0], "one that has ended draws nothing");
+    }
+
+    #[test]
+    fn a_process_whose_first_thread_has_ended_is_searched_by_another() {
+        let proc = Proc::new("threads");
+        fs::create_dir_all(proc.0.join("7/task/8")).unwrap();
+        for name in ["status", "smaps", "pagemap", "mem"] {
+            fs::rename(proc.0.join("7").join(name), proc.0.join("7/task/8").join(name)).unwrap();
+        }
+        proc.write("status", b"Name:\tserver\nState:\tZ (zombie)\nNStgid:\t7\n");
+        assert_eq!(fresh(&proc.0).unwrap().generators, 1);
+    }
+
+    #[test]
+    fn a_generator_that_cannot_be_renewed_is_named() {
+        let proc = Proc::new("renewed");
+        let found = find(&proc.0, || true).unwrap();
+        assert_eq!(found.places[0].generators, [0x2000]);
+        proc.lock();
+        assert_eq!(freshen(&proc.0, &found).stale.len(), 1);
+        fs::remove_dir_all(proc.0.join("7")).unwrap();
+        assert_eq!(freshen(&proc.0, &found).stale, [""; 0], "a process that is gone needs nothing");
+    }
+
+    #[test]
+    fn marked_memory_is_wiped_by_its_marks_of_now() {
+        let proc = Proc::new("marked");
+        proc.write("mem", &[1; 0x4000]);
+        proc.write("smaps", b"00001000-00002000 rw-p 00000000 00:00 0 \nVmFlags: rd wr wf \n");
+        let found = find(&proc.0, || true).unwrap();
+        // It has grown since.
+        proc.write("smaps", b"00001000-00003000 rw-p 00000000 00:00 0 \nVmFlags: rd wr wf \n");
+        assert_eq!(freshen(&proc.0, &found), Freshened { processes: 1, wiped: 1, ..Default::default() });
+        let memory = fs::read(proc.0.join("7/mem")).unwrap();
+        assert_eq!(memory.iter().map(|it| usize::from(*it)).sum::<usize>(), 0x2000, "that and nothing else");
+        proc.lock();
+        assert_eq!(freshen(&proc.0, &found).stale.len(), 1);
     }
 
     #[test]
     fn a_process_in_a_container_knows_itself_by_its_last_pid() {
-        assert_eq!(pid_inside("Name:\tnode\nNSpid:\t412\t1\n", 412), 1);
+        assert_eq!(pid_inside("Name:\tnode\nNStgid:\t412\t1\n", 412), 1);
         assert_eq!(pid_inside("Name:\tnode\n", 412), 412);
     }
 }

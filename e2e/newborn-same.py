@@ -43,4 +43,31 @@ def drawn():
 found = []
 for p in (C, RUST): drawn(); found.append(re.sub(r' ms=.*', '', sh(p, 'fresh').strip()))
 same('fresh', *found); assert 'wiped=1' in found[0] and 'generators=0' not in found[0], found
-drawn(); [p.kill() for p in (draw, wipes, asleep)]; print('all the same' if not bad else f'{bad} different'); sys.exit(bad > 0)
+
+# What a generator is behind, or in, when it cannot be got at. Both have to find it, or to say that they did not.
+def fresh(p, *under):
+    r = subprocess.run([*under, p, 'fresh'], capture_output=True, text=True); return r.returncode, re.sub(r' ms=.*', '', r.stdout.strip()), r.stderr.strip()
+def over(what, pid, on): sh('mount', '--bind', what, f'/proc/{pid}/mem') if on else sh('umount', f'/proc/{pid}/mem')
+for what, why in (('/dev/full', 'written'), ('/dev/null', 'read')):
+    for one, name in ((draw, 'OpenSSL\'s'), (wipes, 'a page to be wiped')):
+        drawn(); over(what, one.pid, True); said = [fresh(p) for p in (C, RUST)]; over(what, one.pid, False); print('  ' + said[1][2][-120:])
+        if what == '/dev/null' or one is wipes: same(f'memory that cannot be {why} ({name}) fails', *[r[0] for r in said]); bad += said[1][0] != 1 or f'({one.pid})' not in said[1][2]
+said = [fresh(p, 'setpriv', '--reuid', '65534', '--regid', '65534', '--clear-groups') for p in (C, RUST)]
+same('who may not look says so', *[r[0] for r in said]); bad += said[1][0] != 1
+# The first of two pages is one the program has forbidden to itself, as below a thread's stack. The generator is in the second.
+hides = subprocess.Popen([sys.executable, '-c', r'''
+import ctypes, mmap, os, struct, sys, time
+it = mmap.mmap(-1, 8192, mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS); it[0] = 1; at = ctypes.addressof(ctypes.c_char.from_buffer(it))
+for line in sys.stdin:
+    it[4096:4192] = struct.pack('<iHHIIQQQQQQQIIqq', os.getpid(), 0, 0, 256, 0, 1 << 16, 32, 2**31 - 1, 0, 0, 0, 0, 0, 256, int(time.time()), 420)
+    print(ctypes.CDLL(None).madvise(ctypes.c_void_p(at), 4096, 102), flush=True)
+'''], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+def hidden(): hides.stdin.write('\n'); hides.stdin.flush(); return hides.stdout.readline().strip() == '0'
+if hidden():
+    drawn(); before = fresh(RUST); said = []
+    for p in (C, RUST): drawn(); hidden(); said.append(fresh(p)[:2])
+    same('a generator behind a page nobody may touch', *said)
+    drawn(); hides.kill(); hides.wait(); without = fresh(RUST)[1]; count = lambda r: int(re.search(r'generators=(\d+)', r)[1])
+    bad += count(said[1][1]) != count(without) + 1; print(f'  {said[1][1]}, and without it {without}')
+else: print('this kernel has no pages a program can forbid to itself'); hides.kill()
+[p.kill() for p in (draw, wipes, asleep)]; print('all the same' if not bad else f'{bad} different'); sys.exit(bad > 0)

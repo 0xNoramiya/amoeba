@@ -3,8 +3,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::Ipv4Addr;
-use std::path::Path;
-use std::{fs, io};
+use std::path::{Path, PathBuf};
+use std::{fs, io, iter};
 
 /// One end of a connection, as the machine sees it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -21,6 +21,8 @@ const LIVE: [u8; 4] = [0x01, 0x04, 0x05, 0x08];
 const PASSING: [u8; 3] = [0x03, 0x09, 0x0b];
 /// `::ffff:0:0`, before an IPv4 address in `tcp6`, as `/proc` prints it: a server on `::` lists its callers there.
 const MAPPED: &str = "0000000000000000FFFF0000";
+/// How often we list the processes anew when all we knew of a namespace have ended.
+const TRIES: u32 = 3;
 
 /// The connections of a machine at one look.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -41,13 +43,27 @@ impl Seen {
         }
     }
 
-    /// Adds the connections of one network namespace: `net` is a `/proc/PID/net`.
-    pub fn look(&mut self, net: &Path) {
-        // A process can end between two looks, and a kernel can be without IPv6: what is not there has no sockets.
-        ["tcp", "tcp6"]
-            .iter()
-            .filter_map(|file| fs::read_to_string(net.join(file)).ok())
-            .for_each(|text| self.add(&text));
+    /// Adds the connections of one network namespace: `net` is a `/proc/PID/net`. False when the process has ended.
+    /// Whoever takes a table that could not be read for an empty one cuts off everybody in it.
+    fn look(&mut self, net: &Path) -> io::Result<bool> {
+        let (v4, v6) = (net.join("tcp"), net.join("tcp6"));
+        let Some(text) = unless_gone(fs::read_to_string(&v4))? else { return Ok(false) };
+        self.add(&text);
+        match unless_gone(fs::read_to_string(v6))? {
+            Some(text) => self.add(&text),
+            // A kernel can be without IPv6. Or the process has ended just now.
+            None => return Ok(unless_gone(fs::metadata(v4))?.is_some()),
+        }
+        Ok(true)
+    }
+}
+
+/// `None` for what is not there.
+fn unless_gone<T>(asked: io::Result<T>) -> io::Result<Option<T>> {
+    match asked {
+        Ok(it) => Ok(Some(it)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
     }
 }
 
@@ -75,28 +91,70 @@ fn end(text: &str) -> Option<(Ipv4Addr, u16)> {
 
 /// The processes there are.
 pub fn processes(proc: &Path) -> io::Result<Vec<i32>> {
-    Ok(fs::read_dir(proc)?.filter_map(|entry| entry.ok()?.file_name().to_str()?.parse().ok()).collect())
+    let mut pids = Vec::new();
+    for entry in fs::read_dir(proc)? {
+        pids.extend(entry?.file_name().to_str().and_then(|name| name.parse::<i32>().ok()));
+    }
+    Ok(pids)
 }
 
 /// The connections of one network namespace: `net` is a `/proc/PID/net`.
-pub fn of(net: &Path) -> Seen {
+pub fn of(net: &Path) -> io::Result<Seen> {
     let mut seen = Seen::default();
-    seen.look(net);
-    seen
+    if seen.look(net)? { Ok(seen) } else { Err(io::ErrorKind::NotFound.into()) }
 }
 
 /// Every connection of the machine, in each of its network namespaces: a program in a container has its own.
 pub fn all(proc: &Path) -> io::Result<Seen> {
-    let mut spaces = BTreeMap::new();
-    for pid in processes(proc)? {
-        let of = proc.join(pid.to_string());
-        if let Ok(space) = fs::read_link(of.join("ns/net")) {
-            spaces.entry(space).or_insert(of.join("net"));
+    for _ in 0..TRIES {
+        if let Some(seen) = look_through(proc)? {
+            return Ok(seen);
         }
     }
-    let mut seen = Seen::default();
-    spaces.values().for_each(|net| seen.look(net));
-    Ok(seen)
+    Err(io::Error::other("the processes end before they can be asked for their connections"))
+}
+
+/// `None` when all processes of a namespace have ended since they were listed: others may be in it by now.
+fn look_through(proc: &Path) -> io::Result<Option<Seen>> {
+    let mut spaces = BTreeMap::<_, Vec<_>>::new();
+    for pid in processes(proc)? {
+        if let Some((space, net)) = space_of(proc.join(pid.to_string()))? {
+            spaces.entry(space).or_default().push(net);
+        }
+    }
+    let mut all = Seen::default();
+    for nets in spaces.into_values() {
+        let mut failed = None;
+        let seen = nets.iter().find_map(|net| {
+            let mut seen = Seen::default();
+            seen.look(net).map_err(|error| failed = Some(error)).is_ok_and(|there| there).then_some(seen)
+        });
+        match (seen, failed) {
+            (Some(seen), _) => {
+                all.live.extend(seen.live);
+                all.passing.extend(seen.passing);
+            }
+            (None, Some(error)) => return Err(error),
+            (None, None) => return Ok(None),
+        }
+    }
+    Ok(Some(all))
+}
+
+/// The network namespace of a process, and where it shows the connections in it. When its first thread has ended, the
+/// others know. `None` when it has ended itself.
+fn space_of(process: PathBuf) -> io::Result<Option<(PathBuf, PathBuf)>> {
+    let others = process.join("task");
+    let others = iter::once_with(|| fs::read_dir(others).into_iter().flatten().flatten().map(|it| it.path())).flatten();
+    for of in iter::once(process).chain(others) {
+        match fs::read_link(of.join("ns/net")) {
+            Ok(space) => return Ok(Some((space, of.join("net")))),
+            // The kernel also says that we may not look when it ends in this moment.
+            Err(_) if unless_gone(fs::metadata(&of))?.is_none() => {}
+            Err(error) => drop(unless_gone::<()>(Err(error))?),
+        }
+    }
+    Ok(None)
 }
 
 #[cfg(test)]
@@ -141,6 +199,46 @@ mod tests {
             let seen = seen(&line(state));
             assert_eq!((seen.live == it, seen.passing == it), (live, passing), "state {state}");
         }
+    }
+
+    /// A directory like `/proc`. Each process has the namespace `net:[1]`, and what is in `net` as it is given: a table,
+    /// or nothing at all, as when it has ended since. A table that is `None` cannot be read.
+    fn proc(name: &str, processes: &[(i32, &[Table])]) -> io::Result<Seen> {
+        let proc = std::env::temp_dir().join(format!("newborn-{name}-{}", std::process::id()));
+        for (pid, tables) in processes {
+            let of = proc.join(pid.to_string());
+            fs::create_dir_all(of.join("ns"))?;
+            std::os::unix::fs::symlink("net:[1]", of.join("ns/net"))?;
+            for (file, text) in *tables {
+                fs::create_dir_all(of.join("net"))?;
+                match text {
+                    Some(text) => fs::write(of.join("net").join(file), text)?,
+                    None => fs::create_dir(of.join("net").join(file))?,
+                }
+            }
+        }
+        let seen = all(&proc);
+        fs::remove_dir_all(&proc)?;
+        seen
+    }
+    type Table = (&'static str, Option<&'static str>);
+    const TCP: Table = ("tcp", Some(include_str!("../tests/proc/tcp")));
+
+    #[test]
+    fn a_table_that_cannot_be_read_is_not_an_empty_one() {
+        assert_eq!(proc("tables", &[(7, &[TCP])]).unwrap().live.len(), 3, "a kernel without IPv6");
+        assert!(proc("tables", &[(7, &[("tcp", None)])]).is_err());
+        assert!(proc("tables", &[(7, &[TCP, ("tcp6", None)])]).is_err());
+    }
+
+    #[test]
+    fn when_one_process_of_a_namespace_has_ended_another_is_asked() {
+        for there in 1..=8 {
+            let tables = |pid| if pid == there { &[TCP][..] } else { &[] };
+            let processes: Vec<_> = (1..=8).map(|pid| (pid, tables(pid))).collect();
+            assert_eq!(proc("ended", &processes).unwrap().live.len(), 3, "only {there} still runs");
+        }
+        assert!(proc("ended", &[(1, &[]), (2, &[])]).is_err(), "who else is in it is not known");
     }
 
     #[test]

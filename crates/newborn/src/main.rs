@@ -32,9 +32,10 @@ fn main() -> anyhow::Result<()> {
             let done = fresh::fresh(Path::new("/proc"))?;
             let ms = start.elapsed().as_secs_f64() * 1e3;
             println!("processes={} wiped={} generators={} ms={ms:.1}", done.processes, done.wiped, done.generators);
+            anyhow::ensure!(done.stale.is_empty(), "not fresh: {}", done.stale.join("; "));
         }
         ["sockets"] => {
-            for it in sockets::of(Path::new("/proc/self/net")).live {
+            for it in sockets::of(Path::new("/proc/self/net"))?.live {
                 println!("{}:{} {}:{}", it.here, it.port, it.there, it.there_port);
             }
         }
