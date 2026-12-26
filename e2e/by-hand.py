@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Milestone 1: divides a machine on real virtax by hand, with the C tools and vx, and says what became of every caller.
+"""Divides a machine on real virtax by hand, with the C tools and vx, and says what became of every caller.
 
   . ~/virtax-one/env; bash rig/images.sh; python3 e2e/by-hand.py
   --twice           then divide the daughter

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Milestone 9: one caller, in a shell with a command running, is moved to a machine of their own.
+"""One caller, in a shell with a command running, is moved to a machine of their own.
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/isolate.py
 The terminal shows no break, the secret is a fake there and stays one when the real one is changed, nothing else can be
 reached from it, and all of it is recorded."""

@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Host check: can `amoeba` run virtax?
 
-**Verdict: can run virtax.** Every condition virtax's installer checks is met. One thing is missing, the kernel's BTF, which neither the installer nor our programs ask for. What only an installation can show, that virtax's machines really run one level deeper, is milestone 0.
+**Verdict: can run virtax.** Every condition virtax's installer checks is met. One thing is missing, the kernel's BTF, which neither the installer nor our programs ask for. What only an installation can show, that virtax's machines really run one level deeper, `e2e/smoke.sh` showed afterwards (`docs/evidence/m0/smoke.txt`).
 
 The server: a boxd machine, 8 processors (AMD EPYC, with `svm`), 32 GiB, Ubuntu 24.04.5, Frankfurt. Checked on 25 December 2026 with `bash e2e/host-check.sh`. Its whole output is in `docs/evidence/m0/host-check.txt`; what follows is taken from there.
 
@@ -102,7 +102,7 @@ So this kernel's verifier accepts both programs. (The numbers of programs and li
 
 ## 6. The preflight of virtax itself
 
-`installer/node/install-node.sh` of virtax asks more of a kernel than our plan lists. Its functions `module_buildable` and `worker_drivers`, taken from virtax at `534750ce8` and run here, refuse nothing:
+`installer/node/install-node.sh` of virtax asks more of a kernel than the checks above. Its functions `module_buildable` and `worker_drivers`, taken from virtax at `534750ce8` and run here, refuse nothing:
 
 ```
 virtax 534750ce8 2026-12-25T17:48:39+02:00

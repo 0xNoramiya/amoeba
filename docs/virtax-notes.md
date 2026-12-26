@@ -3,7 +3,7 @@
 
 What we found out about virtax 0.1.21 by trying it, each with the command that showed it. The server is `amoeba`, itself a virtual machine: 8 processors, 32 GiB, kernel 6.18.0-boxd6. Times are from there. Raw output is under `docs/evidence/m1/`.
 
-## The questions of milestone 1
+## What a division rests on
 
 **Is our program before virtax's at a tap?** Yes. `bpftool net show dev TAP` during `python3 e2e/by-hand.py`:
 
@@ -31,7 +31,7 @@ virtax-x531e7b6(24) tcx/egress to_guest prog_id 177 link_id 31
 
 **Does `create ... wait` return before or after the hook?** After. `python3 e2e/service.py` gives a daughter a birth that takes 1.5 s: `vx machine create` and `vx machine wait running` took 1.77 s together, and the first question to the guest service found her born (`docs/evidence/m3/service.txt`). So `running` includes the birth. virtax gives a guest service 5 s for a hook and carries on without its answer after that, so `amoebad` still has to ask.
 
-## Randomness (milestone 2 and 3)
+## Randomness
 
 A warm Node 22 (OpenSSL 3.5.10), unmodified. Two machines from one point, 130 draws from each (`e2e/twins.py`, `docs/evidence/m2/twins.txt` and `m3/twins-service.txt`):
 

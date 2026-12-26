@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# Milestone 0 on real virtax: a busybox machine, a public port, a fork. Cleans up after itself.
+# The least that real virtax has to do: a busybox machine, a public port, a fork. Cleans up after itself.
 #   . ~/virtax-one/env; bash e2e/smoke.sh
 set -euo pipefail
 L=(--label amoeba.family=smoke); t0=$(date +%s.%N)

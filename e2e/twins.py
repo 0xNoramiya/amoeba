@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Milestone 2: what do two machines started from one point draw, on real virtax?
+"""What do two machines started from one point draw, on real virtax?
 
 A warm Node from docker.io/library/node:22, unmodified, and a generator that marks its page the way BoringSSL does.
   . ~/virtax-one/env; python3 e2e/twins.py              copies as virtax makes them, then `newborn fresh` by hand in one

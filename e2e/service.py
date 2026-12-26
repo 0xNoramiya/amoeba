@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Milestone 3: the guest service on real virtax, without amoebad. A mother is told her family, her daughter is born
+"""The guest service on real virtax, without amoebad. A mother is told her family, her daughter is born
 knowing it, and the program's own command runs where the program runs.
   . ~/virtax-one/env; python3 e2e/service.py
 """

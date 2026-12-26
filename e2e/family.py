@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Milestone 5: families that grow and shrink.
+"""Families that grow and shrink.
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/family.py WHAT
   grow       1 to 2 to 4 to 8 with 2,000 connections, none lost; then 800 newcomers
   newcomers  they go to who has the fewest, closed connections are forgotten, "too big" errors reach who has the connection

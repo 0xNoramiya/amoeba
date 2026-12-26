@@ -74,7 +74,7 @@ echo "after the loader has gone:"; sudo bpftool net show dev amoeba-check 2>&1 |
 sudo ip link del amoeba-check; ip link show amoeba-check 2>&1
 if grep -q 'tcx/ingress.*from_guest' "$work/net.log" && grep -q 'tcx/egress.*to_guest' "$work/net.log" && ! grep -qE 'failed|attach ' "$work/hostd.log"; then verdict tcx pass; else verdict tcx fail; fi
 
-# virtax asks more of a kernel than PLAN.md lists: ask its own preflight.
+# virtax asks more of a kernel than the checks above: ask its own preflight.
 head_ "6. what the preflight of virtax itself says, if its source is in ~/src/virtax (nothing is installed)"
 pre=~/src/virtax/installer/node/install-node.sh
 if [ -r "$pre" ]; then
