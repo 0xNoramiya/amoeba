@@ -31,9 +31,13 @@ if what == 'hooks':
         it = at_the_gate(lab.mother)
         while not made(): pass
         lab.gone(made()[0]); why = it.communicate()[0].strip(); time.sleep(1); lab.is_('when it is called off at the gate, the second one says so', 'called off' in why and said() == [f'{first} 1', 'after called-off 1'], said()); clear()
-        it = at_the_gate(lab.mother); killed(lab); it.communicate(); t = time.monotonic()
-        while len(said()) < 2 and time.monotonic() - t < 50: time.sleep(1)
-        lab.is_('when the daemon dies in between, it runs all the same', said() == [f'{first} 1', 'after unknown 1'], [said(), f'{time.monotonic() - t:.0f} s later']); lab.nothing_lost('no caller noticed any of it', callers)
+        def second(says, t=None):
+            t = t or time.monotonic()
+            while len(said()) < len(says) and time.monotonic() - t < 50: time.sleep(0.5)
+            return said() == says, [said(), f'{time.monotonic() - t:.0f} s later']
+        it = at_the_gate(lab.mother); killed(lab); it.communicate(); lab.is_('when the daemon dies in between, the next one says how it ended', *second([f'{first} 1', 'after called-off 1'])); clear()
+        it = at_the_gate(lab.mother); sh('sudo', 'systemctl', 'stop', 'amoeba'); it.communicate(); lab.is_('when none comes, it runs all the same', *second([f'{first} 1', 'after unknown 1']))
+        sh('sudo', 'systemctl', 'start', 'amoeba'); lab.is_('and once more when one comes after all', *second([f'{first} 1', 'after unknown 1', 'after called-off 1'])); lab.nothing_lost('no caller noticed any of it', callers)
 
 if what == 'pinned':
     ROOMS = 4
