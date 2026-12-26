@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+# Callers for e2e/outside.py from a network that is not ours, started by hand. The address and the ports are given then, so
+# they are not in the repository, and they are not in the log either. Without them the callers call a server on the runner,
+# to see that all of this works.
+name: outside
+on:
+  workflow_dispatch:
+    inputs:
+      address:
+        description: IPv4 address of the server. Empty for a trial on the runner itself
+      talking:
+        description: Public port that leads to port 30000 of the server
+      quiet:
+        description: Public port that leads to port 30002 of the server
+permissions:
+  contents: read
+jobs:
+  call:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: command -v tcpdump || { sudo apt-get update && sudo apt-get install -y tcpdump; }
+      # Read from the event and not put into the script: a script with its values is printed.
+      - run: |
+          given() { jq -r ".inputs.$1 // empty" "$GITHUB_EVENT_PATH"; }
+          [ -z "$(given address)" ] || echo "::add-mask::$(given address)"
+          bash e2e/call.sh "$(given address)" "$(given talking)" "$(given quiet)"
