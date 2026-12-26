@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The server that divides. Nothing in it knows about Amoeba.
 //   7000  every connection has a running hash of all it ever received, and is pushed numbered ticks
 //   7002  the same, but the server never speaks first: connections there can be silent for ever

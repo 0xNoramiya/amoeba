@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Divides a running machine twice while callers stay connected, and says what became of every connection.
 
 Three or four emulated machines: a host with Amoeba's eBPF on its taps, and guests that are real copies of one

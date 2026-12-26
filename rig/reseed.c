@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Gives the kernel 64 random bytes and has it reseed, as virtax's guest module does in a machine started from a point.
 #include <fcntl.h>
 #include <linux/random.h>

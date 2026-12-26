@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 SUDO ?= sudo
 
 RUST_NEWBORN = target/x86_64-unknown-linux-musl/release/newborn
@@ -20,9 +21,7 @@ install:
 	bash deploy/install.sh
 e2e: install
 	bash rig/images.sh > /dev/null
-	python3 e2e/service.py
-	for w in newcomers slow again drain watch grow; do echo "== $$w"; python3 e2e/family.py $$w || exit 1; done
-	for w in plain no-room killed gone removed stalled; do echo "== $$w"; python3 e2e/divide.py $$w || exit 1; done
+	bash e2e/all.sh
 # A thousand divisions, in four families at once.
 soak: install
 	bash rig/images.sh > /dev/null

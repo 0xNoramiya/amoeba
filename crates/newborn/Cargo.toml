@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 [package]
 name = "newborn"
 description = "What a machine does when it wakes up as a copy of another: the guest service of Amoeba"

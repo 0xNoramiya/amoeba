@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 # The rig
 
 Divides a real running machine without KVM and without virtax, to test the parts of Amoeba that can be tested that way. It is slow, and its times mean nothing. Its results do.

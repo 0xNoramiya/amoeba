@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 # Host check: can `amoeba` run virtax?
 
 **Verdict: can run virtax.** Every condition virtax's installer checks is met. One thing is missing, the kernel's BTF, which neither the installer nor our programs ask for. What only an installation can show, that virtax's machines really run one level deeper, is milestone 0.

@@ -1,0 +1,16 @@
+#!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
+# Every test of a family against the virtax on this server. Those that need nothing but a family of their own run side
+# by side. Those that load or fill the server, or kill or stop something on it, have it for themselves.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+out=$(mktemp -d); trap 'rm -r "$out"' EXIT; bad=0
+one() { echo "== $*"; python3 "e2e/$1.py" "${@:2}"; }
+lane() { for test in "$@"; do one $test || return 1; done; }
+lane "family newcomers" "family slow" > "$out/1" 2>&1 & first=$!
+lane "family again" "family drain" > "$out/2" 2>&1 & second=$!
+lane "divide plain" "divide gone" "divide removed" > "$out/3" 2>&1 & third=$!
+wait $first || bad=1; wait $second || bad=1; wait $third || bad=1
+cat "$out"/[123]; [ $bad = 0 ] || exit 1
+lane "service" "family grow" "family watch" "divide no-room" "divide killed" "divide stalled" || exit 1
+echo "all of them pass"

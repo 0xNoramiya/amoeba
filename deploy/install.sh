@@ -6,6 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${VIRTAX_API:?}" "${VIRTAX_API_KEY:?}"
+version=$(cat /sys/module/virtax_host/version 2> /dev/null || echo unknown)
+[ "$version" = 0.1.21 ] || echo "virtax here is $version. Amoeba is tested with 0.1.21 only: see \"Before an upgrade\" in docs/virtax-notes.md" >&2
 cargo build --release -p amoebad
 sudo install -d -m 700 /etc/amoeba
 printf 'VIRTAX_API=%s\nVIRTAX_API_KEY=%s\n%s' "$VIRTAX_API" "$VIRTAX_API_KEY" "${AMOEBA_DISH:+AMOEBA_DISH=$AMOEBA_DISH$'\n'}" | sudo install -m 600 /dev/stdin /etc/amoeba/env

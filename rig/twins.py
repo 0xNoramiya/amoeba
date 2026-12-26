@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Copies a running machine that has a warm Node in it, and compares what the two draw afterwards."""
 import os, re, shutil, socket, subprocess, sys, time
 here = os.path.dirname(os.path.abspath(__file__)); work = os.path.join(here, 'out', 'twins'); running = []

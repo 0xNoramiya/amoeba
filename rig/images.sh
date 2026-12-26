@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Builds the programs and the two small images the rig boots: a host and a guest.
 # NEWBORN=PATH puts another newborn in the guest than the C one, which stays the reference.
 set -euo pipefail

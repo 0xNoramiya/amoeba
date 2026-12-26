@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // A database for the server to call: checks that each caller's heartbeats count up by one.
 #include <arpa/inet.h>
 #include <poll.h>

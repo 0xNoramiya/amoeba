@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 [package]
 name = "amoebad"
 description = "Divides a running virtax machine in two without dropping its callers: the daemon and the `amoeba` command"

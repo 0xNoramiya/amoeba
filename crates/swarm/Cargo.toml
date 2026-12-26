@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 [package]
 name = "swarm"
 description = "Thousands of players for the arena, who notice everything that goes wrong"
