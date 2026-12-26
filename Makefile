@@ -21,18 +21,20 @@ install:
 	bash deploy/install.sh
 e2e: install
 	bash rig/images.sh > /dev/null
+	cargo build --release --target x86_64-unknown-linux-musl -p swarm
 	bash e2e/all.sh
 # A thousand divisions, in four families at once.
 soak: install
 	bash rig/images.sh > /dev/null
 	python3 e2e/soak.py $(N)
-# An arena that divides from 1 machine to 8 while 2,000 play in it. The page is at DISH, which only this server can reach
-# unless you say otherwise.
+# An arena that divides from 1 machine to 8 while 2,000 play in its 16 rooms, none of which is split. With ROOMS=1 all are
+# in one room, and that is halved with the machine. The page is at DISH, which only this server can reach unless you say
+# otherwise.
 DISH ?= 127.0.0.1:8090
 demo: export AMOEBA_DISH = $(DISH)
 demo: install
 	cargo build --release --target x86_64-unknown-linux-musl -p swarm
-	python3 demo/demo.py $(PLAYERS)
+	python3 demo/demo.py $(or $(PLAYERS),2000) $(ROOMS)
 rig-rust: newborn
 	NEWBORN=$(RUST_NEWBORN) bash rig/images.sh
 	$(SUDO) python3 rig/divide.py

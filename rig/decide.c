@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// What the two programs decide, row by row of the tables in PLAN.md section 3: the kernel runs them on packets made here.
+// What the two programs decide, row by row: the kernel runs them on packets made here.
 //   sudo unshare -n sh -c 'ip link add door type dummy; ip link add daughter type dummy; rig/decide bpf/amoeba.bpf.o'
 #include <arpa/inet.h>
 #include <net/if.h>
@@ -75,7 +75,7 @@ int main(int count, char **words)
 	reports = ring_buffer__new(map("STRAYS"), heard, 0, 0); held = ring_buffer__new(map("HELD"), hold, 0, 0); struct owner o;
 	is("a tap that is no member's is left alone", judge("to_guest", door, 0, in(1, ACK)) == NEXT && judge("from_guest", door, 0, out(1, ACK)) == NEXT);
 	member(door, FAMILY); member(daughter, OWN);
-	struct port named = { .door = door, .port = htons(PORT) }; __u8 one = 1; bpf_map_update_elem(map("PORTS"), &named, &one, 0);
+	struct port named = { .door = door, .port = htons(PORT) }; __u32 anybody = ANYBODY; bpf_map_update_elem(map("PORTS"), &named, &anybody, 0);
 	give(10, daughter, LIVE); give(11, door, LIVE); give(12, door, GATED); give(13, daughter, GATED);
 
 	printf("to_guest\n");
@@ -104,6 +104,19 @@ int main(int count, char **words)
 	is("a burst of 400 fills up the emptier one, then goes to both", hers == 250 && callers(0) == 250 && callers(1) == 250); is("one who asks again is sent to the same", same);
 	struct homes gone = { { { 4242, 0 } } }; bpf_map_update_elem(map("HOMES"), &door, &gone, 0);
 	is("a home that is no member is none", judge("to_guest", door, 0, in(24, SYN)) == NEXT && !owner(24, &o));
+
+	homes(0, 100); __u32 to = daughter, wait = WAIT; bpf_map_update_elem(map("PORTS"), &named, &to, 0);
+	is("a group's newcomer goes where the group is, though another has fewer", judge("to_guest", door, 0, in(30, SYN)) == REDIRECT && hardware(0, OWN) && owner(30, &o) && o.member == daughter && o.dialed);
+	to = door; bpf_map_update_elem(map("PORTS"), &named, &to, 0); is("also when that is the first machine", judge("to_guest", door, 0, in(31, SYN)) == NEXT && owner(31, &o) && o.member == door);
+	is("who dials again from a port whose entry is older than the group's move is a newcomer too", judge("to_guest", door, 0, in(30, SYN)) == NEXT && owner(30, &o) && o.member == door && o.state == LIVE);
+	is("one who is connected stays where they are", judge("to_guest", door, 0, in(10, ACK)) == REDIRECT && owner(10, &o) && o.member == daughter);
+	bpf_map_update_elem(map("PORTS"), &named, &wait, 0);
+	is("while the group moves a newcomer waits, and the daemon has the packet", judge("to_guest", door, 0, in(32, SYN)) == DROP && is_held(0, 32, in(32, SYN)) && !owner(32, &o));
+	is("so does one with an old entry", judge("to_guest", door, 0, in(30, SYN)) == DROP && kept == 1);
+	is("nobody else does", judge("to_guest", door, 0, in(10, ACK)) == REDIRECT && judge("to_guest", door, 0, in(11, ACK)) == NEXT);
+	to = daughter; bpf_map_update_elem(map("PORTS"), &named, &to, 0); is("a SYN does not lift a gate", judge("to_guest", door, 0, in(12, SYN)) == DROP && owner(12, &o) && o.state == GATED && o.member == door);
+	to = 4242; bpf_map_update_elem(map("PORTS"), &named, &to, 0); is("a group whose member is gone has no newcomers", judge("to_guest", door, 0, in(33, SYN)) == DROP);
+	bpf_map_update_elem(map("PORTS"), &named, &anybody, 0);
 	is("an error about her connection goes to her", judge("to_guest", door, 0, error(ICMP_DEST_UNREACH, out(10, ACK))) == REDIRECT && hardware(0, OWN));
 	is("one about the first machine's, or nobody's, goes in", judge("to_guest", door, 0, error(ICMP_DEST_UNREACH, out(11, ACK))) == NEXT && judge("to_guest", door, 0, error(ICMP_DEST_UNREACH, out(1, ACK))) == NEXT);
 	is("one about a gated connection is dropped", judge("to_guest", door, 0, error(ICMP_DEST_UNREACH, out(12, ACK))) == DROP && !kept);

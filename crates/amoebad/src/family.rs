@@ -9,7 +9,8 @@ use std::{fs, io};
 use newborn::sockets::Socket;
 use serde::{Deserialize, Serialize};
 
-use crate::programs::Owner;
+use crate::groups::Group;
+use crate::programs::{Flow, Owner};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Member {
@@ -45,8 +46,11 @@ pub struct Family {
     pub address: Ipv4Addr,
     /// The net the family lives on, by its name in every member.
     pub net: String,
-    /// The ports whose connections may move.
+    /// The ports whose connections may move, those of groups too.
     pub ports: BTreeSet<u16>,
+    /// Connections that belong together, by their ports. Those at any other port go each their own way.
+    #[serde(default)]
+    pub groups: Vec<Group>,
     /// The first machine first.
     pub members: Vec<Member>,
     #[serde(default)]
@@ -68,6 +72,24 @@ impl Family {
     }
     pub fn machines(&self) -> BTreeSet<String> {
         self.members.iter().map(|member| member.machine.clone()).collect()
+    }
+
+    /// The groups the member at `tap` has, by their place in the list.
+    pub fn groups_of(&self, tap: u32) -> Vec<usize> {
+        (0..self.groups.len()).filter(|at| self.groups[*at].home == tap).collect()
+    }
+
+    /// The group a connection belongs to, if any.
+    pub fn group_of(&self, flow: &Flow) -> Option<usize> {
+        self.groups.iter().position(|group| group.ports.contains(&flow.port()))
+    }
+
+    /// Whether these callers of one member can be divided: two at least who do not belong together.
+    pub fn can_part(&self, callers: &[Flow]) -> bool {
+        let groups: BTreeSet<Option<usize>> = callers.iter().map(|flow| self.group_of(flow)).collect();
+        let alone = callers.iter().filter(|flow| self.group_of(flow).is_none()).count();
+        // One group and one caller without any are not enough: groups and those callers are halved each by themselves.
+        groups.iter().flatten().count() > 1 || alone > 1
     }
 
     /// Whether the member at `tap` owns this connection, going by its entry. The first machine has what nobody was
@@ -131,7 +153,8 @@ mod tests {
     }
     fn family() -> Family {
         let members = vec![member("mch_a", 3, DOOR, 0), member("mch_b", 5, DAUGHTER, 1)];
-        Family { address: members[0].address, net: "eth0".into(), ports: [7000].into(), members, watch: None }
+        let (address, net, ports) = (members[0].address, "eth0".into(), [7000].into());
+        Family { address, net, ports, groups: vec![], members, watch: None }
     }
     fn socket(here: u8, port: u16) -> Socket {
         let address = |last| Ipv4Addr::new(10, 64, 0, last);
@@ -162,6 +185,25 @@ mod tests {
         assert!(family().is_caller(DOOR, &socket(3, 7000), None));
         assert!(!family().is_caller(DOOR, &socket(3, 22), None));
         assert!(!family().is_caller(DOOR, &socket(3, 7000), Some(Owner::live(DAUGHTER))));
+    }
+
+    #[test]
+    fn callers_of_one_group_cannot_part() {
+        let group = |port| Group { ports: [port].into(), home: DOOR };
+        let family = Family { ports: [7000, 7001, 80].into(), groups: vec![group(7000), group(7001)], ..family() };
+        let can =
+            |ports: &[u16]| family.can_part(&ports.iter().map(|port| Flow::from(socket(3, *port))).collect::<Vec<_>>());
+        assert!(!can(&[]) && !can(&[7000]) && !can(&[7000, 7000]) && !can(&[80]));
+        assert!(can(&[7000, 7001]) && can(&[80, 80]) && can(&[7000, 80, 80]));
+        assert!(!can(&[7000, 80]));
+        assert_eq!((family.groups_of(DOOR), family.groups_of(DAUGHTER)), (vec![0, 1], vec![]));
+    }
+
+    #[test]
+    fn a_family_from_before_there_were_groups_is_read() {
+        let mut text = serde_json::to_value(family()).unwrap();
+        text.as_object_mut().unwrap().remove("groups");
+        assert_eq!(serde_json::from_value::<Family>(text).unwrap(), family());
     }
 
     #[test]

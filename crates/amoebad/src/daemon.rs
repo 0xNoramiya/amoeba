@@ -21,8 +21,9 @@ use crate::cluster::{self, Cluster};
 use crate::dish::Dish;
 use crate::divide::{Division, Who};
 use crate::family::{self, Family, Member, Watch};
+use crate::groups::{Group, Named};
 use crate::held::{self, Held};
-use crate::programs::{self, Home, MOST_HOMES, Programs, tap_of};
+use crate::programs::{self, ANYBODY, Home, MOST_HOMES, Programs, tap_of};
 use crate::record;
 use crate::strays;
 use crate::tend::Tended;
@@ -47,9 +48,14 @@ pub enum Order {
     /// Makes a running machine the first of a family
     Adopt {
         machine: String,
-        /// A port whose connections may move; give it once for each
-        #[arg(long = "port", required = true)]
+        /// A port whose connections may move, each by itself; give it once for each
+        #[arg(long = "port", value_name = "PORT", required_unless_present = "groups")]
         ports: Vec<u16>,
+        /// A port whose connections belong together: they move all at once or not at all, and newcomers go to where the
+        /// others are. PORT,PORT is one group at several ports, FIRST-LAST a group at each of them; give it once for each
+        #[arg(long = "group", value_name = "PORTS")]
+        #[serde(default)]
+        groups: Vec<Named>,
         /// The net its callers come by, when it has several
         #[arg(long)]
         net: Option<String>,
@@ -164,6 +170,9 @@ pub struct Shown {
     /// Packets the programs judged, on this server, and resets the daemon sent since it started.
     pub counts: BTreeMap<String, u64>,
 }
+
+/// The programs have room for four such families.
+const MOST_PORTS: usize = 1024;
 
 /// How often the daemon tends its families.
 const UPKEEP: Duration = Duration::from_millis(500);
@@ -294,7 +303,15 @@ impl Daemon {
         };
         for family in lock(&self.families).iter() {
             let here = family.address.octets();
-            let lifted = self.programs().lift(gated.iter().filter(|flow| flow.at == here), family.door())?;
+            let mut programs = self.programs();
+            // But where a group is written down for the daughter already, some of it may be hers: then all of it is.
+            for flow in gated.iter().filter(|flow| flow.at == here) {
+                let home = family.group_of(flow).map(|at| family.groups[at].home);
+                if let Some(home) = home.filter(|home| programs.owner(flow).is_some_and(|it| it.member != *home)) {
+                    programs.open_gate(&[*flow], home)?;
+                }
+            }
+            let lifted = programs.lift(gated.iter().filter(|flow| flow.at == here), family.door())?;
             if lifted > 0 {
                 println!("{lifted} connections of {} were behind a gate: they are the mother's again", family.id());
             }
@@ -302,6 +319,10 @@ impl Daemon {
         let families = lock(&self.families).clone();
         for family in families {
             self.look_after(&family).with_context(|| format!("taking up the family {}", family.id()))?;
+            // Newcomers may have been waiting for a group.
+            if let Ok(family) = self.family_of(family.id()) {
+                self.settle(&family, 0..family.groups.len())?;
+            }
             for member in
                 family.members.iter().filter(|member| member.isolated && programs::name_of(member.tap).is_some())
             {
@@ -352,7 +373,12 @@ impl Daemon {
             if !there(member) {
                 println!("{} is gone, and with her the connections she had", member.machine);
                 self.programs().dismiss(member.tap)?;
-                self.change(family.id(), |family| family.members.retain(|other| other != member))?;
+                self.change(family.id(), |family| {
+                    family.members.retain(|other| other != member);
+                    // Nobody is left in her groups. Whoever comes next finds them at the first machine.
+                    let door = family.door();
+                    family.groups.iter_mut().filter(|it| it.home == member.tap).for_each(|it| it.home = door);
+                })?;
             } else if !self.programs().is_member(member.tap) {
                 println!("{} is a member again", member.machine);
                 self.bring_in(family, member)?;
@@ -366,7 +392,11 @@ impl Daemon {
         let attach = {
             let mut programs = self.programs();
             if member.tap == family.door() {
-                programs.name_ports(member.tap, family.ports.iter().copied())?;
+                let alone = family.ports.iter().filter(|port| family.groups.iter().all(|it| !it.ports.contains(port)));
+                programs.send_newcomers(member.tap, alone, ANYBODY)?;
+                for group in &family.groups {
+                    programs.send_newcomers(member.tap, &group.ports, group.home)?;
+                }
                 programs.set_homes(member.tap, [Home { tap: member.tap, callers: 0 }])?;
             }
             let she = programs::Member::new(family.door(), family.address, member.address, member.isolated);
@@ -418,7 +448,13 @@ impl Daemon {
         Ok(())
     }
 
-    async fn adopt(&self, machine: &str, ports: Vec<u16>, net: Option<&str>) -> Result<Answer> {
+    async fn adopt(&self, machine: &str, ports: Vec<u16>, groups: Vec<Named>, net: Option<&str>) -> Result<Answer> {
+        let groups: Vec<BTreeSet<u16>> = groups.into_iter().flat_map(|named| named.0).collect();
+        let mut all = BTreeSet::new();
+        for port in ports.iter().chain(groups.iter().flatten()) {
+            ensure!(all.insert(*port), "port {port} is named twice: its connections belong to one group or to none");
+        }
+        ensure!(all.len() <= MOST_PORTS, "a family has at most {MOST_PORTS} ports");
         let _alone = self.adopting.lock().await;
         // One that is gone may have had the address this one has now.
         self.look_after_all();
@@ -441,7 +477,8 @@ impl Daemon {
             leaving: false,
             isolated: false,
         };
-        let family = Family { address, net, ports: ports.into_iter().collect(), members: vec![first], watch: None };
+        let groups = groups.into_iter().map(|ports| Group { ports, home: tap }).collect();
+        let family = Family { address, net, ports: all, groups, members: vec![first], watch: None };
         self.bring_in(&family, family.first())?;
         self.replace(|families| families.push(family))?;
         Ok(Answer::Said(format!("{machine} is the first of a family at {address}")))
@@ -549,7 +586,7 @@ impl Daemon {
 
     async fn obey(self: &Arc<Self>, order: Order) -> Answer {
         let done = match order {
-            Order::Adopt { machine, ports, net } => self.adopt(&machine, ports, net.as_deref()).await,
+            Order::Adopt { machine, ports, groups, net } => self.adopt(&machine, ports, groups, net.as_deref()).await,
             Order::Divide { machine } => self.divide(&machine, &Who::Half).await.map(Answer::Divided),
             Order::Isolate { machine, caller, pairs, .. } => {
                 self.divide(&machine, &Who::One(caller, pairs)).await.map(Answer::Divided)

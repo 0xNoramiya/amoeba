@@ -1,22 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Thousands of players for the arena, who notice everything that goes wrong. A player who loses the connection does not
-//! come back: every loss stays counted. Prints one line of JSON a second, and one at the end.
+//! come back: every loss stays counted. With rooms they also notice when somebody of their room is missing, because the
+//! room was split. Prints one line of JSON a second, and one at the end.
 
 mod socket;
 
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
 use clap::Parser;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use socket::Said;
 use tokio::task::JoinSet;
 
 #[derive(Parser)]
 struct Words {
-    /// The arena, ADDRESS:PORT.
+    /// The arena, ADDRESS:PORT. The first room's, when it has several.
     arena: String,
     #[arg(long, default_value_t = 1000)]
     players: usize,
@@ -26,22 +27,47 @@ struct Words {
     /// How long to play once all are there.
     #[arg(long, default_value_t = 60)]
     seconds: u64,
+    /// The arena has this many rooms, one at each port from the first on. Players are spread evenly.
+    #[arg(long)]
+    rooms: Option<u16>,
+    /// How many are in each room once all are there, when others than these play too.
+    #[arg(long, requires = "rooms")]
+    seats: Option<u32>,
+}
+
+/// The first thing the arena says.
+#[derive(Deserialize)]
+struct Hello {
+    you: String,
+    /// How many ticks a second it wants to make.
+    ticks: u32,
 }
 
 /// What a player saw. Times are milliseconds since the start.
+#[derive(Default)]
 struct Player {
     heard: AtomicU64,
     /// The longest silence, and the longest since the last report.
     silence: AtomicU32,
     lately: AtomicU32,
+    /// Where they turn next.
+    heading: AtomicU16,
 }
 
 #[derive(Default)]
 struct Seen {
     ticks: AtomicU64,
+    /// How many a second the arena wants to make.
+    wants: AtomicU32,
     lost: AtomicU64,
     /// Ticks that did not follow the one before.
     wrong: AtomicU64,
+    /// Ticks in which somebody of the player's room was missing.
+    apart: AtomicU64,
+    /// The longest it took to be let in, in milliseconds.
+    dial: AtomicU32,
+    /// Whether everybody has been there for a moment: a tick from before may still be on its way.
+    full: AtomicBool,
     why: Mutex<Vec<String>>,
 }
 
@@ -52,8 +78,17 @@ struct Report {
     players: usize,
     lost: u64,
     wrong: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rooms: Option<u16>,
+    /// Ticks in which somebody was missing from a room.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    apart: Option<u64>,
+    /// The longest a player waited to be let in, in milliseconds.
+    dial: u32,
     /// Ticks a second, as a player gets them on average.
     rate: f64,
+    /// And how many it should be, by the arena's own word.
+    wants: u32,
     /// The longest any player heard nothing, in milliseconds.
     silence: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -69,44 +104,75 @@ struct Whole {
     why: Vec<String>,
 }
 
-async fn play(arena: Arc<str>, me: Arc<Player>, seen: Arc<Seen>, start: Instant, here: Arc<AtomicU64>) -> Result<()> {
-    let (mut read, mut write) = socket::open(&arena).await?;
-    match socket::next(&mut read).await? {
-        Said::Text(first) if first.contains("you") => {}
-        _ => anyhow::bail!("the arena did not say who I am"),
-    }
+/// Where a player goes, and how many are to be there.
+struct Room {
+    arena: String,
+    seats: Option<u32>,
+}
+
+async fn play(room: Room, me: Arc<Player>, seen: Arc<Seen>, start: Instant, here: Arc<AtomicU64>) -> Result<()> {
+    let dialed = Instant::now();
+    let (mut read, mut write) = socket::open(&room.arena).await?;
+    let hello: Hello = match socket::next(&mut read).await? {
+        Said::Text(first) => serde_json::from_str(&first).context("the arena's first words")?,
+        Said::Bytes(_) => anyhow::bail!("the arena did not say who I am"),
+    };
+    ensure!(!hello.you.is_empty(), "the arena did not say who I am");
+    seen.wants.store(hello.ticks, Relaxed);
     let now = || start.elapsed().as_millis() as u64;
     me.heard.store(now(), Relaxed);
+    seen.dial.fetch_max(dialed.elapsed().as_millis() as u32, Relaxed);
     here.fetch_add(1, Relaxed);
-    let (mut before, mut steered) = (None, now());
-    loop {
-        let Said::Bytes(news) = socket::next(&mut read).await? else { continue };
-        ensure!(news.len() == 14, "news of {} bytes", news.len());
-        let tick = u32::from_be_bytes([news[0], news[1], news[2], news[3]]);
-        if before.is_some_and(|before: u32| tick != before.wrapping_add(1)) {
-            seen.wrong.fetch_add(1, Relaxed);
+    let hear = async {
+        let mut before = None;
+        loop {
+            let Said::Bytes(news) = socket::next(&mut read).await? else { continue };
+            ensure!(news.len() == 14, "news of {} bytes", news.len());
+            let tick = u32::from_be_bytes([news[0], news[1], news[2], news[3]]);
+            if before.is_some_and(|before: u32| tick != before.wrapping_add(1)) {
+                seen.wrong.fetch_add(1, Relaxed);
+            }
+            before = Some(tick);
+            let present = u32::from_be_bytes([news[4], news[5], news[6], news[7]]);
+            if room.seats.is_some_and(|seats| present < seats) && seen.full.load(Relaxed) {
+                seen.apart.fetch_add(1, Relaxed);
+            }
+            seen.ticks.fetch_add(1, Relaxed);
+            let now = now();
+            let silence = (now - me.heard.swap(now, Relaxed)) as u32;
+            me.silence.fetch_max(silence, Relaxed);
+            me.lately.fetch_max(silence, Relaxed);
+            let heading = u16::from_be_bytes([news[12], news[13]]);
+            me.heading.store(heading.wrapping_add(u16::from_be_bytes([news[9], news[11]])), Relaxed);
         }
-        before = Some(tick);
-        seen.ticks.fetch_add(1, Relaxed);
-        let now = now();
-        let silence = (now - me.heard.swap(now, Relaxed)) as u32;
-        me.silence.fetch_max(silence, Relaxed);
-        me.lately.fetch_max(silence, Relaxed);
-        // Once in a while a player turns, by where they are: two copies of a player would not turn alike for long.
-        if now - steered > 1000 {
-            steered = now;
-            let heading =
-                u16::from_be_bytes([news[12], news[13]]).wrapping_add(u16::from_be_bytes([news[9], news[11]]));
-            socket::say(&mut write, &heading.to_be_bytes()).await?;
+    };
+    // Once a second a player turns, by where they are: two copies of a player would not turn alike for long. Also when
+    // nothing was heard: who only listens never learns that the machine is gone.
+    let steer = async {
+        loop {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            socket::say(&mut write, &me.heading.load(Relaxed).to_be_bytes()).await?;
         }
-    }
+    };
+    // Neither ends but with an error.
+    tokio::select! { end = hear => end, end = steer => end }
 }
 
 #[tokio::main]
 async fn main() -> Result<()> {
     let words = Words::parse();
     let (seen, start, here) = (Arc::new(Seen::default()), Instant::now(), Arc::new(AtomicU64::new(0)));
-    let arena: Arc<str> = words.arena.into();
+    let (host, port) = words.arena.rsplit_once(':').context("the arena is ADDRESS:PORT")?;
+    let port: u16 = port.parse()?;
+    // The room of a player, by the order they come in.
+    let room = |at: usize| {
+        let rooms = usize::from(words.rooms.unwrap_or(1));
+        let evenly = (words.players / rooms + usize::from(at % rooms < words.players % rooms)) as u32;
+        Room {
+            arena: format!("{host}:{}", port + (at % rooms) as u16),
+            seats: words.rooms.map(|_| words.seats.unwrap_or(evenly)),
+        }
+    };
     let (mut players, mut playing): (Vec<Arc<Player>>, _) = (Vec::new(), JoinSet::new());
     let (mut second, mut ticks, mut looked, mut full) = (0, 0, Instant::now(), None);
     let mut step = tokio::time::interval(Duration::from_millis(100));
@@ -119,11 +185,11 @@ async fn main() -> Result<()> {
         }
         let due = (start.elapsed().as_secs_f64() * words.ramp as f64) as usize;
         while players.len() < words.players.min(due) {
-            let me = Arc::new(Player { heard: 0.into(), silence: 0.into(), lately: 0.into() });
+            let me = Arc::new(Player::default());
+            let (room, seen, here) = (room(players.len()), seen.clone(), here.clone());
             players.push(me.clone());
-            let (arena, seen, here) = (arena.clone(), seen.clone(), here.clone());
             playing.spawn(async move {
-                let end = play(arena, me.clone(), seen.clone(), start, here).await.err();
+                let end = play(room, me.clone(), seen.clone(), start, here).await.err();
                 me.heard.store(0, Relaxed);
                 seen.lost.fetch_add(1, Relaxed);
                 let mut why = seen.why.lock().unwrap_or_else(|poison| poison.into_inner());
@@ -134,6 +200,9 @@ async fn main() -> Result<()> {
         }
         if full.is_none() && here.load(Relaxed) as usize >= words.players {
             full = Some(Instant::now());
+        }
+        if full.is_some_and(|full: Instant| full.elapsed() > Duration::from_secs(1)) {
+            seen.full.store(true, Relaxed);
         }
         if start.elapsed().as_secs() == second {
             continue;
@@ -152,7 +221,11 @@ async fn main() -> Result<()> {
             players: playing,
             lost,
             wrong: seen.wrong.load(Relaxed),
+            rooms: words.rooms,
+            apart: words.rooms.map(|_| seen.apart.load(Relaxed)),
+            dial: seen.dial.load(Relaxed),
             rate: (all - ticks) as f64 / looked.elapsed().as_secs_f64() / playing.max(1) as f64,
+            wants: seen.wants.load(Relaxed),
             silence: players.iter().map(quiet).max().unwrap_or(0),
             all: None,
         };
@@ -177,7 +250,11 @@ async fn main() -> Result<()> {
         players: here.load(Relaxed) as usize,
         lost,
         wrong: seen.wrong.load(Relaxed),
+        rooms: words.rooms,
+        apart: words.rooms.map(|_| seen.apart.load(Relaxed)),
+        dial: seen.dial.load(Relaxed),
         rate: seen.ticks.load(Relaxed) as f64 / start.elapsed().as_secs_f64() / players.len().max(1) as f64,
+        wants: seen.wants.load(Relaxed),
         silence: at(1.0),
         all: Some(Whole {
             p50: at(0.5),
@@ -187,5 +264,5 @@ async fn main() -> Result<()> {
         }),
     };
     println!("{}", serde_json::to_string(&report).context("the last report")?);
-    std::process::exit(i32::from(lost > 0 || report.wrong > 0));
+    std::process::exit(i32::from(lost > 0 || report.wrong > 0 || report.apart.is_some_and(|ticks| ticks > 0)));
 }

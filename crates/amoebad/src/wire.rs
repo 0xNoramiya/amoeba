@@ -113,6 +113,11 @@ pub fn place(packet: &[u8]) -> Option<([u8; 4], usize, u8)> {
     Some((packet[tcp + 4..tcp + 8].try_into().ok()?, end - payload, packet[tcp + 13] & (FIN | SYN | RST)))
 }
 
+/// Whether a packet opens a connection.
+pub fn dials(packet: &[u8]) -> bool {
+    parts(packet).is_some_and(|(tcp, ..)| packet[tcp + 13] & (SYN | ACK) == SYN)
+}
+
 /// A packet as frames of at most `mtu` bytes behind the Ethernet header, to `hardware`. All sums are made anew: a packet
 /// that never left this server comes without one.
 pub fn cut(packet: &[u8], hardware: [u8; 6], mtu: usize) -> Vec<Vec<u8>> {
@@ -193,6 +198,13 @@ pub mod tests {
         }
         assert_eq!(cut(&packet(1, 1, b""), [0; 6], 1500).len(), 1, "a bare acknowledgement is one too");
         assert!(cut(&whole[..60], [0; 6], 1500).is_empty(), "less than its header says");
+    }
+
+    #[test]
+    fn only_a_first_packet_dials() {
+        let with = |flags| segment([2, 0, 10, 64, 0, 3], &FLOW, [1, 2, 3, 4], flags);
+        assert!(dials(&with(SYN)));
+        assert!(!dials(&with(SYN | ACK)) && !dials(&with(ACK)) && !dials(&with(SYN)[..40]));
     }
 
     #[test]

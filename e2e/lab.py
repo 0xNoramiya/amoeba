@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """What the tests against the virtax on this server share. All a test makes carries the label amoeba.family=NAME, so tests
 with different names can run side by side, and each cleans up after itself."""
-import itertools, json, os, re, socket, subprocess, sys, time, signal
+import itertools, json, os, re, socket, subprocess, sys, threading, time, signal
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-T0 = time.monotonic(); PUBLIC = '10.45.15.238'; BUSYBOX = 'docker.io/library/busybox:1.37'
+T0 = time.monotonic(); PUBLIC = '10.45.15.238'; BUSYBOX, NODE = 'docker.io/library/busybox:1.37', 'docker.io/library/node:24-alpine'
 
 def say(*w): print(f'{time.monotonic() - T0:7.3f}s ', *w, flush=True)
 def sh(*w, check=True, **k):
@@ -31,6 +31,22 @@ def slowed(tap, ms):
     it = subprocess.Popen(['sudo', 'rig/late', name, str(ms)], stdout=subprocess.PIPE, text=True)
     if it.stdout.readline() != 'late\n': sys.exit('rig/late did not start')
     return it
+
+def daemon(): return sh('systemctl', 'show', '-P', 'MainPID', 'amoeba').strip()
+def killed(lab):
+    """Kills the daemon, and waits until it is back."""
+    before = daemon(); sh('sudo', 'kill', '-9', before)
+    for _ in range(100):
+        if daemon() not in ('0', before) and 'no daemon' not in str(amoeba('family', lab.mother, check=False)): return say(f'the daemon was {before} and is {daemon()}')
+        time.sleep(0.05)
+    sys.exit('the daemon did not come back')
+def order(m): return subprocess.Popen(['sudo', 'amoeba', 'divide', m], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+def at_the_gate(m):
+    """Orders a division, and returns as soon as its gate is shut."""
+    log = subprocess.Popen(['sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat', '-n', '0', '-f'], stdout=subprocess.PIPE, text=True); time.sleep(0.5); it = order(m)
+    for line in log.stdout:
+        if re.match(r' *(gate:|divided|called off)', line): break
+    log.stdout.close(); return it
 
 class Said:
     """A command inside a machine that outlives a restart of virtax's worker, and all it says."""
@@ -92,7 +108,11 @@ class Lab:
     def nothing_lost(self, what, callers, wait=90):
         """Waits for the callers' end and checks that nobody was lost, hung or told something wrong."""
         final = callers.until('FINAL', wait); self.is_(what, re.search(r'lost=0 hung=0 wrong=0 quiet_unanswered=0', final), final)
+    def public(self, port, to=7000):
+        """Callers from outside reach a port of the mother at this port of the server."""
+        vx('port', 'allocate', 'ports', 'tcp', '--port', str(port), '--to', f'{self.mother}:eth0:{to}', *self.label)
     def clean(self):
+        for port in json.loads(vx('port', 'list', *self.label, '--json'))['ports']: vx('port', 'release', port['id'], check=False)
         ours = lambda kind, label: [x['id'] for x in json.loads(vx(kind, 'list', *label, '--json'))[kind + 's']]
         # The first machine may be gone before her daughters.
         mothers = {*ours('machine', self.label), *([self.mother] if hasattr(self, 'mother') else [])}
@@ -106,3 +126,48 @@ class Lab:
             for x in ours(kind, self.label): vx(kind, 'remove', x, check=False)
     def gone(self, m): vx('machine', 'stop', '--force', '--wait', m, check=False); vx('machine', 'remove', m, check=False)
     def end(self): print('pass' if not self.bad else f'{self.bad} failed'); return self.bad > 0
+
+class Swarm:
+    """Players from a machine, who say once a second how they fare. `last` is the newest of it."""
+    n = itertools.count(1)
+    def __init__(self, lab, players, *more, heard=False):
+        self.m, self.pid, self.players, self.last = lab.outside, f'/swarm{next(Swarm.n)}.pid', players, None; self.more = {}
+        words = ['/swarm', f'{lab.address}:7000', '--players', players, '--seconds', 86400, *(['--rooms', lab.rooms] if lab.rooms > 1 else []), *more]
+        self.it = subprocess.Popen(['vx', 'machine', 'exec', self.m, '--', 'sh', '-c', f'echo $$ > {self.pid}; exec {" ".join(map(str, words))}'], stdout=subprocess.PIPE, text=True)
+        # What they say goes to the dish too.
+        self.dish = subprocess.Popen(['sudo', 'amoeba', 'heard', '-'], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True) if heard else None
+        threading.Thread(target=self.listen, daemon=True).start()
+    def listen(self):
+        for line in self.it.stdout:
+            self.last = json.loads(line)
+            if self.dish: self.dish.stdin.write(json.dumps({**self.last, **self.more}) + '\n'); self.dish.stdin.flush()
+    def all_there(self):
+        while not self.last or self.last['players'] < self.players:
+            if self.it.poll() is not None: sys.exit(f'the swarm has ended: {self.last}')
+            time.sleep(0.2)
+        return self.last
+    def well(self): s = self.last; return s['lost'] == s['wrong'] == s.get('apart', 0) == 0 and s['players'] == self.players
+    def leave(self): inside(self.m, 'sh', '-c', f'kill $(cat {self.pid})'); self.it.wait()
+
+class Arena(Lab):
+    """The arena in a mother with one processor, and a machine for swarms. With several rooms there is one at each port from 7000 on."""
+    def __init__(self, name, rooms=1):
+        self.name, self.rooms, self.label, self.bad = name, rooms, ['--label', f'amoeba.family={name}'], 0; self.clean()
+        self.network = self.made('network', 'create'); net = ['--net', f'eth0={self.network}']
+        disks = [self.made('disk', 'from-image', image) for image in (NODE, BUSYBOX)]
+        for disk in disks: vx('disk', 'wait', disk)
+        self.mother = self.made('machine', 'create', disks[0], '--name', 'arena', '--cpus', '1', '--memory', '512MiB', *net, '--service', 'amoeba', '--', 'sh', '-c', f'while [ ! -e /go ]; do sleep 0.1; done; exec node /arena.js 7000 {rooms}')
+        self.outside = self.made('machine', 'create', disks[1], '--name', 'swarm', *net, '--', 'sleep', '86400')
+        for m in (self.mother, self.outside): vx('machine', 'wait', m, 'running')
+        write(self.mother, 'demo/arena/arena.js'); write(self.outside, 'target/x86_64-unknown-linux-musl/release/swarm')
+        self.address = address(self.mother); inside(self.mother, 'touch', '/go')
+        while f':{6999 + rooms:04X} ' not in inside(self.mother, 'cat', '/proc/net/tcp', '/proc/net/tcp6'): time.sleep(0.05)
+        say(f'the arena is {self.mother}, at {self.address}, rooms at ports 7000 to {6999 + rooms}')
+    def where(self):
+        """The members who have players of each room, by the sockets of the machines themselves and nothing of ours."""
+        rooms = {}
+        for member in self.members():
+            for words in map(str.split, inside(member, 'cat', '/proc/net/tcp', '/proc/net/tcp6').splitlines()):
+                room = int(words[1].rsplit(':', 1)[1], 16) - 7000 if words[3] == '01' else -1
+                if 0 <= room < self.rooms: rooms.setdefault(room, set()).add(member)
+        return rooms

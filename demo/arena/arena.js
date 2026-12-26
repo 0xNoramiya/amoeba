@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
-// A game room. One thread, 30 ticks a second, and every player can bump into every other, so the more players there are
-// the longer a tick takes. It knows nothing of machines that divide: half its players hanging up at once is a bad day
-// like any other.
+// Game rooms, one at each port. One thread, 30 ticks a second for all of them, and every player can bump into every other
+// in the same room, so the more players there are the longer a tick takes. It knows nothing of machines that divide: half
+// its players hanging up at once is a bad day like any other.
 //
-//   node arena.js [PORT]
+//   node arena.js [PORT [ROOMS]]     the first room is at PORT, the next at the port after it
 //
-// Speaks WebSocket. First a text: {"you": "ADDRESS:PORT"}. Then, each tick, 14 bytes: the tick's number and how many
-// players are here (32 bits each, the highest byte first), and where you are (x, y, heading, 16 bits each).
+// Speaks WebSocket. First a text: {"you": "ADDRESS:PORT", "ticks": 30}, the number it wants to make a second. Then, each
+// tick, 14 bytes: the tick's number and how many players are in this room (32 bits each, the highest byte first), and
+// where you are (x, y, heading, 16 bits each).
 // A player may steer by sending a heading, 2 bytes.
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -14,11 +15,11 @@ import { createServer } from 'node:http';
 const TICKS = 30, SIZE = 65536, SPEED = 180, REACH = 220, TURN = 65536;
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const MOST_UNSENT = 1 << 20;
-const players = [];
 let tick = 0;
 
 class Player {
-  constructor(socket) {
+  constructor(room, socket) {
+    this.room = room;
     this.socket = socket;
     this.x = Math.random() * SIZE;
     this.y = Math.random() * SIZE;
@@ -27,6 +28,7 @@ class Player {
   }
 
   leave() {
+    const players = this.room;
     const at = players.indexOf(this);
     if (at < 0) return;
     players[at] = players.at(-1);
@@ -60,7 +62,7 @@ class Player {
   }
 }
 
-function move() {
+function move(players) {
   for (const player of players) {
     const angle = (player.heading / TURN) * 2 * Math.PI;
     player.x += Math.cos(angle) * SPEED;
@@ -81,7 +83,7 @@ function move() {
   }
 }
 
-function tell() {
+function tell(players) {
   for (const player of [...players]) {
     const news = Buffer.allocUnsafe(14);
     news.writeUInt32BE(tick, 0);
@@ -97,25 +99,36 @@ function tell() {
 let due = performance.now();
 function play() {
   tick = (tick + 1) >>> 0;
-  move();
-  tell();
+  for (const room of rooms) {
+    move(room);
+    tell(room);
+  }
   // Late is late: a tick that took too long is not made up for.
   due = Math.max(due + 1000 / TICKS, performance.now());
   setTimeout(play, due - performance.now());
 }
 
-const server = createServer((request, response) => response.writeHead(426, { Upgrade: 'websocket' }).end());
-server.on('upgrade', (request, socket) => {
-  const key = request.headers['sec-websocket-key'];
-  if (!key) return socket.destroy();
-  const accept = createHash('sha1').update(key + GUID).digest('base64');
-  socket.setNoDelay();
-  socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
-  const player = new Player(socket);
-  socket.on('data', (bytes) => player.hear(bytes));
-  for (const end of ['error', 'end', 'close']) socket.on(end, () => player.leave());
-  player.say(1, Buffer.from(JSON.stringify({ you: `${socket.remoteAddress.replace('::ffff:', '')}:${socket.remotePort}` })));
-  players.push(player);
-});
-server.listen(Number(process.argv[2] ?? 7000), '0.0.0.0', 4096, () => console.log('open'));
+function open(port) {
+  const room = [];
+  const server = createServer((request, response) => response.writeHead(426, { Upgrade: 'websocket' }).end());
+  server.on('upgrade', (request, socket) => {
+    const key = request.headers['sec-websocket-key'];
+    // Whoever has hung up since they asked has no address any more.
+    const { remoteAddress: address, remotePort } = socket;
+    if (!key || !address) return socket.destroy();
+    const accept = createHash('sha1').update(key + GUID).digest('base64');
+    socket.setNoDelay();
+    socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+    const player = new Player(room, socket);
+    socket.on('data', (bytes) => player.hear(bytes));
+    for (const end of ['error', 'end', 'close']) socket.on(end, () => player.leave());
+    player.say(1, Buffer.from(JSON.stringify({ you: `${address.replace('::ffff:', '')}:${remotePort}`, ticks: TICKS })));
+    room.push(player);
+  });
+  return new Promise((done) => server.listen(port, '0.0.0.0', 4096, () => done(room)));
+}
+
+const first = Number(process.argv[2] ?? 7000), count = Number(process.argv[3] ?? 1);
+const rooms = await Promise.all(Array.from({ length: count }, (_, at) => open(first + at)));
+console.log('open');
 play();

@@ -45,6 +45,11 @@ pub struct Home {
 }
 type Homes = [Home; MOST_HOMES];
 
+/// Who gets the newcomers of a port: whoever has the fewest callers.
+pub const ANYBODY: u32 = 0;
+/// Nobody yet: the group at this port is moving. Any other number is the tap of the member who has the group.
+pub const WAIT: u32 = u32::MAX;
+
 /// A port of the family at `door` whose connections may move.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
@@ -122,6 +127,13 @@ impl Owner {
     fn gated(member: u32) -> Self {
         Self { member, state: GATED, dialed: 0 }
     }
+    /// Of a caller who dials now, by the clock of the programs.
+    fn dialed_now(member: u32) -> Self {
+        let mut now = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+        // SAFETY: writes the time to where it is told.
+        unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &raw mut now) };
+        Self { dialed: now.tv_sec as u64 * 1_000_000_000 + now.tv_nsec as u64, ..Self::live(member) }
+    }
     pub fn is_gated(self) -> bool {
         self.state == GATED
     }
@@ -133,6 +145,9 @@ impl Owner {
 }
 
 impl Flow {
+    pub fn port(&self) -> u16 {
+        u16::from_be_bytes(self.port)
+    }
     pub fn is_from(&self, caller: SocketAddrV4) -> bool {
         self.caller == caller.ip().octets() && self.caller_port == caller.port().to_be_bytes()
     }
@@ -199,7 +214,7 @@ pub struct Programs {
     owners: HashMap<MapData, Flow, Owner>,
     /// The same map, for what aya has no call for.
     owners_raw: MapData,
-    ports: HashMap<MapData, Port, u8>,
+    ports: HashMap<MapData, Port, u32>,
     homes: HashMap<MapData, u32, Homes>,
     counted: PerCpuArray<MapData, u64>,
     as_she_would: ProgramFd,
@@ -326,10 +341,27 @@ impl Programs {
         Ok(self.members.keys().collect::<Result<_, _>>()?)
     }
 
-    /// Says which ports of the family at `door` have callers who may move. Only there are newcomers spread.
-    pub fn name_ports(&mut self, door: u32, ports: impl IntoIterator<Item = u16>) -> Result<()> {
+    /// Says who gets the newcomers of these ports of the family at `door`: a member, `ANYBODY`, or nobody while they
+    /// `WAIT`. Callers at a port that is not named never move.
+    pub fn send_newcomers<'a>(&mut self, door: u32, ports: impl IntoIterator<Item = &'a u16>, to: u32) -> Result<()> {
         for port in ports {
-            self.ports.insert(&Port { door, port: port.to_be_bytes(), pad: [0; 2] }, &1, 0)?;
+            self.ports
+                .insert(&Port { door, port: port.to_be_bytes(), pad: [0; 2] }, &to, 0)
+                .context("naming a port")?;
+        }
+        Ok(())
+    }
+
+    /// Who gets the newcomers of a port, if it is named.
+    pub fn newcomers(&self, door: u32, port: u16) -> Option<u32> {
+        self.ports.get(&Port { door, port: port.to_be_bytes(), pad: [0; 2] }, 0).ok()
+    }
+
+    /// Gives a newcomer whom the programs held to the member who has their group. An entry that says otherwise is of an
+    /// earlier connection from the same port.
+    pub fn welcome(&mut self, flow: &Flow, tap: u32) -> Result<()> {
+        if self.owner(flow).is_none_or(|owner| owner.member != tap) {
+            self.owners.insert(flow, &Owner::dialed_now(tap), 0)?;
         }
         Ok(())
     }

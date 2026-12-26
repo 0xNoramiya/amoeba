@@ -2,7 +2,8 @@
 //! What is said while the gate is shut, by the callers and by the daughter. It is kept, and played when the gate opens.
 //! Without it everybody waits for their own retransmission timer, which has doubled a few times by then.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
+use std::net::Ipv4Addr;
 use std::sync::Arc;
 
 use anyhow::Result;
@@ -11,7 +12,7 @@ use tokio::io::Interest;
 use tokio::io::unix::AsyncFd;
 
 use crate::daemon::Daemon;
-use crate::programs::{Flow, mtu_of};
+use crate::programs::{ANYBODY, Flow, WAIT, mtu_of};
 use crate::wire::{self, cut};
 
 /// All that is kept at most, in bytes. What does not fit is lost, and whoever said it says it again.
@@ -49,6 +50,12 @@ impl Held {
             }
             None => packets.push((by, packet.to_vec())),
         }
+    }
+
+    /// The connections to these ports of `address` of which something is kept.
+    pub fn at(&self, address: Ipv4Addr, ports: &BTreeSet<u16>) -> Vec<Flow> {
+        let there = |flow: &&Flow| flow.at == address.octets() && ports.contains(&flow.port());
+        self.packets.keys().filter(there).copied().collect()
     }
 
     fn take(&mut self, flow: &Flow) -> Vec<(By, Vec<u8>)> {
@@ -93,16 +100,25 @@ pub async fn listen(reports: RingBuf<MapData>, daemon: Arc<Daemon>) -> Result<()
 }
 
 impl Daemon {
-    /// Keeps a packet while its gate is shut. The gate may have opened since the program saw it: then it is played now.
+    /// Keeps a packet while its gate is shut, or a newcomer's while the group is moving. That may be over since the
+    /// program saw it: then it is played now.
     fn hold(&self, flow: Flow, by: By, packet: &[u8]) {
-        let programs = self.programs();
+        let door = self.door_at(flow.at.into()).filter(|_| by == By::Caller && wire::dials(packet));
         // Under the lock of the programs, so that no gate opens between the look and the keeping.
-        if programs.owner(&flow).is_some_and(|owner| owner.is_gated()) {
+        let mut programs = self.programs();
+        let home = door.and_then(|door| programs.newcomers(door, flow.port()));
+        if home == Some(WAIT) || programs.owner(&flow).is_some_and(|owner| owner.is_gated()) {
             self.held().keep(flow, by, packet);
-        } else {
-            drop(programs);
-            self.say(&flow, by, packet);
+            return;
         }
+        if let Some(home) = home.filter(|home| *home != ANYBODY)
+            && let Err(error) = programs.welcome(&flow, home)
+        {
+            // They dial again, and the programs know where to then.
+            return println!("a newcomer who waited is not let in: {error:#}");
+        }
+        drop(programs);
+        self.say(&flow, by, packet);
     }
 
     /// Plays what was held of these connections, now that their gate is open again.

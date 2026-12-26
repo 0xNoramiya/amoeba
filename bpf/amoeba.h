@@ -20,6 +20,10 @@ struct member {
 struct home { __u32 tap, callers; };
 struct homes { struct home of[MOST_HOMES]; }; /* the first without a tap ends them */
 struct port { __u32 door; __u16 port, _pad; }; /* a port the owner named: its connections may move */
+/* Who gets its newcomers: whoever has the fewest callers, or one member's tap when the port is a group's, or nobody for
+ * now, because the group is moving. */
+enum { ANYBODY = 0 };
+#define WAIT 0xffffffff
 struct flow { __u32 at, caller; __u16 caller_port, port; }; /* at: the machine's end */
 enum { LIVE = 0, GATED = 1 };
 struct owner { __u32 member, state; __u64 dialed; }; /* dialed: when the caller last sent a SYN. A port is used again */

@@ -11,7 +11,7 @@ It is meant for machines that are your own.
 
 ## What the daughter is
 
-- She has that one caller, and gets no newcomers. She does not divide, and a watched family does not count her.
+- She has that one caller, and gets no newcomers. If the caller was in a group (`docs/divide.md`), they are taken out of it, and the others stay together. She does not divide, and a watched family does not count her.
 - She reaches nobody. virtax gives her no way to the outside (`Egress::Nothing`), and our program at her tap drops whatever is not ARP or part of a connection of the family that is hers. virtax's rule alone would leave her the other machines on her network.
 - With `--swap`, secrets in her are replaced by fakes before the caller hears from her. The file has a secret and a fake of the same length on each line, 8 bytes or more. They are replaced in every file and in the memory of every process, again and again until a search finds none. If one is left, the division is called off and the caller stays where they are.
 - virtax's own secrets are taken off her, whether you swap or not: from then on virtax tells her none. When you change one because of that caller, the mother gets the new one and the daughter does not. The files virtax wrote before are still there, with the real value: name it in the file of `--swap`.

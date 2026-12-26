@@ -2,7 +2,7 @@
 //! The dish: one page that shows the families as they are, for anybody who may see it. It takes no orders and knows no
 //! addresses: a connection is a number there, made with a key that nobody is told.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::hash::{BuildHasher, RandomState};
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -86,13 +86,24 @@ impl Daemon {
             // One who is not born yet has no callers written down, not even none.
             let members = family.members.iter().filter_map(|member| {
                 let of = of?;
+                let mut callers = of.callers.get(&member.tap)?.clone();
+                // Those of a group next to each other, and whoever is in none at the end.
+                let place = |flow: &Flow| family.group_of(flow).unwrap_or(usize::MAX);
+                callers.sort_by_key(place);
+                let mut groups: BTreeMap<usize, usize> = BTreeMap::new();
+                callers
+                    .iter()
+                    .filter_map(|flow| family.group_of(flow))
+                    .for_each(|at| *groups.entry(at).or_default() += 1);
                 Some(json!({
                     "machine": member.machine,
                     "generation": member.generation,
                     "mother": member.mother,
                     "leaving": member.leaving,
                     "load": of.loads.get(&member.tap).map(|load| load.round()),
-                    "callers": self.dish.numbers(of.callers.get(&member.tap)?),
+                    "callers": self.dish.numbers(&callers),
+                    // Which groups she has callers of, and how many: the callers above, in this order.
+                    "groups": groups.into_iter().collect::<Vec<_>>(),
                 }))
             });
             json!({ "id": family.id(), "members": members.collect::<Vec<_>>() })

@@ -3,7 +3,55 @@
 import assert from 'node:assert';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { connect } from 'node:net';
 import { test } from 'node:test';
+
+test('a player hears of the players in the same room, and of no others', async () => {
+  const port = 18000 + Math.floor(Math.random() * 1000);
+  const arena = spawn(process.execPath, [new URL('arena.js', import.meta.url).pathname, port, 3], { stdio: ['ignore', 'pipe', 'inherit'] });
+  try {
+    await once(arena.stdout, 'data');
+    const heard = [2, 1, 0].flatMap((many, room) => Array.from({ length: many }, async () => {
+      const player = new WebSocket(`ws://127.0.0.1:${port + room}/`);
+      player.binaryType = 'arraybuffer';
+      const ticks = [];
+      await new Promise((done, failed) => {
+        player.onmessage = ({ data }) => typeof data === 'string' || ticks.push(new DataView(data)) < 40 || done();
+        player.onclose = player.onerror = () => failed(new Error('the arena hung up'));
+      });
+      assert.equal(ticks.at(-1).getUint32(4), many);
+    }));
+    await Promise.all(heard);
+  } finally {
+    arena.kill();
+  }
+});
+
+// It happens in each half of a machine that divides while players are coming in.
+test('a player who hangs up while they are let in takes nobody along', async () => {
+  const port = 19000 + Math.floor(Math.random() * 1000);
+  const arena = spawn(process.execPath, [new URL('arena.js', import.meta.url).pathname, port], { stdio: ['ignore', 'pipe', 'inherit'] });
+  try {
+    await once(arena.stdout, 'data');
+    const player = connect(port, '127.0.0.1');
+    await once(player, 'connect');
+    // Its request and its reset are both there when the arena looks.
+    arena.kill('SIGSTOP');
+    player.write('GET / HTTP/1.1\r\nHost: arena\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\n\r\n');
+    await new Promise((done) => setTimeout(done, 100));
+    player.resetAndDestroy();
+    await new Promise((done) => setTimeout(done, 100));
+    arena.kill('SIGCONT');
+    const other = new WebSocket(`ws://127.0.0.1:${port}/`);
+    await new Promise((done, failed) => {
+      other.onmessage = done;
+      other.onclose = other.onerror = () => failed(new Error('the arena is gone'));
+    });
+  } finally {
+    arena.kill('SIGCONT');
+    arena.kill();
+  }
+});
 
 // A place or a heading just under 65536 does not fit in 16 bits unless it is cut to a whole number.
 for (const [name, random] of [['the last place of all', 0.99999999], ['the first', 0], ['any', null]]) {

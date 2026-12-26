@@ -1,0 +1,10 @@
+# python3 e2e/rooms.py ports, 2026-12-26, 8 vCPU, kernel 6.18.0-boxd6, virtax 0.1.21. The daemon of commit eaef339, which knows no groups.
+# "apart" counts the ticks in which a player was told of fewer players than the room has.
+ 11.045s  the arena is mch_ea84b79521d5fc74e62b, at 10.64.0.2, rooms at ports 7000 to 7007
+ 11.124s  mch_ea84b79521d5fc74e62b is the first of a family at 10.64.0.2
+ 15.327s  pass: every room is whole: {'second': 4, 'players': 200, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 0, 'rate': 29.99673152613618, 'silence': 49}
+ 17.050s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 17.050s  ms: searched 222, written ahead 294, listed 39, gate 0, capture 2, point ready 64, disks 3, placed 2, running 392, born 4, admit 1, open 6, reap 669, release 12 | gate shut 468
+ 20.051s  FAIL: and still is after a division: {'second': 8, 'players': 200, 'lost': 0, 'wrong': 0, 'rooms': 8, 'apart': 16174, 'rate': 30.004249441839946, 'silence': 43}
+1 failed
+exit 1

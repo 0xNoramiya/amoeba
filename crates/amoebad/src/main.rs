@@ -6,6 +6,7 @@ mod daemon;
 mod dish;
 mod divide;
 mod family;
+mod groups;
 mod held;
 mod programs;
 mod record;
@@ -13,6 +14,7 @@ mod strays;
 mod tend;
 mod wire;
 
+use std::collections::BTreeSet;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
@@ -130,6 +132,7 @@ fn show_family(it: &Shown) {
         println!("  divides above {above}% and shrinks below {below}%, after {seconds} s, up to {at_most} members");
     }
     println!("  {:<26} {:<10} {:<15} {:>8} {:>6}", "MACHINE", "GENERATION", "ADDRESS", "CALLERS", "LOAD");
+    let together = |ports: &BTreeSet<u16>| ports.iter().map(ToString::to_string).collect::<Vec<_>>().join(",");
     let of = it.connections.iter().zip(&it.loads);
     for (member, (callers, load)) in it.family.members.iter().zip(of) {
         let callers = callers.map_or("?".into(), |callers| callers.to_string());
@@ -143,5 +146,10 @@ fn show_family(it: &Shown) {
             "  {:<26} {:<10} {:<15} {callers:>8} {load:>6}{more}",
             member.machine, member.generation, member.address
         );
+        let groups = it.family.groups_of(member.tap).into_iter().map(|at| together(&it.family.groups[at].ports));
+        let groups: Vec<String> = groups.collect();
+        if !groups.is_empty() {
+            println!("    has the groups at {}", groups.join(" "));
+        }
     }
 }

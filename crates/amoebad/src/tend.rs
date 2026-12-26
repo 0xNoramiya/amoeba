@@ -69,6 +69,8 @@ struct Processors {
 pub struct Look {
     pub tap: u32,
     pub callers: usize,
+    /// Whether two of them at least can go different ways.
+    pub can_part: bool,
     pub load: Option<f64>,
     pub leaving: bool,
 }
@@ -111,10 +113,10 @@ impl Judge {
         self.idle = easy.then(|| self.idle.unwrap_or(now));
 
         let load = |look: &&&Look| look.load.unwrap_or_default();
-        // One caller cannot be halved.
+        // One caller cannot be halved, nor one group.
         let busiest = staying
             .iter()
-            .filter(|look| look.callers > 1 && self.busy.get(&look.tap).is_some_and(lasted))
+            .filter(|look| look.can_part && self.busy.get(&look.tap).is_some_and(lasted))
             .max_by(|one, other| load(one).total_cmp(&load(other)));
         let wish = match (busiest, leaving) {
             (Some(_), Some(leaving)) => Some(Wish::Keep(leaving.tap)),
@@ -170,9 +172,11 @@ impl Daemon {
         let asked = Instant::now();
         let seen = self.seen(&family).await;
         let looks = self.keep_up(&family, &seen, asked)?;
+        self.rehome(&family, &looks)?;
+        let family = self.family_of(id)?;
         for member in family.members.iter().filter(|member| member.leaving) {
             let entries = self.programs().owned()?.values().filter(|owner| owner.member == member.tap).count();
-            if entries == 0 && seen[&member.tap].is_ok() {
+            if entries == 0 && seen[&member.tap].is_ok() && family.groups_of(member.tap).is_empty() {
                 self.part(&family, &member.machine).await?;
                 return Ok(None);
             }
@@ -207,7 +211,8 @@ impl Daemon {
         let read = Instant::now();
         for member in &family.members {
             let Ok(seen) = &seen[&member.tap] else {
-                looks.push(Look { tap: member.tap, callers: usize::MAX, load: None, leaving: member.leaving });
+                let leaving = member.leaving;
+                looks.push(Look { tap: member.tap, callers: usize::MAX, can_part: true, load: None, leaving });
                 continue;
             };
             let there: BTreeSet<Flow> = seen.live.iter().chain(&seen.passing).map(|socket| (*socket).into()).collect();
@@ -219,7 +224,8 @@ impl Daemon {
             let live = seen.live.iter().map(|socket| (socket, Flow::from(*socket)));
             let hers = live.filter(|(it, flow)| family.is_caller(member.tap, it, owned.get(flow).copied()));
             let callers: Vec<Flow> = hers.map(|(_, flow)| flow).collect();
-            looks.push(Look { tap: member.tap, callers: callers.len(), load: None, leaving: member.leaving });
+            let (can_part, leaving) = (family.can_part(&callers), member.leaving);
+            looks.push(Look { tap: member.tap, callers: callers.len(), can_part, load: None, leaving });
             theirs.insert(member.tap, callers);
         }
         let mut tended = self.tended();
@@ -364,7 +370,7 @@ mod tests {
     const WATCH: Watch = Watch { above: 85, below: 30, seconds: 5, at_most: 3 };
 
     fn look(tap: u32, callers: usize, load: f64) -> Look {
-        Look { tap, callers, load: Some(load), leaving: false }
+        Look { tap, callers, can_part: callers > 1, load: Some(load), leaving: false }
     }
 
     /// The first wish of a family that looks the same for `seconds`, and when it came.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Milestone 4: the daemon divides machines on real virtax, with 200 connections on them.
+"""The daemon divides machines on real virtax, with 200 connections on them.
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/divide.py WHAT
   plain      a division, then one of the daughter, then the rules of retiring
   no-room    the daughter does not fit on the worker, which gives out twice its 31 GiB
@@ -15,20 +15,6 @@ what = sys.argv[1]; TALKING, QUIET = 150, 50
 
 def judged(lab, d, moved=100): return lab.judged(d, moved)
 spread, left_over = Lab.spread, Lab.left_over
-def daemon(): return sh('systemctl', 'show', '-P', 'MainPID', 'amoeba').strip()
-def killed(lab):
-    before = daemon(); sh('sudo', 'kill', '-9', before)
-    for _ in range(100):
-        if daemon() not in ('0', before) and 'no daemon' not in str(amoeba('family', lab.mother, check=False)): return say(f'the daemon was {before} and is {daemon()}')
-        time.sleep(0.05)
-    sys.exit('the daemon did not come back')
-def order(m): return subprocess.Popen(['sudo', 'amoeba', 'divide', m], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-def at_the_gate(m):
-    """Orders a division, and returns as soon as its gate is shut."""
-    log = subprocess.Popen(['sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat', '-n', '0', '-f'], stdout=subprocess.PIPE, text=True); time.sleep(0.5); it = order(m)
-    for line in log.stdout:
-        if re.match(r' *(gate:|divided|called off)', line): break
-    log.stdout.close(); return it
 class Stalled:
     def __enter__(self): self.worker = sh('systemctl', 'show', '-P', 'MainPID', 'virtax-worker').strip(); sh('sudo', 'kill', '-STOP', self.worker)
     def __exit__(self, *_): sh('sudo', 'kill', '-CONT', self.worker)

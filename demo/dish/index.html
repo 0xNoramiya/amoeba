@@ -21,6 +21,11 @@
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
   header, footer { position: relative; pointer-events: none; }
   h1 { font-size: clamp(1.6rem, 1rem + 2.6vw, 3.5rem); font-weight: 500; line-height: 1.12; letter-spacing: -0.02em; max-width: 21ch; text-wrap: balance; }
+  #rate { max-width: 27rem; }
+  #rate b { font-weight: 600; }
+  #rate > div { position: relative; height: 5px; margin-top: 0.5rem; background: color-mix(in srgb, var(--ink) 22%, transparent); }
+  #rate i { position: absolute; inset: 0 auto 0 0; background: var(--ink); }
+  #rate s { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--ink); }
   header p { margin-top: 0.7rem; max-width: 44ch; font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.375rem); }
   footer { display: flex; justify-content: space-between; align-items: end; gap: 2rem; }
   #scale { flex: none; font-size: 0.9375rem; }
@@ -35,6 +40,7 @@
 <canvas id="field" role="img" aria-label="Machines as cells, their connections as grains. A cell pinches while the gate of a division is shut."></canvas>
 <header>
   <h1 id="now">Waiting for the daemon.</h1>
+  <div id="rate" hidden><p></p><div><i></i><s></s></div></div>
   <p id="say"></p>
 </header>
 <span></span>
@@ -80,7 +86,7 @@ function grain(id, home) {
     // A newcomer drifts in from outside the cell.
     const turn = Math.random() * 7, far = home.size + 60 + Math.random() * 60;
     const r = Math.sqrt(Math.random()), t = Math.random() * 2 * Math.PI;
-    it = { id, home, u: r * Math.cos(t), v: r * Math.sin(t), x: home.x + Math.cos(turn) * far, y: home.y + Math.sin(turn) * far, going: false, faded: 0, seed: Math.random() * 9, moves: 0 };
+    it = { id, home, u: r * Math.cos(t), v: r * Math.sin(t), x: home.x + Math.cos(turn) * far, y: home.y + Math.sin(turn) * far, going: false, faded: 0, seed: Math.random() * 9, moves: 0, group: null, at: { x: 0, y: 0, size: 1 } };
     grains.set(id, it);
   }
   return it;
@@ -92,10 +98,37 @@ function look(families) {
     const it = cell(member.machine);
     Object.assign(it, { load: member.load, leaving: member.leaving, callers: member.callers.length, gone: false });
     present.add(it.id);
-    for (const id of member.callers) { const g = grain(id, it); g.home = it; g.lost = false; here.add(id); }
+    // They come group by group, and whoever is in none last.
+    const groups = (member.groups ?? []).flatMap(([group, many]) => Array(many).fill(group));
+    member.callers.forEach((id, at) => { const g = grain(id, it); g.home = it; g.lost = false; g.group = groups[at] ?? null; here.add(id); });
   }
   for (const it of cells.values()) if (!present.has(it.id)) it.gone = true;
   for (const it of grains.values()) if (!here.has(it.id)) it.lost = true;
+  arrange();
+}
+
+// So many places in a circle of 1, all of one size, and with a gap between them.
+const plans = new Map();
+function plan(n) {
+  if (!plans.has(n)) {
+    const ring = (many) => Array.from({ length: many }, (_, i) => [1, i / many * 2 * Math.PI]);
+    const spots = (n === 1 ? [[0, 0]] : n < 7 ? ring(n) : n < 10 ? [[0, 0], ...ring(n - 1)] : Array.from({ length: n }, (_, i) => [Math.sqrt((i + 0.5) / n), i * 2.4])).map(([far, turn]) => [far * Math.cos(turn), far * Math.sin(turn)]);
+    const near = Math.min(...spots.flatMap(([x, y], i) => spots.slice(i + 1).map(([p, q]) => Math.hypot(x - p, y - q))));
+    const size = n === 1 ? 1 : near / (2 + near);
+    plans.set(n, spots.map(([x, y]) => ({ x: x * (1 - size), y: y * (1 - size), size: n === 1 ? 1 : size * 0.84 })));
+  }
+  return plans.get(n);
+}
+
+// Those of a group lie together, each group in a place of its own in the cell, or in the half of it that they go to.
+function arrange() {
+  const sides = new Map(), side = (g) => g.home.id + g.going;
+  for (const g of grains.values()) if (g.group !== null && !g.lost) {
+    if (!sides.has(side(g))) sides.set(side(g), new Set());
+    sides.get(side(g)).add(g.group);
+  }
+  for (const [id, groups] of sides) { const places = plan(groups.size); sides.set(id, new Map([...groups].sort((a, b) => a - b).map((group, at) => [group, places[at]]))); }
+  for (const g of grains.values()) if (!g.lost) g.at = sides.get(side(g))?.get(g.group) ?? plan(1)[0];
 }
 
 const steps = {
@@ -108,6 +141,7 @@ const steps = {
     it.angle = Math.hypot(x, y) > 1e-4 ? Math.atan2(y, x) + Math.PI / 2 : (wide < high ? Math.PI / 2 : 0) + Math.random() - 0.5;
     it.shut = performance.now();
     for (const id of moving) { const g = grains.get(id); if (g) g.going = true; }
+    arrange();
   },
   opened(mother, { daughter, shut_ms }) {
     const it = cells.get(mother);
@@ -120,6 +154,7 @@ const steps = {
       if (mine.has(g.id)) you.divisions++;
       if (g.going) { g.home = her; g.going = false; her.callers++; it.callers--; g.moves++; }
     }
+    arrange();
     notes.push({ at: performance.now(), of: her, text: `the gate was shut for ${shut_ms} ms` });
   },
   'called off'(mother) {
@@ -127,6 +162,7 @@ const steps = {
     if (!it) return;
     it.shut = 0;
     for (const g of grains.values()) if (g.home === it) g.going = false;
+    arrange();
     notes.push({ at: performance.now(), of: it, text: 'the division was called off' });
   },
   retired(machine) { const it = cells.get(machine); if (it) it.gone = true; },
@@ -177,8 +213,16 @@ function tell() {
   const callers = live.reduce((sum, it) => sum + it.callers, 0);
   $('now').textContent = live.length ? `${many(live.length, 'machine holds', 'machines hold')} ${many(callers, 'connection', 'connections')}.` : 'No family yet.';
   const said = callersSay?.said, fresh = callersSay && (callersSay.ago < 5 || said.all);
+  $('rate').hidden = !live.length || !fresh;
+  if (fresh) {
+    const { rate, wants, alone } = said, now = document.createElement('b'), [words, bar] = $('rate').children, [made, before] = bar.children;
+    now.textContent = rate.toFixed(1);
+    words.replaceChildren(now, ` ticks a second${wants ? `, and the game wants ${wants}` : ''}.${alone && live.length > 1 ? ` One machine alone made ${alone.toFixed(1)}.` : ''}`);
+    bar.hidden = !wants; before.hidden = !alone || live.length < 2;
+    made.style.width = Math.min(100, 100 * rate / wants) + '%'; before.style.left = 100 * alone / wants + '%';
+  }
   $('say').textContent = !live.length ? 'Start one with: amoeba adopt MACHINE --port PORT' : !fresh ? '' :
-    `${said.lost ? many(said.lost, 'caller was', 'callers were') + ' cut off' : 'No caller was cut off'}. They hear ${said.rate.toFixed(1)} ticks a second, and in the last second nobody waited longer than ${said.silence.toLocaleString('en')}\u00a0ms.`;
+    `${said.lost ? many(said.lost, 'caller was', 'callers were') + ' cut off' : 'No caller was cut off'}${!said.rooms ? '' : said.apart ? ', but a room was split' : `, and none of the ${said.rooms} rooms was split`}. In the last second nobody waited longer than ${said.silence.toLocaleString('en')}\u00a0ms.`;
   $('scale').hidden = !live.length;
   $('scale').firstElementChild.style.width = 2 * across(100) + 'px';
   if (player) {
@@ -220,7 +264,7 @@ function draw(now) {
   const area = live.reduce((sum, it) => sum + (it.gone ? 0 : it.callers + 4), 0) * Math.PI;
   const small = wide < 640, room = small ? { x: wide / 2, y: high * 0.52, w: wide * 0.94, h: high * 0.46 } : { x: wide * 0.6, y: high * 0.5, w: wide * 0.72, h: high * 0.8 };
   if (area) unit += (Math.min(Math.sqrt(room.w * room.h * 0.3 / area), Math.min(room.w, room.h) / 14) - unit) * Math.min(1, dt * 1.5);
-  const words = [$('now'), $('say'), $('scale'), $('you')].filter((it) => it.textContent.trim() && !it.hidden).map((it) => { const all = document.createRange(); all.selectNodeContents(it); return all.getBoundingClientRect(); });
+  const words = [$('now'), $('rate'), $('say'), $('scale'), $('you')].filter((it) => it.textContent.trim() && !it.hidden).map((it) => { const all = document.createRange(); all.selectNodeContents(it); return all.getBoundingClientRect(); });
   for (const it of live) {
     it.size += ((it.gone ? 0 : across(it.callers)) - it.size) * Math.min(1, dt * 3);
     if (it.gone && it.size < 2) { cells.delete(it.id); continue; }
@@ -263,7 +307,7 @@ function draw(now) {
     if (!g.lost) g.faded = 0;
     const it = g.home, p = it.pinch, side = g.going ? 1 : -1, sway = calm.matches ? 0 : Math.sin(now / 900 + g.seed * 7) * 0.05;
     // Whole: anywhere in the circle. Pinched: in the lobe of whoever will have it.
-    const along = (g.u + sway) * it.size * (0.88 - 0.36 * p) + side * p * 0.8 * it.size * stretch(p), over = (g.v - sway) * it.size * (0.88 - 0.36 * p);
+    const along = (g.at.x + (g.u + sway) * g.at.size) * it.size * (0.88 - 0.36 * p) + side * p * 0.8 * it.size * stretch(p), over = (g.at.y + (g.v - sway) * g.at.size) * it.size * (0.88 - 0.36 * p);
     const c = Math.cos(it.angle), s = Math.sin(it.angle), pull = Math.min(1, dt * (it.shut ? 16 : 9));
     g.x += (it.x + along * c - over * s - g.x) * pull; g.y += (it.y + along * s + over * c - g.y) * pull;
     if (mine.has(g.id)) { me = g; continue; }

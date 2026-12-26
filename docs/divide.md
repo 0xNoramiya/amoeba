@@ -9,7 +9,7 @@ divide: make two machines of one that runs, and give each half of its callers
 
 ## Synopsis
 
-    amoeba adopt MACHINE --port PORT...
+    amoeba adopt MACHINE --port PORT... --group PORTS...
     amoeba divide MACHINE
     amoeba isolate MACHINE --caller ADDRESS:PORT [--swap FILE]
 
@@ -23,23 +23,55 @@ Both halves also hold every TCP connection the mother had. A connection has one 
 - whatever one end was told has arrived was received by the half that keeps the connection;
 - the other half's copy is closed with a reset, as if the caller had gone.
 
-Half of the connections move to the daughter (with `isolate` one of them): those to the *family address* on the ports named with `adopt`. The family address is that of the first machine, and all her descendants hold it. Connections that are still being opened or closed stay with the mother, and so does everything else.
+The callers are the connections to the *family address* on the ports named with `adopt`. The family address is that of the first machine, and all her descendants hold it. Half of the callers move to the daughter (with `isolate` one of them). Everything else stays with the mother.
 
-A division goes through these steps. Each is there because of what happens without it; the last column was measured on virtax by leaving it out (`docs/virtax-notes.md`, `docs/evidence/m1/`).
+- At a port named with `--port` each connection is by itself. Every second one moves. Those still being opened or closed stay with the mother.
+- `--group` names connections that belong together. A *group* is all connections at one port, or at a few: `7000` is a group, `7000,7001` is one group at two ports, `7000-7007` is eight groups. A group moves whole, with those who are just coming or going, or stays whole. The mother and the daughter each get whole groups, shared out so that both have as near to half of the callers as that allows. Newcomers to a group are led to the member who has it.
+
+Who names no group has none, and nothing changes for them.
+
+A division goes through these steps. Each is there because of what happens without it; the last column was measured on virtax by leaving it out (`docs/virtax-notes.md`, `docs/evidence/m1/`), except for step 3, which we have not tried without.
 
 | | Step | Without it |
 |---|---|---|
 | 1 | *Prepare.* The mother notes the family address, so that the daughter wakes up knowing it, and where in her memory the generators are that the daughter has to seed anew. | The daughter has another address than her connections, and none of them lives on. |
 | 2 | *Write ahead.* Her memory goes to the pool once, as a point nobody uses. | Nothing breaks. The gate stays shut for as long as all of her memory takes to write, not only what changed since: `docs/pause.md`. |
-| 3 | *Gate.* No packet of a moving connection passes, in either direction. What is said meanwhile is held. | Callers hear answers the daughter does not know she gave, and hang. |
-| 4 | *Capture.* The mother's memory and disks at one instant, as a virtax point. | |
-| 5 | *Birth.* A machine is started from the point. | |
-| 6 | *Admit.* Our programs, at her tap since before she runs, are told that she is a member. | virtax drops what she says in the family's name. |
-| 7 | *Open.* The moving connections are hers. What the callers said behind the gate is passed on to her, and what she said to them. | |
-| 8 | *Reap.* Each half's copies of the other's connections are reset, from outside. | They stay for as long as the program lets them, half of all it thinks it has. |
-| 9 | *Release.* The daughter gives up addresses she only borrowed. Both points are removed. | |
+| 3 | *Halt.* If the mother has groups, the first packets of newcomers to them are held from here on. Then she is asked who is connected. | Who dials between the question and the gate would be with the mother, and the rest of the group with the daughter. |
+| 4 | *Gate.* Newcomers to the groups that stay are let in again. No packet of a moving connection passes, in either direction. What is said meanwhile is held. | Callers hear answers the daughter does not know she gave, and hang. |
+| 5 | *Capture.* The mother's memory and disks at one instant, as a virtax point. | |
+| 6 | *Birth.* A machine is started from the point. | |
+| 7 | *Admit.* Our programs, at her tap since before she runs, know her as a member. She is written down as one, and as the one who has the groups that move. | virtax drops what she says in the family's name. |
+| 8 | *Open.* The moving connections are hers. What the callers said behind the gate is passed on to her, and what she said to them. So are the newcomers to her groups. | |
+| 9 | *Reap.* Each half's copies of the other's connections are reset, from outside. | They stay for as long as the program lets them, half of all it thinks it has. |
+| 10 | *Release.* The daughter gives up addresses she only borrowed. Both points are removed. | |
 
 Up to the opening a division can be called off: nothing reached either end of the moving connections since the gate was shut, so the mother carries on with all of them, and hears what the callers said meanwhile. From the opening on there is no way back, for each connection by itself.
+
+### What becomes of a packet
+
+Two programs decide this at each member's tap (`bpf/amoeba.bpf.c`; `make decide` tries every line of it). What a line leaves to virtax, virtax's own program judges next. Callers' packets all come in at the tap of the first machine, the *door*.
+
+On its way to a machine:
+
+| The packet | What becomes of it |
+|---|---|
+| is not TCP to the family address, or an ICMP error about it | left to virtax |
+| dials a port of a group that is moving | held, and dropped |
+| dials a port of a group | goes to the member who has the group, and that is written down |
+| dials a port named by itself | goes to the member with the fewest callers, and that is written down |
+| belongs to a connection nobody was given | left to virtax: it is the first machine's |
+| belongs to a connection behind the gate | held, and dropped |
+| belongs to the connection of a member | goes to her tap |
+
+On its way from a machine:
+
+| The packet | What becomes of it |
+|---|---|
+| says something in her own name | left to virtax. If she is isolated, dropped unless it is ARP |
+| belongs to a connection behind the gate | dropped. If the daughter says it, held as well |
+| belongs to a connection of hers | goes out at the door, as if the first machine said it |
+| belongs to a connection nobody was given, at the door | left to virtax |
+| is anything else | dropped: it is a copy's. The daemon is told what number a reset for it must carry |
 
 ### The daughter differs from the mother in the following ways
 
@@ -56,7 +88,7 @@ Up to the opening a division can be called off: nothing reached either end of th
 - Everything else. Processes and their ids, threads, open files and their offsets, locks, mounts, pipes and connections inside the machine: each half has all of them, and neither knows of the other's.
 - What virtax lets the mother reach: the daughter gets the same egress rules. virtax itself would give a copy all of the outside.
 - Secrets virtax gives the mother. The daughter has them too, and gets the new value when one is changed. One who is isolated does not.
-- Listening sockets. Both halves accept. New callers go to whichever member has the fewest.
+- Listening sockets. Both halves accept. New callers go to whichever member has the fewest, and those of a group to where it is.
 - Timers, queues being consumed, cron jobs. What the mother did on her own account, both do from now on.
 - Random numbers a program made before the copy and has not used yet, and generators seeded once in its own code. Node keeps 128 UUIDs ready, and both halves hand out the same ones. `Math.random` goes on the same way in both.
 
@@ -66,6 +98,7 @@ Up to the opening a division can be called off: nothing reached either end of th
 
 - the machine belongs to no family, is leaving hers, or is isolated;
 - the family has 32 members;
+- all her callers are in one group, which is never split. A family that is watched does not try;
 - virtax refuses the capture, a disk or the start, for instance because the worker has no memory left;
 - a region of her memory consists of 64 layers already. We have not seen it happen. See Bugs;
 - the daughter does not report, or reports that a program in her still draws what her mother's does.
@@ -79,6 +112,18 @@ A connection's pause is the time its gate is shut, and a few milliseconds. How l
 Up to 16 MiB are held behind a gate, for all divisions at once. What does not fit is dropped, as everything was before, and said again by whoever said it when their retransmission timer runs out.
 
 The mother's program is not asked, and needs no change. It does need to survive that half its callers vanish at once, and two copies of it have to make sense. Divide a database and you have two databases.
+
+### Groups
+
+A group is known by its port because newcomers have to be told apart by their first packet, and that says who calls and which port. What room they want they say later, when they are connected and it is too late to lead them elsewhere. So a server with many rooms behind one port has to give each room a port of its own before a division can keep rooms whole. Or the whole port is one group, and then a machine that has nothing else cannot be divided.
+
+- Newcomers to a group wait from the halt until the gate, and if their group moves until it opens.
+- A daughter who is leaving (`retire --drain`, or a watched family that shrinks) keeps her groups and gets their newcomers, since that is where the others are. Once nobody is in a group it goes to the member with the fewest callers. She leaves when she has none.
+- If a daughter dies, those who were in her groups are cut off, as all her callers are. Who dials next finds the group at the first machine.
+- `isolate` takes one caller out of a group. The others stay together.
+- Of a group the program in each half remembers all others, like every connection: in the half that does not have it, all of the group have hung up.
+
+`e2e/rooms.py` tries this with a game that has eight rooms and tells every player in each tick how many are in the room (`docs/evidence/m11/`).
 
 ### What the gate is for
 
@@ -99,6 +144,7 @@ It finds none either when the gate is shut only towards the callers. So that is 
 - The family address is the first machine's. All callers' packets come in at her tap, so she has to live as long as the family does.
 - All members run on one worker.
 - TCP over IPv4 only.
+- `model/Division.tla` is about one connection. That a group stays whole is tested, not modelled.
 - virtax keeps memory in layers, one more per capture, and refuses a capture that would put more than 64 on top of each other. It merges those that no other machine shares, so they do not pile up: not in 1,000 divisions with daughters who came and went, nor in 80 more while one old daughter stayed (`docs/evidence/m5/`).
 - What a program inside a container of the machine holds is reset only once it says something: such sockets are not provoked.
 - Generators made between the search for them and the capture are found by a second search, which ends a moment after the daughter has begun to work.

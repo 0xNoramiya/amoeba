@@ -28,7 +28,7 @@ struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 1024);
 struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 262144);
          __type(key, struct flow); __type(value, struct owner); } OWNERS SEC(".maps");
 struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 4096);
-         __type(key, struct port); __type(value, __u8); } PORTS SEC(".maps");
+         __type(key, struct port); __type(value, __u32); } PORTS SEC(".maps");
 // Not in MEMBERS: this one is written all the time, and a pointer into it may find another door's by then.
 struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 1024);
          __type(key, __u32); __type(value, struct homes); } HOMES SEC(".maps");
@@ -135,20 +135,30 @@ SEC("classifier") int to_guest(struct __sk_buff *skb)
 	if (flow.at != door->family || h.ip->daddr != door->family) return TCX_NEXT;
 
 	struct owner *owner = bpf_map_lookup_elem(&OWNERS, &flow);
-	if (!owner && error) return TCX_NEXT;
-	if (!owner) {
+	int dials = !error && h.tcp->syn && !h.tcp->ack;
+	if (!owner && !dials) return TCX_NEXT;
+	if (dials) {
 		struct port port = { .door = here, .port = flow.port };
-		if (!h.tcp->syn || h.tcp->ack || !bpf_map_lookup_elem(&PORTS, &port)) return TCX_NEXT;
-		__u32 home = home_of(here);
-		if (!home) return TCX_NEXT;
-		// Written down for the door's own machine too: one who asks again must not be sent to another.
-		struct owner fresh = { .member = home, .state = LIVE, .dialed = bpf_ktime_get_ns() };
-		bpf_map_update_elem(&OWNERS, &flow, &fresh, BPF_NOEXIST);
-		owner = bpf_map_lookup_elem(&OWNERS, &flow);
-		if (!owner) return TCX_NEXT;
-	} else if (!error && h.tcp->syn && !h.tcp->ack) {
-		// The entry may be of an earlier connection from the same port, and about to be forgotten.
-		owner->dialed = bpf_ktime_get_ns();
+		__u32 *named = bpf_map_lookup_elem(&PORTS, &port), home = named ? *named : ANYBODY;
+		if (!owner && !named) return TCX_NEXT;
+		if (home == WAIT) {
+			hold(skb, &flow, 0);
+			counted(GATED_IN);
+			return TCX_DROP;
+		}
+		if (owner && (home == ANYBODY || home == owner->member || owner->state == GATED)) {
+			// The entry may be of an earlier connection from the same port, and about to be forgotten.
+			owner->dialed = bpf_ktime_get_ns();
+		} else {
+			// An entry that sends a newcomer elsewhere than to the group is of such an earlier one: the group
+			// has moved since.
+			if (home == ANYBODY && !(home = home_of(here))) return TCX_NEXT;
+			// Written down for the door's own machine too: one who asks again must not be sent to another.
+			struct owner fresh = { .member = home, .state = LIVE, .dialed = bpf_ktime_get_ns() };
+			bpf_map_update_elem(&OWNERS, &flow, &fresh, owner ? BPF_ANY : BPF_NOEXIST);
+			owner = bpf_map_lookup_elem(&OWNERS, &flow);
+			if (!owner) return TCX_NEXT;
+		}
 	}
 	if (owner->state == GATED) {
 		if (!error) hold(skb, &flow, 0);
