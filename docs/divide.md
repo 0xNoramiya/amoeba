@@ -208,6 +208,7 @@ A program needs none of this to be divided. The commands stand in the config of 
 ```sh
 vx machine create ... --service amoeba --config 'amoeba={
   "before_division": {"command": ["/bin/sh", "/pause"], "seconds": 5},
+  "after_capture":   {"command": ["/bin/sh", "/resume"], "seconds": 5},
   "after_division":  {"command": ["/bin/sh", "/resume"], "seconds": 5},
   "on_born": ["/bin/sh", "/wake"],
   "on_settled": {"command": ["/bin/sh", "/follow"], "seconds": 20},
@@ -219,12 +220,15 @@ Each runs where the program runs, in its namespaces, with `AMOEBA_FAMILY` (the a
 | | Runs | Besides | If it fails |
 |---|---|---|---|
 | `before_division` | in the mother, before the gate shuts | | there is no division, and `after_division` runs |
+| `after_capture` | in the mother, once, as soon as she is copied, while her daughter is started. Nothing it does is in the daughter. It does not run if the division is called off before that, or if the daemon dies | | a remark. `after_division` runs all the same |
 | `after_division` | in the mother, once: as soon as the gate is open, or the division is called off. Her guest service runs it by itself if the daemon dies in between | `AMOEBA_OUTCOME`: `divided`, `called-off`, or `unknown` when nobody came to say. Then it runs once more when a daemon is back that knows. `AMOEBA_DAUGHTER` and `AMOEBA_DAUGHTER_ADDRESS` | a remark on the division |
 | `on_born` | in the daughter, before the gate opens. Callers wait for it, 2 seconds at most, and then it runs on | | a remark |
 | `on_settled` | in the daughter, when her copies of the other half's connections are gone | `AMOEBA_MOTHER` and `AMOEBA_FIRST`: where she can call her mother, and the first machine | a remark |
 | `on_gone` | in the mother, when a daughter has retired or died, also if that was while no daemon ran. In the first machine, if the mother is gone too | `AMOEBA_DAUGHTER`, and the `AMOEBA_DIVISION` she came by | it runs again every 5 seconds until it does not. When you let go of the first machine it is waited for, for 10 seconds, and the answer names whoever she could not be told of |
 
-A command with `seconds` is killed when they are over, with all that it started, and that counts as failing. It gets 5 when nothing is said, and 60 at most. `before_division` runs before anybody waits, so it lengthens no silence, unless it makes the program itself wait: that lasts until `after_division` has run. `after_division` never begins before `before_division` has ended, also when the daemon dies in between. While `on_settled` and `after_division` run, the family is looked after as always: whoever is gone is noticed, and newcomers come to the daughter too.
+A command with `seconds` is killed when they are over, with all that it started, and that counts as failing. It gets 5 when nothing is said, and 60 at most. `before_division` runs before anybody waits, so it lengthens no silence, unless it makes the program itself wait: that lasts until `after_capture` has run, or `after_division` if there is no such command. The three never overlap and never change places, also when the daemon dies in between.
+
+**A program that must not act twice** stops in `before_division` and goes on in `after_capture`. Her daughter wakes with everything as `before_division` left it, so she still stands, and goes on when her own commands say so. `after_capture` comes when the point is written, and not when virtax has answered the call for it: that answer says that there shall be a point, and for a few hundredths of a second more what the mother does is in her daughter too. If the division is called off after the capture, the mother has gone on already, the daughter is destroyed, and `after_division` says `called-off`. So `after_division` has to do again whatever `after_capture` may have left undone, and must do no harm where it was done. While `on_settled` and `after_division` run, the family is looked after as always: whoever is gone is noticed, and newcomers come to the daughter too.
 
 **Who moved.** Before the first copy is reset, `/run/amoeba/moved` is there in both halves:
 

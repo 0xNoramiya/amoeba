@@ -9,9 +9,10 @@ use crate::family::Member;
 use anyhow::{Context, Result, bail};
 use newborn::hooks::LONGEST;
 use newborn::proto::amoeba::{
-    AfterAnswer, AfterRequest, BeforeAnswer, BeforeRequest, CookiesAnswer, CookiesRequest, GoneAnswer, GoneRequest,
-    MovedAnswer, MovedRequest, PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer,
-    ReportRequest, SettledAnswer, SettledRequest, SocketsAnswer, SocketsRequest, SwapAnswer, SwapRequest,
+    AfterAnswer, AfterRequest, BeforeAnswer, BeforeRequest, CapturedAnswer, CapturedRequest, CookiesAnswer,
+    CookiesRequest, GoneAnswer, GoneRequest, MovedAnswer, MovedRequest, PrepareAnswer, PrepareRequest, ReleaseAnswer,
+    ReleaseRequest, ReportAnswer, ReportRequest, SettledAnswer, SettledRequest, SocketsAnswer, SocketsRequest,
+    SwapAnswer, SwapRequest,
 };
 use newborn::sockets::{self, Clock, Seen, Socket};
 use newborn::swap::{Pair, Swapped};
@@ -220,6 +221,13 @@ impl Cluster {
         let seconds = patience.as_secs() as u32;
         let request = BeforeRequest { family: family.to_string(), generation, seconds, division };
         Ok(unless_older(self.ask_for::<_, BeforeAnswer>(HOOK, mother, "Before", request).await)?.ran)
+    }
+
+    /// Runs the owner's command for after the capture. The point has to be ready: virtax answers a capture as soon as it is
+    /// agreed that there shall be one, and what the command does before it is taken would be in the daughter too.
+    pub async fn captured(&self, mother: &str, division: u64) -> Result<()> {
+        let request = CapturedRequest { division };
+        unless_older(self.ask_for::<_, CapturedAnswer>(HOOK, mother, "Captured", request).await).map(drop)
     }
 
     /// Runs the owner's command for after a division: with a `daughter`, or without one if it was called off.

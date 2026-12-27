@@ -16,9 +16,10 @@ use tonic::{Request, Response, Status};
 use crate::hooks::{self, Hook};
 use crate::proto::amoeba::newborn_server::{Newborn, NewbornServer};
 use crate::proto::amoeba::{
-    AfterAnswer, AfterRequest, BeforeAnswer, BeforeRequest, CookiesAnswer, CookiesRequest, GoneAnswer, GoneRequest,
-    MovedAnswer, MovedRequest, PrepareAnswer, PrepareRequest, ReleaseAnswer, ReleaseRequest, ReportAnswer,
-    ReportRequest, SettledAnswer, SettledRequest, Socket, SocketsAnswer, SocketsRequest, SwapAnswer, SwapRequest,
+    AfterAnswer, AfterRequest, BeforeAnswer, BeforeRequest, CapturedAnswer, CapturedRequest, CookiesAnswer,
+    CookiesRequest, GoneAnswer, GoneRequest, MovedAnswer, MovedRequest, PrepareAnswer, PrepareRequest, ReleaseAnswer,
+    ReleaseRequest, ReportAnswer, ReportRequest, SettledAnswer, SettledRequest, Socket, SocketsAnswer, SocketsRequest,
+    SwapAnswer, SwapRequest,
 };
 use crate::proto::init::guest_server::{Guest, GuestServer};
 use crate::proto::init::{ConfigureAnswer, ConfigureRequest, HookAnswer, HookRequest, Moment};
@@ -45,6 +46,9 @@ struct Config {
     /// A command to run in the mother before a division. If it fails, or takes longer than it may, there is none.
     #[serde(default)]
     before_division: Option<Hook>,
+    /// One to run in her as soon as she is copied: what it does is not in the daughter.
+    #[serde(default)]
+    after_capture: Option<Hook>,
     /// And one to run in her when the division is over or was called off, also when the command before it failed.
     #[serde(default)]
     after_division: Option<Hook>,
@@ -55,7 +59,7 @@ struct Config {
 
 impl Config {
     fn check(self) -> Result<Self, String> {
-        let hooks = [&self.before_division, &self.after_division, &self.on_settled, &self.on_gone];
+        let hooks = [&self.before_division, &self.after_capture, &self.after_division, &self.on_settled, &self.on_gone];
         hooks.into_iter().flatten().try_for_each(Hook::check)?;
         Ok(self)
     }
@@ -94,6 +98,8 @@ struct After<'a> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Under {
     division: Division,
+    /// The command for after the capture has run, or begun to.
+    captured: bool,
     given_up: bool,
 }
 
@@ -204,10 +210,11 @@ impl Service {
         let alone = self.commands.lock().await;
         let before = {
             let mut state = self.state();
-            if state.config.before_division.is_none() && state.config.after_division.is_none() {
+            let Config { before_division: before, after_capture: captured, after_division: after, .. } = &state.config;
+            if before.is_none() && captured.is_none() && after.is_none() {
                 return Ok(false);
             }
-            state.under = Some(Under { division, given_up: false });
+            state.under = Some(Under { division, captured: false, given_up: false });
             state.config.before_division.clone()
         };
         let done = match before {
@@ -221,6 +228,24 @@ impl Service {
             tokio::time::sleep(patience).await;
             service.after(After { number: division.number, outcome: UNKNOWN, daughter: "", address: "" }).await
         });
+        done.map(|()| true)
+    }
+
+    /// Runs the command for after the capture of this division, unless the division is over already.
+    async fn captured(&self, number: u64) -> io::Result<bool> {
+        // The one for after the division waits for it.
+        let _alone = self.commands.lock().await;
+        let (hook, division) = {
+            let mut state = self.state();
+            let is_it = |under: &&mut Under| under.division.number == number && !under.captured && !under.given_up;
+            let Some(under) = state.under.as_mut().filter(is_it) else { return Ok(false) };
+            under.captured = true;
+            let division = under.division;
+            (state.config.after_capture.clone(), division)
+        };
+        let Some(hook) = hook else { return Ok(false) };
+        let done = hook.run(program::find(&self.proc), &division.told()).await;
+        println!("after the capture: {done:?}");
         done.map(|()| true)
     }
 
@@ -487,6 +512,12 @@ impl Newborn for Service {
         Ok(Response::new(AfterAnswer { ran: ended(ran.await)? }))
     }
 
+    async fn captured(&self, request: Request<CapturedRequest>) -> Result<Response<CapturedAnswer>, Status> {
+        let (service, number) = (self.clone(), request.into_inner().division);
+        let ran = tokio::spawn(async move { service.captured(number).await });
+        Ok(Response::new(CapturedAnswer { ran: ended(ran.await)? }))
+    }
+
     async fn settled(&self, request: Request<SettledRequest>) -> Result<Response<SettledAnswer>, Status> {
         let SettledRequest { mother, first, net } = request.into_inner();
         let service = self.clone();
@@ -581,7 +612,7 @@ mod tests {
         assert!(configure(r#"{"before_division": {"command": ["/bin/true"], "seconds": 9}}"#).await.is_ok());
         assert!(configure(r#"{"after_division": {"command": []}}"#).await.is_err());
         assert!(service.state().config.before_division.is_some(), "a config that is refused changes nothing");
-        for name in ["before_division", "after_division", "on_settled", "on_gone"] {
+        for name in ["before_division", "after_capture", "after_division", "on_settled", "on_gone"] {
             let with = |seconds| format!(r#"{{"{name}": {{"command": ["/bin/true"], "seconds": {seconds}}}}}"#);
             assert!(configure(&with(60)).await.is_ok(), "{name}");
             assert!(configure(&with(0)).await.is_err() && configure(&with(61)).await.is_err(), "{name}");
@@ -604,6 +635,7 @@ mod tests {
         let service = Service { proc: "/no/such".into(), ..Default::default() };
         service.state().config = Config {
             before_division: hook(format!("echo $AMOEBA_DIVISION before >> {at}; {before}")),
+            after_capture: hook(format!("echo $AMOEBA_DIVISION captured >> {at}")),
             after_division: hook(format!("echo $AMOEBA_DIVISION $AMOEBA_OUTCOME $AMOEBA_DAUGHTER >> {at}")),
             on_gone: hook(format!("echo $AMOEBA_DIVISION gone $AMOEBA_DAUGHTER >> {at}; [ ! -e {at}.not ]")),
             ..Default::default()
@@ -690,6 +722,54 @@ mod tests {
         assert!(daughter.state().is_under(), "that is what she is copied with");
         daughter.state().wake(NOW);
         tokio::time::sleep(Duration::from_millis(400)).await;
+        assert_eq!(said(), "5 before,");
+    }
+
+    #[tokio::test]
+    async fn the_command_for_after_the_capture_runs_once_between_the_two() {
+        let (service, said) = noting("captured", "true");
+        assert!(!service.captured(5).await.unwrap(), "nothing is under way");
+        assert!(service.before(division(5), LONG).await.unwrap());
+        assert!(!service.captured(4).await.unwrap(), "that is another division");
+        assert!(service.captured(5).await.unwrap());
+        assert!(!service.captured(5).await.unwrap(), "a second time");
+        assert!(service.state().is_under(), "the one for afterwards is still to come");
+        assert!(service.after(over(5, "divided", "mch_b")).await.unwrap());
+        assert_eq!(said(), "5 before,5 captured,5 divided mch_b,");
+        assert!(service.before(division(6), LONG).await.unwrap());
+        assert!(service.captured(6).await.unwrap(), "and once in the next one");
+    }
+
+    #[tokio::test]
+    async fn after_the_capture_is_never_after_the_division() {
+        // Called off while the word of the capture is still on its way: the next division may have begun when it comes.
+        let (service, said) = noting("late", "true");
+        assert!(service.before(division(5), LONG).await.unwrap());
+        assert!(service.after(over(5, "called-off", "")).await.unwrap());
+        assert!(!service.captured(5).await.unwrap());
+        assert!(service.before(division(6), LONG).await.unwrap());
+        assert!(!service.captured(5).await.unwrap());
+        assert_eq!(said(), "5 before,5 called-off,6 before,");
+        // Called off while the command runs: the one for afterwards waits for its end.
+        let (service, said) = noting("overtaken", "true");
+        let path = std::env::temp_dir().join(format!("amoeba-overtaken-{}", std::process::id()));
+        let slow = format!("sleep 0.5; echo captured >> {}", path.display());
+        service.state().config.after_capture.as_mut().unwrap().command[2] = slow;
+        assert!(service.before(division(5), LONG).await.unwrap());
+        let first = service.clone();
+        let captured = tokio::spawn(async move { first.captured(5).await });
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(service.after(over(5, "called-off", "")).await.unwrap());
+        assert!(captured.await.unwrap().unwrap());
+        assert_eq!(said(), "5 before,captured,5 called-off,");
+    }
+
+    #[tokio::test]
+    async fn a_daughter_does_not_run_the_command_for_after_the_capture() {
+        let (daughter, said) = noting("copied", "true");
+        assert!(daughter.before(division(5), LONG).await.unwrap());
+        daughter.state().wake(NOW);
+        assert!(!daughter.captured(5).await.unwrap());
         assert_eq!(said(), "5 before,");
     }
 
