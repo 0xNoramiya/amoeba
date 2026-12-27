@@ -89,7 +89,7 @@ Written on 27 December 2026, before any of it ran. The question behind it: would
 
 10,000 is the number the rule asks for. The better arrangement of `amoeba` alone makes 28.5 there, and the game never makes more than 30. So a second server can add 5% at most, and 20% cannot be reached. One run with it, 8 machines here and 8 there, made **29.1**, which is 2% more. The other runs of the three pairs were left out, since they could not have changed the answer. So each of the two numbers is from one run and not the middle of three. In both of them a player heard nothing for very long, at worst 18.8 s without the second server and 86.8 s with it. We have not found out why. With 8 machines, or with 6,000 players, it was never more than 0.9 s.
 
-What it means: with 8 processors `amoeba` serves 6,000 players of this game at full speed, three times the demo, as long as they are on the server itself. Players from outside would fill its card long before.
+What it means: with 8 processors `amoeba` serves 6,000 players of this game at full speed, three times the demo, as long as they are on the server itself. Players from outside would fill its way out long before.
 
 **3. Small packets: good.** 1.8 million each way in a minute, at 30,000 a second. 0.035% were lost from `amoeba-2` to `amoeba` and 0.0001% the other way ([`small-packets.txt`](evidence/m23/small-packets.txt)). So the 13,300 packets a second that `amoeba` lets out are a limit towards outside and not between the two. The first attempt broke off without a result: iperf3 ends its server too early when it is told to serve once (`-1`) and both ways (`--bidir`).
 
