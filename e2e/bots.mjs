@@ -84,7 +84,7 @@ setInterval(() => {
     const speaker = world.bots.filter((it) => it.there)[second % Math.max(1, world.bots.filter((it) => it.there).length)];
     if (world.counting && speaker) speaker.bot.chat(`${world.name} counts ${world.said.push(now())}`);
     // Whoever comes while others count would miss the first ones.
-    if (!world.counting && world.bots.every((it) => it.there)) { world.counting = true; for (const it of world.bots) it.since = world.said.length; }
+    if (!world.counting && world.bots.length === Number(many) && world.bots.every((it) => it.there)) { world.counting = true; for (const it of world.bots) it.since = world.said.length; }
   }
   console.log(JSON.stringify({ second, worlds: Object.fromEntries(worlds.map((it) => {
     const silence = Math.max(...it.bots.filter((one) => one.there).map((one) => { const longest = Math.max(one.silence, now() - one.last); one.silence = 0; return longest; }), 0);

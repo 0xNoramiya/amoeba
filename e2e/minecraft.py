@@ -63,6 +63,9 @@ class Minecraft(Lab):
             if time.monotonic() - t > wait: return None
             time.sleep(0.5)
         return text
+    def left(self, m, world):
+        """How often each of its players has left, as a server's log has it."""
+        text = self.log(m, world, 'Done (') or ''; return [text.count(f'{world}_{nth} left the game') for nth in range(PLAYERS)]
     def order(self, m, world, *lines): inside(m, 'sh', '-c', f'cat > /w/{world}/in <<"."\n' + '\n'.join(lines) + '\n.')
     def said(self, since=None):
         rows = [json.loads(line) for line in inside(self.outside, 'cat', '/said', check=False).splitlines() if line.startswith('{')]
@@ -100,14 +103,15 @@ with Minecraft('minecraft-' + what) as lab:
         # Who came before `adopt` has no group that anybody knows, and stays: so everybody comes once more.
         inside(lab.outside, 'wget', '-qO-', 'http://127.0.0.1:8080/again'); time.sleep(5)
     alone = lab.play('one machine', 15); before = lab.build('one machine'); say(f'memory: {inside(lab.mother, "grep", "MemAvailable", "/proc/meminfo")}')
-    since = lab.said()['second']; d = amoeba('divide', lab.mother); lab.is_('two worlds go and two stay, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
+    left = {it: lab.left(lab.mother, it) for it in WORLDS}; since = lab.said()['second']; d = amoeba('divide', lab.mother); lab.is_('two worlds go and two stay, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
     say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); time.sleep(3); rows = lab.said(since)
     say(f"the longest any player heard nothing, ms: {', '.join(f'{it} {max(row['worlds'][it]['silence'] for row in rows)}' for it in WORLDS)}")
     both = lab.play('two machines', 20); after = lab.build('two machines'); lab.is_('it is another place than before', all(before[it]['at'] != after[it]['at'] for it in WORLDS))
     where = lab.where(); lab.is_('each world has its players in one machine, and each machine some', all(len(it) == 1 for it in where.values()) and len({m for it in where.values() for m in it}) == 2, where)
     for it, (m,) in where.items():
-        other = next(x for x in lab.members() if x != m); empty = lab.log(other, it, f'{it}_0 left the game', 20) or ''
-        lab.is_(f'in the other machine the copy of {it} has lost all of them, and here nobody has left', all(f'{it}_{nth} left the game' in empty for nth in range(PLAYERS)) and 'left the game' not in (lab.log(m, it, 'Done (') or ''))
+        other, t, once_more = next(x for x in lab.members() if x != m), time.monotonic(), [many + 1 for many in left[it]]
+        while (empty := lab.left(other, it)) != once_more and time.monotonic() - t < 20: time.sleep(0.5)
+        lab.is_(f'in the other machine the copy of {it} has lost all of them, and here nobody has left', empty == once_more and lab.left(m, it) == left[it], [empty, lab.left(m, it), left[it]])
     say(f'ticks a second: {alone:.1f} in one machine, {both:.1f} in two')
     code = lab.end()
 sys.exit(code)
