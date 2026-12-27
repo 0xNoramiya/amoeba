@@ -4,6 +4,7 @@
 the daughter without dialing again, and she follows what is written from the cut on.
   . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/postgres.py WHAT [TIMES [NAME]]
   follow    so many divisions (20), each with writers and readers who run on through it. Then both halves have the same rows
+  late      the same (6), but the writers wait until the division is over, and not only until the first machine is copied
   no-pause  the same (6) without holding the writers back during the cut: what that is for
   gone      nothing is kept for a daughter who is killed, retired, or never was, also when the daemon dies meanwhile
   clock     the first machine's clock goes back ten times, as virtax may let it when it goes on after a pause
@@ -60,12 +61,12 @@ class Bench:
 
 class Halves(Lab):
     """A Postgres with PgBouncer in front of it in a mother with two processors, and a machine for callers."""
-    def __init__(self, name, cpus=2):
+    def __init__(self, name, cpus=2, late=False):
         self.name, self.label, self.bad = name, ['--label', f'amoeba.family={name}'], 0; self.clean()
         self.network, second = self.made('network', 'create'), self.made('network', 'create'); disks = [self.made('disk', 'from-image', IMAGE) for _ in '12']
         for disk in disks: vx('disk', 'wait', disk)
         hook = lambda word, seconds: {'command': ['/bin/sh', '/half.sh', word], 'seconds': seconds}
-        config = {'before_division': hook('before', 10), 'after_division': hook('after', 10), 'on_settled': hook('settled', 30), 'on_gone': hook('gone', 10)}
+        config = {'before_division': hook('before', 10), **({} if late else {'after_capture': hook('captured', 10)}), 'after_division': hook('after', 10), 'on_settled': hook('settled', 30), 'on_gone': hook('gone', 10)}
         self.mother = self.made('machine', 'create', disks[0], '--name', 'postgres', '--cpus', str(cpus), '--memory', '2GiB', '--net', f'eth0={self.network}', '--net', f'eth1={second}', '--service', 'amoeba', '--config', f'amoeba={json.dumps(config)}',
                                 '--env', 'WRITER_PASSWORD=writer', '--env', 'READER_PASSWORD=reader', '--', 'sh', '-c', 'while [ ! -e /amoeba/schema.sql ]; do sleep 0.1; done; exec sh /half.sh start')
         self.outside = self.made('machine', 'create', disks[1], '--name', 'callers', '--cpus', '2', '--memory', '1GiB', '--net', f'eth0={self.network}', '--', 'sleep', '86400')
@@ -97,8 +98,8 @@ class Halves(Lab):
         ours, hers = self.sql(self.mother, SUMS).split('\n'), self.sql(daughter, SUMS).split('\n'); return ours == hers, ours[0].split('|')[0], hers[0].split('|')[0]
     def run(self, seconds, clients=10): return [Bench(self, WRITER, 'write', 8, seconds)] + [Bench(self, port, 'read', clients, seconds) for port in READERS]
 
-if what in ('follow', 'no-pause'):
-    with Halves(NAME) as lab:
+if what in ('follow', 'late', 'no-pause'):
+    with Halves(NAME, late=what == 'late') as lab:
         if what == 'no-pause': inside(lab.mother, 'touch', '/amoeba/no-pause')
         wrong, gates, held, slowest, strays, lost = [], [], [], [], [], 0; times = times or (20 if what == 'follow' else 6)
         for nth in range(1, times + 1):
@@ -116,7 +117,7 @@ if what in ('follow', 'no-pause'):
         for name, v in (('gate shut', gates), ('longest wait of a writer', held), ('longest wait of a reader', slowest)): say(f'{name}, ms: p50 {q(v, .5):.0f}, worst {max(v):.0f}')
         lab.is_('no copy of a connection is left', sum(strays) == 0, strays)
         lab.is_('no connection was lost, and no reader saw half a transaction or an older state', lost == 0, f'{lost} runs of {times}')
-        if what == 'follow': lab.is_('each time both halves had the same rows, and the daughter refused to write', wrong == [], f'{times - len(wrong)} of {times}')
+        if what != 'no-pause': lab.is_('each time both halves had the same rows, and the daughter refused to write', wrong == [], f'{times - len(wrong)} of {times}')
         else: lab.is_('without the pause some of them end up different', wrong != [], f'{len(wrong)} of {times}')
 
 if what == 'gone':
