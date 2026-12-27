@@ -1,0 +1,40 @@
+# e2e/postgres.py rates, three times. amoeba-2: 16 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.21 with its pool in a file.
+
+# python3 e2e/postgres.py rates, 27 December 2026 04:51 UTC, on amoeba-2, 16 processors, daemon of 287c619, tests of 287c619
+# 04:51:32 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 42.235s  Postgres is in mch_4289be98c66d563d880d, at 10.64.0.2
+ 42.312s  mch_4289be98c66d563d880d is the first of a family at 10.64.0.2
+ 70.551s  divided: 20 readers went, gate 995 ms 
+ 84.860s  pass: nobody was lost: []
+ 84.893s  reads a second: 1131 2302 2337 2363 2219 2021 2424 2402 2398 2352 2352 2379 2399 2279 2286 2286 2206 1240 2303 1397 2015 2052 1408 3079 4387 3598 3437 3516 3355 3648 3886 4157 4219 3698 4244 4280 4291 4093 3967 4185
+ 84.893s  pass: more is read by two halves than by one: 2286 a second before, 4126 after: 1.80 times
+ 85.034s  pass: she follows
+ 85.035s  how far she is behind, by the first machine's own account, 44 times: p50 2.9 ms, worst 400.6 ms; 456 and 9872 bytes of log
+pass
+# exit 0. Of 16 processors 0.01 were missing on average, 0.01 over the worst minute. 0.96 may be
+
+# python3 e2e/postgres.py rates, 27 December 2026 04:53 UTC, on amoeba-2, 16 processors, daemon of 287c619, tests of 287c619
+# 04:53:24 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 20.225s  Postgres is in mch_efcc8faba21ff1eb55f9, at 10.64.0.2
+ 20.290s  mch_efcc8faba21ff1eb55f9 is the first of a family at 10.64.0.2
+ 46.637s  divided: 20 readers went, gate 742 ms 
+ 60.932s  pass: nobody was lost: []
+ 60.959s  reads a second: 1324 2627 2562 2634 2595 2518 2473 2627 2417 2632 2586 2641 2492 2337 2401 2552 2548 1403 1414 2223 1987 1472 3658 4474 4144 4090 3986 4078 4410 4400 4254 4249 4113 4518 4552 4274 4374 4314 4379 4604
+ 60.959s  pass: more is read by two halves than by one: 2484 a second before, 4363 after: 1.76 times
+ 61.198s  pass: she follows
+ 61.198s  how far she is behind, by the first machine's own account, 42 times: p50 2.6 ms, worst 680.5 ms; 368 and 269176 bytes of log
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+# python3 e2e/postgres.py rates, 27 December 2026 04:54 UTC, on amoeba-2, 16 processors, daemon of 287c619, tests of 287c619
+# 04:54:52 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 35.958s  Postgres is in mch_e4ab085adcc8dfad99bf, at 10.64.0.2
+ 36.028s  mch_e4ab085adcc8dfad99bf is the first of a family at 10.64.0.2
+ 61.173s  divided: 20 readers went, gate 764 ms 
+ 76.383s  pass: nobody was lost: []
+ 76.420s  reads a second: 1412 2542 2583 2628 2448 2383 2449 2435 2428 2404 2447 2449 2423 2548 2535 2407 2319 1476 2269 2178 1453 3427 4356 4210 4439 3856 3756 4372 4478 4314 4309 4455 3900 3860 3983 4198 4175 4354 4493 4787
+ 76.420s  pass: more is read by two halves than by one: 2384 a second before, 4229 after: 1.77 times
+ 76.899s  pass: she follows
+ 76.899s  how far she is behind, by the first machine's own account, 43 times: p50 3.0 ms, worst 447.3 ms; 48 and 2240 bytes of log
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be

@@ -83,6 +83,7 @@ The same as in the rig.
 - `virtax-install up` refuses to change a cluster's only worker while a machine runs on it, and changes nothing. A new image of the guest service therefore needs every machine stopped.
 - virtax keeps VMM processes ready before anyone asks for a machine. A `virtax-vmm` without a machine is such a spare, not a leak.
 - An image registry on loopback is refused. A private address works: `e2e/image.sh` uses the one virtax's single node has for itself.
+- **With Docker on the server, virtax's machines reach nothing outside.** Docker sets the policy of iptables' FORWARD to DROP. `virtax-install` warns of it and changes nothing. Two rules let them out again, until Docker or the server starts anew: `iptables -I DOCKER-USER -s 10.64.0.0/10 -j ACCEPT` and `iptables -I DOCKER-USER -d 10.64.0.0/10 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT`. Connections from outside through a public port, and Amoeba's own, are not concerned. It cost us two runs with Postgres, whose image fetches PgBouncer at its first start.
 
 ### A clock that goes back
 

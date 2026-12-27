@@ -174,14 +174,15 @@ class Swarm:
 class Arena(Lab):
     """The arena in a mother with one processor, and a machine for swarms. With several rooms there is one at each port from 7000 on.
     `by_name`: all of them are at port 7000, where players ask for them by name, and rig/asks is at 8080 in the same machine.
-    `watched`: whoever calls at port 7100 watches the first room, and the machine has a second net for her daughters to call her."""
+    `watched`: whoever calls at port 7100 watches the first room, and the machine has a second net for her daughters to call her.
+    Half of the server's processors are the watchers' then: with 4 of 16 it was they who could not follow, and not the arena."""
     def __init__(self, name, rooms=1, by_name=False, watched=False):
         self.name, self.rooms, self.by_name, self.label, self.bad = name, rooms, by_name, ['--label', f'amoeba.family={name}'], 0; self.clean()
         self.network = self.made('network', 'create'); net = ['--net', f'eth0={self.network}']; second = ['--net', f"eth1={self.made('network', 'create')}"] if watched else []
         disks = [self.made('disk', 'from-image', image) for image in (NODE, NODE if by_name else BUSYBOX)]
         for disk in disks: vx('disk', 'wait', disk)
         self.mother = self.made('machine', 'create', disks[0], '--name', 'arena', '--cpus', '1', '--memory', '512MiB', *net, *second, '--service', 'amoeba', '--', 'sh', '-c', f'while [ ! -e /go ]; do sleep 0.1; done; {"/asks 8080 & " if by_name else ""}exec node /arena.js 7000 {1 if by_name else rooms} {7100 if watched else ""}')
-        self.outside = self.made('machine', 'create', disks[1], '--name', 'swarm', *(['--cpus', '4', '--memory', '1GiB'] if watched else []), *net, '--', 'sleep', '86400')
+        self.outside = self.made('machine', 'create', disks[1], '--name', 'swarm', *(['--cpus', str(os.cpu_count() // 2), '--memory', '1GiB'] if watched else []), *net, '--', 'sleep', '86400')
         for m in (self.mother, self.outside): vx('machine', 'wait', m, 'running')
         write(self.mother, 'demo/arena/arena.js', *(['rig/asks'] if by_name else [])); write(self.outside, 'target/x86_64-unknown-linux-musl/release/swarm', *(['e2e/words.mjs'] if by_name else []))
         self.address = address(self.mother); inside(self.mother, 'touch', '/go')

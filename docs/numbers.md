@@ -48,6 +48,8 @@ Nobody was cut off, and no room was split. The longest silence is longer than th
 | Callers from outside: a runner of GitHub Actions, over the internet and raw TCP forwards | 100 connections, three divisions: none lost, none hanging, no wrong byte, longest silence 525 ms, gates shut for 356, 370 and 367 ms. All 100 begin with the same sequence numbers at both ends, both ways. So nothing in between ended TCP, and it was the callers' own connections that were divided (`e2e/outside.py`, the workflow `outside`, [`m21/outside.txt`](evidence/m21/outside.txt)) |
 | Sixteen rooms behind one port, with callers from outside the same way, who join while the machine divides three times | 240 players and at most 7,405 packets a second: longest silence 0.73 s. 320 and 9,844: 0.56 s. 1,060 and 14,667, which is more than the server lets out: 15.8 s. In all three no room was split, nobody was lost, and all short calls beside them were served. [`pause.md`](pause.md#rooms-with-callers-from-outside) has the table (`e2e/outside.py rooms`, [`m21/outside-rooms.txt`](evidence/m21/outside-rooms.txt)) |
 | Rooms behind one port, from 1 machine to 8 while 480 players join, three times in a row | no room was split, and nobody was lost. Newcomers waited for 1,034, 1,025 and 926 ms at most (`e2e/asked.py grow`, [`m21/asked-grow.txt`](evidence/m21/asked-grow.txt)). On a busy evening on `amoeba` it had failed once: they waited for 3,062 ms, and the test allows 2,000 |
+| A Postgres with 8 writers and 40 readers, set up for it | 48 divisions, in each of which 20 readers moved: nobody lost, and the same rows in both halves afterwards. 2,384 reads a second in one half and 4,229 in two, in the middle one of three runs. The copy was 3 ms behind at p50 and 681 at worst. A writer waited 2.6 s at worst, but for one moment in which the server's disk stood still: then it was 8.0 s ([`postgres.md`](postgres.md#numbers), `e2e/postgres.py`, `m22/postgres-*.txt`) |
+| One room with 50 players and 4,000 who watch, in a program that helps | 21.7 ticks a second in one machine and 30.0 in the four it became, in the middle one of three runs. Nobody lost. The longest a watcher heard nothing was 3.3 s, and a player 0.5 s. One of the three failed: it had 29.1, and the test wants more than that ([`watchers.md`](watchers.md#what-was-tried), `e2e/watched.py 50 4000 3`, [`m22/watched-half.txt`](evidence/m22/watched-half.txt)) |
 
 ## Earlier, on `amoeba`
 
@@ -113,6 +115,13 @@ Of the measurements above, from the first one on. "Stopped" is by the [rule](../
 | 03:41 | `amoeba-2` | `e2e/outside.py rooms 80 160`, callers from outside | passed |
 | 03:50 | `amoeba-2` | the same with `96 224` | passed |
 | 04:00 | `amoeba-2` | the same with `320 740`, above what the server lets out | passed, with long silences |
+| 04:41, 04:42 | `amoeba-2` | `e2e/postgres.py follow` and `rates` | failed: with Docker running on the server, virtax's machines reached nothing outside, and Postgres' image fetches PgBouncer from there ([`m22/postgres-no-network.txt`](evidence/m22/postgres-no-network.txt)) |
+| 04:44 | `amoeba-2` | `e2e/postgres.py follow` twice side by side | passed, with one wait of 8.0 s |
+| 04:51 to 04:55 | `amoeba-2` | `e2e/postgres.py rates` | passed, three times |
+| 04:56 to 05:02 | `amoeba-2` | `e2e/watched.py 50 4000 3`, the watchers with 4 processors | the first passed, two **failed**: the watchers could not follow ([why](watchers.md#what-got-worse-and-why)) |
+| 05:02 | `amoeba-2` | `e2e/postgres.py follow` twice side by side, with `e2e/freeze.py` | passed |
+| 05:03 to 05:15 | `amoeba` | `e2e/watched.py 50 4000 3`, the final code three times and the code of 26 December twice | passed, five times |
+| 05:11, 05:13, 05:15 | `amoeba-2` | the same with the watchers on half of the processors | passed, **failed** narrowly, passed |
 
 The runs on `amoeba` are in [`m21/busy.txt`](evidence/m21/busy.txt). The tests of the same code, `make check`, `make decide` and `e2e/all.sh`, are in [`m20`](evidence/README.md), with those that failed first. The soak failed on `amoeba` on the evening of 26 December, with the older code: [`pause.md`](pause.md#what-is-left) has that one.
 

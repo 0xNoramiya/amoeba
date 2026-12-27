@@ -4,6 +4,8 @@
 // The quiet ones say nothing at all until the end, then ask once. longest_silence is taken while the others talk.
 // With LIFE each hangs up in good order after about that many seconds, and dials again; a quiet one asks once before.
 // With AWAY it stays away for that many seconds, or up to one more, and then dials from the same port.
+// ASK in the environment is how many may ask before it looks for answers, 4 unless given. With a server that is far away
+// 4 are too few: then each waits for its turn and not for her.
 // SIGUSR1 ends the talking early. SIGUSR2 has two times told of each talking connection, by its port: its longest
 // silence, and the longest it waited for an answer.
 #define _GNU_SOURCE
@@ -92,7 +94,7 @@ int main(int count, char **v)
 {
 	if (count < 4) return 2;
 	inet_pton(AF_INET, count > 4 ? v[4] : "10.64.0.2", &server); port = count > 5 ? atoi(v[5]) : 7000; life = count > 6 ? atof(v[6]) : 0; away = count > 7 ? atof(v[7]) : 0;
-	int N = atoi(v[1]), M = atoi(v[2]), all = N + M, at = 0, asked = 0; double secs = atof(v[3]); struct conn *cs = calloc(all, sizeof *cs); setvbuf(stdout, 0, _IOLBF, 0); e = epoll_create1(0);
+	int N = atoi(v[1]), M = atoi(v[2]), all = N + M, at = 0, asked = 0, at_once = getenv("ASK") ? atoi(getenv("ASK")) : 4; double secs = atof(v[3]); struct conn *cs = calloc(all, sizeof *cs); setvbuf(stdout, 0, _IOLBF, 0); e = epoll_create1(0);
 	// A few at a time, or the server's queue of new callers runs over.
 	double t0 = now(); for (int i = 0; i < all; i++) { cs[i].id = i; cs[i].quiet = i >= N; dial(&cs[i]); while (i + 1 - dialed - dropped >= 100 && now() - t0 < 30) step(0.01, t0, 0); }
 	while (dialed + dropped < all && now() - t0 < 30) step(0.01, t0, 0);
@@ -111,7 +113,7 @@ int main(int count, char **v)
 			}
 			printf(" told\n");
 		}
-		for (int j = 0; j < 4 && N && talk; j++) { struct conn *c = &cs[at++ % N]; if (c->state == TALKING && !c->waiting) ask(c); }
+		for (int j = 0; j < at_once && N && talk; j++) { struct conn *c = &cs[at++ % N]; if (c->state == TALKING && !c->waiting) ask(c); }
 		if (!talk && !asked) { asked = 1; for (int i = N; i < all; i++) if (cs[i].state == TALKING && !cs[i].waiting) ask(&cs[i]); }
 		if (life && talk) for (int i = 0; i < all; i++) {
 			struct conn *c = &cs[i]; if (c->state == AWAY && t > c->until) dial(c);

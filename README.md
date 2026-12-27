@@ -152,8 +152,8 @@ Kernel 6.18.0-boxd6, virtax 0.1.21, 26 and 27 December 2026. Both servers are bo
 | 1,000 divisions, four families at once | all went through. 800 connections and 727,019 short ones: none lost. The gate shut p50 565 ms, worst 1,077 | `amoeba-2` |
 | 100 callers from outside, three divisions | none lost, longest silence 525 ms, the same sequence numbers at both ends | `amoeba-2` |
 | Sixteen rooms behind one port, callers from outside | 320 players, at most 9,844 packets a second: no room split, nobody lost, longest silence 0.56 s. With 1,060 players the server's way out was full, and it was [15.8 s](docs/pause.md#rooms-with-callers-from-outside) | `amoeba-2` |
-| A Postgres with 8 writers and 40 readers | 24 divisions, nobody lost, the same rows in both halves. 2,512 reads a second in one, 4,017 in two | `amoeba` |
-| One room with 50 players and 4,000 watchers | 20.5 ticks a second in one machine, 30.0 in four. A watcher heard nothing for 2.5 s at worst | `amoeba` |
+| A Postgres with 8 writers and 40 readers | 48 divisions, nobody lost, the same rows in both halves. 2,384 reads a second in one, 4,229 in two. A writer waited 2.6 s at worst, and once 8.0, when [the server's disk stood still](docs/postgres.md#numbers) | `amoeba-2` |
+| One room with 50 players and 4,000 watchers | 21.7 ticks a second in one machine, 30.0 in four, in the middle one of three runs. A watcher heard nothing for [3.3 s](docs/watchers.md#why-watchers-wait-so-long) at worst | `amoeba-2` |
 
 [`docs/numbers.md`](docs/numbers.md) has every line with its command, the earlier series and the runs that failed. [`docs/pause.md`](docs/pause.md) says what the pause consists of and what shortened it.
 

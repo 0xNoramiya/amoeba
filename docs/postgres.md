@@ -37,18 +37,20 @@ sudo amoeba adopt MACHINE --net eth0 --pin 6432 --group 6433 --group 6434 --grou
 
 ## Numbers
 
-Measured on 26 December 2026 on one server (8 vCPU, itself a virtual machine), with Postgres in a machine with two processors, 8 writers and 40 readers who ask without a pause. Each comes with its command and commit in [`docs/evidence/m16`](evidence/m16).
+Postgres in a machine with two processors, 8 writers and 40 readers who ask without a pause. Measured twice, on two servers. Each line comes with its command and commit in [`m16`](evidence/m16) and [`m22`](evidence/m22).
 
-| | |
-|---|---|
-| [24 divisions](evidence/m16/follow-1.txt), two families side by side | 20 readers moved each time. Nobody lost a connection, both halves had the same rows afterwards, and the daughter refused to write: 24 of 24 |
-| gate shut, for the 20 who move | p50 981 ms, worst 1,948 |
-| longest wait of a writer, pause included | p50 2.4 s, worst 3.4 |
-| longest wait of a reader | p50 1.1 s, worst 2.0 |
-| [reads a second](evidence/m16/rates.txt), one half and then two | 2,512 and 4,017: 1.6 times |
-| how far the daughter is behind, by the first machine's account | p50 3 ms, worst 600 |
-| [no slot is left](evidence/m16/gone.txt) after a daughter was killed, retired or called off | 0.4 to 0.6 s |
-| the same when Amoeba's daemon was stopped meanwhile | 9 s after it was started again |
+| | 26 December 2026, `amoeba` | 27 December 2026, `amoeba-2`, final code |
+|---|---|---|
+| 24 divisions, two families side by side | [20 readers moved](evidence/m16/follow-1.txt) each time. Nobody lost a connection, both halves had the same rows afterwards, and the daughter refused to write: 24 of 24 | [the same](evidence/m22/postgres-follow.txt), and [once more](evidence/m22/postgres-follow-again.txt): 48 of 48 |
+| gate shut, for the 20 who move | p50 994 ms, worst 1,948 | p50 660, worst 906. Once more: 627 and 1,012 |
+| longest wait of a writer, pause included | p50 2.4 s, worst 3.4 | p50 2.1 s, worst **8.0**. Once more: 2.0 and 2.6 |
+| longest wait of a reader | p50 1.1 s, worst 2.0 | p50 0.7 s, worst **7.6**. Once more: 0.7 and 1.1 |
+| reads a second, one half and then two | [2,512 and 4,017](evidence/m16/rates.txt): 1.6 times | [three runs](evidence/m22/postgres-rates.txt): 2,286 and 4,126, 2,484 and 4,363, 2,384 and 4,229: 1.8 times |
+| how far the daughter is behind, by the first machine's account | p50 3 ms, worst 600 | p50 3 ms, worst 401, 681 and 447 |
+| [no slot is left](evidence/m16/gone.txt) after a daughter was killed, retired or called off | 0.4 to 0.6 s | not measured again |
+| the same when Amoeba's daemon was stopped meanwhile | 9 s after it was started again | not measured again |
+
+**The 8 seconds** are one moment, and both families had it in their eleventh division: 8.0 s for a writer in each, 7.6 and 7.0 for a reader. In the other 22 divisions of that run nobody waited longer than 2.3 s. No gate was shut for long then (660 and 618 ms) and no processor time was missing. But for about 9 seconds nothing on the server was written down, not even the system's own journal, and virtax's worker complained that the control node took too long. So the server's disk stood still, as we had [seen before](virtax-notes.md). That is what the journal lets us conclude, since nothing was watching the disk itself. The second run has [`e2e/freeze.py`](../e2e/freeze.py) beside it, which does: one stop of 0.6 s in six minutes ([`m22/freeze.txt`](evidence/m22/freeze.txt)), and nobody waited longer than 2.6 s.
 
 The gate is shut longer than the 0.4 s of the small server in [the pause test](pause.md): this machine is busy with both processors and changes more memory. How much of it is which was not measured. The writers wait longest: they are paused from before the gate shuts until after it has opened.
 
