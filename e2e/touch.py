@@ -5,8 +5,9 @@ started from the point. Nothing of Amoeba has a part in this: one program, `vx m
 The program holds three pieces of memory of MIB each. It touches one byte of every page of a piece when it is told to,
 and says how long that took: the first is only read, the second only written, and the third read and then written.
   . ~/virtax-one/env; python3 e2e/touch.py [MIB]
-KVM's own counters say how many faults the server took for each of these steps. They are for the whole server, so no
-other machine may run, and of the two machines here one sits still while the other is measured."""
+KVM's own counters say how many faults the server took for each of these steps, and how often it told every processor
+of a machine to forget what it knew of its memory. They are for the whole server, so no other machine may run, and of
+the two machines here one sits still while the other is measured."""
 import json, subprocess, sys, time
 
 MIB = int(sys.argv[1]) if len(sys.argv) > 1 else 512
@@ -31,17 +32,17 @@ PAGES = MIB * 256
 
 def vx(*words): return subprocess.run(['vx', *words], check=True, capture_output=True, text=True, timeout=300).stdout
 def made(*words): return json.loads(vx(*words[:2], '--json', *words[2:]))['id']
-def faults(): return [int(it) for it in subprocess.run(['sudo', 'cat', '/sys/kernel/debug/kvm/pf_taken', '/sys/kernel/debug/kvm/pf_fixed'], check=True, capture_output=True, text=True).stdout.split()]
+def faults(): return [int(it) for it in subprocess.run(['sudo', 'cat', *(f'/sys/kernel/debug/kvm/{it}' for it in ('pf_taken', 'pf_fixed', 'remote_tlb_flush_requests'))], check=True, capture_output=True, text=True).stdout.split()]
 def said(m): return [l.split() for l in vx('machine', 'logs', m).splitlines() if l.split() and l.split()[0] in (*STEPS, 'filled')]
 def touch(m, title, times=2):
     """Has the program in `m` go through the steps so many times over."""
-    print(f'\n{title}\n{"":>42}{"ms":>9}{"µs a page":>11}{"faults a page: taken":>22}{"that put a page in place":>26}', flush=True)
+    print(f'\n{title}\n{"":>42}{"ms":>9}{"µs a page":>11}{"faults a page: taken":>22}{"that put a page in place":>26}{"flushes a page":>16}', flush=True)
     for n in range(times):
         for step, words in STEPS.items():
             had = len(said(m)); before = faults(); vx('machine', 'exec', m, '--', 'sh', '-c', f'printf {step} > /go.new; mv /go.new /go')
             while len(told := said(m)) <= had: time.sleep(0.2)
-            taken, fixed = ((now - then) / PAGES for now, then in zip(faults(), before)); s = float(told[-1][1])
-            print(f'{words if not n else "again":>42}{s * 1000:>9.0f}{s * 1e6 / PAGES:>11.1f}{taken:>22.2f}{fixed:>26.2f}', flush=True)
+            taken, fixed, flushed = ((now - then) / PAGES for now, then in zip(faults(), before)); s = float(told[-1][1])
+            print(f'{words if not n else "again":>42}{s * 1000:>9.0f}{s * 1e6 / PAGES:>11.1f}{taken:>22.2f}{fixed:>26.2f}{flushed:>16.2f}', flush=True)
 def point(m):
     t = time.monotonic(); it = made('machine', 'capture', m); called = time.monotonic() - t; vx('point', 'wait', it)
     print(f'\na point: the call took {1000 * called:.0f} ms, and it was ready after {1000 * (time.monotonic() - t):.0f} ms', flush=True); return it
