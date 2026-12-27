@@ -124,7 +124,7 @@ sudo amoeba adopt MACHINE --group 7000-7015                                  # s
 sudo amoeba adopt MACHINE --port 8080 --group-by 'GET /room/([^ /?]+)'       # one for each room behind one port
 ```
 
-In the second case the call has to be answered before anybody knows the room. Linux can do that with a SYN cookie, a number made with a secret, and then remembers nothing about the caller. A copied kernel has the same secret, so the other half can go on from there ([how](docs/divide.md#groups-that-are-asked-for)). `--pin` names a group that always stays with the first machine.
+In the second case the call has to be answered before anybody knows the room. Linux can do that with a SYN cookie, a number made with a secret, and then remembers nothing about the caller. A copied kernel has the same secret, so the other half can go on from there ([how](docs/divide.md#groups-that-are-asked-for)). On the way the daemon changes one field, the timestamp that the caller's first packet echoes, and nothing else. First words that come in several packets go on as one. `--pin` names a group that always stays with the first machine.
 
 A program needs to know nothing of all this. One that wants to can have commands run before and after a division, read who moved, and call its mother ([help for programs](docs/divide.md#help-for-programs-that-want-it)). Two examples need that: [a Postgres](docs/postgres.md) whose daughter becomes a read-only copy that follows the first machine, and [one room with thousands of watchers](docs/watchers.md).
 

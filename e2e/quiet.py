@@ -7,7 +7,7 @@ The rule is the same on every server. It was written down on 27 December 2026, b
   Before a run, three quarters of the processors are kept busy for 20 seconds. The host is quiet if at most 3% of the time
   that was asked for is missing. The kernel counts that as "steal". There are three tries.
   A run is stopped as soon as more than MISSING processors were missing over a minute: 0.64 for the pause, 0.96 for the
-  demo, for callers from outside and for e2e/asked.py, 1.2 for the soak.
+  demo, for callers from outside, for e2e/asked.py, e2e/postgres.py and e2e/watched.py, 1.2 for the soak.
   A run that is not stopped counts, whatever it says. One that is stopped does not count, and is kept and listed all the same.
 It exits as the command does, or with 75 when the host is busy."""
 import collections, os, signal, subprocess, sys, time
