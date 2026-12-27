@@ -4,7 +4,7 @@
 import assert from 'node:assert';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -32,7 +32,7 @@ test('players of two machines play in one world, also after the call between the
   const born = join(dir, 'born');
   writeFileSync(born, JSON.stringify({ family: '127.0.0.1', generation: 1, first: `127.0.0.1:${between.address().port}` }));
   const start = async (port, word) => {
-    const it = spawn(process.execPath, [new URL('one-world.js', import.meta.url).pathname, port, port + 1000], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, AMOEBA_BORN: word, AMOEBA_MOVED: join(dir, 'none') } });
+    const it = spawn(process.execPath, [new URL('one-world.js', import.meta.url).pathname, port, port + 1000], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, AMOEBA_BORN: word, AMOEBA_MOVED: join(dir, 'none'), STILL: join(dir, `still-${port}`), STANDS: join(dir, `stands-${port}`) } });
     await once(it.stdout, 'data');
     return it;
   };
@@ -72,6 +72,13 @@ test('players of two machines play in one world, also after the call between the
       await until('one world again', async () => (await world(b)).linked && await alike());
     }
     assert.equal((await world(a)).wholes, 1, 'the changes were enough');
+    // The first machine is about to be divided. That can take longer than a half waits for word of her.
+    writeFileSync(join(dir, `still-${a}`), ''); await until('she stands', () => existsSync(join(dir, `stands-${a}`))); await sleep(100);
+    const then = await world(a); await sleep(1500);
+    const both = await Promise.all([world(a), world(b)]);
+    assert.deepEqual(both.map(({ tick, hash }) => [tick, hash]), [[then.tick, then.hash], [then.tick, then.hash]], 'all of it stands still');
+    assert.ok(both[1].linked, 'and nobody takes her for gone');
+    rmSync(join(dir, `still-${a}`)); await until('it goes on', async () => (await world(b)).tick > then.tick + 10);
     const ticks = players.map(({ ticks }) => ticks); await sleep(1000);
     for (const [at, one] of players.entries()) assert.ok(one.ticks - ticks[at] > 20, `${one.ticks - ticks[at]} ticks in a second`);
     // One leaves, and then a whole machine is gone.
@@ -87,12 +94,12 @@ test('players of two machines play in one world, also after the call between the
   }
 });
 
-test('who wakes as a copy tells nobody of a world she went on with by herself', async () => {
-  const port = 30000 + Math.floor(Math.random() * 2000), dir = mkdtempSync(join(tmpdir(), 'one-world-')), [born, moved] = ['born', 'moved'].map((name) => join(dir, name));
+test('between the commands around a division the world stands still, and a copy who does not know it yet tells of no other', async () => {
+  const port = 30000 + Math.floor(Math.random() * 2000), dir = mkdtempSync(join(tmpdir(), 'one-world-')), [born, moved, still, stands] = ['born', 'moved', 'still', 'stands'].map((name) => join(dir, name));
   // The first machine, who is slow to answer.
   const mother = createServer((socket) => socket.on('error', () => {})).listen(0, '127.0.0.1');
   await once(mother, 'listening');
-  const machine = spawn(process.execPath, [new URL('one-world.js', import.meta.url).pathname, port, port + 1000], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, AMOEBA_BORN: born, AMOEBA_MOVED: moved } });
+  const machine = spawn(process.execPath, [new URL('one-world.js', import.meta.url).pathname, port, port + 1000], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, AMOEBA_BORN: born, AMOEBA_MOVED: moved, STILL: still, STANDS: stands } });
   await once(machine.stdout, 'data');
   const socket = new WebSocket(`ws://127.0.0.1:${port}/`), told = [];
   socket.binaryType = 'arraybuffer';
@@ -100,21 +107,21 @@ test('who wakes as a copy tells nobody of a world she went on with by herself', 
   await once(socket, 'open');
   // Whoever goes on by herself soon has another world, because players say something all the time.
   const player = setInterval(() => { const heading = Math.floor(Math.random() * 65536); socket.send(Buffer.from([heading >> 8, heading & 255])); }, 5);
-  // A machine that is copied sleeps while the copy is made, and knows that it is one only some time after it has woken.
-  const sleeps = async () => { machine.kill('SIGSTOP'); await sleep(50); const last = told.at(-1); await sleep(350); told.length = 0; machine.kill('SIGCONT'); return last; };
+  const ask = async () => { writeFileSync(still, ''); await until('she stands', () => existsSync(stands)); await sleep(20); const last = told.at(-1); told.length = 0; return last; };
+  const same = (last, what) => { assert.deepEqual([...new Set(told.map(String))], [String(last)], what); assert.ok(told.length > 10, `her callers hear something: ${told.length} times`); };
   try {
     await sleep(500);
-    const [before] = await sleeps(); await sleep(2000);
-    assert.ok(told.at(-1)[0] > before + 15, `one who only slept goes on: ${told.at(-1)[0] - before} ticks in 2 s`);
-    const [then] = await sleeps(); await sleep(100);
-    writeFileSync(moved, JSON.stringify({ half: 'mother', family: '127.0.0.1', generation: 1, callers: [] })); await sleep(500);
-    assert.ok(told.at(-1)[0] > then + 8, `and at once if she is told that she is not the copy: ${told.at(-1)[0] - then} ticks in 0.5 s`);
-    const last = await sleeps(); await sleep(150);
+    const here = await ask(); await sleep(600);
+    same(here, 'she stands');
+    rmSync(still); await until('she is let go', () => !existsSync(stands)); await sleep(300);
+    assert.ok(told.at(-1)[0] > here[0] + 5, `she goes on: ${told.at(-1)[0] - here[0]} ticks in 0.3 s`);
+    // A machine that is copied sleeps while the copy is made, and knows that it is one only some time after it has woken.
+    const last = await ask(); machine.kill('SIGSTOP'); await sleep(300); machine.kill('SIGCONT'); await sleep(300);
     writeFileSync(born, JSON.stringify({ family: '127.0.0.1', generation: 1 })); await sleep(100);
     writeFileSync(moved, JSON.stringify({ half: 'daughter', family: '127.0.0.1', generation: 1, callers: [] }));
-    writeFileSync(born, JSON.stringify({ family: '127.0.0.1', generation: 1, first: `127.0.0.1:${mother.address().port}` })); await sleep(500);
-    assert.deepEqual([...new Set(told.map(String))], [String(last)], 'the last tick that both have, and no other');
-    assert.ok(told.length > 10, `her callers hear something: ${told.length} times`);
+    writeFileSync(born, JSON.stringify({ family: '127.0.0.1', generation: 1, first: `127.0.0.1:${mother.address().port}` })); await sleep(300);
+    same(last, 'the last tick that both have, and no other');
+    assert.ok(!existsSync(still) && !existsSync(stands), 'and when she divides herself she can be asked again');
   } finally {
     clearInterval(player); machine.kill('SIGCONT'); machine.kill(); mother.close(); socket.close();
   }

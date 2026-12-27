@@ -14,7 +14,7 @@
 // A player may say a heading, 2 bytes, or a tile to paint, 3 bytes: a 1 and its number.
 // GET /world says how things are, as JSON.
 import { createHash, randomBytes } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { connect, createServer as listen } from 'node:net';
 import { First, Half, NOBODY, idOf, move, nameOf } from './world.js';
@@ -23,9 +23,6 @@ const TICKS = 30, GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11', MOST_UNSENT = 1
 // Milliseconds: how long all wait for a half who does not answer, before her players stand still, and after how long
 // without a tick a half calls the first machine again.
 const PATIENCE = 100, SILENT = 1000;
-// A copy has slept for longer than MISSED while she was made, and is told that she is one some time after she has woken.
-// The clock is looked at every BEAT, by itself: a tick can be late for other reasons.
-const BEAT = 20, MISSED = 100, DOUBT = 1000;
 const now = () => performance.now();
 
 const half = new Half();
@@ -45,19 +42,27 @@ class Word {
   }
 }
 const born = new Word(process.env.AMOEBA_BORN ?? '/run/amoeba/born'), moved = new Word(process.env.AMOEBA_MOVED ?? '/run/amoeba/moved');
+/** The owner's command before a division asks the world to stand still, the one after it lets it go on, and the second file
+ * is the answer. In between a machine may be the copy of the first one and not know it yet: whatever she made of the next
+ * tick would be another world than the first machine's. */
+const [asked, stands] = [process.env.STILL ?? '/run/still', process.env.STANDS ?? '/run/stands'];
+let still = false;
 /** Since when a daughter does not know yet whose callers she has. She stands still until then. */
 let waits = null, generation, mother;
 
 function listenToAmoeba() {
+  still = existsSync(asked);
+  if (still !== existsSync(stands)) if (still) writeFileSync(stands, ''); else rmSync(stands, { force: true });
   const birth = born.read();
   if (birth) {
     if (birth.generation !== generation || !birth.first) {
       generation = birth.generation;
       half.born(first);
-      copied = [gap[0], now() - gap[1]].map(Math.round);
       first = null;
       waits = now();
       hangUp();
+      // Asked of her mother, not of her.
+      rmSync(asked, { force: true });
     }
     if (birth.first) { mother = birth.first; waits = null; call(); }
   }
@@ -65,8 +70,6 @@ function listenToAmoeba() {
   if (!word) return;
   const others = word.callers.map((name) => idOf(...name.split(':').map((it, at) => (at ? Number(it) : it))));
   half.handOver(others);
-  // She has slept a little too, and now knows that she is not the copy.
-  gap[1] = -Infinity;
   for (const id of others) callers.delete(id);
   waits = null;
 }
@@ -143,6 +146,8 @@ function call() {
     if (link !== mine) return;
     if (letter === 'w') {
       if (half.welcome(bytes)) linked = true; else mine.say('H', half.hello());
+    } else if (letter === 's') {
+      if (linked) stand();
     } else if (linked) {
       const gone = half.hear(bytes);
       left.push(...gone);
@@ -159,6 +164,12 @@ let left = [];
 function step() {
   move(half.mine, half.world);
   if (first) first.take(half.number, half.part(), now()); else if (linked) link.say('p', half.part());
+  tell();
+}
+
+/** No new tick: everybody else stands still, and only her own players move. */
+function stand() {
+  move(half.mine, half.world);
   tell();
 }
 
@@ -221,33 +232,19 @@ class Caller {
   }
 }
 
-/** The last gap in this machine's time: how long it was, and when it ended. And how long the last ones were, for who wants to see it. */
-let gap = [0, -Infinity], beat = now();
-const gaps = [];
-function feel() {
-  const missed = now() - beat;
-  beat = now();
-  if (missed > MISSED) { gap = [missed, beat]; gaps.push(Math.round(missed)); gaps.splice(0, gaps.length - 20); }
-}
-setInterval(feel, BEAT);
-/** How long a copy slept while she was made, and how long after that she learned what she is. */
-let copied = null;
 let due = now(), timer;
 /** The first machine makes a tick when it is time and all have answered to the last one, or did not for too long. A half who hears nothing plays by herself. */
 function pace() {
   clearTimeout(timer);
-  feel();
   const late = now() - due;
   if (late < 0) return void (timer = setTimeout(pace, -late));
   listenToAmoeba();
-  // What a copy makes of the next tick may be another world than the first machine's. So the last one is said again.
-  const unsure = first && now() - gap[1] < DOUBT;
-  if (!unsure && first && first.waits && late < PATIENCE) return void (timer = setTimeout(pace, PATIENCE - late));
+  if (first && !still && first.waits && late < PATIENCE) return void (timer = setTimeout(pace, PATIENCE - late));
   // Late is late: a tick that took too long is not made up for.
   due = Math.max(due + 1000 / TICKS, now());
-  if (unsure) {
-    move(half.mine, half.world);
-    tell();
+  if (first && still) {
+    for (const it of others.values()) it.say('s', Buffer.alloc(0));
+    stand();
   } else if (first) {
     const { bytes, gone } = first.compose(now());
     left.push(...gone);
@@ -266,7 +263,7 @@ const port = Number(process.argv[2] ?? 7000), linkAt = Number(process.argv[3] ??
 const server = createServer((request, response) => {
   if (request.url !== '/world') return response.writeHead(426, { Upgrade: 'websocket' }).end();
   const { tick, hash, many, score, tiles, owners, halves } = half.world;
-  response.end(JSON.stringify({ tick, hash, half: half.number, linked: Boolean(first) || linked, mine: half.mine.size, many, score, tiles: createHash('sha1').update(tiles).digest('hex'), owners: [...owners], waiting: (halves.get(NOBODY)?.length ?? 0) / 14, open: half.world.open.size, heard, said, wholes, copied, gaps }));
+  response.end(JSON.stringify({ tick, hash, half: half.number, linked: Boolean(first) || linked, mine: half.mine.size, many, score, tiles: createHash('sha1').update(tiles).digest('hex'), owners: [...owners], waiting: (halves.get(NOBODY)?.length ?? 0) / 14, open: half.world.open.size, heard, said, wholes }));
 });
 server.on('upgrade', (request, socket) => {
   const key = request.headers['sec-websocket-key'], { remoteAddress: address, remotePort } = socket;
