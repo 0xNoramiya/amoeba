@@ -1,7 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
 # What needs neither virtax nor KVM: format, lint, unit tests, the programs packet by packet, the model, and the rig.
+# It runs on pushes to next and by hand, nowhere else. main and the tags only get commits that have passed on next.
+# On any other branch, run `make check` before you push.
 name: check
-on: [push, pull_request]
+on:
+  push:
+    branches: [next]
+  workflow_dispatch:
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
