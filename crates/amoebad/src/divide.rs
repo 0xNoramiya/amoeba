@@ -33,6 +33,8 @@ const WRITTEN_AT_MOST: u32 = 3;
 /// A socket answers a provocation at most every half second.
 const BETWEEN_ROUNDS: Duration = Duration::from_millis(600);
 const ROUNDS: u32 = 20;
+/// How soon we look again when somebody waits for a reset. A machine's answers to a round take less, as a rule.
+const SOON: Duration = Duration::from_millis(50);
 
 /// Whose connections move to the daughter.
 pub enum Who {
@@ -242,6 +244,8 @@ impl Daemon {
         let good_for = 2 * (WRITING + PATIENCE);
         self.cluster.prepare(&mother.machine, which, good_for).await?;
         steps.done("searched");
+        let remembered = self.forget_closed(&family, &mother).await?;
+        steps.done("forgotten");
         let earlier = self.write_ahead(&mother.machine, family.id()).await?;
         steps.done("written ahead");
         let patience = PATIENCE + if who.is_one() { cluster::SWAP } else { Duration::ZERO };
@@ -361,6 +365,10 @@ impl Daemon {
             recording: born.recording.clone(),
             ..Default::default()
         };
+        if remembered > 0 {
+            let why = "whoever dials again from one of those ports within a minute may not be heard";
+            division.remarks.push(format!("the mother's kernel remembers {remembered} closed connections: {why}"));
+        }
         let family = self.family_of(&mother.machine)?;
         let mut remark = |what: &str, result: Result<()>| {
             if let Err(error) = result {
@@ -625,6 +633,46 @@ impl Daemon {
     ) -> Result<()> {
         let is_she = member.tap == daughter.tap;
         self.cluster.moved(&member.machine, family.address, daughter.generation, is_she, copies).await
+    }
+
+    /// Has a machine's kernel forget the connections her programs have closed, at the ports that ask. Returns how many it
+    /// still remembers. From `adopt` on it remembers none, but it keeps those of before for a minute, and would answer who
+    /// dials again from such a port with a number of its own instead of a cookie. So would the copies of it in all halves,
+    /// each by its own clock, and whoever then has the caller refuses their words, or does not hear them at all.
+    async fn forget_closed(&self, family: &Family, member: &Member) -> Result<usize> {
+        let Some(asks) = &family.asks else { return Ok(0) };
+        let (mut disowned, mut round, mut last) = (BTreeSet::new(), 0, None::<Instant>);
+        let left = loop {
+            let closed = match self.cluster.closed(&member.machine).await {
+                Ok(closed) => closed,
+                Err(error) => break Err(error),
+            };
+            let here = |socket: &Socket| socket.here == family.address && asks.ports.contains(&socket.port);
+            let closed: BTreeSet<Flow> = closed.into_iter().filter(here).map(Flow::from).collect();
+            {
+                let mut programs = self.programs();
+                // Whoever dials from there now is heard again.
+                disowned.difference(&closed).try_for_each(|flow| programs.forget_nobodys(flow))?;
+                disowned.retain(|flow| closed.contains(flow));
+                if closed.is_empty() || round == ROUNDS {
+                    break Ok(closed.len());
+                }
+                if last.is_none_or(|last| last.elapsed() >= BETWEEN_ROUNDS) {
+                    for flow in closed {
+                        // She answers like any copy, and is reset like one.
+                        if programs.disown(&flow, member.tap)? {
+                            self.wire.provoke(member.tap, programs::hardware(member.address), &flow, round)?;
+                            disowned.insert(flow);
+                        }
+                    }
+                    (round, last) = (round + 1, Some(Instant::now()));
+                }
+            }
+            tokio::time::sleep(SOON).await;
+        };
+        let mut programs = self.programs();
+        disowned.iter().try_for_each(|flow| programs.forget_nobodys(flow))?;
+        left
     }
 
     /// Has every stray of these members speak and be reset, in rounds, until none is left. Returns the rounds and

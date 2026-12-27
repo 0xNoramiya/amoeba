@@ -10,6 +10,7 @@
   hard       callers come while a family is adopted; 2,300 never come to the point; and the program takes nobody for some seconds
   silent     a member's guest service does not answer while another divides, and newcomers do not wait for it, not even from a port she had a caller at. It needs the guest service of e2e/unreachable.py
   isolate    one caller is taken out of their group, and the others stay together
+  before     1,700 callers have come and gone when the family is adopted, and come again from the same ports: some during a division, some after it, and all when the kernel, which remembers a closed connection for a minute, is about to forget them. A daughter does so later than her mother
   minutes    three divisions in six minutes, with newcomers all the while: a cookie holds the minute it was made in
 """
 import sys, time
@@ -95,6 +96,8 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         first.all_there(); coming.all_there(); whole(first); whole(coming, ', with those who came meanwhile'); places()
     if what == 'hard':
         def signal(m, name, what): inside(m, 'sh', '-c', f'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != {name} ] || kill -{what} ${{p#/proc/}}; done')
+        # Her kernel resets what the program has closed and callers have not all heard, beyond so many or so much. That would be no fault of ours.
+        inside(lab.mother, 'sh', '-c', 'echo 65536 > /proc/sys/net/ipv4/tcp_max_orphans; echo 40000 50000 60000 > /proc/sys/net/ipv4/tcp_mem')
         # What the program can do alone, when it has stood still for a while and so many come at once.
         def busy(members):
             [signal(m, 'asks', 'STOP') for m in members]; them = going('busy', 4600); time.sleep(8); [signal(m, 'asks', 'CONT') for m in members]
@@ -109,6 +112,12 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         them = busy(lab.members()); lab.is_('a program that was busy serves who was told to wait', them['slowly']['end'] == 'closed', them['slowly'])
         lab.is_('and of many at once hardly fewer than it does alone', them['at once']['served'] > 0.9 * alone['served'], {'alone': alone, 'now': them['at once']})
         lab.is_('no packet was damaged', count('damaged') == 0)
+    if what == 'before':
+        gone = lambda: sum(l.split()[3] == '06' for l in inside(lab.mother, 'sh', '-c', 'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != asks ] || cat $p/net/tcp; done | sort -u').splitlines() if ':' in l)
+        come = lambda *w: sums(going('steady', *w), 1000); come(50, 2, 0, 12000); start = time.monotonic(); come(400, 4, 0, 14000); lab.is_('she remembers them', (many := gone()) >= 1700, many)
+        # Some come while she is made to forget them. Whoever is not heard then dials again after a second.
+        adopt(); them = going('steady', 200, 5, 0, 14000); time.sleep(1); d = divided(lab.mother); sums(them, 3000); say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps'])); lab.is_('she remembers them no more', (many := gone()) == 0, many)
+        come(50, 2, 0, 12000); time.sleep(max(0, start + 58 - time.monotonic())); come(180, 8.5, 0, 14000)
     if what == 'silent':
         adopt(); d, _ = [divided(lab.mother)['daughter'] for _ in range(2)]; silence(d, True)
         steady = going('steady', 50, 8, 0, 12000); time.sleep(2); divided(lab.mother); sums(steady, 3500)

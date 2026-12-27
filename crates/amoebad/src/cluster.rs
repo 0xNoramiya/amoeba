@@ -318,8 +318,17 @@ impl Cluster {
     }
 
     pub async fn seen(&self, machine: &str) -> Result<Seen> {
+        self.look(machine, false).await
+    }
+
+    /// The connections her programs are done with, and that her kernel still remembers.
+    pub async fn closed(&self, machine: &str) -> Result<BTreeSet<Socket>> {
+        Ok(self.look(machine, true).await?.closed)
+    }
+
+    async fn look(&self, machine: &str, closed: bool) -> Result<Seen> {
         let asked = sockets::clock();
-        let answer: SocketsAnswer = self.ask(machine, "Sockets", SocketsRequest {}).await?;
+        let answer: SocketsAnswer = self.ask(machine, "Sockets", SocketsRequest { closed }).await?;
         let took = (sockets::clock() - asked) as i64;
         // One of before it was asked for says 0. She told the time at some moment while we waited.
         let clock = (answer.clock > 0)
@@ -333,6 +342,7 @@ impl Cluster {
         Ok(Seen {
             live: answer.sockets.into_iter().map(socket).collect(),
             passing: answer.passing.into_iter().map(socket).collect(),
+            closed: answer.closed.into_iter().map(socket).collect(),
             clock,
         })
     }

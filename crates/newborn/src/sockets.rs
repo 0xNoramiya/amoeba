@@ -19,6 +19,8 @@ pub struct Socket {
 const LIVE: [u8; 4] = [0x01, 0x04, 0x05, 0x08];
 /// Being opened, or waiting for the other end's last word: not live, and not gone.
 const PASSING: [u8; 3] = [0x03, 0x09, 0x0b];
+/// The timer of a connection the program has closed, and that only the kernel still remembers, for a minute at most.
+const CLOSED: &str = "03";
 /// `::ffff:0:0`, before an IPv4 address in `tcp6`, as `/proc` prints it: a server on `::` lists its callers there.
 const MAPPED: &str = "0000000000000000FFFF0000";
 /// How often we list the processes anew when all we knew of a namespace have ended.
@@ -29,6 +31,8 @@ const TRIES: u32 = 3;
 pub struct Seen {
     pub live: BTreeSet<Socket>,
     pub passing: BTreeSet<Socket>,
+    /// Those the program is done with. One the caller has yet to close is `live` too.
+    pub closed: BTreeSet<Socket>,
     /// When another machine asked.
     pub clock: Option<Clock>,
 }
@@ -52,7 +56,10 @@ pub fn clock() -> u64 {
 impl Seen {
     /// Adds what the text of a `/proc/net/tcp` or `/proc/net/tcp6` says. What calls itself is left out.
     pub fn add(&mut self, text: &str) {
-        for (socket, state) in parse(text) {
+        for (socket, state, timer) in parse(text) {
+            if timer == CLOSED {
+                self.closed.insert(socket);
+            }
             if LIVE.contains(&state) {
                 self.live.insert(socket);
             } else if PASSING.contains(&state) {
@@ -85,13 +92,15 @@ fn unless_gone<T>(asked: io::Result<T>) -> io::Result<Option<T>> {
     }
 }
 
-fn parse(text: &str) -> impl Iterator<Item = (Socket, u8)> + '_ {
+/// Each socket with its state and its timer.
+fn parse(text: &str) -> impl Iterator<Item = (Socket, u8, &str)> + '_ {
     text.lines().skip(1).filter_map(|line| {
         let mut words = line.split_ascii_whitespace().skip(1);
         let (here, there) = (end(words.next()?)?, end(words.next()?)?);
         let state = u8::from_str_radix(words.next()?, 16).ok()?;
+        let timer = words.nth(1).and_then(|it| it.split_once(':')).map_or("", |(timer, _)| timer);
         let socket = Socket { here: here.0, port: here.1, there: there.0, there_port: there.1 };
-        (!here.0.is_loopback()).then_some((socket, state))
+        (!here.0.is_loopback()).then_some((socket, state, timer))
     })
 }
 
@@ -156,6 +165,7 @@ fn look_through(proc: &Path) -> io::Result<Option<Seen>> {
             (Some(seen), _) => {
                 all.live.extend(seen.live);
                 all.passing.extend(seen.passing);
+                all.closed.extend(seen.closed);
             }
             (None, Some(error)) => return Err(error),
             (None, None) => return Ok(None),
@@ -202,6 +212,15 @@ mod tests {
             socket("10.64.0.3", 37548, "10.64.0.4", 9000),
         ];
         assert_eq!(seen(include_str!("../tests/proc/tcp")).live, live.into());
+    }
+
+    #[test]
+    fn a_closed_one_is_known_by_its_timer() {
+        let table = include_str!("../tests/proc/tcp");
+        assert_eq!(seen(table).closed, [socket("10.64.0.3", 7001, "10.64.0.4", 43301)].into());
+        // The caller has yet to close it.
+        let half = table.replace(" 06 ", " 05 ");
+        assert!(seen(&half).closed.is_subset(&seen(&half).live) && seen(&half).closed.len() == 1);
     }
 
     #[test]

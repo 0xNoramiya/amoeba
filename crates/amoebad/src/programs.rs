@@ -47,6 +47,8 @@ type Homes = [Home; MOST_HOMES];
 
 /// Who gets the newcomers of a port: whoever has the fewest callers.
 pub const ANYBODY: u32 = 0;
+/// No tap has this number.
+const NOBODY: u32 = 0;
 /// Nobody yet: the group at this port is moving. Any other number is the tap of the member who has the group.
 pub const WAIT: u32 = u32::MAX;
 /// Whoever has the group they ask for.
@@ -497,6 +499,22 @@ impl Programs {
     /// Writes a caller down whom the member at `tap` has already, and of whom nobody knows what they asked for.
     pub fn keep(&mut self, flow: &Flow, tap: u32) -> Result<bool> {
         self.write(flow, Owner::live(tap))
+    }
+
+    /// Nobody has this connection of the member at `tap` any more, until it is forgotten: what she says of it is taken for
+    /// a copy's. False when the caller has dialed again since, or the table is full.
+    pub fn disown(&mut self, flow: &Flow, tap: u32) -> Result<bool> {
+        match self.owner(flow) {
+            Some(owner) if owner == Owner::live(NOBODY) => Ok(true),
+            Some(owner) if owner != Owner::live(tap) => Ok(false),
+            _ => self.write(flow, Owner::live(NOBODY)),
+        }
+    }
+
+    /// Forgets a connection nobody has.
+    pub fn forget_nobodys(&mut self, flow: &Flow) -> Result<()> {
+        // Whoever forgets what belongs to no member may have been here.
+        if self.owner(flow) == Some(Owner::live(NOBODY)) { self.forget(flow) } else { Ok(()) }
     }
 
     /// False when the table is full.

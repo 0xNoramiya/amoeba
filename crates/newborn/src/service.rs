@@ -415,7 +415,7 @@ impl Newborn for Service {
         Ok(Response::new(self.state().report()))
     }
 
-    async fn sockets(&self, _: Request<SocketsRequest>) -> Result<Response<SocketsAnswer>, Status> {
+    async fn sockets(&self, request: Request<SocketsRequest>) -> Result<Response<SocketsAnswer>, Status> {
         let seen = sockets::all(Path::new(PROC))?;
         let list = |sockets: BTreeSet<sockets::Socket>| {
             let socket = |socket: sockets::Socket| Socket {
@@ -429,6 +429,7 @@ impl Newborn for Service {
         Ok(Response::new(SocketsAnswer {
             sockets: list(seen.live),
             passing: list(seen.passing),
+            closed: if request.into_inner().closed { list(seen.closed) } else { Vec::new() },
             clock: sockets::clock(),
         }))
     }

@@ -58,7 +58,7 @@ message ReportAnswer {
   bool prepared = 13;          // she was copied between her mother's two commands, before and after a division
 }
 
-message SocketsRequest {}
+message SocketsRequest { bool closed = 1; }
 message Socket {
   fixed32 here = 1;  // addresses as numbers, the first byte highest
   uint32 port = 2;
@@ -70,6 +70,8 @@ message SocketsAnswer {
   // Neither live nor gone: still being opened, or waiting for the caller's last word.
   repeated Socket passing = 2;
   uint64 clock = 3;  // her CLOCK_MONOTONIC in microseconds: TCP goes by it, and in a copy it is behind
+  // If they were asked for: those the program is done with, which only the kernel remembers, for a minute at most.
+  repeated Socket closed = 4;
 }
 
 message CookiesRequest {
