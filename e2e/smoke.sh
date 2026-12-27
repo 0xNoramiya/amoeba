@@ -31,7 +31,7 @@ port=$(vx port allocate ports tcp --port 30000 --to "$m:eth0:8080" "${L[@]}" --j
 cdisk=$(vx disk copy "$disk" "${L[@]}" --json | id); vx disk wait "$cdisk" >/dev/null 2>&1
 c=$(vx machine create "$cdisk" --name smoke-caller "${L[@]}" --net "eth0=$net" --json -- sleep 600 | id)
 vx machine wait "$c" running >/dev/null 2>&1
-said=$(vx machine exec "$c" -- wget -T 5 -qO- http://10.45.15.238:30000/); say "through the ingress node, from another machine: $said"
+said=$(vx machine exec "$c" -- wget -T 5 -qO- http://${VIRTAX_API%%:*}:30000/); say "through the ingress node, from another machine: $said"
 [ -n "$said" ]
 point=$(vx machine capture "$m" --name smoke "${L[@]}" --json | id); say "captured $point"
 vx point wait "$point" >/dev/null 2>&1; say "point ready"

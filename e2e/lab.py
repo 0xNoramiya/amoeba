@@ -3,7 +3,7 @@
 with different names can run side by side, and each cleans up after itself."""
 import itertools, json, os, re, socket, subprocess, sys, threading, time, signal
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-T0 = time.monotonic(); PUBLIC = '10.45.15.238'
+T0 = time.monotonic(); PUBLIC = os.environ['VIRTAX_API'].partition(':')[0]
 # Docker's own images where Docker publishes them a second time. Docker Hub gives 100 an hour to whoever has no account,
 # and a run of all tests asks for more: then virtax waits.
 BUSYBOX, NODE = 'public.ecr.aws/docker/library/busybox:1.37', 'public.ecr.aws/docker/library/node:24-alpine'

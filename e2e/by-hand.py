@@ -19,7 +19,7 @@ a.add_argument('--twice', action='store_true'); a.add_argument('--public', actio
 a.add_argument('--skip', choices=['gate', 'address', 'arp', 'reap'], default=''); a.add_argument('--bulk', type=int, default=0); a.add_argument('--keep', action='store_true'); a.add_argument('--capture', action='store_true'); a.add_argument('--restart-worker', action='store_true')
 a.add_argument('--family', default='by-hand', help='the label of all it makes: runs side by side need one each'); a = a.parse_args()
 FAMILY = a.family; LOG = f'/tmp/{FAMILY}.hostd'; LABEL = ['--label', f'amoeba.family={FAMILY}']; t0 = time.monotonic()
-PUBLIC = '10.45.15.238'
+PUBLIC = os.environ['VIRTAX_API'].partition(':')[0]
 
 def say(*w): print(f'{time.monotonic() - t0:7.3f}s ', *w, flush=True)
 def sh(*w, check=True, **k):
