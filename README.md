@@ -28,7 +28,7 @@ Nothing is synced. Both halves start with the same memory and the same disk, and
 
 - **A room lives on in one half**, with everybody in it. The other half has a copy of it too, which goes on without callers, and nobody sees that. So there are no two timelines for anyone who plays.
 - **Callers who affect each other are one group**, and a group is never split. [You say who belongs together](#connections-that-belong-together): Amoeba cannot know. If everybody is in one world, that world is one group, and it stays in one machine.
-- **Where a half needs what the other one does, it has to follow it**, and the program or its setup does that: [a Postgres](docs/postgres.md) whose second half is a copy for readers, and [a room with thousands of watchers](docs/watchers.md).
+- **Where a half needs what the other one does, it has to follow it**, and the program or its setup does that: [a Postgres](docs/postgres.md) whose second half is a copy for readers, [a room with thousands of watchers](docs/watchers.md), and [one world in several machines](docs/one-world.md).
 - **What a daughter's rooms changed is only with her.** When she retires, it is lost, unless it was saved outside the machine. Adopt a machine that keeps something with `--stateful`, and no daughter goes without [an order that says so](docs/divide.md#a-family-that-keeps-something).
 
 ## Run it
@@ -135,7 +135,7 @@ sudo amoeba adopt MACHINE --port 8080 --group-by 'GET /room/([^ /?]+)'       # o
 
 In the second case the call has to be answered before anybody knows the room. Linux can do that with a SYN cookie, a number made with a secret, and then remembers nothing about the caller. A copied kernel has the same secret, so the other half can go on from there ([how](docs/divide.md#groups-that-are-asked-for)). On the way the daemon changes one field, the timestamp that the caller's first packet echoes, and nothing else. First words that come in several packets go on as one. `--pin` names a group that always stays with the first machine.
 
-A program needs to know nothing of all this. One that wants to can have commands run before and after a division, read who moved, and call its mother ([help for programs](docs/divide.md#help-for-programs-that-want-it)). Two examples need that: [a Postgres](docs/postgres.md) whose daughter becomes a read-only copy that follows the first machine, and [one room with thousands of watchers](docs/watchers.md).
+A program needs to know nothing of all this. One that wants to can have commands run before and after a division, read who moved, and call its mother ([help for programs](docs/divide.md#help-for-programs-that-want-it)). Three examples need that, and are not what Amoeba does by itself: [a Postgres](docs/postgres.md) whose daughter becomes a read-only copy that follows the first machine, [one room with thousands of watchers](docs/watchers.md), and [one world whose players are in several machines](docs/one-world.md).
 
 ## Move and Amoeba
 
@@ -163,6 +163,7 @@ Kernel 6.18.0-boxd6, virtax 0.1.23, 27 December 2026. Both servers are boxd mach
 | Sixteen rooms behind one port, callers from outside | 320 players, at most 9,801 packets a second: no room split, nobody lost, longest silence 0.66 s. With 1,060 players the server's way out was full, and it was [12.0 s](docs/pause.md#rooms-with-callers-from-outside) | `amoeba-2` |
 | A Postgres with 8 writers and 40 readers | 48 divisions, nobody lost, the same rows in both halves. 2,372 reads a second in one, 4,320 in two. [A writer waited 3.4 s at worst](docs/postgres.md#numbers), and with virtax 0.1.21 once 8.0, when the server's disk stood still | `amoeba-2` |
 | One room with 50 players and 4,000 watchers | 22.5 ticks a second in one machine, 29.9 in four, in the middle one of three runs. A watcher heard nothing for [3.4 s](docs/watchers.md#why-watchers-wait-so-long) at worst | `amoeba-2` |
+| One world with 2,000 players, in a program that helps | 18.2 ticks a second in one machine, 29.9 in two and 30.0 in four, in the middle one of three runs. While it divides, the world stood still for [4.1 s](docs/one-world.md#what-it-was-measured-to-do) at worst | `amoeba-2` |
 
 [`docs/numbers.md`](docs/numbers.md) has every line with its command, the earlier series and the runs that failed. [`docs/pause.md`](docs/pause.md) says what the pause consists of and what shortened it.
 
@@ -203,7 +204,7 @@ One line each. [`docs/limits.md`](docs/limits.md) says more.
 
 ## What is new here
 
-One running machine becomes two, and its open client connections are divided between them, without changing the program: that is our claim. The second: the two halves share a secret, so either one can finish the other's handshake. We found no earlier use of that. The Postgres and the watchers are apart from both: the one needs a setup, and in the other the program has to help.
+One running machine becomes two, and its open client connections are divided between them, without changing the program: that is our claim. The second: the two halves share a secret, so either one can finish the other's handshake. We found no earlier use of that. The Postgres, the watchers and the shared world are apart from both: the first needs a setup, and in the other two the program has to help. That several servers have one world [is older too](docs/one-world.md#who-did-it-before): MultiPaper does it for Minecraft.
 
 All of it was made during the hackathon, on older ideas: live migration (Clark et al., 2005) and virtax's Move, Split/Merge (2013), TCP handoff in LARD (1998), a handshake finished elsewhere (US patent 9,749,354, and fcvm, where it is a defect), SnowFlock and Kaleidoscope, honey-patches, `killcx`, BoringSSL's `MADV_WIPEONFORK`, and k7d. [What each did, and how this differs](docs/older-work.md).
 

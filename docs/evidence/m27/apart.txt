@@ -1,0 +1,90 @@
+# A copy who does not know it yet plays on by herself, and her callers are told of ticks that nobody else has. python3 e2e/one_world.py trouble,
+# 400 players, 27 December 2026, on amoeba: 8 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.23, rules 12. "disagree" counts how often a player
+# was told of another world than somebody else in the same tick: 4,600 are 200 players and 23 ticks.
+
+## 12:56 UTC, in the run of every test (m25/rules12.txt). The program as it was first
+ 15.975s  the arena is mch_0da20338732cabc80db8, at 10.64.0.2, rooms at ports 7000 to 7000
+ 16.043s  mch_0da20338732cabc80db8 is the first of a family at 10.64.0.2
+ 31.135s  machines: 1, ticks a second: 30.0, the longest silence: 54 ms, between the halves: 0.00 MB a second, players in each: [400]
+ 31.135s  pass: every half is in, and every tile has an owner who is there: {0: [0]}
+ 31.135s  pass: one machine, one world: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 36.133s  200 stay and 200 go, gate 615 ms, the longest silence 677 ms, the changes were enough
+ 36.133s  pass: she plays in the same world: {'half': 1, 'mine': 200, 'many': 400, 'owners': [0, 1]}
+ 38.106s  FAIL: 2 machines, one world: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 4600, 'gone': 0}
+ 48.163s  machines: 2, ticks a second: 30.0, the longest silence: 71 ms, between the halves: 0.26 MB a second, players in each: [200, 200]
+ 48.163s  pass: every half is in, and every tile has an owner who is there: {0: [0, 1], 1: [0, 1]}
+ 48.163s  FAIL: still: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 4600, 'gone': 0}
+ 53.132s  100 stay and 100 go, gate 621 ms, the longest silence 658 ms, the changes were enough
+ 53.132s  pass: she plays in the same world: {'half': 2, 'mine': 100, 'many': 400, 'owners': [0, 1, 2]}
+ 55.105s  FAIL: 3 machines, one world: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 4600, 'gone': 0}
+ 65.148s  machines: 3, ticks a second: 30.0, the longest silence: 49 ms, between the halves: 0.48 MB a second, players in each: [100, 200, 100]
+ 65.148s  pass: every half is in, and every tile has an owner who is there: {0: [0, 1, 2], 1: [0, 1, 2], 2: [0, 1, 2]}
+ 65.148s  FAIL: still: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 4600, 'gone': 0}
+ 69.259s  pass: the call between them broke, and both played on: [1461, 1580]
+ 69.259s  pass: her players only stood still for the others: 400
+ 69.382s  pass: she comes back
+ 72.382s  FAIL: one world again, and nobody was called gone: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 4600, 'gone': 0}
+ 72.409s  pass: the changes since were enough: [0, 0]
+ 82.495s  pass: a daughter dies: her tiles go to the others: [0, 2]
+ 85.495s  FAIL: her players are lost, and nobody else: {'players': 200, 'lost': 200, 'wrong': 0, 'disagree': 4600, 'gone': 200}
+ 90.157s  machines: 2, ticks a second: 30.0, the longest silence: 66 ms, between the halves: 0.22 MB a second, players in each: [100, 100]
+ 90.157s  pass: every half is in, and every tile has an owner who is there: {0: [0, 2], 2: [0, 2]}
+ 90.320s  pass: all have left: 0
+ 93.107s  mch_26cd76c214f592d3c502 is retired
+102.859s  pass: one retires: nothing of the world is lost: [[0, 9683, 0, 9642, 0], [0, 9683, 0, 9642, 0]]
+106.072s  pass: it goes on in the first machine: {'second': 3, 'players': 50, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0, 'dial': 24, 'rate': 30.003330909790943, 'wants': 30, 'silence': 37}
+6 failed
+
+## 13:11 to 13:18 UTC, the same four times. What failed, and each division
+# run 1
+ 34.764s  machines: 1, ticks a second: 29.6, the longest silence: 97 ms, between the halves: 0.00 MB a second, players in each: [400]
+ 41.681s  200 stay and 200 go, gate 1087 ms, the longest silence 1402 ms, the changes were enough. She had missed 200 ms, and knew after 115
+ 59.633s  100 stay and 100 go, gate 938 ms, the longest silence 1105 ms, the changes were enough. She had missed 361 ms, and knew after 315
+ 61.652s  FAIL: 3 machines, one world: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 3600, 'gone': 0}
+ 71.728s  FAIL: still: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 3600, 'gone': 0}
+ 79.202s  FAIL: one world again, and nobody was called gone: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 3600, 'gone': 0}
+ 92.441s  FAIL: her players are lost, and nobody else: {'players': 200, 'lost': 200, 'wrong': 0, 'disagree': 3600, 'gone': 200}
+4 failed
+# run 2
+ 27.899s  machines: 1, ticks a second: 29.9, the longest silence: 89 ms, between the halves: 0.00 MB a second, players in each: [400]
+ 32.931s  200 stay and 200 go, gate 643 ms, the longest silence 695 ms, the changes were enough. She had missed 166 ms, and knew after 122
+ 49.947s  100 stay and 100 go, gate 636 ms, the longest silence 677 ms, the changes were enough. She had missed 245 ms, and knew after 156
+pass
+# run 3
+ 29.288s  machines: 1, ticks a second: 30.0, the longest silence: 80 ms, between the halves: 0.00 MB a second, players in each: [400]
+ 35.346s  200 stay and 200 go, gate 766 ms, the longest silence 995 ms, the changes were enough. She had missed 471 ms, and knew after 63
+ 52.327s  100 stay and 100 go, gate 743 ms, the longest silence 859 ms, the changes were enough. She had missed 378 ms, and knew after 169
+pass
+# run 4
+ 30.405s  machines: 1, ticks a second: 30.0, the longest silence: 100 ms, between the halves: 0.00 MB a second, players in each: [400]
+ 35.445s  200 stay and 200 go, gate 630 ms, the longest silence 689 ms, the changes were enough. She had missed 195 ms, and knew after 203
+ 37.367s  FAIL: 2 machines, one world: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 4600, 'gone': 0}
+ 47.446s  FAIL: still: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 4600, 'gone': 0}
+ 52.428s  100 stay and 100 go, gate 627 ms, the longest silence 664 ms, the changes were enough. She had missed 249 ms, and knew after 182
+ 54.349s  FAIL: 3 machines, one world: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 4600, 'gone': 0}
+ 64.416s  FAIL: still: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 4600, 'gone': 0}
+ 71.695s  FAIL: one world again, and nobody was called gone: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 4600, 'gone': 0}
+ 84.858s  FAIL: her players are lost, and nobody else: {'players': 200, 'lost': 200, 'wrong': 0, 'disagree': 4600, 'gone': 200}
+6 failed
+
+# The first repair: after a gap of 100 ms in her own clock a machine says the last tick again for a second, or until Amoeba tells her what she is.
+# On amoeba-2, 16 processors, from 13:16 UTC. "clocks that stood still": every gap of more than 100 ms, by machine. The first is always the first machine,
+# whose clock should not stand still for that long. And "the longest silence" counts new ticks only from here on: a player who hears the last one again hears nothing.
+
+## trouble: nobody was told of another world, but it stood still for 2.2 and 1.6 s
+ 28.292s  machines: 1, ticks a second: 30.0, the longest silence: 70 ms, between the halves: 0.00 MB a second, players in each: [400], clocks that stood still: [[]]
+ 33.282s  200 stay and 200 go, gate 519 ms, the longest silence 2173 ms, the changes were enough. She had missed 228 ms, and knew after 147
+ 50.275s  100 stay and 100 go, gate 568 ms, the longest silence 1560 ms, the changes were enough. She had missed 226 ms, and knew after 180
+pass
+
+## grow, with 2,000 players, stopped by hand: with one machine and nothing dividing it stood still for 1.1 s
+ 31.620s  machines: 1, ticks a second: 24.7, the longest silence: 1114 ms, between the halves: 0.00 MB a second, players in each: [2000], clocks that stood still: [[142, 108]]
+ 38.675s  1000 stay and 1000 go, gate 739 ms, the longest silence 3378 ms, the changes were enough. She had missed 1159 ms, and knew after 157
+ 56.635s  500 stay and 500 go, gate 642 ms, the longest silence 2356 ms, the changes were enough. She had missed 630 ms, and knew after 595
+ 61.583s  500 stay and 500 go, gate 735 ms, the longest silence 1935 ms, the changes were enough. She had missed 713 ms, and knew after 179
+
+# How long a daughter had missed by her own clock when she woke, in ms, in every division of 13:02 to 13:19 UTC:
+# on amoeba, 400 players:    217, 244, 221, 247, 206, 247, 367, 239, 177, 364, 200, 361, 166, 245, 471, 378, 195, 249
+# on amoeba-2, 400 players:  151, 137, 239, 240, 228, 226
+# on amoeba-2, 2,000:        1159, 630, 713
+# And how long after that she knew what she is: 47 to 595 ms.

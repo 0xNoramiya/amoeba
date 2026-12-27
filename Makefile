@@ -11,7 +11,7 @@ check:
 	cargo fmt --all --check
 	cargo clippy --all-targets -- -D warnings
 	cargo test
-	node --test demo/arena/arena.test.js
+	node --test demo/arena/arena.test.js demo/arena/world.test.js demo/arena/one-world.test.js
 	python3 e2e/tally_test.py
 same: newborn
 	gcc -O2 -static -o rig/wipes rig/wipes.c

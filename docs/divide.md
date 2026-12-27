@@ -127,7 +127,7 @@ A program drew from each of Java's generators every millisecond while its machin
 | `SecureRandom.getInstance("SHA1PRNG")` and `("DRBG")` | **all the same** |
 | `new Random()`, `ThreadLocalRandom`, `Math.random()`, `RandomGenerator.getDefault()` | all the same |
 
-`new SecureRandom()` on Linux reads from the kernel, whose generator is made new in the daughter. It reads ahead, but throws that away once it is 100 ms old by the clock, and the daughter's clock has gone on by more than that when she wakes (254 ms in this run). The other two were seeded once, in the program's own memory, and our search does not know them. A server that makes keys or tokens with one of them should take `new SecureRandom()`, or mix new bytes in with `setSeed` as soon as it finds `/run/amoeba/born`, which is there before any caller is. We have not tried that second way.
+`new SecureRandom()` on Linux reads from the kernel, whose generator is made new in the daughter. It reads ahead, but throws that away once it is 100 ms old by the clock, and the daughter's clock has gone on by more than that when she wakes (254 ms in this run, and 137 to 1,159 in 27 others, [`m27/apart.txt`](evidence/m27/apart.txt)). On a server that makes the copy in less than 100 ms the first numbers could be the same, and there is not much to spare. The other two were seeded once, in the program's own memory, and our search does not know them. A server that makes keys or tokens with one of them should take `new SecureRandom()`, or mix new bytes in with `setSeed` as soon as it finds `/run/amoeba/born`, which is there before any caller is. We have not tried that second way.
 
 ## Errors
 

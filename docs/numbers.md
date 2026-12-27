@@ -50,6 +50,7 @@ Nobody was cut off, and no room was split. The longest silence is longer than 1,
 | Rooms behind one port, from 1 machine to 8 while 480 players join, three times in a row | no room was split, and nobody was lost. Newcomers waited for 884, 828 and 863 ms at most (`e2e/asked.py grow`, [`m25/asked-grow.txt`](evidence/m25/asked-grow.txt)) |
 | A Postgres with 8 writers and 40 readers, set up for it | 48 divisions, in each of which 20 readers moved: nobody lost, and the same rows in both halves afterwards. 2,372 reads a second in one half and 4,320 in two, in the middle one of three runs. The copy was 3 ms behind at p50 and 1.4 s at worst. A writer waited 3.4 s at worst, and a reader 1.9 ([`postgres.md`](postgres.md#numbers), `e2e/postgres.py`, `m25/postgres-*.txt`) |
 | One room with 50 players and 4,000 who watch, in a program that helps | 22.5 ticks a second in one machine and 29.9 in the four it became, in the middle one of three runs, all of which passed. Nobody lost. The longest a watcher heard nothing was 3.4 s, and a player 0.9 s ([`watchers.md`](watchers.md#what-was-tried), `e2e/watched.py 50 4000 3`, [`m25/watched.txt`](evidence/m25/watched.txt)) |
+| One world with 2,000 players, all in one room, in a program that helps | 17.9, 18.2 and 19.7 ticks a second in one machine, 29.4, 29.9 and 29.3 in the two it became, 30 in four and in eight. Nobody lost, and everybody was told of the same world in the same tick. The longest it stood still for any player: 2.8, 4.1 and 3.4 s. [`one-world.md`](one-world.md) has the table (`e2e/one_world.py grow`, [`m27/grow.txt`](evidence/m27/grow.txt)) |
 
 ## With virtax 0.1.21, the code of v0.2.1
 
@@ -154,10 +155,12 @@ With virtax 0.1.23, all on `amoeba-2` and on 27 December:
 | 12:09, 12:14, 12:20 | `e2e/pause.py 20`, then `6 2000` twice, with the release's own rules | went through: [both tables](pause.md#with-virtax-0123) |
 | 12:16, 12:18 | `e2e/watched.py 50 4000 3` as it was before it counted every silence | passed, twice ([what that shows](watchers.md#what-was-tried)) |
 | 12:21, 12:23, 12:24 | `e2e/asked.py grow` | passed, three times in a row. A newcomer waited 884 ms at a gate at most ([`m25/asked-grow.txt`](evidence/m25/asked-grow.txt)). On `amoeba` it had failed twice that day, [once by the disk and once while the host was busy](evidence/m25/rules12.txt) |
+| 12:26, 12:28, 12:30 | `e2e/one_world.py grow`, before the world stood still in a division | passed, three times ([`m27/grow-before.txt`](evidence/m27/grow-before.txt)). The other test of the same program **failed** half an hour later ([why](one-world.md#what-was-tried)) |
 | 12:33 | the workflow `outside`, 100 connections | passed ([`m25/outside.txt`](evidence/m25/outside.txt)) |
 | 12:37 | the same with rooms, 320 players | passed ([`m25/outside-rooms.txt`](evidence/m25/outside-rooms.txt)) |
 | 12:46 | the same, 1,060 players | **cut short by us**: our script against forgotten servers ended it after 7 minutes, when three divisions had gone through |
 | 12:58 | the same, 1,060 players | passed: nobody lost. The server's way out was full |
+| 13:26, 13:29, 13:31 | `e2e/one_world.py grow` | passed, three times ([`m27/grow.txt`](evidence/m27/grow.txt)) |
 
 With virtax 0.1.21:
 

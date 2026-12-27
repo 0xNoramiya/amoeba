@@ -1,0 +1,62 @@
+# The same on amoeba, 27 December 2026, 11:50 to 11:56 UTC, before the runs of grow.txt: 8 processors, 32 GiB, virtax 0.1.23, rules 12.
+# The host kept more and more of the processors to itself: 30% of their time was missing at 11:49 and 54% at 11:55 (steal, vmstat).
+
+## python3 e2e/one_world.py grow 1000 4
+ 24.833s  the arena is mch_d96ac40935bc80243ece, at 10.64.0.2, rooms at ports 7000 to 7000
+ 24.929s  mch_d96ac40935bc80243ece is the first of a family at 10.64.0.2
+ 42.235s  machines: 1, ticks a second: 23.2, the longest silence: 225 ms, between the halves: 0.00 MB a second, players in each: [1000]
+ 42.236s  pass: every half is in, and every tile has an owner who is there: {0: [0]}
+ 42.236s  pass: one machine, one world: {'players': 1000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 52.378s  500 stay and 500 go, gate 1909 ms, the longest silence 3009 ms, the changes were enough
+ 52.378s  pass: she plays in the same world: {'half': 1, 'mine': 500, 'many': 1000, 'owners': [0]}
+ 54.071s  pass: 2 machines, one world: {'players': 1000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 65.436s  machines: 2, ticks a second: 25.5, the longest silence: 224 ms, between the halves: 0.49 MB a second, players in each: [500, 500]
+ 65.436s  pass: every half is in, and every tile has an owner who is there: {0: [0, 1], 1: [0, 1]}
+ 65.436s  pass: still: {'players': 1000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 76.125s  250 stay and 250 go, gate 960 ms, the longest silence 1325 ms, the changes were enough
+ 76.125s  pass: she plays in the same world: {'half': 2, 'mine': 250, 'many': 1000, 'owners': [0, 1, 2]}
+ 88.131s  250 stay and 250 go, gate 3394 ms, the longest silence 5300 ms, the changes were enough
+ 88.131s  pass: she plays in the same world: {'half': 3, 'mine': 250, 'many': 1000, 'owners': [0, 1, 2, 3]}
+ 90.134s  pass: 4 machines, one world: {'players': 1000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+100.251s  machines: 4, ticks a second: 29.7, the longest silence: 165 ms, between the halves: 1.57 MB a second, players in each: [250, 250, 250, 250]
+100.251s  pass: every half is in, and every tile has an owner who is there: {0: [0, 1, 2, 3], 1: [0, 1, 2, 3], 2: [0, 1, 2, 3], 3: [0, 1, 2, 3]}
+100.251s  pass: still: {'players': 1000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+100.369s  pass: the world is faster than in one machine: 23.2 and 29.7 ticks a second
+100.369s  the longest any player heard nothing: 5300 ms
+pass
+
+## python3 e2e/one_world.py grow: failed. Nobody was lost and nobody saw another world, but it did not get faster
+ 19.388s  the arena is mch_ce124546623145ab51da, at 10.64.0.2, rooms at ports 7000 to 7000
+ 19.463s  mch_ce124546623145ab51da is the first of a family at 10.64.0.2
+ 50.685s  machines: 1, ticks a second: 22.9, the longest silence: 241 ms, between the halves: 0.00 MB a second, players in each: [2000]
+ 50.685s  pass: every half is in, and every tile has an owner who is there: {0: [0]}
+ 50.685s  pass: one machine, one world: {'players': 2000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 60.145s  1000 stay and 1000 go, gate 841 ms, the longest silence 3106 ms, the changes were enough
+ 60.145s  pass: she plays in the same world: {'half': 1, 'mine': 1000, 'many': 2000, 'owners': [0, 1]}
+ 61.627s  pass: 2 machines, one world: {'players': 2000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 72.367s  machines: 2, ticks a second: 16.6, the longest silence: 1122 ms, between the halves: 0.74 MB a second, players in each: [1000, 1000]
+ 72.367s  pass: every half is in, and every tile has an owner who is there: {0: [0, 1], 1: [0, 1]}
+ 72.367s  pass: still: {'players': 2000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 90.717s  500 stay and 500 go, gate 2914 ms, the longest silence 4781 ms, the changes were enough
+ 90.717s  pass: she plays in the same world: {'half': 2, 'mine': 500, 'many': 2000, 'owners': [0, 1]}
+111.757s  500 stay and 500 go, gate 4453 ms, the longest silence 9229 ms, the changes were enough
+111.757s  pass: she plays in the same world: {'half': 3, 'mine': 500, 'many': 2000, 'owners': [0, 1, 2, 3]}
+113.799s  pass: 4 machines, one world: {'players': 2000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+124.842s  machines: 4, ticks a second: 18.6, the longest silence: 1042 ms, between the halves: 1.89 MB a second, players in each: [500, 500, 500, 500]
+124.842s  pass: every half is in, and every tile has an owner who is there: {0: [0, 1, 2, 3], 1: [0, 1, 2, 3], 2: [0, 1, 2, 3], 3: [0, 1, 2, 3]}
+124.842s  pass: still: {'players': 2000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+137.468s  250 stay and 250 go, gate 1799 ms, the longest silence 3612 ms, the changes were enough
+137.468s  pass: she plays in the same world: {'half': 4, 'mine': 250, 'many': 2000, 'owners': [0, 1, 2, 3, 4]}
+153.680s  250 stay and 250 go, gate 1773 ms, the longest silence 4981 ms, the changes were enough
+153.680s  pass: she plays in the same world: {'half': 5, 'mine': 250, 'many': 2000, 'owners': [0, 1, 2, 3, 4, 5]}
+166.566s  250 stay and 250 go, gate 2455 ms, the longest silence 5166 ms, the changes were enough
+166.567s  pass: she plays in the same world: {'half': 6, 'mine': 250, 'many': 2000, 'owners': [0, 1, 2, 3, 4, 5, 6]}
+178.763s  250 stay and 250 go, gate 2752 ms, the longest silence 5002 ms, the changes were enough
+178.763s  pass: she plays in the same world: {'half': 7, 'mine': 250, 'many': 2000, 'owners': [0, 1, 2, 3, 4, 5, 6, 7]}
+180.922s  pass: 8 machines, one world: {'players': 2000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+192.286s  machines: 8, ticks a second: 17.7, the longest silence: 1514 ms, between the halves: 3.54 MB a second, players in each: [250, 250, 250, 250, 250, 250, 250, 250]
+192.286s  pass: every half is in, and every tile has an owner who is there: {0: [0, 1, 2, 3, 4, 5, 6, 7], 1: [0, 1, 2, 3, 4, 5, 6, 7], 2: [0, 1, 2, 3, 4, 5, 6, 7], 3: [0, 1, 2, 3, 4, 5, 6, 7], 4: [0, 1, 2, 3, 4, 5, 6, 7], 5: [0, 1, 2, 3, 4, 5, 6, 7], 6: [0, 1, 2, 3, 4, 5, 6, 7], 7: [0, 1, 2, 3, 4, 5, 6, 7]}
+192.286s  pass: still: {'players': 2000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+192.375s  FAIL: the world is faster than in one machine: 22.9 and 17.7 ticks a second
+192.375s  the longest any player heard nothing: 9229 ms
+1 failed

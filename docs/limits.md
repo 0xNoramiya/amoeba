@@ -23,7 +23,7 @@ The [README](../README.md#limits) has each of these as one line. Here is what is
 - One who dials and says nothing for one to two minutes is refused when they speak, and so is one who does not finish the name within 30 seconds.
 - It sets `tcp_syncookies=2` and `tcp_max_tw_buckets=0` in the machine. `retire` puts both back.
 - A server has room for 65,536 groups, of all its families together. When it is three quarters full, empty groups are forgotten, but not those of a family adopted with `--stateful`. When it is full, newcomers to a new group are turned away.
-- A machine with one group cannot be divided, however busy it is. Groups are shared out by how many callers they have, so one large group and a few small ones do not halve the work. Those who only watch a room can be shared out, if [the program helps](watchers.md).
+- A machine with one group cannot be divided, however busy it is. Groups are shared out by how many callers they have, so one large group and a few small ones do not halve the work. Those who only watch a room can be shared out, if [the program helps](watchers.md), and so can players who share one world, if [it helps more](one-world.md).
 - A daughter who is leaving keeps her groups, newcomers included, until each has been empty once. A room that is never empty keeps her.
 - `amoeba isolate` takes one caller out of their group, on purpose.
 
