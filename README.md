@@ -163,7 +163,7 @@ Kernel 6.18.0-boxd6, virtax 0.1.23, 27 December 2026. Both servers are boxd mach
 | Sixteen rooms behind one port, callers from outside | 320 players, at most 9,801 packets a second: no room split, nobody lost, longest silence 0.66 s. With 1,060 players the server's way out was full, and it was [12.0 s](docs/pause.md#rooms-with-callers-from-outside) | `amoeba-2` |
 | A Postgres with 8 writers and 40 readers | 48 divisions, nobody lost, the same rows in both halves. 2,372 reads a second in one, 4,320 in two. [A writer waited 3.4 s at worst](docs/postgres.md#numbers), and with virtax 0.1.21 once 8.0, when the server's disk stood still | `amoeba-2` |
 | One room with 50 players and 4,000 watchers | 22.5 ticks a second in one machine, 29.9 in four, in the middle one of three runs. A watcher heard nothing for [3.4 s](docs/watchers.md#why-watchers-wait-so-long) at worst | `amoeba-2` |
-| One world with 2,000 players, in a program that helps | 18.2 ticks a second in one machine, 29.9 in two and 30.0 in four, in the middle one of three runs. While it divides, the world stood still for [4.1 s](docs/one-world.md#what-it-was-measured-to-do) at worst | `amoeba-2` |
+| One world with 2,000 players, in a program that helps | 18.2 ticks a second in one machine, 29.9 in two and 30.0 in four, in the middle one of three runs. While it divides, half of those who stay wait for [1.3 s](docs/one-world.md#what-it-was-measured-to-do) or less and half of those who move for 2.6. At worst it was 3.4, when virtax was slow with a point | `amoeba-2` |
 
 [`docs/numbers.md`](docs/numbers.md) has every line with its command, the earlier series and the runs that failed. [`docs/pause.md`](docs/pause.md) says what the pause consists of and what shortened it.
 
