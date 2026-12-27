@@ -132,9 +132,13 @@ fn show_family(it: &Shown) {
     if let Some(asks) = &it.family.asks {
         println!("  callers at {} are grouped by {:?}", together(&asks.ports), asks.by);
     }
+    if it.family.stateful {
+        println!("  it keeps something that has to last: a daughter goes only with --lose-state");
+    }
     if let Some(watch) = &it.family.watch {
         let Watch { above, below, seconds, at_most } = watch;
-        println!("  divides above {above}% and shrinks below {below}%, after {seconds} s, up to {at_most} members");
+        let shrinks = if it.family.stateful { "never shrinks" } else { &format!("shrinks below {below}%") };
+        println!("  divides above {above}% and {shrinks}, after {seconds} s, up to {at_most} members");
     }
     println!("  {:<26} {:<10} {:<15} {:>8} {:>6}", "MACHINE", "GENERATION", "ADDRESS", "CALLERS", "LOAD");
     let of = it.connections.iter().zip(&it.loads).enumerate();

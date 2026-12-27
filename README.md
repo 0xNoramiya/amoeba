@@ -22,6 +22,15 @@ The game wants to make 30 ticks a second. With 2,000 players in 16 rooms one mac
 
 virtax can fork a running machine, but whoever is connected stays with the original, however busy it is. With Amoeba half of the callers go along with the copy.
 
+## What about state?
+
+Nothing is synced. Both halves start with the same memory and the same disk, and from then on each goes its own way.
+
+- **A room lives on in one half**, with everybody in it. The other half has a copy of it too, which goes on without callers, and nobody sees that. So there are no two timelines for anyone who plays.
+- **Callers who affect each other are one group**, and a group is never split. [You say who belongs together](#connections-that-belong-together): Amoeba cannot know. If everybody is in one world, that world is one group, and it stays in one machine.
+- **Where a half needs what the other one does, it has to follow it**, and the program or its setup does that: [a Postgres](docs/postgres.md) whose second half is a copy for readers, and [a room with thousands of watchers](docs/watchers.md).
+- **What a daughter's rooms changed is only with her.** When she retires, it is lost, unless it was saved outside the machine. Adopt a machine that keeps something with `--stateful`, and no daughter goes without [an order that says so](docs/divide.md#a-family-that-keeps-something).
+
 ## Run it
 
 From an empty server to a machine that is divided, and back. You need an x86-64 server with Ubuntu 24.04 or later, KVM, a kernel of 6.17 or later ([how to get one](https://docs.virtax.dev/setup/install/servers#what-you-need)) and 90 GiB of free disk, and a computer with Linux that reaches it over SSH as a user with passwordless `sudo`. Only the first line has to be changed.
@@ -176,6 +185,8 @@ One line each. [`docs/limits.md`](docs/limits.md) says more.
 - With `--group-by`, one who says nothing for one to two minutes, or does not finish the name in 30 seconds, is refused.
 - `--group-by` sets `tcp_syncookies=2` and `tcp_max_tw_buckets=0` in the machine.
 - A machine with one group cannot be divided, and one large group beside small ones does not halve the work.
+- When a daughter retires or dies, her disk is deleted, and her groups go on elsewhere as they were at the division. What they changed since is lost, unless it was saved outside. With `--stateful` nobody retires her by mistake, but [she can still die](docs/divide.md#a-family-that-keeps-something).
+- Without groups, a caller who dials again may get to the half that does not know what they did before.
 - A daughter who is leaving stays until each of her groups has been empty once.
 - A family has at most 1,024 named ports and 32 members, and a server 65,536 groups.
 - A server keeps track of 262,144 connections. A SYN flood at a port named with `--port` or `--group` alone can fill that, and newcomers to a daughter's group are then dropped.

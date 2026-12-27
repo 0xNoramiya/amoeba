@@ -11,7 +11,9 @@ divide: make two machines of one that runs, and give each half of its callers
 
     amoeba adopt MACHINE --port PORT... --group PORTS... --pin PORTS...
     amoeba adopt MACHINE --port PORT... --group-by PATTERN --pin-name NAME...
+    amoeba adopt MACHINE ... --stateful
     amoeba divide MACHINE
+    amoeba retire MACHINE [--drain] [--lose-state]
     amoeba isolate MACHINE --caller ADDRESS:PORT [--swap FILE]
 
 ## Description
@@ -144,7 +146,7 @@ The mother's program is not asked, and needs no change. It does need to survive 
 A group is known by its port because newcomers have to be told apart by their first packet, and that says who calls and which port. What room they want they say later, when they are connected and it is too late to lead them elsewhere. So a server with many rooms behind one port has to give each room a port of its own before a division can keep rooms whole. Or the whole port is one group, and then a machine that has nothing else cannot be divided.
 
 - Newcomers to a group wait from the halt until the gate, and if their group moves until it opens.
-- A daughter who is leaving (`retire --drain`, or a watched family that shrinks) keeps her groups and gets their newcomers, since that is where the others are. Once nobody is in a group it goes to the member with the fewest callers. She leaves when she has none.
+- A daughter who is leaving (`retire --drain`, or a watched family that shrinks) keeps her groups and gets their newcomers, since that is where the others are. Once nobody is in a group it goes to the member with the fewest callers, who has it [as it was at a division](#a-family-that-keeps-something). She leaves when she has none.
 - If a daughter dies, those who were in her groups are cut off, as all her callers are. Who dials next finds the group at the first machine.
 - `isolate` takes one caller out of a group. The others stay together.
 - Of a group the program in each half remembers all others, like every connection: in the half that does not have it, all of the group have hung up.
@@ -170,6 +172,18 @@ Many rooms behind one port are told apart by what callers say first, and by then
 What it cannot do: the caller has to speak first, and unencrypted. SSH servers speak first. In TLS only the server's name can be read, and `PATTERN` does not know TLS. Only the first request of a connection counts: with a proxy in front that sends requests for several rooms through one connection, rooms are not kept whole. The pattern has to see where the name ends, or the caller has to hang up. The name has to come within the first 8 KB, and within 30 seconds of the first word, or the caller is refused. One who says nothing for one to two minutes after dialing, and then speaks, is refused as well: the cookie is too old.
 
 `e2e/asked.py` tries it, `e2e/one-port.py` tries what it rests on, and `e2e/outside.py rooms` tries it with callers from another network.
+
+### A family that keeps something
+
+Both halves have every group's memory and files as they were at the division. The one who has the group goes on with it, and the other's copy grows old. Nothing brings the two together again. So when a daughter retires, what her groups changed since her division goes with her: her memory ends, her disks are deleted, and who comes next to such a group finds it at another member, in the state of a division. That is right for a game whose rooms begin anew anyway, and wrong for a world that people build in.
+
+- `adopt --stateful` says that the family keeps something. `amoeba watch` divides it as before, and retires nobody. `retire DAUGHTER` is refused, with `--drain` too, and the answer says how many groups she has. `retire DAUGHTER --lose-state` does it. A family adopted without it behaves as it always did.
+- No group of such a family is forgotten when nobody is in it, also when the server hardly has room for more groups. Its next caller would be led to whoever has the fewest callers, and that may be a member with an old copy.
+- `adopt` names the ports whose connections belong to no group. Whoever dials there again may get to the other half.
+- A daughter who dies takes along what she alone had, `--stateful` or not. The first machine is the door, and with her the whole family ends. Whatever must not be lost has to be saved outside, as with one machine.
+- Amoeba does not move a group back, and does not copy its files: it does not know which of them are the group's. The program can: `on_gone` runs in the mother when it is too late, so save before the order to retire.
+
+`e2e/state.py` shows both, with rooms that remember a number in memory and in a file.
 
 ### A game with rooms
 

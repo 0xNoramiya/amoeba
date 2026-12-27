@@ -81,6 +81,11 @@ pub enum Order {
         /// The net its callers come by, when it has several
         #[arg(long)]
         net: Option<String>,
+        /// It keeps something that has to last. No daughter is retired then unless whoever orders it says --lose-state,
+        /// and the watch retires none: what a daughter's groups changed since her division is only with her
+        #[arg(long)]
+        #[serde(default)]
+        stateful: bool,
     },
     /// Divides a member in two
     Divide { machine: String },
@@ -106,6 +111,11 @@ pub enum Order {
         /// Send her no newcomers and wait until her last caller has left
         #[arg(long)]
         drain: bool,
+        /// Remove her although her family keeps something that has to last. What her groups changed since her division is
+        /// lost, and her disks are deleted
+        #[arg(long)]
+        #[serde(default)]
+        lose_state: bool,
     },
     /// Has a family divide by itself when it is busy, and shrink when there is little to do
     Watch {
@@ -203,6 +213,7 @@ struct Together {
     pins: Vec<Named>,
     by: Option<Pattern>,
     pin_names: Vec<String>,
+    stateful: bool,
 }
 
 /// The programs have room for four such families.
@@ -478,7 +489,8 @@ impl Daemon {
         }
         for member in &family.members {
             if !there(member) {
-                println!("{} is gone, and with her the connections she had", member.machine);
+                let but = if family.stateful { " and what was changed in her since her division" } else { "" };
+                println!("{} is gone, and with her the connections she had{but}", member.machine);
                 self.programs().dismiss(member.tap)?;
                 self.change(family.id(), |family| family.take_out(&member.machine))?;
             } else if !self.programs().is_member(member.tap) {
@@ -494,11 +506,9 @@ impl Daemon {
         let attach = {
             let mut programs = self.programs();
             if member.tap == family.door() {
-                let alone = family.ports.iter().filter(|port| family.groups.iter().all(|it| !it.ports.contains(port)));
-                let (asking, alone): (Vec<_>, Vec<_>) = alone.partition(|port| family.asks_at(**port));
-                programs.send_newcomers(member.tap, alone, ANYBODY)?;
+                programs.send_newcomers(member.tap, family.alone(), ANYBODY)?;
                 // Not before those are written down who are there already.
-                programs.send_newcomers(member.tap, asking, WAIT)?;
+                programs.send_newcomers(member.tap, family.asks.iter().flat_map(|asks| &asks.ports), WAIT)?;
                 for group in &family.groups {
                     programs.send_newcomers(member.tap, &group.ports, group.home)?;
                 }
@@ -643,7 +653,7 @@ impl Daemon {
     async fn adopt(
         self: &Arc<Self>,
         machine: &str,
-        Together { ports, groups, pins, by, pin_names }: Together,
+        Together { ports, groups, pins, by, pin_names, stateful }: Together,
         net: Option<&str>,
     ) -> Result<Answer> {
         let mut all = BTreeSet::new();
@@ -693,6 +703,7 @@ impl Daemon {
             watch: None,
             divisions: 0,
             gone: vec![],
+            stateful,
         };
         self.bring_in(&family, family.first())?;
         self.replace(|families| families.push(family.clone()))?;
@@ -702,7 +713,17 @@ impl Daemon {
             self.let_go(&family).await?;
             return Err(error);
         }
-        Ok(Answer::Said(format!("{machine} is the first of a family at {address}")))
+        let alone: Vec<String> = family.alone().map(|port| port.to_string()).collect();
+        let but = if stateful && !alone.is_empty() {
+            format!(
+                ". Callers at {} belong to no group: whoever comes back there may get to a member who does not know what \
+                 they did before",
+                alone.join(", ")
+            )
+        } else {
+            String::new()
+        };
+        Ok(Answer::Said(format!("{machine} is the first of a family at {address}{but}")))
     }
 
     /// Waits for a while until the mothers of all who are gone have been told, and returns of whom they have not.
@@ -739,7 +760,7 @@ impl Daemon {
         Ok(hers.count())
     }
 
-    async fn retire(self: &Arc<Self>, machine: &str, drain: bool) -> Result<Answer> {
+    async fn retire(self: &Arc<Self>, machine: &str, drain: bool, lose_state: bool) -> Result<Answer> {
         let turn = self.turn_of(machine)?;
         let turn = turn.lock().await;
         let family = self.family_of(machine)?;
@@ -755,6 +776,7 @@ impl Daemon {
             let but = if untold.is_empty() { "" } else { ", and her command for these who are gone has failed: " };
             return Ok(Answer::Said(format!("{machine} is a machine like any other again{but}{}", untold.join(", "))));
         }
+        ensure!(!family.stateful || lose_state, self.what_goes_with(&family, member));
         let callers = self.callers(&family, member).await?;
         ensure!(drain || callers == 0, "{machine} has {callers} callers: wait for them with --drain");
         self.leave(family.id(), machine, true)?;
@@ -770,6 +792,24 @@ impl Daemon {
                 Ok(_) => {}
             }
         }
+    }
+
+    /// Why a daughter of a family that keeps something is not retired just like that.
+    fn what_goes_with(&self, family: &Family, member: &Member) -> String {
+        let asked = self.programs().groups_at(family.door()).iter().filter(|(_, home)| *home == member.tap).count();
+        let ports = family.groups_of(member.tap).into_iter().map(|at| family.groups[at].to_string());
+        let mut hers: Vec<String> = ports.map(|ports| format!("the group at {ports}")).collect();
+        match asked {
+            0 => {}
+            1 => hers.push("1 group that was asked for".into()),
+            _ => hers.push(format!("{asked} groups that were asked for")),
+        }
+        let hers = if hers.is_empty() { "no group".into() } else { hers.join(", ") };
+        format!(
+            "{} has {hers}, and her family keeps something that has to last. What was changed in her since her division is \
+             only in her memory and on her disks, and goes with them: save it first. --lose-state retires her all the same",
+            member.machine
+        )
     }
 
     /// Has a daughter leave the family once nobody calls her, or stay after all.
@@ -838,15 +878,15 @@ impl Daemon {
 
     async fn obey(self: &Arc<Self>, order: Order) -> Answer {
         let done = match order {
-            Order::Adopt { machine, ports, groups, pins, by, pin_names, net } => {
-                self.adopt(&machine, Together { ports, groups, pins, by, pin_names }, net.as_deref()).await
+            Order::Adopt { machine, ports, groups, pins, by, pin_names, net, stateful } => {
+                self.adopt(&machine, Together { ports, groups, pins, by, pin_names, stateful }, net.as_deref()).await
             }
             Order::Divide { machine } => self.divide(&machine, &Who::Half).await.map(Answer::Divided),
             Order::Isolate { machine, caller, pairs, .. } => {
                 self.divide(&machine, &Who::One(caller, pairs)).await.map(Answer::Divided)
             }
             Order::Family { machine } => self.show(machine.as_deref()).await,
-            Order::Retire { machine, drain } => self.retire(&machine, drain).await,
+            Order::Retire { machine, drain, lose_state } => self.retire(&machine, drain, lose_state).await,
             Order::Heard { line } => serde_json::from_str(&line).context("the line is no JSON").map(|said| {
                 self.dish.hear(said);
                 Answer::Said("shown".into())

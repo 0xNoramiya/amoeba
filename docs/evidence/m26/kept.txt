@@ -1,0 +1,35 @@
+# python3 e2e/state.py kept, 27 December 2026, on amoeba, 8 processors, virtax 0.1.23
+
+## 11:43 UTC, daemon of b330045, before --stateful
+ 11.044s  the rooms are mch_1f607a6ce3be6642d387, at 10.64.0.2
+amoeba adopt mch_1f607a6ce3be6642d387 --port 8080 --group-by GET /room/([^ /?]+) --stateful: error: unexpected argument '--stateful' found
+
+  tip: to pass '--stateful' as a value, use '-- --stateful'
+
+Usage: amoeba adopt --port <PORT> --group-by <PATTERN> <MACHINE>
+
+For more information, try '--help'.
+
+
+## 11:57 UTC, 9be9f16
+ 19.461s  the rooms are mch_a030095f5f695f2f90bb, at 10.64.0.2
+ 19.595s  mch_a030095f5f695f2f90bb is the first of a family at 10.64.0.2
+ 27.406s  pass: half of the rooms move, and every caller counts on without a step missing: {'r0': 60, 'r1': 59, 'r2': 59, 'r3': 53, 'r4': 53, 'r5': 53, 'r6': 54, 'r7': 58}
+ 27.597s  pass: each number is on the disk of one of them: ['r3', 'r4', 'r5', 'r6']
+ 27.720s  pass: newcomers find every room as it was left
+ 35.957s  pass: the watch retires nobody: {'mch_a030095f5f695f2f90bb': 0, 'mch_254690a8981f0118d0e5': 0}
+ 36.263s  the daemon was 2217529 and is 2218474
+ 36.278s  pass: the owner is told what would be lost: amoeba: mch_254690a8981f0118d0e5 has 4 groups that were asked for, and her family keeps something that has to last. What was changed in her since her division is only in her memory and on her disks, and goes with them: save it first. --lose-state retires her all the same
+ 36.297s  pass: the owner is told what would be lost with --drain: amoeba: mch_254690a8981f0118d0e5 has 4 groups that were asked for, and her family keeps something that has to last. What was changed in her since her division is only in her memory and on her disks, and goes with them: save it first. --lose-state retires her all the same
+ 36.421s  pass: and nothing is changed: newcomers find every room as it was left
+the family at 10.64.0.2, ports 8080
+  callers at 8080 are grouped by "GET /room/([^ /?]+)"
+  it keeps something that has to last: a daughter goes only with --lose-state
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_a030095f5f695f2f90bb   0          10.64.0.2              0      ?
+    has 4 groups that were asked for
+  mch_254690a8981f0118d0e5   1          10.64.0.4              0      ?
+    has 4 groups that were asked for
+ 39.460s  mch_254690a8981f0118d0e5 is retired
+ 39.541s  pass: retired all the same, her rooms are as they were at the division: {'r3': 35, 'r4': 35, 'r5': 35, 'r6': 35}
+pass

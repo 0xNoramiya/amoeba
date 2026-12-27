@@ -103,7 +103,8 @@ pub struct Judge {
 
 impl Judge {
     /// What a watched family should do now. Every wish starts all over: a division shows in the load only later.
-    pub fn wish(&mut self, watch: &Watch, now: Instant, door: u32, looks: &[Look]) -> Option<Wish> {
+    /// Nobody is retired from a family that keeps something that has to last.
+    pub fn wish(&mut self, watch: &Watch, now: Instant, door: u32, stateful: bool, looks: &[Look]) -> Option<Wish> {
         if self.not_before.is_some_and(|then| now < then) {
             return None;
         }
@@ -117,7 +118,8 @@ impl Judge {
         let staying: Vec<&Look> = looks.iter().filter(|look| !look.leaving).collect();
         // The others could do the work of all, and not be busy.
         let work: Option<f64> = staying.iter().map(|look| look.load).sum();
-        let easy = leaving.is_none()
+        let easy = !stateful
+            && leaving.is_none()
             && staying.len() > 1
             && work.is_some_and(|work| work / ((staying.len() - 1) as f64) < watch.below.into());
         self.idle = easy.then(|| self.idle.unwrap_or(now));
@@ -205,7 +207,9 @@ impl Daemon {
         let mut tended = self.tended();
         let tended = tended.entry(id.to_owned()).or_default();
         tended.loads = loads;
-        Ok(family.watch.as_ref().and_then(|watch| tended.judge.wish(watch, Instant::now(), family.door(), &looks)))
+        let judge = &mut tended.judge;
+        let wish = |watch| judge.wish(watch, Instant::now(), family.door(), family.stateful, &looks);
+        Ok(family.watch.as_ref().and_then(wish))
     }
 
     /// What cannot wait: who is gone, whose connections are closed and who gets the next newcomer. `None` when the family
@@ -437,8 +441,9 @@ mod tests {
 
     /// The first wish of a family that looks the same for `seconds`, and when it came.
     fn wish(judge: &mut Judge, start: Instant, seconds: u64, looks: &[Look]) -> Option<(u64, Wish)> {
-        (0..=seconds)
-            .find_map(|second| Some((second, judge.wish(&WATCH, start + Duration::from_secs(second), DOOR, looks)?)))
+        (0..=seconds).find_map(|second| {
+            Some((second, judge.wish(&WATCH, start + Duration::from_secs(second), DOOR, false, looks)?))
+        })
     }
 
     #[test]
@@ -476,6 +481,15 @@ mod tests {
         assert_eq!(wish(&mut Judge::default(), Instant::now(), 20, &[look(DOOR, 0, 0.0)]), None, "the first stays");
         let unknown = [look(DOOR, 1, 1.0), Look { load: None, ..look(7, 9, 0.0) }];
         assert_eq!(wish(&mut Judge::default(), Instant::now(), 20, &unknown), None, "who does not say may be busy");
+    }
+
+    #[test]
+    fn nobody_goes_who_keeps_something() {
+        let (idle, busy) = ([look(DOOR, 1, 1.0), look(7, 0, 1.0)], [look(DOOR, 9, 99.0), look(7, 0, 1.0)]);
+        let (mut judge, now) = (Judge::default(), Instant::now());
+        let mut at = |second, looks| judge.wish(&WATCH, now + Duration::from_secs(second), DOOR, true, looks);
+        assert!((0..60).all(|second| at(second, &idle).is_none()));
+        assert_eq!((60..70).find_map(|second| at(second, &busy)), Some(Wish::Divide(DOOR)), "she divides as before");
     }
 
     #[test]

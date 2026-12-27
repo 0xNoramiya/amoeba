@@ -739,6 +739,7 @@ mod tests {
             watch: None,
             divisions: 0,
             gone: vec![],
+            stateful: false,
         }
     }
     fn socket(port: u16, there_port: u16) -> Socket {

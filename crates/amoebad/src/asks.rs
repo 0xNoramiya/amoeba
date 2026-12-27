@@ -975,13 +975,14 @@ impl Daemon {
     }
 
     /// Forgets groups nobody is in: those of a daughter who is leaving, whose next caller finds a new home for them, and
-    /// others when there is hardly room for more.
+    /// others when there is hardly room for more. In a family that keeps something the new home would not have what the
+    /// group's last callers left behind.
     pub fn forget_groups(&self, family: &Family) -> Result<()> {
         let mut programs = self.programs();
         let pinned = |group| family.asks.as_ref().is_some_and(|asks| asks.pins(group));
         let groups: Vec<_> = programs.groups_at(family.door()).into_iter().filter(|(it, _)| !pinned(*it)).collect();
         let leaving: BTreeSet<u32> = family.members.iter().filter(|it| it.leaving).map(|it| it.tap).collect();
-        let crowded = programs.is_crowded();
+        let crowded = programs.is_crowded() && !family.stateful;
         if !crowded && !groups.iter().any(|(_, home)| leaving.contains(home)) {
             return Ok(());
         }

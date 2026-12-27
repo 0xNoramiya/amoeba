@@ -30,5 +30,6 @@ What the commands said, as they said it. The first line of a file names the comm
 | `m23` | one virtax cluster of two servers, and nothing of ours in it: do machines reach each other, virtax's Move under 100 callers, starts from a point on the other server, the arena on one server and on two, small packets between them |
 | `m24` | 10,000 players on 16 arena machines, with nothing of ours: which packets are dropped and sent again, and who falls silent (`lost.txt`, looked at with `lost.py`) |
 | `m25` | virtax 0.1.23: the upgrade, both ways there and the way back (`upgrade.txt`), every test before the new release raised its rules (`rules10.txt`), what failed and why (`isolate-before.txt`, `hard-failed.txt`, `before-old.txt`) and the same tests after the repair (`isolate.txt`, `before.txt`, `hard.txt`), commands under `vx machine exec` (`exec.txt`) |
+| `m26` | what a daughter takes with her when she goes (`lost.txt`), and a family for which that is not allowed: the command before it knew the word, and after (`kept.txt`) |
 
 A test that failed is here too, where it found something. "The tree of milestone 7" in a first line is the code as it was when `m7` was made.

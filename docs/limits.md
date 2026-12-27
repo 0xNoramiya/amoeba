@@ -7,6 +7,8 @@ The [README](../README.md#limits) has each of these as one line. Here is what is
 
 - It is for servers whose connections do not depend on each other, or only within a group: game rooms, WebSocket gateways, SSH, streaming. Divide a database and you have two databases. A Postgres can be [set up for it](postgres.md): then one half takes all writes, and the other is a copy for readers that lags a little.
 - To the program, the other half's callers have disconnected, all at once, and some of them while they were still being let in. If it tells the world about that (marks a user offline, saves and closes a session), both halves will, unless it looks into the file that says [who moved](divide.md#help-for-programs-that-want-it). If it falls over it, it takes its half of the callers along: the game of our own demo did once ([`m11/arena-crash.txt`](evidence/m11/arena-crash.txt)).
+- Nothing is synced between the halves. What a daughter's callers change is in her memory and on her disks, and nowhere else. When she retires, her disks are deleted, and whoever comes next to one of her groups finds it at another member, as that member has it from the division: a room that had counted to 52 was at 15 again ([`lost.txt`](evidence/m26/lost.txt)). The same is lost when she dies. `adopt --stateful` guards against the first, not the second ([more](divide.md#a-family-that-keeps-something)). Save what has to last outside the machine.
+- Who belongs to no group may get to either half when they dial again, and only one of them knows what they did before.
 - What a machine does on its own account both halves do from then on: timers, queue consumers, cron.
 - Calls the machine made stay with the mother. The daughter's copies are reset, and her program has to call again. She cannot call the first machine at the family's address, which she holds herself: that takes [a second net](divide.md#help-for-programs-that-want-it).
 - Random numbers: the kernel's, OpenSSL 3's and BoringSSL's are made new. A generator a program seeded itself goes on the same in both halves: `Math.random` in Node does, and so do up to 128 UUIDs Node keeps ready.
@@ -20,7 +22,7 @@ The [README](../README.md#limits) has each of these as one line. Here is what is
 - Callers who were connected before `adopt` have no known group and stay with the first machine: adopt before they come. Whoever dials in the very moment a port is adopted or let go may be refused, and has to dial again.
 - One who dials and says nothing for one to two minutes is refused when they speak, and so is one who does not finish the name within 30 seconds.
 - It sets `tcp_syncookies=2` and `tcp_max_tw_buckets=0` in the machine. `retire` puts both back.
-- A server has room for 65,536 groups, of all its families together. When it is full, newcomers to a new group are turned away until some are empty.
+- A server has room for 65,536 groups, of all its families together. When it is three quarters full, empty groups are forgotten, but not those of a family adopted with `--stateful`. When it is full, newcomers to a new group are turned away.
 - A machine with one group cannot be divided, however busy it is. Groups are shared out by how many callers they have, so one large group and a few small ones do not halve the work. Those who only watch a room can be shared out, if [the program helps](watchers.md).
 - A daughter who is leaving keeps her groups, newcomers included, until each has been empty once. A room that is never empty keeps her.
 - `amoeba isolate` takes one caller out of their group, on purpose.
