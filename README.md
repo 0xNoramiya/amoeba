@@ -184,6 +184,7 @@ One line each. [`docs/limits.md`](docs/limits.md) says more.
 - Callers from before `adopt` have no known group and stay with the first machine.
 - Whoever dials just as a port is adopted or let go may have to dial again.
 - With `--group-by`, one who says nothing for one to two minutes, or does not finish the name in 30 seconds, is refused.
+- With `--group-by`, one who dials while a gate is shut waits for up to a second, and for two when a copy is slow.
 - `--group-by` sets `tcp_syncookies=2` and `tcp_max_tw_buckets=0` in the machine.
 - A machine with one group cannot be divided, and one large group beside small ones does not halve the work.
 - When a daughter retires or dies, her disk is deleted, and her groups go on elsewhere as they were at the division. What they changed since is lost, unless it was saved outside. With `--stateful` nobody retires her by mistake, but [she can still die](docs/divide.md#a-family-that-keeps-something).

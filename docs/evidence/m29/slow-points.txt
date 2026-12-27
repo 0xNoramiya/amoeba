@@ -1,9 +1,9 @@
 # Why a point sometimes takes 0.4 to 0.9 seconds longer on our servers, and why `asked grow` failed in e2e-1942.txt.
 # 27 December 2026, amoeba-2: 16 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.23. The server was quiet all the time, 0.00 of 16 processors missing.
 #
-# In short: boxd had put the server to sleep before. After it wakes, memory that was in use then comes back only when it is touched, page by page, at
-# 5 to 350 µs a page. virtax's storage server packs 14.8 MB of its guest files again for every point, in one of 127 heaps it has, and a heap that nobody
-# has used since the server woke is slow once. Neither Amoeba's code nor the disk has a part in it.
+# In short: some of the server's memory is slow at the first touch, 5 to 350 µs a page, and 1 to 2 from then on. virtax's storage server packs 14.8 MB of its
+# guest files again for every point, in one of 127 heaps it has, and a heap that is slow just then costs half a second. In the points that made the test fail
+# neither Amoeba's code nor the disk had a part. What makes memory slow: that boxd puts the server to sleep, for certain (4). But that is not all (5).
 
 == 1. Which points were slow in the failed run, from virtax's journal
 20:00:18.791  the storage server is told to keep the point's state
@@ -13,6 +13,10 @@
 All points of this server between 13:53, when it woke, and 20:40, and those after its heaps had been read once (see 4):
   before   194 of 1,281 took more than 200 ms to pack
   after      0 of    57
+The list ran again from 20:55 to 21:31, after all memory in use had been read twice:
+  after      4 of   243 took more than 200 ms to pack, 311 at most. 13 more waited 228 to 1,447 ms after that, until the state was written: that is the disk
+And before the server had slept since virtax was started on it, from 11:56 to 13:38:
+            13 of   821 took more than 200 ms from the order to the grant, 495 at most, all between 12:50 and 13:05
 
 == 2. What the storage server does meanwhile: `asked grow` again and again, its threads looked at every 20 ms
 20:30:57 471 ms before the grant, 21 after
@@ -51,9 +55,22 @@ first read slower than 80 µs a page: 8 heaps; second read: 0
 the slowest, first and second read, µs a page, pages: [(350.6, 1.5, 10924), (208.7, 1.5, 10920), (167.9, 1.1, 10918), (159.2, 1.1, 10920), (147.4, 1.7, 10957), (98.1, 1.2, 10922), (97.7, 1.1, 9638), (90.5, 1.1, 14530)]
 Everything that was in memory then is slow once: 7.9 GiB of the pool's file that the kernel had cached took 34.6 µs a page the first time and 2.5 the second.
 
-== 5. What is not slow
-Memory taken anew, 2 s and 101 s after waking: 1.9 µs a page.
-A program's own memory left alone for 0.5 s to 8 minutes while the server is awake: under 1 µs a page.
+== 5. Memory of a program of ours, 14.8 MB a piece, written again after it was left alone. The server did not sleep meanwhile
+Taken anew, 2 s and 101 s after waking: 1.9 µs a page.
+Left alone for 0.5 s to 8 minutes, on amoeba-2, from 20:35 on: under 1 µs a page.
+Left alone for 4 to 30 minutes, three pieces each for ten lengths, on both servers, from 21:01 on: 0.04 to 1.05 µs a page.
+But on amoeba, two pieces each, all made at 20:48:49:
+  after  5 minutes at 20:53:49    0.04 and  0.03 µs a page
+  after 10 minutes at 20:58:50   43.50 and 44.74
+  after 20 minutes at 21:08:49   43.45 and 27.98
+  after 30 minutes at 21:18:50   24.95 and 31.01
+  after 45 minutes at 21:33:50   83.24 and 64.81
+And on amoeba-2 all that was in memory, 14 GB, read by the same script each time. It did not sleep after 20:51:05:
+  20:52    20.6 µs a page, and at once again   2.2     after a sleep
+  20:55     1.5
+  21:41    34.4            , and at once again  13.3    after the tests had run for 36 minutes. The processors were quiet, by the rule in e2e/quiet.py
+So on amoeba something made what was there slow between 20:53:49 and 20:58:50, and not what was made after it. All memory had been read once from 20:54:37 to 20:56:29, and the
+server's host kept 20 to 70 % of the processors to itself. What it was cannot be seen from inside, and we do not know it.
 
 == 6. When the servers woke, from their journals (chronyd: "Forward time jump detected!")
 amoeba-2  13:53:17, 20:49:33, 20:50:42 UTC. virtax was started anew at 10:02:32, so before 13:53 none of its memory had gone through a sleep. All numbers of the
