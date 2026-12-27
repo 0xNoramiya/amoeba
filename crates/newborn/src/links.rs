@@ -58,11 +58,16 @@ pub fn hold(family: Ipv4Addr) -> io::Result<Held> {
     Ok(held)
 }
 
-/// Lets go of addresses [`hold`] borrowed. Returns how many.
-pub fn release(borrowed: &[Ipv4Addr]) -> io::Result<u32> {
+/// Has packets that claim to come from here dropped again, if it was [`hold`] that had them taken in.
+pub fn accept_as_before() -> io::Result<()> {
     if ACCEPTS.swap(false, Ordering::Relaxed) {
         fs::write(ACCEPT_LOCAL, "0")?;
     }
+    Ok(())
+}
+
+/// Lets go of addresses [`hold`] borrowed. Returns how many.
+pub fn release(borrowed: &[Ipv4Addr]) -> io::Result<u32> {
     let mut released = 0;
     for (_, address) in addresses()?.iter().filter(|(link, address)| link == "lo" && borrowed.contains(address)) {
         on_loopback(libc::RTM_DELADDR, *address)?;

@@ -8,6 +8,7 @@
   pinned    a group that stays with the first machine however large it is, by its port and by its name
   moved     each half knows who went to the other one before their connections end in it, and the arena announces nobody as gone
   dial      whom a daughter reaches when she calls her mother
+  soon      with 2,000 callers she is told where the first machine is within half a second of the gate opening, and reaches her at once, also when she has a copy of a connection to that very address
 """
 import sys, time
 from lab import *
@@ -106,4 +107,22 @@ if what == 'dial':
                 got = inside(who, 'cat', '/tmp/settled', check=False).split(); heard = inside(who, 'cat', '/tmp/heard', check=False).strip(); word = json.loads(inside(who, 'cat', '/run/amoeba/born'))
                 lab.is_('she is told where, and can call at once', got == [x for x in (mother, own) if x] and (word['mother'], word['first']) == (mother, own) and (heard == says or not mother), [got, word, heard])
             lab.nothing_lost('no caller noticed', callers)
+
+if what == 'soon':
+    # A round of resets takes 0.6 s: whoever is told after them is told too late.
+    SOON = 500; hook = json.dumps({'on_settled': {'command': ['/bin/sh', '-c', 'nc -w 3 $AMOEBA_FIRST 9000 < /dev/null > /tmp/reached'], 'seconds': 8}})
+    with Lab('soon', given=['--config', f'amoeba={hook}'], two_nets=True) as lab:
+        # Whoever calls her at 9000 hears who answers. At 9001 a connection stays open, and the next daughter has a copy of it.
+        for port, says in ((9000, '[ -e /run/amoeba/born ] && echo a daughter || echo the first'), (9001, 'exec sleep 600')):
+            inside(lab.mother, 'sh', '-c', f"echo '{says}' > /tmp/{port}; setsid sh -c 'while true; do nc -l -p {port} -e sh /tmp/{port}; done' > /dev/null 2>&1 < /dev/null &")
+        lab.adopt(); own = next(d['address'] for d in machine(lab.mother)['shape']['devices'] if d['kind'] == 'net' and d['name'] == 'eth1'); callers = lab.callers(200, 1800, 40)
+        for nth in (1, 2):
+            since = time.time(); d = amoeba('divide', lab.mother); ms = told_after(d, since); one = d['daughter']
+            lab.is_(f'daughter {nth} is told where the first machine is within {SOON} ms of the gate opening', ms < SOON, f'{ms:.0f} ms')
+            lab.is_('half of them move, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'rounds', 'strays_left', 'remarks')}); say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']))
+            reached = inside(one, 'cat', '/tmp/reached', check=False).strip(); word = json.loads(inside(one, 'cat', '/run/amoeba/born')); lab.is_('and reaches her there at once', (word['first'], reached) == (own, 'the first'), [word, reached])
+            if nth == 1:
+                inside(one, 'sh', '-c', f'setsid sh -c "sleep 600 | nc {own} 9001" > /dev/null 2>&1 < /dev/null &'); time.sleep(1)
+                lab.is_('she stays connected to that address', f':{9001:04X} 01 ' in ' '.join(' '.join(w.split()[2:4]) for w in inside(one, 'cat', '/proc/net/tcp').splitlines()) + ' ')
+        lab.nothing_lost('nobody was lost', callers)
 sys.exit(lab.end())

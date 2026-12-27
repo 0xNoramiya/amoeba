@@ -434,7 +434,10 @@ impl Newborn for Service {
         }))
     }
 
-    async fn release(&self, _: Request<ReleaseRequest>) -> Result<Response<ReleaseAnswer>, Status> {
+    async fn release(&self, request: Request<ReleaseRequest>) -> Result<Response<ReleaseAnswer>, Status> {
+        if !request.into_inner().strays {
+            links::accept_as_before()?;
+        }
         // Only what was borrowed at her own birth: a machine may have addresses of its own on `lo`.
         let borrowed = {
             let mut state = self.state();

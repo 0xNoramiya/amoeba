@@ -160,10 +160,10 @@ impl Family {
         owner.map_or(tap == self.door(), |owner| owner.member == tap)
     }
 
-    /// Whether this socket of the member at `tap` is a stray: a copy of a connection another member owns, or of a
-    /// call her mother made, which has an address only her mother has.
-    pub fn is_stray(&self, tap: u32, socket: &Socket, owner: Option<Owner>, borrowed: &BTreeSet<Ipv4Addr>) -> bool {
-        if socket.here == self.address { !self.owns(tap, owner) } else { borrowed.contains(&socket.here) }
+    /// Whether this socket of the member at `tap` is a copy of a connection another member owns. A copy of a call her
+    /// mother made is a stray too, and is known by its address, which only her mother has.
+    pub fn is_stray(&self, tap: u32, socket: &Socket, owner: Option<Owner>) -> bool {
+        socket.here == self.address && !self.owns(tap, owner)
     }
 
     /// Whether this socket of the member at `tap` is a caller of hers: only those can move.
@@ -248,13 +248,11 @@ pub mod tests {
 
     #[test]
     fn strays_are_copies_of_what_another_has() {
-        let none = BTreeSet::new();
         let hers = Some(Owner::live(DAUGHTER));
-        assert!(family().is_stray(DOOR, &socket(3, 7000), hers, &none));
-        assert!(!family().is_stray(DAUGHTER, &socket(3, 7000), hers, &none));
-        assert!(family().is_stray(DAUGHTER, &socket(3, 22), None, &none), "a port that never moves is copied too");
-        assert!(!family().is_stray(DAUGHTER, &socket(5, 50000), None, &none), "a call she made in her own name");
-        assert!(family().is_stray(DAUGHTER, &socket(3 + 90, 50000), None, &[Ipv4Addr::new(10, 64, 0, 93)].into()));
+        assert!(family().is_stray(DOOR, &socket(3, 7000), hers));
+        assert!(!family().is_stray(DAUGHTER, &socket(3, 7000), hers));
+        assert!(family().is_stray(DAUGHTER, &socket(3, 22), None), "a port that never moves is copied too");
+        assert!(!family().is_stray(DAUGHTER, &socket(5, 50000), None), "a call she made in her own name");
     }
 
     #[test]

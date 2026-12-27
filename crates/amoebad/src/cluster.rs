@@ -282,8 +282,10 @@ impl Cluster {
         self.ask(machine, "Cookies", request).await
     }
 
-    pub async fn release(&self, machine: &str) -> Result<ReleaseAnswer> {
-        self.ask(machine, "Release", ReleaseRequest {}).await
+    /// Has a daughter let go of the addresses she borrowed. With `strays` other copies in her are still to be reset, and
+    /// she is asked again.
+    pub async fn release(&self, machine: &str, strays: bool) -> Result<ReleaseAnswer> {
+        self.ask(machine, "Release", ReleaseRequest { strays }).await
     }
 
     /// Has every secret in her files and in the memory of her processes replaced.
