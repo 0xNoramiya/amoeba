@@ -6,7 +6,7 @@
   no-room    the daughter does not fit on the worker, which gives out twice its 31 GiB
   killed     the daemon is killed under load, then while the gate is shut, and divides again after each
   gone       a daughter is removed behind the daemon's back, then the first machine; another takes her address
-  removed    somebody removes the daughter while she is being started, then a mother whose gate is shut
+  removed    somebody removes the daughter while she is being started, then a mother whose point has just been taken
   stalled    virtax stops answering before the gate is shut, then while it is
   frozen     the disk below /var/lib/amoeba stands still for 12 s, and meanwhile a division and an isolation are ordered
 """
@@ -77,7 +77,9 @@ with Lab('divide-' + what, memory='22GiB' if what == 'no-room' else None) as lab
         while not made(): pass
         lab.gone(made()[0]); why = it.communicate()[0].strip(); lab.is_('without a daughter the division is called off', 'called off' in why, why)
         time.sleep(1); lab.is_('the mother has everyone', spread(lab) == {lab.mother: 200}, spread(lab)); lab.is_('nothing is left over', left_over(lab) == [], left_over(lab))
-        d = judged(lab, amoeba('divide', lab.mother)); it = at_the_gate(d); lab.gone(d); say('whoever asked was told:', it.communicate()[0].strip()); time.sleep(3); s = spread(lab)
+        d = judged(lab, amoeba('divide', lab.mother))
+        # Earlier than that there is nothing to make a daughter of, and her callers are lost with her.
+        it = at_the_gate(d, 'point ready'); lab.gone(d); say('whoever asked was told:', it.communicate()[0].strip()); time.sleep(3); s = spread(lab)
         lab.is_('those who moved live on without the mother', len(s) == 2 and d not in s and sorted(s.values()) == [50, 100], s); e = next(m for m in s if m != lab.mother)
         there = inside(e, 'cat', '/proc/net/tcp').splitlines()
         # A copy that speaks is reset by itself. Those of the quiet callers, on port 7002, are the ones that stay.
