@@ -6,6 +6,7 @@
 mod socket;
 mod watch;
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicU16, AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -46,7 +47,13 @@ struct Words {
     watchers: Option<u64>,
     #[arg(long)]
     watch_at: Option<u16>,
+    /// The arena is `one-world.js`: players paint too, and whoever hears of the same tick must hear of the same world
+    #[arg(long, conflicts_with_all = ["rooms", "watchers"])]
+    world: bool,
 }
+
+/// How many tiles there are to paint.
+const TILES: u16 = 128 * 128;
 
 /// The first thing the arena says.
 #[derive(Deserialize)]
@@ -84,8 +91,11 @@ struct Seen {
     lost: AtomicU64,
     /// Those of the lost who were never let in.
     outside: AtomicU64,
-    /// Ticks that did not follow the one before.
+    /// Ticks that did not follow the one before. In one world some may be left out, and one told again.
     wrong: AtomicU64,
+    /// The hash of the world in each tick, and how often a player was told another.
+    worlds: Mutex<HashMap<u32, u32>>,
+    disagree: AtomicU64,
     /// How many were announced as gone, to whoever heard of the most.
     gone: AtomicU32,
     /// The longest it took to be let in, in milliseconds.
@@ -105,6 +115,9 @@ struct Report {
     /// Players from whose room somebody was missing in a tick after all had come.
     #[serde(skip_serializing_if = "Option::is_none")]
     apart: Option<u64>,
+    /// How often somebody was told of another world than somebody else in the same tick.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    disagree: Option<u64>,
     /// How many of a room were announced as gone.
     gone: u32,
     /// The longest a player waited to be let in, in milliseconds.
@@ -137,6 +150,7 @@ struct Room {
     way: Way,
     seats: Option<u32>,
     watch: Option<Arc<Watch>>,
+    world: bool,
 }
 
 /// How many players have got a tick in which somebody of their room was missing, though all had come. By the number of the
@@ -178,18 +192,27 @@ async fn play(room: Room, me: Arc<Player>, seen: Arc<Seen>, start: Instant, here
                     continue;
                 }
             };
-            ensure!(news.len() == 14, "news of {} bytes", news.len());
+            ensure!(news.len() == if room.world { 18 } else { 14 }, "news of {} bytes", news.len());
             let tick = u32::from_be_bytes([news[0], news[1], news[2], news[3]]);
-            if before.is_some_and(|before: u32| tick != before.wrapping_add(1)) {
+            let step = before.map(|before: u32| tick.wrapping_sub(before));
+            before = Some(tick);
+            if step.is_some_and(|step| if room.world { step > u32::MAX / 2 } else { step != 1 }) {
                 seen.wrong.fetch_add(1, Relaxed);
             }
-            before = Some(tick);
+            if room.world {
+                let hash = u32::from_be_bytes([news[14], news[15], news[16], news[17]]);
+                let mut worlds = seen.worlds.lock().unwrap_or_else(|poison| poison.into_inner());
+                if *worlds.entry(tick).or_insert(hash) != hash {
+                    seen.disagree.fetch_add(1, Relaxed);
+                }
+            }
             let present = u32::from_be_bytes([news[4], news[5], news[6], news[7]]);
             let _ = me.first.compare_exchange(0, u64::from(tick) + 1, Relaxed, Relaxed);
             if room.seats.is_some_and(|seats| present < seats) {
                 me.short.store(u64::from(tick) + 1, Relaxed);
             }
-            seen.ticks.fetch_add(1, Relaxed);
+            // The same tick again is no progress of the world.
+            seen.ticks.fetch_add(u64::from(step != Some(0)), Relaxed);
             if let Some(watch) = &room.watch {
                 watch.played(tick, [news[8], news[9], news[10], news[11]]);
             }
@@ -206,7 +229,12 @@ async fn play(room: Room, me: Arc<Player>, seen: Arc<Seen>, start: Instant, here
     let steer = async {
         loop {
             tokio::time::sleep(Duration::from_secs(1)).await;
-            socket::say(&mut write, &me.heading.load(Relaxed).to_be_bytes()).await?;
+            let heading = me.heading.load(Relaxed);
+            socket::say(&mut write, &heading.to_be_bytes()).await?;
+            if room.world {
+                let [high, low] = (heading % TILES).to_be_bytes();
+                socket::say(&mut write, &[1, high, low]).await?;
+            }
         }
     };
     // Neither ends but with an error.
@@ -231,6 +259,7 @@ async fn main() -> Result<()> {
             way: if by_name && at / rooms % 2 == 1 { Way::InPieces } else { Way::AtOnce },
             seats: words.rooms.map(|_| words.seats.unwrap_or(evenly)),
             watch: watch.clone(),
+            world: words.world,
         }
     };
     let (mut players, mut playing): (Vec<Arc<Player>>, _) = (Vec::new(), JoinSet::new());
@@ -297,6 +326,7 @@ async fn main() -> Result<()> {
             wrong: seen.wrong.load(Relaxed),
             rooms: words.rooms,
             apart: words.rooms.map(|rooms| if full.is_some() { apart(&players, rooms.into()) } else { 0 }),
+            disagree: words.world.then(|| seen.disagree.load(Relaxed)),
             gone: seen.gone.load(Relaxed),
             dial: seen.dial.load(Relaxed),
             rate: (all - ticks) as f64 / looked.elapsed().as_secs_f64() / playing.max(1) as f64,
@@ -329,6 +359,7 @@ async fn main() -> Result<()> {
         wrong: seen.wrong.load(Relaxed),
         rooms: words.rooms,
         apart: words.rooms.map(|rooms| if full.is_some() { apart(&players, rooms.into()) } else { 0 }),
+        disagree: words.world.then(|| seen.disagree.load(Relaxed)),
         gone: seen.gone.load(Relaxed),
         dial: seen.dial.load(Relaxed),
         rate: seen.ticks.load(Relaxed) as f64 / start.elapsed().as_secs_f64() / players.len().max(1) as f64,
@@ -345,7 +376,10 @@ async fn main() -> Result<()> {
     println!("{}", serde_json::to_string(&report).context("the last report")?);
     let unwell = report.watchers.is_some_and(|it| it.unwell());
     std::process::exit(i32::from(
-        lost > 0 || report.wrong > 0 || unwell || report.apart.is_some_and(|ticks| ticks > 0),
+        lost > 0
+            || report.wrong > 0
+            || unwell
+            || [report.apart, report.disagree].iter().any(|it| it.is_some_and(|it| it > 0)),
     ));
 }
 
