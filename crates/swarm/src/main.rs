@@ -24,8 +24,8 @@ struct Words {
     #[arg(long, default_value_t = 1000)]
     players: usize,
     /// New players a second.
-    #[arg(long, default_value_t = 200)]
-    ramp: usize,
+    #[arg(long, default_value_t = 200.0)]
+    ramp: f64,
     /// How long to play once all are there.
     #[arg(long, default_value_t = 60)]
     seconds: u64,
@@ -244,7 +244,7 @@ async fn main() -> Result<()> {
             _ = stop.recv() => break,
             _ = tokio::signal::ctrl_c() => break,
         }
-        let due = (start.elapsed().as_secs_f64() * words.ramp as f64) as usize;
+        let due = (start.elapsed().as_secs_f64() * words.ramp) as usize;
         while players.len() < words.players.min(due) {
             let me = Arc::new(Player::default());
             let (room, seen, here) = (room(players.len()), seen.clone(), here.clone());
@@ -270,7 +270,7 @@ async fn main() -> Result<()> {
         let came = (here.load(Relaxed) + seen.outside.load(Relaxed)) as usize >= words.players;
         if came && let (Some(watch), Some(all), Some(at)) = (&watch, words.watchers, words.watch_at) {
             let since = players_came.get_or_insert_with(Instant::now).elapsed();
-            while watching < all.min((since.as_secs_f64() * words.ramp as f64) as u64) {
+            while watching < all.min((since.as_secs_f64() * words.ramp) as u64) {
                 watching += 1;
                 playing.spawn(watch.clone().watch(format!("{host}:{at}")));
             }
