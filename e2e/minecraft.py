@@ -106,7 +106,11 @@ with Minecraft('minecraft-' + what) as lab:
     left = {it: lab.left(lab.mother, it) for it in WORLDS}; since = lab.said()['second']; d = amoeba('divide', lab.mother); lab.is_('two worlds go and two stay, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
     say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); time.sleep(3); rows = lab.said(since)
     say(f"the longest any player heard nothing, ms: {', '.join(f'{it} {max(row['worlds'][it]['silence'] for row in rows)}' for it in WORLDS)}")
-    both = lab.play('two machines', 20); after = lab.build('two machines'); lab.is_('it is another place than before', all(before[it]['at'] != after[it]['at'] for it in WORLDS))
+    # A server that was held up makes the ticks it owes as fast as it can. That is no speed.
+    t = time.monotonic(); fastest = 0
+    while (rate := max(it['rate'] for it in lab.said()['worlds'].values())) > 20.5 and time.monotonic() - t < 90: fastest = max(fastest, rate); time.sleep(1)
+    say(f'for {time.monotonic() - t + 3:.0f} s after the division a server made more than 20 ticks a second, {fastest} at most')
+    both = lab.play('two machines', 20); after = lab.build('two machines'); lab.is_('it is another place than before', all(before[it].get('at') != after[it].get('at') for it in WORLDS))
     where = lab.where(); lab.is_('each world has its players in one machine, and each machine some', all(len(it) == 1 for it in where.values()) and len({m for it in where.values() for m in it}) == 2, where)
     for it, (m,) in where.items():
         other, t, once_more = next(x for x in lab.members() if x != m), time.monotonic(), [many + 1 for many in left[it]]

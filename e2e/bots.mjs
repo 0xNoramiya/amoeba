@@ -5,7 +5,8 @@
 // Everybody in the same world has to hear all of them within TOLD ms, once, in the same order and from no other world. The order
 // is not always that of the numbers: what several say while nobody is heard gets there by connections of their own.
 // Prints a line of JSON every second. On 127.0.0.1:8080, /build has each builder put a block somewhere new, waits until all in
-// that world see it, and says who does. /again has all of them come once more, and /end ends them.
+// that world see it, and says who does. A server builds into nobody: when it refuses and somebody stands there, the builder
+// takes the next place, and says so. /again has all of them come once more, and /end ends them.
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 const require = createRequire(process.env.BOTS ?? '/bots/'), { createBot } = require('mineflayer'), { Vec3 } = require('vec3');
@@ -61,14 +62,21 @@ class World {
       bot.setControlState('forward', true);
     }
   }
-  async build() {
+  async build(refused = []) {
     const { bot, home } = this.bots[0], nth = this.built++, at = home.offset(1 + nth % 3, 0, (nth / 3 | 0) % 7 - 3), Item = require('prismarine-item')(bot.registry), { id, name } = bot.registry.itemsByName[nth % 2 ? 'gold_block' : 'diamond_block'];
     await bot.creative.setInventorySlot(HOLDS, new Item(id, 1));
     bot.setQuickBarSlot(0);
-    await bot.placeBlock(bot.blockAt(at.offset(0, -1, 0)), new Vec3(0, 1, 0));
+    const inTheWay = () => [...Object.values(bot.entities), ...this.bots.filter((it) => it.there).map((it) => it.bot.entity)]
+      .filter((it) => it !== bot.entity && Math.abs(it.position.x - at.x - 0.5) < 1.2 && Math.abs(it.position.z - at.z - 0.5) < 1.2 && Math.abs(it.position.y - at.y) < 2).map((it) => it.username ?? it.name);
+    const there = inTheWay();
+    try { await bot.placeBlock(bot.blockAt(at.offset(0, -1, 0)), new Vec3(0, 1, 0)); } catch (error) {
+      const who = [...new Set([...there, ...inTheWay()])];
+      if (!who.length || refused.length > 4) throw new Error(`${error.message}, and in the way: ${who}, before that: ${refused.join('; ')}`);
+      return this.build([...refused, `${[at.x, at.y, at.z]} had ${who} on it`]);
+    }
     const see = () => this.bots.filter((it) => it.there && it.bot.blockAt(at)?.name === name).length, until = now() + 5000;
     while (see() < this.bots.length && now() < until) await new Promise((done) => setTimeout(done, 20));
-    return { at: [at.x, at.y, at.z], block: name, seen: see() };
+    return { at: [at.x, at.y, at.z], block: name, seen: see(), ...(refused.length && { refused }) };
   }
 }
 
