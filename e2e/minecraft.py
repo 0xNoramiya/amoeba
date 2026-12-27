@@ -96,6 +96,12 @@ class Minecraft(Lab):
     def silences(self, rows, began, steps):
         """For how long players heard nothing, while the machine is still searched and written down, and from the gate on."""
         gate = began + sum(ms for _, ms in steps[:[name for name, _ in steps].index('gate')]) / 1000
+        # The server says every 20 ticks how old the world is. Between two of these it is taken to have gone on evenly.
+        def age(it, at):
+            told = sorted({tuple(row['worlds'][it]['age']) for row in rows}); return next((b[1] - (b[0] / 1000 - at) * (b[1] - a[1]) / (b[0] - a[0]) * 1000 for a, b in zip(told, told[1:]) if at * 1000 <= b[0]), told[-1][1])
+        at, ends = began, {'searched': 'while it is searched', 'written ahead': 'while it is written down', 'open': 'from then until the gate is open'}
+        for nth, (name, _) in enumerate(steps):
+            if name in ends: end = began + sum(ms for _, ms in steps[:nth + 1]) / 1000; say(f'ticks a second {ends[name]}, {end - at:.1f} s: {", ".join(f"{it} {(age(it, end) - age(it, at)) / (end - at):.1f}" for it in WORLDS)}'); at = end
         by = [(row['at'] / 1000 - gate, max(it['silence'] for it in row['worlds'].values()), min(it['rate'] for it in row['worlds'].values())) for row in rows]
         for when, its in ('before the gate', [it for it in by if it[0] <= 0]), ('from then on', [it for it in by if it[0] > 0]):
             say(f'{when}: the longest any player heard nothing {max(it[1] for it in its)} ms, the slowest world {min(it[2] for it in its)} ticks a second. Over 500 ms, by the second from the gate: {({round(it[0]): it[1] for it in its if it[1] > 500})}')

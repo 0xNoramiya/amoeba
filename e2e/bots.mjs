@@ -20,7 +20,7 @@ class World {
     this.bots.push(it);
     bot._client.on('packet', () => { const at = now(); it.silence = Math.max(it.silence, at - it.last); it.last = at; });
     // Once a second by the world's clock the server says how old the world is.
-    bot._client.on('update_time', () => setImmediate(() => { it.ages.push([now(), Number(bot.time.bigAge)]); if (it.ages.length > 11) it.ages.shift(); }));
+    bot._client.on('update_time', () => setImmediate(() => { it.told = [Date.now(), Number(bot.time.bigAge)]; it.ages.push([now(), it.told[1]]); if (it.ages.length > 11) it.ages.shift(); }));
     bot.on('spawn', () => { it.there = true; it.home ??= bot.entity.position.floored(); });
     bot.on('messagestr', (text) => {
       const [, world, number] = /(\w+) counts (\d+)/.exec(text) ?? [];
@@ -96,7 +96,7 @@ setInterval(() => {
   }
   console.log(JSON.stringify({ second, at: Date.now(), worlds: Object.fromEntries(worlds.map((it) => {
     const silence = Math.max(...it.bots.filter((one) => one.there).map((one) => { const longest = Math.max(one.silence, now() - one.last); one.silence = 0; return longest; }), 0);
-    return [it.name, { there: it.bots.filter((one) => one.there).length, ended: it.ended, wrong: [...it.wrong, ...it.apart].slice(0, 5), rate: Number(it.rate.toFixed(1)), silence: Math.round(silence), said: it.said.length }];
+    return [it.name, { there: it.bots.filter((one) => one.there).length, ended: it.ended, wrong: [...it.wrong, ...it.apart].slice(0, 5), rate: Number(it.rate.toFixed(1)), silence: Math.round(silence), age: it.bots.find((one) => one.there && one.told)?.told, said: it.said.length }];
   })) }));
 }, 1000);
 
