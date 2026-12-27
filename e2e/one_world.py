@@ -43,6 +43,7 @@ with Arena('one-world-' + what, one_world=True, late=what == 'late') as lab:
             longest = lambda ports: (lambda v: f'p50 {v[len(v) // 2]} ms, worst {v[-1]}' if v else 'nobody')(sorted(waits.get(port, 0) for port in ports)); there = lab.hers(m)
             others = set().union(*(lab.hers(it) for it in lab.members() if it not in (m, d['daughter'])))
             say(f"{d['stayed']} stay ({longest(there)}) and {d['moved']} go ({longest(hers)}), the others ({longest(others)}), gate {d['gate_shut_ms']:.0f} ms, " + ('the whole world was sent' if world(lab.mother)['wholes'] else 'the changes were enough'))
+            say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']))
             lab.is_('she plays in the same world', bool(joined), joined and {k: joined[k] for k in ('half', 'mine', 'many', 'owners')})
         look(2); one(f'{len(lab.members())} machines, one world'); last = rate(); one('still')
     if what != 'trouble':
