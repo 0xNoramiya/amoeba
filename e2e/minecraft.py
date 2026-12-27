@@ -21,6 +21,8 @@ GROUP = r'(?s).\x00[\x80-\xff]*[\x00-\x7f].([A-Za-z0-9-]+)\.'
 what, PLAYERS, ANIMALS = sys.argv[1], *(int(it) for it in (sys.argv[2:] + ['6', '0'][len(sys.argv) - 2:]))
 if what not in ('ports', 'door', 'point', 'join'): sys.exit(f'no such test: {what}')
 PERSON = os.environ.get('MINECRAFT_NAME', '')
+# What each server may have as its heap, in MiB. An eighth is for what is new, which Java goes through again and again.
+HEAP = int(os.environ.get('HEAP', '768'))
 if what == 'join':
     if not re.fullmatch(r'\w{3,16}', PERSON): sys.exit('MINECRAFT_NAME has to be the name of the one who may come in')
     WORLDS = {'yours': 25601, 'theirs': 25602}
@@ -42,7 +44,7 @@ class Minecraft(Lab):
         self.name, self.label, self.bad = name, ['--label', f'amoeba.family={name}'], 0; self.clean(); version = open(f'{FROM}/version').read().strip()
         self.network = self.made('network', 'create'); net = ['--net', f'eth0={self.network}']; disks = [self.made('disk', 'from-image', image) for image in (JAVA, NODE)]
         for disk in disks: vx('disk', 'wait', disk)
-        servers = ' '.join(f'(cd /w/{it}; mkfifo in; sleep 86400 > in & exec java -Xms768M -Xmx768M -Xmn96M -jar /server.jar --nogui < in > out 2>&1) &' for it in WORLDS)
+        servers = ' '.join(f'(cd /w/{it}; mkfifo in; sleep 86400 > in & exec java -Xms{HEAP}M -Xmx{HEAP}M -Xmn{HEAP // 8}M -jar /server.jar --nogui < in > out 2>&1) &' for it in WORLDS)
         door = f'/mc-router --port {DOOR} --mapping {",".join(f"{it}.example=127.0.0.1:{port}" for it, port in WORLDS.items())} > /door 2>&1 &' if what == 'door' else ''
         self.mother = self.made('machine', 'create', disks[0], '--name', 'minecraft', '--cpus', '2', '--memory', '6GiB', *net, '--service', 'amoeba', '--', 'sh', '-c', f'while [ ! -e /go ]; do sleep 0.1; done; {servers} {door} wait')
         self.outside = self.made('machine', 'create', disks[1], '--name', 'players', '--cpus', '4', '--memory', '4GiB', *net, '--', 'sleep', '86400')
@@ -111,6 +113,10 @@ class Minecraft(Lab):
                 end = began + sum(ms for _, ms in steps[:nth + 1]) / 1000; phases.append((called, at, end)); at = end
         self.pace(rows, *phases, *self.after(at))
     def after(self, at): return [(f'{nth * 10} to {nth * 10 + 10} s after it', at + nth * 10, at + nth * 10 + 10) for nth in range(4)]
+    def memory(self):
+        """How much of the machine's memory is in use, and how much of it Java's."""
+        of = {l.split()[0][:-1]: int(l.split()[1]) // 1024 for l in inside(self.mother, 'cat', '/proc/meminfo').splitlines()}; java = sum(int(it) for it in inside(self.mother, 'sh', '-c', 'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != java ] || awk "/^VmRSS/{print \\$2}" $p/status; done').split()) // 1024
+        say(f'memory in use: {of["MemTotal"] - of["MemFree"]} MiB, of it {java} are the four Java programs\', which may have {HEAP} each as their heap')
     def load(self):
         """More and more cows, away from the players, until one machine cannot make its 20 ticks a second any more. Java is slow at first, so that does not count."""
         rate, cows = 20, 0
@@ -146,9 +152,10 @@ with Minecraft('minecraft-' + what) as lab:
     last, fast = lab.caught_up(12); say(f'they have made the ticks they owed from their start after {last:.0f} s, at most: {fast}')
     if ANIMALS: lab.load()
     if what == 'point':
+        lab.memory()
         time.sleep(30); since = lab.said()['second'] - 25; began = time.time(); point = lab.made('machine', 'capture', lab.mother); vx('point', 'wait', point, timeout=600); ready = time.time(); time.sleep(43)
         lab.pace(lab.said(since), ('before it', began - 10, began), ('while it is written down', began, ready), *lab.after(ready)); sys.exit(lab.end())
-    alone = lab.play('one machine', 15); before = lab.build('one machine'); say(f'memory: {inside(lab.mother, "grep", "MemAvailable", "/proc/meminfo")}')
+    alone = lab.play('one machine', 15); before = lab.build('one machine'); lab.memory()
     left = {it: lab.left(lab.mother, it) for it in WORLDS}; since = lab.said()['second']; began = time.time(); d = amoeba('divide', lab.mother); lab.is_('two worlds go and two stay, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
     say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); time.sleep(3); rows = lab.said(since)
     say(f"the longest any player heard nothing, ms: {', '.join(f'{it} {max(row['worlds'][it]['silence'] for row in rows)}' for it in WORLDS)}")
