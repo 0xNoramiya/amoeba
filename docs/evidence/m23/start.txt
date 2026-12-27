@@ -1,0 +1,11 @@
+# python3 e2e/servers.py start 10 100, with both servers quiet
+# One virtax 0.1.21 cluster of two servers: worker-1 is amoeba (8 processors), worker-0 is amoeba-2 (16), with the pool over NVMe/TCP on amoeba-2. 27 December 2026.
+
+# 05:38:09 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 54.569s  captured on worker-0, started on worker-1: point ready p50 75, p99 305, worst 305 (of 10) | running p50 1170, p99 2151, worst 2151 (of 10) | first word p50 1275, p99 2256, worst 2256 (of 10)
+ 54.569s  captured on worker-0, started on the same: point ready p50 78, p99 98, worst 98 (of 10) | running p50 117, p99 131, worst 131 (of 10) | first word p50 262, p99 292, worst 292 (of 10)
+ 54.569s  captured on worker-1, started on worker-0: point ready p50 166, p99 1288, worst 1288 (of 10) | running p50 399, p99 425, worst 425 (of 10) | first word p50 538, p99 577, worst 577 (of 10)
+ 54.569s  captured on worker-1, started on the same: point ready p50 176, p99 198, worst 198 (of 10) | running p50 114, p99 140, worst 140 (of 10) | first word p50 265, p99 296, worst 296 (of 10)
+ 54.569s  pass: all of them ran
+pass
+# exit 0. Of 16 processors 0.01 were missing on average, 0.00 over the worst minute. 0.96 may be

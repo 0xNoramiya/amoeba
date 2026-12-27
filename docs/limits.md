@@ -30,7 +30,7 @@ The [README](../README.md#limits) has each of these as one line. Here is what is
 - TCP over IPv4 only. Callers over UDP all stay with the first machine, and a daughter's copy of a program that speaks to them by itself does so too, under her own address ([what was found](udp.md)). TCP in IP fragments is not followed: a fragment goes to the first machine, whoever has the connection.
 - One server keeps track of 262,144 connections of families, for at least two seconds each. A SYN flood at a port named with `--port` or `--group` alone can fill that. Then newcomers to a group that lives in a daughter are dropped, and counted as `no_room` in `amoeba --json family`, and all other newcomers stay with the first machine.
 - The first machine is the door. All packets of callers come in at her tap, and she has to live as long as the family.
-- All members are on one worker, 32 at most. What we measured between two servers is in [`two-servers.md`](two-servers.md).
+- All members are on one worker, 32 at most. We have not tried what happens when virtax Moves one to another server. Our programs at her tap would not go along, so expect her callers to be cut off. What virtax does by itself between two servers, and what a second one would bring, is in [`two-servers.md`](two-servers.md).
 
 ## virtax and the server
 

@@ -24,6 +24,7 @@ with Arena('demo', ROOMS) as demo:
     alone = rate(swarm, 10); swarm.more = {'alone': alone}; say(f"one machine makes {alone} ticks a second, and should make {swarm.last['wants']}")
     # Above half a processor: 2,000 players are then too many for four machines, and eight have a third of one to do each.
     say(amoeba('adopt', demo.mother, *(['--port', '7000'] if ROOMS == 1 else ['--group', f'7000-{6999 + ROOMS}'])))
+    time.sleep(int(os.environ.get('FILM', 0)))  # whoever films the page wants to see the first machine for longer
     say(amoeba('watch', demo.mother, '--above', '50', '--below', '10', '--for', '5', '--at-most', str(MOST)))
     known, since, full = 1, time.monotonic(), None; swarm.longest = 0
     while full is None or time.monotonic() - full < seconds:

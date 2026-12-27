@@ -13,6 +13,7 @@ import statistics
 from concurrent.futures import ThreadPoolExecutor
 from lab import *
 what, *more = sys.argv[1:]; numbers = [int(x) for x in more]; ROOMS = 16
+PLAYERS_ON = int(os.environ.get('PLAYERS_ON', '8'))  # processors, all of the first server's: with 4 the players could not follow above 8,000
 FIRST, SECOND = os.environ.get('FIRST', 'worker-1'), os.environ.get('SECOND', 'worker-0')
 
 def took(ms):
@@ -91,7 +92,7 @@ if what == 'start':
 if what == 'arena':
     players, here, there = numbers + [0][len(numbers) - 2:]; n = here + there; each = ROOMS // n
     with Two('arena') as lab:
-        vx('disk', 'wait', lab.disk(NODE)); lab.outside = lab.machine('swarm', FIRST, BUSYBOX, 'sleep', '86400', cpus=4, memory='2GiB'); write(lab.outside, 'target/x86_64-unknown-linux-musl/release/swarm')
+        vx('disk', 'wait', lab.disk(NODE)); lab.outside = lab.machine('swarm', FIRST, BUSYBOX, 'sleep', '86400', cpus=PLAYERS_ON, memory='2GiB'); write(lab.outside, 'target/x86_64-unknown-linux-musl/release/swarm')
         def one(nth):
             m = lab.machine('arena', FIRST if nth < here else SECOND, NODE, 'sh', '-c', f'while [ ! -e /go ]; do sleep 0.1; done; exec node /arena.js 7000 {each}'); write(m, 'demo/arena/arena.js'); inside(m, 'touch', '/go')
             while f':{6999 + each:04X} ' not in inside(m, 'cat', '/proc/net/tcp', '/proc/net/tcp6'): time.sleep(0.05)

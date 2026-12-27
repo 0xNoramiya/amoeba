@@ -46,7 +46,7 @@ def secret():
         hears = json.loads(sh('sudo', 'bpftool', '-j', 'map', 'dump', 'pinned', '/sys/fs/bpf/amoeba/HEARING')); whole = lambda it: it if isinstance(it, int) else int.from_bytes(bytes(int(x, 16) for x in it[:4]), 'little')
         first = next(whole(it['value']) for it in hears if whole(it['key']) == taps['mother']); speaks = next(who for who, tap in taps.items() if tap == first)
         room = next(r for r, m in sorted(at.items()) if m != speaks); taps['caller'] = tap_at(address(lab.outside)); ready()
-        ran(f"amoeba adopt {short(lab.mother)} --port 7000 --group-by '{by}'"); print('  ' + '   '.join(f"{BOLD}{m}{PLAIN} has rooms {', '.join(str(r) for r, who in sorted(at.items()) if who == m)}" for m in ('mother', 'daughter')) + '\n'); next_()
+        ran(f"amoeba adopt {short(lab.mother)} --port 7000 --group-by '{by}'"); ran(f'amoeba divide {short(lab.mother)}'); print('  ' + '   '.join(f"{BOLD}{m}{PLAIN} has rooms {', '.join(str(r) for r, who in sorted(at.items()) if who == m)}" for m in ('mother', 'daughter')) + '\n'); next_()
         ran(f'tcpdump at the taps of all three, while a newcomer asks for room {room}')
         logs = {who: tempfile.NamedTemporaryFile('w+', errors='replace') for who in taps}  # a pipe that nobody reads for a while would fill
         ears = [subprocess.Popen(['sudo', 'timeout', '4', 'tcpdump', '-n', '-S', '-tt', '-A', '-i', open_name(tap), 'tcp', 'port', '7000'], stdout=logs[who], stderr=subprocess.DEVNULL) for who, tap in taps.items()]

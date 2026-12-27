@@ -136,10 +136,10 @@ virtax has a live [Move](https://docs.virtax.dev/build/move): a running machine 
 |---|---|---|
 | Afterwards | one machine, on another server | two machines, on the same server |
 | Connections | all go along | each goes on with exactly one half |
-| Pause, p50 and p99 | 31 and 55 ms ([virtax's figures](https://docs.virtax.dev/internals/performance)) | 200 connected: 417 and 488 ms for those who move, 48 and 105 for those who stay |
+| Longest silence of a caller, p50 and p99 | 164 and 238 ms with 100 connected, between our two servers | 200 connected: 417 and 488 ms for those who move, 48 and 105 for those who stay |
 | | | 2,000 connected: 842 and 991 ms, and 351 and 513 |
 
-The two are not measured the same way. virtax's figure is how long the machine is held still, on servers of its own. Ours is the longest silence a caller hears, on `amoeba-2`. We expect ours to be longer on equal servers too: the moving connections wait until there is a second machine. [More on both](docs/move.md).
+We measured both. A Move is quicker: it holds the machine still only for what she wrote last, for 68 ms at p50 between our servers and [31 by virtax's figures](https://docs.virtax.dev/internals/performance). In a division the moving connections wait until there is a second machine. [More on both](docs/move.md).
 
 ## Numbers
 

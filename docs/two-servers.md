@@ -60,8 +60,29 @@ Written on 27 December 2026, before any of it ran. The question behind it: would
 - *What counts as a gain.* The middle one of the three ratios is 1.20 or more, and none is below 1. Nobody may be lost.
 - *What it does not show.* These players are on the first server. Players from outside also need its card, and `amoeba` never let out more than 13,300 packets a second: 443 players at 30 ticks a second. If that holds, this arena can never fill the processors of `amoeba` with players from outside, and a second server helps only programs that work more for each packet.
 
-*Added at 05:50 UTC, after the first runs.* With 2,000, 3,000, 4,000, 5,000 and 6,000 players `amoeba` alone, with 8 machines, made 30.0 ticks a second each time. So the number of players was not found, and by the definition above there is nothing to gain up to 6,000. At 6,000 its processors were 92% busy. The search goes on by the same rule with 7,000, 8,000, 9,000 and 10,000, and everything else stays as it was written. The result is told as what it is: found beyond the range that was set first.
+*Added at 05:50 UTC, after the first runs.* With 2,000, 3,000, 4,000, 5,000 and 6,000 players `amoeba` alone, with 8 machines, made 30.0 ticks a second each time. So the number of players was not found, and by the definition above there is nothing to gain up to 6,000. At 6,000 its processors were 92% busy. The search goes on by the same rule with 7,000, 8,000, 9,000 and 10,000, and everything else stays as it was written. The machine with the players gets all 8 processors of `amoeba` from here on, since at 7,000 it used 3.3 of the 4 it had, and would have been the limit itself. The result is told as what it is: found beyond the range that was set first.
 
 **3. Small packets between the servers.** 30,000 UDP packets a second each way at the same time, 60 bytes of content each, for a minute. It counts as good if less than 0.1% are lost, each way.
 
 **4. A start from a point on the other server.** A machine that holds 100 MiB is captured on one server and started on the other, ten times each way, beside as many starts on her own server. There is no limit to pass: it says what the pause would be if a daughter began her life over there.
+
+## What came out
+
+27 December 2026. One virtax 0.1.21 cluster with both servers as its workers, the pool over NVMe/TCP on `amoeba-2`, both hosts quiet by the rule. The output is in [`evidence/m23`](evidence/m23).
+
+**The cluster.** `virtax-install up` made it at the first try, in 75 s. Before that its dry run refused two things. A pool in a file cannot be used by more than one worker. And no node may have an address inside the block of the machines, 10.64.0.0/10. The control node shares `amoeba-2` with a worker, and since each node wants an address of its own there is a VXLAN with two private addresses between the servers for it.
+
+**Do machines on the two servers reach each other?** Yes: 8.0 ms there and back at the mean, and 100 connections for five seconds without a fault ([`reach.txt`](evidence/m23/reach.txt)). Packets of 1,450 bytes arrive too, in two pieces each.
+
+**1. Move: good.** 20 Moves with 100 callers each. Nobody lost, hung or told something wrong. The longest silence of a caller was 164 ms at p50, 238 at p99 and 441 at worst, and virtax held the machine still for 68 ms at p50 and 73 at worst ([`move.txt`](evidence/m23/move.txt), [`held-still.txt`](evidence/m23/held-still.txt)). More in [`move.md`](move.md). Before the run that counts the test itself had two faults: its callers asked four at a time, which is too few when an answer takes 8 ms, and its first round after a start was slow for reasons of its own. Both are mended, and the first round does not count.
+
+**4. A start from a point on the other server: it works, and takes 0.3 to 1.1 s longer** ([`start.txt`](evidence/m23/start.txt)). A machine that holds 100 MiB, ten starts each, ms:
+
+| Captured on | Started on | Point ready, p50 and worst | Then running, p50 and worst | First command answered, p50 |
+|---|---|---|---|---|
+| `amoeba-2`, where the pool is | `amoeba-2` | 78, 98 | 117, 131 | 262 |
+| | `amoeba` | 75, 305 | **1,170, 2,151** | 1,275 |
+| `amoeba` | `amoeba` | 176, 198 | 114, 140 | 265 |
+| | `amoeba-2` | 166, 1,288 | **399, 425** | 538 |
+
+The memory has to come over before she runs, and one connection carries 0.51 Gbit/s towards `amoeba` and 2.25 the other way. So a daughter who began her life on the other server would make the pause longer by about that much, and more with more memory. To divide on one server and Move her afterwards costs her callers a second, shorter silence instead: 164 ms.
