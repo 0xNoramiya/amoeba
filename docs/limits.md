@@ -20,6 +20,7 @@ The [README](../README.md#limits) has each of these as one line. Here is what is
 - `--group-by` needs callers who speak first and unencrypted. SSH cannot use it, and of TLS one could see the server's name at most, which is not built.
 - Only the first request of a connection counts, so it does not work behind a proxy that sends requests for several rooms through one connection.
 - Callers who were connected before `adopt` have no known group and stay with the first machine: adopt before they come. Whoever dials in the very moment a port is adopted or let go may be refused, and has to dial again.
+- Whoever dials with `--group-by` while a gate is shut gets no answer then. TCP dials again after one second, and after another. A gate is shut for about half a second, so that is one second at most. When virtax takes longer to write a point down it can be more than one second, and then a newcomer waits two: 2.1 s was the longest we saw ([why that happens](virtax-notes.md#found-on-the-way)).
 - One who dials and says nothing for one to two minutes is refused when they speak, and so is one who does not finish the name within 30 seconds.
 - It sets `tcp_syncookies=2` and `tcp_max_tw_buckets=0` in the machine. `retire` puts both back.
 - A server has room for 65,536 groups, of all its families together. When it is three quarters full, empty groups are forgotten, but not those of a family adopted with `--stateful`. When it is full, newcomers to a new group are turned away.
