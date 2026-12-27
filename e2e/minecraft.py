@@ -3,7 +3,8 @@
 """Four Minecraft servers in one machine, each with a world of its own, unmodified. The machine divides while people play.
 The players are programs, so the servers do not ask Mojang who they are (offline mode): nobody else can reach them.
   I_ACCEPT_THE_MINECRAFT_EULA=yes bash e2e/minecraft.sh      once
-  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/minecraft.py WHAT [PLAYERS [ANIMALS]]     (6 in each world, 0. Cows are work for a server)
+  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/minecraft.py WHAT [PLAYERS [ANIMALS]]     (6 in each world, 0)
+                    ANIMALS is by how many cows at a time each world gets more work, until one machine is too slow for the four
   ports    each world has a port of its own, and is a group by that
   door     all are behind port 25565, and the group is the address a player has dialed. mc-router passes them on in the machine
   join     MINECRAFT_NAME=... : a server in online mode for one person with their own client, and nobody else gets in. It
@@ -105,6 +106,13 @@ class Minecraft(Lab):
         by = [(row['at'] / 1000 - gate, max(it['silence'] for it in row['worlds'].values()), min(it['rate'] for it in row['worlds'].values())) for row in rows]
         for when, its in ('before the gate', [it for it in by if it[0] <= 0]), ('from then on', [it for it in by if 0 < it[0] < 30]):
             say(f'{when}: the longest any player heard nothing {max(it[1] for it in its)} ms, the slowest world {min(it[2] for it in its)} ticks a second. Over 500 ms, by the second from the gate: {({round(it[0]): it[1] for it in its if it[1] > 500})}')
+    def load(self):
+        """More and more cows, away from the players, until one machine cannot make its 20 ticks a second any more. Java is slow at first, so that does not count."""
+        rate, cows = 20, 0
+        while rate > 14 and cows < 6000:
+            for it in WORLDS: self.order(self.mother, it, *(f'summon minecraft:cow {26 + nth % 20} -60 {26 + nth // 20 % 20}' for nth in range(ANIMALS)))
+            cows += ANIMALS; time.sleep(90 if cows == ANIMALS else 30); rate = statistics.mean(it['rate'] for it in self.said()['worlds'].values()); say(f'{cows} cows in each world: {rate:.1f} ticks a second')
+        self.is_('one machine is too slow for its four worlds', rate <= 14, f'{rate:.1f}')
     def where(self):
         """Which machines have players of a world, by the machines' own word."""
         found = {it: [] for it in WORLDS}; ports = {port: it for it, port in WORLDS.items()}
@@ -126,13 +134,12 @@ def join(lab):
 
 with Minecraft('minecraft-' + what) as lab:
     if what == 'join': join(lab); sys.exit(lab.end())
-    if ANIMALS:
-        for it in WORLDS: lab.order(lab.mother, it, *(f'summon minecraft:cow {26 + nth % 20} -60 {26 + nth // 20 % 20}' for nth in range(ANIMALS)))
     say(amoeba('adopt', lab.mother, '--net', 'eth0', *(['--port', str(DOOR), '--group-by', GROUP] if what == 'door' else [word for port in WORLDS.values() for word in ('--group', str(port))])))
     if what == 'door':
         # Who came before `adopt` has no group that anybody knows, and stays: so everybody comes once more.
         inside(lab.outside, 'wget', '-qO-', 'http://127.0.0.1:8080/again'); time.sleep(5)
     last, fast = lab.caught_up(12); say(f'they have made the ticks they owed from their start after {last:.0f} s, at most: {fast}')
+    if ANIMALS: lab.load()
     alone = lab.play('one machine', 15); before = lab.build('one machine'); say(f'memory: {inside(lab.mother, "grep", "MemAvailable", "/proc/meminfo")}')
     left = {it: lab.left(lab.mother, it) for it in WORLDS}; since = lab.said()['second']; began = time.time(); d = amoeba('divide', lab.mother); lab.is_('two worlds go and two stay, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
     say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); time.sleep(3); rows = lab.said(since)
