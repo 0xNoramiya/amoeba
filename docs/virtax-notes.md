@@ -129,9 +129,20 @@ Read on 26 December 2026, all 82 issues and the pull requests that touch points,
 
 It saw two freezes in the first soak of 26 December (`docs/evidence/m10/freezes.txt`), and in both the server's disk had stopped finishing writes. No task waited in virtax's module, and `put_away` is off, so 2138 and 2139 are ruled out for these two. 2140 is not the cause either: the storage server waited for its fsync like everybody else. With 2140 a point would no longer wait for that one sync. Our pool file is on the same disk, though, so we do not expect it to help much here. More in [`pause.md`](pause.md#what-is-left).
 
+## The upgrade to 0.1.23
+
+Done on `amoeba` as a user would, with `virtax-install up` and a new version in `cluster.toml`, once straight from 0.1.21 and once by way of 0.1.22 ([both logs](evidence/m25/upgrade.txt)). 0.1.23 may follow 0.1.21 directly: it still applies the rules of that release ([virtax's page on it](https://docs.virtax.dev/setup/upgrades)).
+
+- It took 87 seconds directly, and 98 and 80 in two steps. Every machine has to be stopped or hibernated first: with one worker there is nowhere to move them, and `up` refuses.
+- Nothing went wrong. Our daemon kept running and had to be built again only because `isolate` needed a change ("The hole", above).
+- `vx` is not upgraded along with the cluster. `install-vx.sh` has to run again.
+- The host module is new in 0.1.22 and the same in 0.1.23. So a cluster that came by way of 0.1.22 goes on with the module that says 0.1.22. That is right, and `deploy/install.sh` asks the worker's release instead.
+- An hour after the last node has the new release, the cluster raises its rules from 10 to 12. From then on `virtax-install` cannot bring the old release back.
+- The old one did come back, from a copy of the stopped cluster: its state, its programs and units, and its host module. We tried that before the rules were raised, and `e2e/smoke.sh` passed on it.
+
 ## Before an upgrade
 
-2078 changes the program that comes right after ours at a tap, and 2140, 2137 and 2160 change when a point is ready and how a machine starts. So nothing measured with 0.1.21 is known to hold for the next release until all of this has passed on it:
+Nothing measured with one release is known to hold for the next until all of this has passed on it. We did it for 0.1.23:
 
 ```sh
 make decide && make e2e                       # the programs packet by packet, and every way a division can go
@@ -146,4 +157,4 @@ make soak
 make demo
 ```
 
-And read again what "Is our program before virtax's at a tap?" says at the top: if virtax attaches its own differently, nothing else counts.
+And read again what "Is our program before virtax's at a tap?" says at the top: if virtax attaches its own differently, nothing else counts. It is the same in 0.1.23: 133 looks at taps during the tests, and ours came first at each.

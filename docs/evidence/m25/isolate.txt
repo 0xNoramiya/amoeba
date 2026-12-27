@@ -1,0 +1,31 @@
+# python3 e2e/isolate.py, 27 December 2026, on amoeba: 8 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.23, rules 10, with the fakes written before virtax stops telling her secrets
+  7.718s  mother mch_aebf0dbf3ab4103057d0 at 10.64.0.2, callers mch_dd124a9480c5cf284a5b
+  7.847s  mch_aebf0dbf3ab4103057d0 is the first of a family at 10.64.0.2
+ 10.565s  pass: the secret is in files and in memory: (3, 1)
+ 10.595s  pass: the session reads it
+ 10.731s  pass: and reaches another machine
+ 13.087s  pass: a caller who is none is refused: amoeba: 10.64.0.3:45223 is no caller of mch_aebf0dbf3ab4103057d0
+ 15.100s  ms: searched 220, written ahead 75, listed 83, gate 0, capture 2, point ready 86, disks 4, placed 4, running 395, born 7, swap 397, admit 12, open 0, told 81, reap 618, release 16 | gate shut 908
+ 15.100s  pass: one connection moved: {'moved': 1, 'stayed': 100, 'strays_left': 0, 'remarks': [], 'swapped': {'in_files': 3, 'in_memory': 6, 'passes': 2, 'left': 0}}
+ 17.119s  pass: the terminal shows no break: 39 ticks
+ 17.267s  pass: the session reads the fake now
+ 17.334s  pass: one that got no fake is gone in her, and still in the mother: ['end205119429707285']
+ 18.736s  pass: the secret is nowhere in her files, nor in her processes: (0, 0)
+ 18.756s  pass: and as it was in the mother
+ 24.847s  pass: she reaches nobody
+ 25.095s  pass: the secret is changed, and the mother has the new one
+ 26.121s  pass: the session does not: ['[1]+  Terminated                 telnet 10.64.0.3 7001 0</dev/null']
+ 31.545s  pass: nor after virtax's worker has started anew: ['sk-fake-000000000000end205133678859437']
+ 32.577s  pass: no newcomer goes to her: {'mch_aebf0dbf3ab4103057d0': 160, 'mch_537795846123f45630f8': 1}
+ 43.632s  pass: nor is one lost: FINAL connections=60 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=62262 ticks=2880 longest_silence=0.032s dialed=0 longest_dial=0.000s
+ 55.971s  pass: nor anybody else: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1111382 ticks=15360 longest_silence=0.046s dialed=0 longest_dial=0.000s
+ 55.997s  pass: it is recorded, for root alone: 40301 bytes, 496 packets
+ 56.004s  pass: she does not divide: amoeba: mch_537795846123f45630f8 is isolated, with one caller
+the family at 10.64.0.2, ports 23 7000 7002
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_aebf0dbf3ab4103057d0   0          10.64.0.2              0     2%
+  mch_537795846123f45630f8   1          10.64.0.4              1     0%  isolated
+ 59.350s  pass: she goes when the caller has hung up: mch_537795846123f45630f8 is retired
+ 59.411s  pass: nothing is left over: []
+pass
+exit 0

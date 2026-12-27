@@ -1,0 +1,149 @@
+# ./virtax-install up cluster.toml with version 0.1.22 on a cluster of 0.1.21, then with 0.1.23, 27 December 2026, 08:38 and 08:42 UTC, amoeba
+
+virtax-install: the cluster file is cluster.toml, and its state is in ./.virtax-state
+virtax-install: target release 0.1.22 (the host module built on each worker from virtax-host-dkms_0.1.22_all.deb)
+virtax-install: running preflight checks over SSH...
+  ok: ctl-0 (amoeba.boxd)
+  ok: ingress-0 (amoeba.boxd)
+  ok: worker-0 (amoeba.boxd)
+  warning: worker 'worker-0''s pool file /var/lib/virtax/pool.img, on the same file system as its layers, may still grow by 33.6 GiB, which would leave 11.5 GiB of the 20 GiB the worker keeps free: once it has grown, its machines' writes wait for room
+virtax-install: every node is on one host, a single node: each takes an address of its own from 10.255.255.248/29 (worker 10.255.255.249, ingress 10.255.255.250, control 10.255.255.251); the API is reached at 10.45.15.238:7400
+virtax-install: converging control node 'ctl-0' on amoeba.boxd (server release 0.1.21 -> 0.1.22)...
+  virtax-node[control]: downloading virtax-server-linux-x86_64.tar.gz
+  virtax-node[control]: the single node's network is made again by the release's program
+  virtax-node[control]: virtax-control.service runs another program than the release's /usr/local/bin/virtax-control
+  virtax-node[control]: virtax-console.service runs another program than the release's /usr/local/bin/virtax-console
+  virtax-node[control]: virtax-control.service restarted
+  virtax-node[control]: virtax-console.service restarted
+virtax-install: connected to control plane leader ctl-0
+virtax-install: upgrading worker 'worker-0' on amoeba.boxd (server release 0.1.21 -> 0.1.22, guest bundle 0.1.21 -> 0.1.22)...
+  draining worker 'worker-0'...
+  worker 'worker-0' is drained
+  worker 'worker-0' holds nothing of any machine
+  virtax-node[worker]: downloading manifest.json
+  virtax-node[worker]: downloading virtax-server-linux-x86_64.tar.gz
+  virtax-node[worker]: downloading virtax-host-dkms_0.1.22_all.deb
+  virtax-node[worker]: installing virtax-host-dkms_0.1.22_all.deb: DKMS builds the host module for kernel 6.18.0-boxd6
+  virtax-node[worker]: stopping worker services to replace virtax_host
+  virtax-node[worker]: the host module DKMS built for kernel 6.18.0-boxd6 is loaded: ABI 2, source ecf3f48899fe3023852f47e6f4b04d6acada578ac2b6e019ccf978a581b0c490
+  virtax-node[worker]: this host forwards packets already: left as it is
+  virtax-node[worker]: downloading virtax-guest-x86_64.tar.gz
+  virtax-node[worker]: the single node's network is already up to date
+  virtax-node[worker]: virtax-storage and virtax-worker restarted
+  undrained worker 'worker-0'
+virtax-install: converging ingress node 'ingress-0' on amoeba.boxd (server release 0.1.21 -> 0.1.22)...
+  virtax-node[ingress]: downloading virtax-server-linux-x86_64.tar.gz
+  virtax-node[ingress]: this host forwards packets already: left as it is
+  virtax-node[ingress]: the single node's network is already up to date
+  virtax-node[ingress]: virtax-ingress.service is already up to date
+
+Virtax 0.1.22 is up!
+  control nodes: 1
+  joined learners: 2
+  state directory: ./.virtax-state
+  operator API key: ./.virtax-state/api-key
+  control API for callers: 10.45.15.238:7400
+  web console: http://10.255.255.251:7480
+
+real	1m38.047s
+user	0m0.257s
+sys	0m0.342s
+
+# and to 0.1.23
+
+virtax-install: the cluster file is cluster.toml, and its state is in ./.virtax-state
+virtax-install: target release 0.1.23 (the host module built on each worker from virtax-host-dkms_0.1.23_all.deb)
+virtax-install: running preflight checks over SSH...
+  ok: ingress-0 (amoeba.boxd)
+  ok: ctl-0 (amoeba.boxd)
+  ok: worker-0 (amoeba.boxd)
+  warning: worker 'worker-0''s pool file /var/lib/virtax/pool.img, on the same file system as its layers, may still grow by 33.6 GiB, which would leave 11.5 GiB of the 20 GiB the worker keeps free: once it has grown, its machines' writes wait for room
+virtax-install: every node is on one host, a single node: each takes an address of its own from 10.255.255.248/29 (worker 10.255.255.249, ingress 10.255.255.250, control 10.255.255.251); the API is reached at 10.45.15.238:7400
+virtax-install: converging control node 'ctl-0' on amoeba.boxd (server release 0.1.22 -> 0.1.23)...
+  virtax-node[control]: downloading virtax-server-linux-x86_64.tar.gz
+  virtax-node[control]: the single node's network is made again by the release's program
+  virtax-node[control]: virtax-control.service runs another program than the release's /usr/local/bin/virtax-control
+  virtax-node[control]: virtax-console.service runs another program than the release's /usr/local/bin/virtax-console
+  virtax-node[control]: virtax-control.service restarted
+  virtax-node[control]: virtax-console.service restarted
+virtax-install: connected to control plane leader ctl-0
+virtax-install: upgrading worker 'worker-0' on amoeba.boxd (server release 0.1.22 -> 0.1.23, guest bundle 0.1.22 -> 0.1.23)...
+  draining worker 'worker-0'...
+  worker 'worker-0' is drained
+  worker 'worker-0' holds nothing of any machine
+  virtax-node[worker]: downloading manifest.json
+  virtax-node[worker]: downloading virtax-server-linux-x86_64.tar.gz
+  virtax-node[worker]: downloading virtax-host-dkms_0.1.23_all.deb
+  virtax-node[worker]: installing virtax-host-dkms_0.1.23_all.deb: DKMS builds the host module for kernel 6.18.0-boxd6
+  virtax-node[worker]: the loaded host module is built from the release's source ecf3f48899fe3023852f47e6f4b04d6acada578ac2b6e019ccf978a581b0c490: it stays loaded
+  virtax-node[worker]: this host forwards packets already: left as it is
+  virtax-node[worker]: downloading virtax-guest-x86_64.tar.gz
+  virtax-node[worker]: the single node's network is already up to date
+  virtax-node[worker]: virtax-storage.service runs another program than the release's /usr/local/bin/virtax-worker
+  virtax-node[worker]: virtax-worker.service runs another program than the release's /usr/local/bin/virtax-worker
+  virtax-node[worker]: virtax-storage and virtax-worker restarted
+  undrained worker 'worker-0'
+virtax-install: converging ingress node 'ingress-0' on amoeba.boxd (server release 0.1.22 -> 0.1.23)...
+  virtax-node[ingress]: downloading virtax-server-linux-x86_64.tar.gz
+  virtax-node[ingress]: this host forwards packets already: left as it is
+  virtax-node[ingress]: the single node's network is already up to date
+  virtax-node[ingress]: virtax-ingress.service is already up to date
+
+Virtax 0.1.23 is up!
+  control nodes: 1
+  joined learners: 2
+  state directory: ./.virtax-state
+  operator API key: ./.virtax-state/api-key
+  control API for callers: 10.45.15.238:7400
+  web console: http://10.255.255.251:7480
+
+real	1m19.987s
+user	0m0.203s
+sys	0m0.337s
+
+# Before that, once, straight from 0.1.21 to 0.1.23
+
+virtax-install: the cluster file is cluster.toml, and its state is in ./.virtax-state
+virtax-install: target release 0.1.23 (the host module built on each worker from virtax-host-dkms_0.1.23_all.deb)
+virtax-install: running preflight checks over SSH...
+  ok: ctl-0 (amoeba.boxd)
+  ok: ingress-0 (amoeba.boxd)
+  ok: worker-0 (amoeba.boxd)
+  warning: worker 'worker-0''s pool file /var/lib/virtax/pool.img, on the same file system as its layers, may still grow by 31.7 GiB, which would leave 11.7 GiB of the 20 GiB the worker keeps free: once it has grown, its machines' writes wait for room
+virtax-install: every node is on one host, a single node: each takes an address of its own from 10.255.255.248/29 (worker 10.255.255.249, ingress 10.255.255.250, control 10.255.255.251); the API is reached at 10.45.15.238:7400
+virtax-install: converging control node 'ctl-0' on amoeba.boxd (server release 0.1.21 -> 0.1.23)...
+  virtax-node[control]: downloading virtax-server-linux-x86_64.tar.gz
+  virtax-node[control]: the single node's network is made again by the release's program
+  virtax-node[control]: virtax-control.service runs another program than the release's /usr/local/bin/virtax-control
+  virtax-node[control]: virtax-console.service runs another program than the release's /usr/local/bin/virtax-console
+  virtax-node[control]: virtax-control.service restarted
+  virtax-node[control]: virtax-console.service restarted
+virtax-install: connected to control plane leader ctl-0
+virtax-install: upgrading worker 'worker-0' on amoeba.boxd (server release 0.1.21 -> 0.1.23, guest bundle 0.1.21 -> 0.1.23)...
+  draining worker 'worker-0'...
+  worker 'worker-0' is drained
+  worker 'worker-0' holds nothing of any machine
+  virtax-node[worker]: downloading manifest.json
+  virtax-node[worker]: downloading virtax-server-linux-x86_64.tar.gz
+  virtax-node[worker]: downloading virtax-host-dkms_0.1.23_all.deb
+  virtax-node[worker]: installing virtax-host-dkms_0.1.23_all.deb: DKMS builds the host module for kernel 6.18.0-boxd6
+  virtax-node[worker]: stopping worker services to replace virtax_host
+  virtax-node[worker]: the host module DKMS built for kernel 6.18.0-boxd6 is loaded: ABI 2, source ecf3f48899fe3023852f47e6f4b04d6acada578ac2b6e019ccf978a581b0c490
+  virtax-node[worker]: this host forwards packets already: left as it is
+  virtax-node[worker]: downloading virtax-guest-x86_64.tar.gz
+  virtax-node[worker]: the single node's network is already up to date
+  virtax-node[worker]: virtax-storage and virtax-worker restarted
+  undrained worker 'worker-0'
+virtax-install: converging ingress node 'ingress-0' on amoeba.boxd (server release 0.1.21 -> 0.1.23)...
+  virtax-node[ingress]: downloading virtax-server-linux-x86_64.tar.gz
+  virtax-node[ingress]: this host forwards packets already: left as it is
+  virtax-node[ingress]: the single node's network is already up to date
+  virtax-node[ingress]: virtax-ingress.service is already up to date
+
+Virtax 0.1.23 is up!
+  control nodes: 1
+  joined learners: 2
+  state directory: ./.virtax-state
+  operator API key: ./.virtax-state/api-key
+  control API for callers: 10.45.15.238:7400
+  web console: http://10.255.255.251:7480
