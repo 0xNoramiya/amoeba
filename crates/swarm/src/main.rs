@@ -126,7 +126,7 @@ struct Report {
     rate: f64,
     /// And how many it should be, by the arena's own word.
     wants: u32,
-    /// The longest any player heard nothing, in milliseconds.
+    /// The longest any player heard nothing, in milliseconds. In one world: of no new tick.
     silence: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     watchers: Option<Watched>,
@@ -216,10 +216,13 @@ async fn play(room: Room, me: Arc<Player>, seen: Arc<Seen>, start: Instant, here
             if let Some(watch) = &room.watch {
                 watch.played(tick, [news[8], news[9], news[10], news[11]]);
             }
-            let now = now();
-            let silence = (now - me.heard.swap(now, Relaxed)) as u32;
-            me.silence.fetch_max(silence, Relaxed);
-            me.lately.fetch_max(silence, Relaxed);
+            // In one world a half who may not go on by herself says the last tick again.
+            if !(room.world && step == Some(0)) {
+                let now = now();
+                let silence = (now - me.heard.swap(now, Relaxed)) as u32;
+                me.silence.fetch_max(silence, Relaxed);
+                me.lately.fetch_max(silence, Relaxed);
+            }
             let heading = u16::from_be_bytes([news[12], news[13]]);
             me.heading.store(heading.wrapping_add(u16::from_be_bytes([news[9], news[11]])), Relaxed);
         }

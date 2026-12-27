@@ -65,6 +65,8 @@ function listenToAmoeba() {
   if (!word) return;
   const others = word.callers.map((name) => idOf(...name.split(':').map((it, at) => (at ? Number(it) : it))));
   half.handOver(others);
+  // She has slept a little too, and now knows that she is not the copy.
+  gap[1] = -Infinity;
   for (const id of others) callers.delete(id);
   waits = null;
 }
@@ -219,12 +221,13 @@ class Caller {
   }
 }
 
-/** The last gap in this machine's time: how long it was, and when it ended. And how many there were. */
-let gap = [0, -Infinity], gaps = 0, beat = now();
+/** The last gap in this machine's time: how long it was, and when it ended. And how long the last ones were, for who wants to see it. */
+let gap = [0, -Infinity], beat = now();
+const gaps = [];
 function feel() {
   const missed = now() - beat;
   beat = now();
-  if (missed > MISSED) { gap = [missed, beat]; gaps++; }
+  if (missed > MISSED) { gap = [missed, beat]; gaps.push(Math.round(missed)); gaps.splice(0, gaps.length - 20); }
 }
 setInterval(feel, BEAT);
 /** How long a copy slept while she was made, and how long after that she learned what she is. */
