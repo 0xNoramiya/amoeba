@@ -76,6 +76,23 @@ Written on 27 December 2026, before any of it ran. The question behind it: would
 
 **1. Move: good.** 20 Moves with 100 callers each. Nobody lost, hung or told something wrong. The longest silence of a caller was 164 ms at p50, 238 at p99 and 441 at worst, and virtax held the machine still for 68 ms at p50 and 73 at worst ([`move.txt`](evidence/m23/move.txt), [`held-still.txt`](evidence/m23/held-still.txt)). More in [`move.md`](move.md). Before the run that counts the test itself had two faults: its callers asked four at a time, which is too few when an answer takes 8 ms, and its first round after a start was slow for reasons of its own. Both are mended, and the first round does not count.
 
+**2. The arena: no gain of 20%.** Ticks a second with all machines on `amoeba` ([`arena.txt`](evidence/m23/arena.txt)). Nobody was lost in any run.
+
+| Players | 8 machines | 16 machines |
+|---|---|---|
+| 2,000, 3,000, 4,000, 5,000 | 30.0 each time | |
+| 6,000 | 30.0 | 30.2 |
+| 7,000 | 27.3 | |
+| 8,000 | 26.0 | |
+| 9,000 | 25.2 | |
+| 10,000 | **21.8** | **28.5** |
+
+10,000 is the number the rule asks for. The better arrangement of `amoeba` alone makes 28.5 there, and the game never makes more than 30. So a second server can add 5% at most, and 20% cannot be reached. One run with it, 8 machines here and 8 there, made **29.1**, which is 2% more. The other runs of the three pairs were left out, since they could not have changed the answer. So each of the two numbers is from one run and not the middle of three. In both of them a player heard nothing for very long, at worst 18.8 s without the second server and 86.8 s with it. We have not found out why. With 8 machines, or with 6,000 players, it was never more than 0.9 s.
+
+What it means: with 8 processors `amoeba` serves 6,000 players of this game at full speed, three times the demo, as long as they are on the server itself. Players from outside would fill its card long before.
+
+**3. Small packets: good.** 1.8 million each way in a minute, at 30,000 a second. 0.035% were lost from `amoeba-2` to `amoeba` and 0.0001% the other way ([`small-packets.txt`](evidence/m23/small-packets.txt)). So the 13,300 packets a second that `amoeba` lets out are a limit towards outside and not between the two. The first attempt broke off without a result: iperf3 ends its server too early when it is told to serve once (`-1`) and both ways (`--bidir`).
+
 **4. A start from a point on the other server: it works, and takes 0.3 to 1.1 s longer** ([`start.txt`](evidence/m23/start.txt)). A machine that holds 100 MiB, ten starts each, ms:
 
 | Captured on | Started on | Point ready, p50 and worst | Then running, p50 and worst | First command answered, p50 |

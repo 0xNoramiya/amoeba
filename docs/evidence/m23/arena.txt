@@ -1,0 +1,157 @@
+# python3 e2e/servers.py arena PLAYERS HERE [THERE], every run in its order. The first lines are the results
+# One virtax 0.1.21 cluster of two servers: worker-1 is amoeba (8 processors), worker-0 is amoeba-2 (16), with the pool over NVMe/TCP on amoeba-2. 27 December 2026.
+
+## results
+05:39:05 start: exit 0 
+05:40:46 find-2000: exit 0  77.616s  RESULT 2000 players, 8 machines here and 0 there: 30.00 ticks a second, from 1798350013 to 1798350043, longest silence 49 ms
+05:42:26 find-3000: exit 0  76.790s  RESULT 3000 players, 8 machines here and 0 there: 30.00 ticks a second, from 1798350113 to 1798350143, longest silence 52 ms
+05:44:08 find-4000: exit 0  78.235s  RESULT 4000 players, 8 machines here and 0 there: 29.99 ticks a second, from 1798350215 to 1798350245, longest silence 60 ms
+05:45:51 find-5000: exit 0  79.238s  RESULT 5000 players, 8 machines here and 0 there: 29.99 ticks a second, from 1798350317 to 1798350347, longest silence 62 ms
+05:47:35 find-6000: exit 0  81.422s  RESULT 6000 players, 8 machines here and 0 there: 29.98 ticks a second, from 1798350422 to 1798350452, longest silence 106 ms
+05:49:26 sixteen-6000: exit 0  90.011s  RESULT 6000 players, 16 machines here and 0 there: 30.17 ticks a second, from 1798350534 to 1798350564, longest silence 93 ms
+05:51:32 find-7000-players-on-4: pass  84.116s  RESULT 7000 players, 8 machines here and 0 there: 29.50 ticks a second, from 1798350657 to 1798350687, longest silence 842 ms
+05:53:16 find-7000: exit 0  80.513s  RESULT 7000 players, 8 machines here and 0 there: 27.31 ticks a second, from 1798350762 to 1798350792, longest silence 114 ms
+05:55:02 find-8000: exit 0  82.089s  RESULT 8000 players, 8 machines here and 0 there: 26.03 ticks a second, from 1798350867 to 1798350897, longest silence 808 ms
+05:56:54 find-9000: exit 0  88.560s  RESULT 9000 players, 8 machines here and 0 there: 25.17 ticks a second, from 1798350979 to 1798351009, longest silence 545 ms
+05:58:49 find-10000: exit 0  91.906s  RESULT 10000 players, 8 machines here and 0 there: 21.81 ticks a second, from 1798351094 to 1798351124, longest silence 598 ms
+06:01:18 sixteen-1: exit 0 121.389s  RESULT 10000 players, 16 machines here and 0 there: 28.50 ticks a second, from 1798351227 to 1798351257, longest silence 18843 ms
+06:06:00 udp: exit 1
+06:08:55 both-1: exit 0 143.856s  RESULT 10000 players, 8 machines here and 8 there: 29.06 ticks a second, from 1798351681 to 1798351711, longest silence 86842 ms
+06:09:51 udp: it broke off because of iperf3 -1 with --bidir; made again without -1
+06:11:12 udp: exit 0
+
+## find-2000
+# 05:39:25 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 28.705s  8 arena machines on worker-1, 0 on worker-0, 2 rooms in each
+ 32.041s  2000 players are there
+ 77.616s  pass: nobody was lost
+ 77.616s  ticks a second in each machine: 30.0 30.0 30.0 30.0 30.0 30.0 30.0 30.0
+ 77.616s  RESULT 2000 players, 8 machines here and 0 there: 30.00 ticks a second, from 1798350013 to 1798350043, longest silence 49 ms
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+## find-3000
+# 05:41:06 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 26.352s  8 arena machines on worker-1, 0 on worker-0, 2 rooms in each
+ 31.106s  3000 players are there
+ 76.790s  pass: nobody was lost
+ 76.790s  ticks a second in each machine: 30.0 30.0 30.0 30.0 30.0 30.0 30.0 30.0
+ 76.790s  RESULT 3000 players, 8 machines here and 0 there: 30.00 ticks a second, from 1798350113 to 1798350143, longest silence 52 ms
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+## find-4000
+# 05:42:47 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 26.488s  8 arena machines on worker-1, 0 on worker-0, 2 rooms in each
+ 32.482s  4000 players are there
+ 78.234s  pass: nobody was lost
+ 78.235s  ticks a second in each machine: 30.0 30.0 30.0 30.0 30.0 30.0 30.0 30.0
+ 78.235s  RESULT 4000 players, 8 machines here and 0 there: 29.99 ticks a second, from 1798350215 to 1798350245, longest silence 60 ms
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+## find-5000
+# 05:44:28 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 26.453s  8 arena machines on worker-1, 0 on worker-0, 2 rooms in each
+ 33.287s  5000 players are there
+ 79.238s  pass: nobody was lost
+ 79.238s  ticks a second in each machine: 30.0 30.0 30.0 30.0 30.0 30.0 30.0 30.0
+ 79.238s  RESULT 5000 players, 8 machines here and 0 there: 29.99 ticks a second, from 1798350317 to 1798350347, longest silence 62 ms
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+## find-6000
+# 05:46:11 UTC, 12 of 16 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+ 27.054s  8 arena machines on worker-1, 0 on worker-0, 2 rooms in each
+ 35.062s  6000 players are there
+ 81.422s  pass: nobody was lost
+ 81.422s  ticks a second in each machine: 30.0 30.0 30.0 30.0 30.0 30.0 30.0 30.0
+ 81.422s  RESULT 6000 players, 8 machines here and 0 there: 29.98 ticks a second, from 1798350422 to 1798350452, longest silence 106 ms
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+## sixteen-6000
+# 05:47:55 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 32.221s  16 arena machines on worker-1, 0 on worker-0, 1 rooms in each
+ 42.415s  6000 players are there
+ 90.011s  pass: nobody was lost
+ 90.011s  ticks a second in each machine: 30.1 30.0 30.4 30.2 30.1 30.1 30.4 30.1 30.2 30.4 30.1 30.0 30.2 30.0 30.2 30.1
+ 90.011s  RESULT 6000 players, 16 machines here and 0 there: 30.17 ticks a second, from 1798350534 to 1798350564, longest silence 93 ms
+pass
+
+## find-7000-players-on-4
+# 05:50:04 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 24.812s  8 arena machines on worker-1, 0 on worker-0, 2 rooms in each
+ 35.778s  7000 players are there
+ 84.116s  pass: nobody was lost
+ 84.116s  ticks a second in each machine: 29.4 29.4 29.6 29.4 29.5 29.5 29.6 29.6
+ 84.116s  RESULT 7000 players, 8 machines here and 0 there: 29.50 ticks a second, from 1798350657 to 1798350687, longest silence 842 ms
+pass
+
+## find-7000
+# 05:51:52 UTC, 12 of 16 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+ 23.821s  8 arena machines on worker-1, 0 on worker-0, 2 rooms in each
+ 33.442s  7000 players are there
+ 80.512s  pass: nobody was lost
+ 80.513s  ticks a second in each machine: 27.5 27.3 27.1 27.0 27.2 26.8 27.4 28.2
+ 80.513s  RESULT 7000 players, 8 machines here and 0 there: 27.31 ticks a second, from 1798350762 to 1798350792, longest silence 114 ms
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+## find-8000
+# 05:53:36 UTC, 12 of 16 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+ 23.378s  8 arena machines on worker-1, 0 on worker-0, 2 rooms in each
+ 34.885s  8000 players are there
+ 82.088s  pass: nobody was lost
+ 82.089s  ticks a second in each machine: 26.5 25.9 25.4 26.1 26.3 25.8 26.7 25.6
+ 82.089s  RESULT 8000 players, 8 machines here and 0 there: 26.03 ticks a second, from 1798350867 to 1798350897, longest silence 808 ms
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+## find-9000
+# 05:55:22 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 25.406s  8 arena machines on worker-1, 0 on worker-0, 2 rooms in each
+ 40.850s  9000 players are there
+ 88.560s  pass: nobody was lost
+ 88.560s  ticks a second in each machine: 25.6 24.9 25.6 25.3 25.0 24.2 25.5 25.3
+ 88.560s  RESULT 9000 players, 8 machines here and 0 there: 25.17 ticks a second, from 1798350979 to 1798351009, longest silence 545 ms
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+## find-10000
+# 05:57:14 UTC, 12 of 16 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+ 26.853s  8 arena machines on worker-1, 0 on worker-0, 2 rooms in each
+ 43.625s  10000 players are there
+ 91.906s  pass: nobody was lost
+ 91.906s  ticks a second in each machine: 21.5 21.6 21.8 21.3 21.8 22.4 22.5 21.6
+ 91.906s  RESULT 10000 players, 8 machines here and 0 there: 21.81 ticks a second, from 1798351094 to 1798351124, longest silence 598 ms
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+## sixteen-1
+# 05:59:09 UTC, 12 of 16 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+ 35.328s  16 arena machines on worker-1, 0 on worker-0, 1 rooms in each
+ 58.103s  10000 players are there
+121.388s  pass: nobody was lost
+121.389s  ticks a second in each machine: 29.0 28.9 28.8 28.7 28.8 28.0 28.8 28.6 28.5 28.4 28.6 28.4 28.2 27.9 28.5 27.8
+121.389s  RESULT 10000 players, 16 machines here and 0 there: 28.50 ticks a second, from 1798351227 to 1798351257, longest silence 18843 ms
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+## both-1
+# 06:06:20 UTC, 12 of 16 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+ 32.239s  8 arena machines on worker-1, 8 on worker-0, 1 rooms in each
+ 79.925s  10000 players are there
+143.855s  pass: nobody was lost
+143.855s  ticks a second in each machine: 28.5 27.7 28.2 28.2 28.4 28.2 28.2 28.1 29.9 29.9 29.7 29.9 29.6 30.2 30.2 30.0
+143.856s  RESULT 10000 players, 8 machines here and 8 there: 29.06 ticks a second, from 1798351681 to 1798351711, longest silence 86842 ms
+pass
+# exit 0. Of 16 processors 0.04 were missing on average, 0.06 over the worst minute. 0.96 may be
+
+## eight-2-busy-1
+# 06:01:38 UTC, 12 of 16 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+ 32.100s  8 arena machines on worker-1, 0 on worker-0, 2 rooms in each
+ 57.718s  10000 players are there
+# the other server turned busy. This run does not count
+told to stop
+# exit 75. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
