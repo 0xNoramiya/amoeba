@@ -52,6 +52,8 @@ struct Words {
     world: bool,
 }
 
+/// Milliseconds. A world that makes a tick each 33 is not silent for so long without a reason.
+const LONG: u32 = 200;
 /// How many tiles there are to paint.
 const TILES: u16 = 128 * 128;
 
@@ -81,6 +83,8 @@ struct Player {
     lately: AtomicU32,
     /// Where they turn next.
     heading: AtomicU16,
+    /// Where they call from.
+    port: AtomicU16,
 }
 
 #[derive(Default)]
@@ -128,6 +132,9 @@ struct Report {
     wants: u32,
     /// The longest any player heard nothing, in milliseconds. In one world: of no new tick.
     silence: u32,
+    /// Those who heard of no new tick for more than `LONG`: where they call from, and for how long.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    waited: Vec<(u16, u32)>,
     #[serde(skip_serializing_if = "Option::is_none")]
     watchers: Option<Watched>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -176,6 +183,8 @@ async fn play(room: Room, me: Arc<Player>, seen: Arc<Seen>, start: Instant, here
     };
     ensure!(!hello.you.is_empty(), "the arena did not say who I am");
     seen.wants.store(hello.ticks, Relaxed);
+    let port = hello.you.rsplit_once(':').and_then(|(_, port)| port.parse().ok()).unwrap_or(0);
+    me.port.store(port, Relaxed);
     let now = || start.elapsed().as_millis() as u64;
     me.heard.store(now(), Relaxed);
     seen.dial.fetch_max(dialed.elapsed().as_millis() as u32, Relaxed);
@@ -322,6 +331,7 @@ async fn main() -> Result<()> {
             0 => 0,
             heard => player.lately.swap(0, Relaxed).max(now.saturating_sub(heard) as u32),
         };
+        let silent: Vec<(u16, u32)> = players.iter().map(|it| (it.port.load(Relaxed), quiet(it))).collect();
         let report = Report {
             second,
             players: playing,
@@ -334,7 +344,8 @@ async fn main() -> Result<()> {
             dial: seen.dial.load(Relaxed),
             rate: (all - ticks) as f64 / looked.elapsed().as_secs_f64() / playing.max(1) as f64,
             wants: seen.wants.load(Relaxed),
-            silence: players.iter().map(quiet).max().unwrap_or(0),
+            silence: silent.iter().map(|(_, ms)| *ms).max().unwrap_or(0),
+            waited: silent.into_iter().filter(|(_, ms)| words.world && *ms > LONG).collect(),
             watchers: watch.as_ref().map(|it| it.report(looked.elapsed().as_secs_f64())),
             all: None,
         };
@@ -368,6 +379,7 @@ async fn main() -> Result<()> {
         rate: seen.ticks.load(Relaxed) as f64 / start.elapsed().as_secs_f64() / players.len().max(1) as f64,
         wants: seen.wants.load(Relaxed),
         silence: at(1.0),
+        waited: Vec::new(),
         watchers: watched,
         all: Some(Whole {
             p50: at(0.5),
