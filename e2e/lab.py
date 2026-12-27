@@ -186,7 +186,9 @@ class Arena(Lab):
         # The world stands still from before the gate shuts until she is copied, and the program says so. Her copy finds it still standing.
         go_on = {'command': ['/bin/rm', '-f', '/run/still']}
         still = {**({} if late else {'after_capture': go_on}), 'before_division': {'command': ['/bin/sh', '-c', 'rm -f /run/stands; touch /run/still; until [ -e /run/stands ]; do sleep 0.01; done'], 'seconds': 2}, 'after_division': go_on}
-        self.mother = self.made('machine', 'create', disks[0], '--name', 'arena', '--cpus', '1', '--memory', '512MiB', *net, *second, '--service', 'amoeba', *(['--config', f'amoeba={json.dumps(still)}'] if one_world else []), '--', 'sh', '-c', f'while [ ! -e /go ]; do sleep 0.1; done; {"/asks 8080 & " if by_name else ""}exec node {"/one-world.js 7000 7300" if one_world else f"/arena.js 7000 {1 if by_name else rooms} {7100 if watched else ''}"}')
+        # COMMANDS is for trying what the owner's commands cost a program that needs none.
+        asks = still if one_world else json.loads(os.environ.get('COMMANDS', '{}'))
+        self.mother = self.made('machine', 'create', disks[0], '--name', 'arena', '--cpus', '1', '--memory', '512MiB', *net, *second, '--service', 'amoeba', *(['--config', f'amoeba={json.dumps(asks)}'] if asks else []), '--', 'sh', '-c', f'while [ ! -e /go ]; do sleep 0.1; done; {"/asks 8080 & " if by_name else ""}exec node {"/one-world.js 7000 7300" if one_world else f"/arena.js 7000 {1 if by_name else rooms} {7100 if watched else ''}"}')
         self.outside = self.made('machine', 'create', disks[1], '--name', 'swarm', *(['--cpus', str(os.cpu_count() // 2), '--memory', '1GiB'] if watched or one_world else []), *net, '--', 'sleep', '86400')
         for m in (self.mother, self.outside): vx('machine', 'wait', m, 'running')
         write(self.mother, *(['demo/arena/one-world.js', 'demo/arena/world.js'] if one_world else ['demo/arena/arena.js']), *(['rig/asks'] if by_name else [])); write(self.outside, 'target/x86_64-unknown-linux-musl/release/swarm', *(['e2e/words.mjs'] if by_name else []))
