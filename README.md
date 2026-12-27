@@ -26,7 +26,7 @@ virtax can fork a running machine, but whoever is connected stays with the origi
 
 From an empty server to a machine that is divided, and back. You need an x86-64 server with Ubuntu 24.04 or later, KVM, a kernel of 6.17 or later ([how to get one](https://docs.virtax.dev/setup/install/servers#what-you-need)) and 90 GiB of free disk, and a computer with Linux that reaches it over SSH as a user with passwordless `sudo`. Only the first line has to be changed.
 
-**On your own computer:** [virtax](https://docs.virtax.dev/setup/install/one-server) 0.1.21, the only release we have tried. Its pool file takes 64 GiB. Leave 20 beside it, or machines hang at their first write.
+**On your own computer:** [virtax](https://docs.virtax.dev/setup/install/one-server) 0.1.23, the only release this version runs on ([v0.2.1](https://github.com/0xNoramiya/amoeba/tree/v0.2.1) is for 0.1.21). Its pool file takes 64 GiB. Leave 20 beside it, or machines hang at their first write.
 
 ```sh
 SERVER=ubuntu@203.0.113.10
@@ -34,9 +34,9 @@ AT=$(ssh "$SERVER" ip -4 route get 1.1.1.1 | sed -n 's/.* src \([^ ]*\).*/\1/p')
 CARD=$(ssh "$SERVER" ip -4 route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p')
 ssh "$SERVER" 'sudo apt-get update && sudo apt-get install -y linux-headers-$(uname -r)'
 mkdir -p ~/virtax-one && cd ~/virtax-one
-curl -fsSL https://storage.googleapis.com/virtax-releases/install-virtax-install.sh | VIRTAX_VERSION=0.1.21 sh
+curl -fsSL https://storage.googleapis.com/virtax-releases/install-virtax-install.sh | VIRTAX_VERSION=0.1.23 sh
 ./virtax-install init --example single-node
-sed -i "s/ubuntu@192.0.2.10/$SERVER/; s/192.0.2.10/$AT/; s/\"eth0\"/\"$CARD\"/; s/\"latest\"/\"0.1.21\"/" cluster.toml
+sed -i "s/ubuntu@192.0.2.10/$SERVER/; s/192.0.2.10/$AT/; s/\"eth0\"/\"$CARD\"/; s/\"latest\"/\"0.1.23\"/" cluster.toml
 ./virtax-install up cluster.toml
 ssh "$SERVER" 'umask 077; cat > virtax.env' <<< "export VIRTAX_API=$AT VIRTAX_API_KEY=$(cat .virtax-state/api-key)"
 ```
@@ -47,7 +47,7 @@ ssh "$SERVER" 'umask 077; cat > virtax.env' <<< "export VIRTAX_API=$AT VIRTAX_AP
 sudo apt-get update
 sudo apt-get install -y git curl jq make clang gcc libbpf-dev libelf-dev zlib1g-dev libzstd-dev musl-tools golang-go
 curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal -t x86_64-unknown-linux-musl
-curl -fsSL https://storage.googleapis.com/virtax-releases/install-vx.sh | VIRTAX_VERSION=0.1.21 sh
+curl -fsSL https://storage.googleapis.com/virtax-releases/install-vx.sh | VIRTAX_VERSION=0.1.23 sh
 git clone https://github.com/0xNoramiya/amoeba ~/amoeba
 ```
 
@@ -183,7 +183,7 @@ One line each. [`docs/limits.md`](docs/limits.md) says more.
 - TCP in IP fragments is not followed.
 - The first machine is the door: all packets come in at her tap, and she has to live as long as the family.
 - All members are on one server. A second one gained our game [2% with 10,000 players](docs/two-servers.md#what-came-out).
-- Only virtax 0.1.21, x86-64 and `oci` machines.
+- Only virtax 0.1.23, x86-64 and `oci` machines.
 - What runs under `vx machine exec` ends in the daughter. SSH sessions go on.
 - If the server's disk stops while the gate is shut, callers wait, up to 5 seconds. Then the division is called off.
 - Without the daemon connections go on, but nothing divides, and newcomers are spread by the last counts.

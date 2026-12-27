@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Notes on virtax
 
-What we found out about virtax 0.1.21 by trying it, each with the command that showed it. The server is `amoeba`, itself a virtual machine: 8 processors, 32 GiB, kernel 6.18.0-boxd6. Times are from there. Raw output is under `docs/evidence/m1/`.
+What we found out about virtax by trying it, each with the command that showed it: with 0.1.21 until 27 December 2026, and with 0.1.23 since. All of it was tried again with 0.1.23, or read again in its source, except where a line says otherwise. The server is `amoeba`, itself a virtual machine: 8 processors, 32 GiB, kernel 6.18.0-boxd6. Times are from there. Raw output is under `docs/evidence/m1/`.
 
 ## What Amoeba does with virtax
 
@@ -101,23 +101,27 @@ The same can happen without Amoeba, at any point that is taken of a busy machine
 
 ## What virtax's issues and pull requests say
 
-Read on 26 December 2026, all 82 issues and the pull requests that touch points, starts, moves, hooks, the network or the storage server. 0.1.21 was still the newest release. What follows changes something for Amoeba. "Merged" means in the main branch, and in no release. We run 0.1.21 as it was released and have built none of these.
+Read on 26 December 2026, all 82 issues and the pull requests that touch points, starts, moves, hooks, the network or the storage server, when 0.1.21 was the newest release. On 27 December 0.1.22 and 0.1.23 were out, and we read their release notes in full and the source of what we use. Everything in the main branch that we were waiting for is released in 0.1.22. So is a fix for every issue here that was open, but not for 2109, which is meant to be so.
 
-| | What it says | What it means here |
-|---|---|---|
-| 2138, 2139 (merged) | Merging layers of memory read pages back from a file while it held the module's one lock. Everything else that needed the module waited, 3.5 s in virtax's own test | Only with `put_away` set in the cluster. Ours does not set it, so this is not what made our server stand still |
-| 2140 (merged) | A point counts as ready only once the local copy of its frozen disk layers is synced to the server's disk | Two points for each division, and the gate is shut for the second. It is not why the server stood still, but how that reached us: see below |
-| 2137, 2160 (merged) | Two waits less, one until a point is ready, one while a machine is built | Both are in the pause. It should get shorter with them |
-| 2078 (merged) | An answer goes back the way its flow was opened last, by a SYN through the ingress node or directly | This is decided at the door's ingress, where we hand in what daughters say. See "Before an upgrade" |
-| 2070 (open) | On a single node a machine that calls another through its public port and also directly loses direct calls at random | True for callers of a family too, if they are machines on the same network and call both ways. Fixed by 2078 |
-| 2141 (open) | A command run with `vx machine exec` is ended in a machine made from a point, within 30 s | So it is in a daughter, and sooner: at our first look, 0.2 s after a division, it was gone, also one that said nothing. In the README's limits |
-| 2174 (open) | A machine made from a point may reach everything outside, whatever its source could | Not a daughter: we give her the mother's rules, and one who is isolated none (`crates/amoebad/src/cluster.rs`, `birth`) |
-| 2089, 2090 (open) | What becomes of secrets in points and in running machines | Led us to a hole of our own: see below |
-| 2109 (closed) | A page a machine frees reads afterwards as it was at the last capture | Meant to be so. The real secret can come back into free pages of an isolated daughter. In `docs/isolate.md` |
-| 2198 (open) | A guest service that answers a hook with `done: false` counts as having done it | We never relied on it: `amoebad` asks `newborn` for a report, and calls the division off without one |
-| 2050 (open) | A network card that is changed right after a start gets its earlier address back ten seconds later | We never change a card. Do not plug nets into a daughter in her first ten seconds |
-| 2175 (open) | With less than 20 GiB free on the server's disk, machines hang at their first write | In the README's instructions |
-| 2097 (merged) | A machine is made from a point only over that point's own disks | We give her copies of exactly those. Has to be seen after an upgrade |
+| | What it says | Released in | What it means here |
+|---|---|---|---|
+| 2138, 2139 | Merging layers of memory read pages back from a file while it held the module's one lock. Everything else that needed the module waited, 3.5 s in virtax's own test | 0.1.22 | Only with `put_away` set in the cluster. Ours does not set it, so this is not what made our server stand still |
+| 2140 | A point counted as ready only once the local copy of its frozen disk layers was synced to the server's disk | 0.1.22 | Two points for each division, and the gate is shut for the second. It is not why the server stood still, but how that reached us: see below |
+| 2137, 2160 | Two waits less, one until a point is ready, one while a machine is built | 0.1.22 | Both are in the pause: [what changed](pause.md) |
+| 2078, for 2070 | An answer goes back the way its flow was opened last, by a SYN through the ingress node or directly. Before, a machine that called another through its public port and also directly lost direct calls at random | 0.1.22 | This is decided at the door's ingress, where we hand in what daughters say. Callers from both ways pass the tests |
+| 2141 | A command run with `vx machine exec` was ended in a machine made from a point | 0.1.22 | It goes on in a daughter now: see [`divide.md`](divide.md) |
+| 2174 | A machine made from a point could reach everything outside, whatever its source could | 0.1.22, by rules 11 | Not a daughter: we give her the mother's rules, and one who is isolated none (`crates/amoebad/src/cluster.rs`, `birth`) |
+| 2090 | A secret file stayed in a machine that was no longer told of it | 0.1.22 | It broke `amoeba isolate`: see "The hole" |
+| 2089 | A secret that a point still named could be removed, and a machine made from it then ran without it or with an old file | 0.1.22 | Little: our points live for seconds |
+| 2352 | A guest service in a machine made from a point was not told that machine's own id | 0.1.22 | `newborn` is configured again before its hook. It keeps nothing of a configuration that a division needs |
+| 2110 | A disk could be given away or removed while its worker still held it. Now that is refused (`DiskNotLetGo`) until the worker has let go | 0.1.22, for removing by rules 11 | We remove a daughter's disks right after she has stopped |
+| 2198 | A guest service that answered a hook with `done: false` counted as having done it | 0.1.22 | We never relied on it: `amoebad` asks `newborn` for a report, and calls the division off without one |
+| 2050 | A network card that was changed right after a start got its earlier address back ten seconds later | 0.1.22 | We never change a card |
+| 2175 | With less than 20 GiB free on the server's disk, machines hang at their first write | 0.1.22 warns before an upgrade | In the README's instructions |
+| 2088 (2097) | A machine is made from a point only over that point's own disks | 0.1.22 | We give her copies of exactly those |
+| 2109 (closed) | A page a machine frees reads afterwards as it was at the last capture | not to be changed | The real secret can come back into free pages of an isolated daughter. In [`isolate.md`](isolate.md) |
+| 2412 (open) | The first write to each 4 KiB page after a start from a point stops all processors of that machine for a moment | no | Both halves pay it after each division. Not measured by us |
+| 2413 (open) | A machine made from a point can take twice its memory on the server or more, and the check for room counts it once | no | So can a family: with too little memory the kernel kills a member. In the limits |
 
 **The hole.** virtax writes a machine's secret files each time something it tells the machine has changed: a secret, her name, or because its worker started anew. It would have written the real secret over the fakes of an isolated daughter, and after a rotation the new one. So she is told no secrets any more. That comes after the fakes: since 0.1.22 virtax removes the secret files it no longer has for a machine, and leaves one that somebody else has written into. We did it before the fakes until 0.1.23, and there the file was gone ([the test that failed](evidence/m25/isolate-before.txt)). `e2e/isolate.py` changes a secret and restarts the worker, and looks.
 

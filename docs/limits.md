@@ -34,7 +34,7 @@ The [README](../README.md#limits) has each of these as one line. Here is what is
 
 ## virtax and the server
 
-- virtax 0.1.21 on x86-64. We have tried no other release ([what to repeat before an upgrade](virtax-notes.md#before-an-upgrade)). Only `oci` machines: the others run no guest service.
+- virtax 0.1.23 on x86-64, and `deploy/install.sh` takes no other ([what to repeat before an upgrade](virtax-notes.md#before-an-upgrade)). For 0.1.21 there is [v0.2.1](https://github.com/0xNoramiya/amoeba/tree/v0.2.1). Only `oci` machines: the others run no guest service.
 - A terminal or a command that somebody runs in the mother with `vx machine exec` does not go on in the daughter: virtax 0.1.21 ends it there as she starts. SSH sessions do.
 - When the server's disk stops answering while a gate is shut, the callers behind it wait too. After 5 seconds the division is called off and the mother goes on with everyone. How often that happened, and how long callers then heard nothing, is in [`pause.md`](pause.md#what-is-left).
 - The daemon is needed to divide, not to run: connections go on without it, and it takes up its families when it is back. New callers are then spread by the last counts it wrote down.
