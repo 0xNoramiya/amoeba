@@ -75,15 +75,20 @@ class Minecraft(Lab):
         say(f"ticks a second: {', '.join(f'{k} {v['rate']}' for k, v in s.items())}"); return statistics.mean(it['rate'] for it in s.values())
     def build(self, what):
         built = json.loads(inside(self.outside, 'wget', '-qO-', 'http://127.0.0.1:8080/build')); self.is_(f'{what}: a new block is there for everybody in its world', all(it.get('seen') == PLAYERS for it in built.values()), built); return built
+    def clock(self, m):
+        """Our time and that in a machine, at the same moment. She may take long to answer: the quickest of a few says most."""
+        looks = []
+        for _ in range(5): t = time.monotonic(); it = inside(m, 'cat', '/proc/uptime'); looks.append((time.monotonic() - t, t, float(it.split()[0])))
+        took, t, it = min(looks); return t + took / 2, it
     def owed(self, daughter):
         """A server that was held up makes the ticks it owes as fast as it can, unless it gives up on them, which it says. That is no speed, so this waits until it is over."""
-        clock = lambda m: float(inside(m, 'cat', '/proc/uptime').split()[0]); ours = [self.mother, daughter]; began = {m: (time.monotonic(), clock(m)) for m in ours}; t, last, fast = time.monotonic(), 0, {}
+        ours = [self.mother, daughter]; began = {m: self.clock(m) for m in ours}; t, last, fast = time.monotonic(), 0, {}
         while (now := time.monotonic() - t) < 25 or now - last < 12 and now < 120:
             for it, world in self.said()['worlds'].items():
                 if world['rate'] > 20.5: last = now; fast[it] = max(fast.get(it, 0), world['rate'])
             time.sleep(1)
         say(f'more than 20 ticks a second for {last + 3:.0f} s after the division, at most: {fast}')
-        ran = {m: (clock(m) - began[m][1]) / (time.monotonic() - began[m][0]) for m in ours}; self.is_('a second in either machine is a second', all(abs(it - 1) < 0.02 for it in ran.values()), {m: round(it, 3) for m, it in ran.items()})
+        ended = {m: self.clock(m) for m in ours}; ran = {m: (ended[m][1] - began[m][1]) / (ended[m][0] - began[m][0]) for m in ours}; self.is_('a second in either machine is a second', all(abs(it - 1) < 0.02 for it in ran.values()), {m: round(it, 3) for m, it in ran.items()})
         for m in ours: say(f'given up on in {m}: {({it: re.findall("Running ([0-9]+ms) or ([0-9]+) ticks behind", self.log(m, it, "Done (") or "") for it in WORLDS})}')
     def where(self):
         """Which machines have players of a world, by the machines' own word."""
