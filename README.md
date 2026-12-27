@@ -198,6 +198,7 @@ One line each. [`docs/limits.md`](docs/limits.md) says more.
 - Only virtax 0.1.23, x86-64 and `oci` machines.
 - What runs under `vx machine exec` ends in the daughter. SSH sessions go on.
 - A daughter can take more memory on the server than her mother's size, and virtax does not check for that. Without room the kernel kills a member.
+- A program that uses gigabytes all the time is slow for seconds around the gate, not only behind it: [four Minecraft worlds](docs/minecraft.md#what-was-tried) made 2 to 9 of 20 ticks a second for 4 to 8 seconds before it.
 - If the server's disk stops while the gate is shut, callers wait, up to 5 seconds. Then the division is called off.
 - Without the daemon connections go on, but nothing divides, and newcomers are spread by the last counts.
 - `amoeba isolate` takes a caller out of their group, does not clean the mother of what they left running, and its fakes cover only plain secrets in files and in the memory of processes.
