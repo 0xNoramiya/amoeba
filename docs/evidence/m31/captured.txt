@@ -1,0 +1,57 @@
+# The third command, `python3 e2e/helped.py captured`, on amoeba: 8 processors, virtax 0.1.23, 27 December 2026.
+# A program stands still from the first command on, and goes on with the third. A daughter has to wake standing still.
+# A run of c24d200 in between failed at the fourth check: the test demanded that a division which is called off right after the capture
+# always runs the third command first. When it is called off quickly it does not, and `after called-off` does its work. The test now tries
+# until it was called off after the third command, and looks each time that nothing came out of order.
+
+== the command run as soon as virtax answers the call for a point (commit 0ef7ec6, never merged): too early, the daughter has seen it
+-- helped--captured-1751.txt
+  6.157s  mother mch_300b1b46ede31af2472e at 10.64.0.2, callers mch_31b6abe930c2d1da1de1
+  6.230s  mch_300b1b46ede31af2472e is the first of a family at 10.64.0.2
+ 22.485s  pass: ten divisions: before, captured, after, each once, in the mother: [['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided']]
+ 22.485s  FAIL: no daughter ran it, and each still found what it takes away: [['before', 'captured', 'goes on'], ['before', 'captured', 'goes on'], ['before', 'captured', 'goes on'], ['before', 'captured', 'goes on'], ['before', 'captured', 'goes on'], ['before', 'captured', 'goes on'], ['before', 'captured', 'goes on'], ['before', 'captured', 'goes on'], ['before', 'captured', 'goes on'], ['before', 'captured', 'goes on']]
+ 24.421s  pass: called off after the capture: she has gone on, and hears that there is no daughter: ['amoeba: the division was called off, and nobody lost a connection: her start: somebody wants the daughter Stopped', ['before', 'captured', 'after called-off']]
+ 25.457s  the daemon was 2448022 and is 2450319
+ 25.593s  pass: the daemon dies at the gate: nothing out of order, and she goes on: ['before', 'captured', 'after called-off']
+ 27.115s  pass: it fails (exit status: 3): there is a daughter all the same, and a remark: [["the owner's command for after the capture: asking the guest service of mch_300b1b46ede31af2472e to Captured: it ended with exit status: 3"], ['before', 'captured', 'after divided']]
+ 28.621s  pass: it fails (still ran after 1 s): there is a daughter all the same, and a remark: [["the owner's command for after the capture: asking the guest service of mch_300b1b46ede31af2472e to Captured: it still ran after 1 s, and was killed"], ['before', 'captured', 'after divided']]
+114.391s  pass: no caller noticed any of it: FINAL connections=240 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2238386 ticks=86201 longest_silence=0.601s dialed=0 longest_dial=0.000s
+1 failed
+-- helped-captured-1749.txt
+  6.006s  mother mch_af524aa99fea4444fcb5 at 10.64.0.2, callers mch_2283517b52067e1c1d27
+  6.084s  mch_af524aa99fea4444fcb5 is the first of a family at 10.64.0.2
+ 22.118s  pass: ten divisions: before, captured, after, each once, in the mother: [['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided']]
+ 22.118s  FAIL: no daughter ran it, and each still found what it takes away: [['before', 'captured', 'goes on'], ['before', 'captured', 'goes on'], ['before', 'captured', 'goes on'], ['before', 'goes on', 'captured'], ['before', 'captured', 'goes on'], ['before', 'captured', 'goes on'], ['before', 'captured', 'goes on'], ['before', 'captured', 'goes on'], ['before', 'captured', 'goes on'], ['before', 'captured', 'goes on']]
+ 24.006s  pass: called off after the capture: she has gone on, and hears that there is no daughter: ['amoeba: the division was called off, and nobody lost a connection: her start: somebody wants the daughter Stopped', ['before', 'captured', 'after called-off']]
+ 25.065s  the daemon was 2446674 and is 2448022
+ 25.178s  pass: the daemon dies at the gate: nothing out of order, and she goes on: ['before', 'captured', 'after called-off']
+ 26.575s  pass: it fails (exit status: 3): there is a daughter all the same, and a remark: [["the owner's command for after the capture: asking the guest service of mch_af524aa99fea4444fcb5 to Captured: it ended with exit status: 3"], ['before', 'captured', 'after divided']]
+ 28.004s  pass: it fails (still ran after 1 s): there is a daughter all the same, and a remark: [["the owner's command for after the capture: asking the guest service of mch_af524aa99fea4444fcb5 to Captured: it still ran after 1 s, and was killed"], ['before', 'captured', 'after divided']]
+114.191s  pass: no caller noticed any of it: FINAL connections=240 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2017962 ticks=86200 longest_silence=0.618s dialed=0 longest_dial=0.000s
+1 failed
+
+== the command run when the point is written (commit 96a7ebd)
+-- helped--captured-1835.txt
+  6.627s  mother mch_4e1b030b6ab840b0420e at 10.64.0.2, callers mch_9e8f057c55746aeedbaa
+  6.689s  mch_4e1b030b6ab840b0420e is the first of a family at 10.64.0.2
+ 25.592s  pass: ten divisions: before, captured, after, each once, in the mother: [['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided']]
+ 25.592s  pass: no daughter ran it, and each still found what it takes away: [['before', 'waits'], ['before', 'waits'], ['before', 'waits'], ['before', 'waits'], ['before', 'waits'], ['before', 'waits'], ['before', 'waits'], ['before', 'waits'], ['before', 'waits'], ['before', 'waits']]
+ 32.593s  pass: called off after the capture: she has gone on, and hears that there is no daughter: [['before', 'captured', 'after called-off']]
+ 35.835s  the daemon was 2476040 and is 2478853
+ 35.983s  pass: the daemon dies at the gate: nothing out of order, and she goes on: ['before', 'after called-off']
+ 40.163s  pass: it fails (exit status: 3): there is a daughter all the same, and a remark: [["the owner's command for after the capture: asking the guest service of mch_4e1b030b6ab840b0420e to Captured: it ended with exit status: 3"], ['before', 'captured', 'after divided']]
+ 41.795s  pass: it fails (still ran after 1 s): there is a daughter all the same, and a remark: [["the owner's command for after the capture: asking the guest service of mch_4e1b030b6ab840b0420e to Captured: it still ran after 1 s, and was killed"], ['before', 'captured', 'after divided']]
+114.854s  pass: no caller noticed any of it: FINAL connections=240 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1926175 ticks=86247 longest_silence=1.661s dialed=0 longest_dial=0.000s
+pass
+-- helped-captured-1833.txt
+  6.313s  mother mch_ce051efbabd766c2f106 at 10.64.0.2, callers mch_ecb27fdace1296618833
+  6.374s  mch_ce051efbabd766c2f106 is the first of a family at 10.64.0.2
+ 21.398s  pass: ten divisions: before, captured, after, each once, in the mother: [['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided'], ['before', 'captured', 'after divided']]
+ 21.398s  pass: no daughter ran it, and each still found what it takes away: [['before', 'waits'], ['before', 'waits'], ['before', 'waits'], ['before', 'waits'], ['before', 'waits'], ['before', 'waits'], ['before', 'waits'], ['before', 'waits'], ['before', 'waits'], ['before', 'waits']]
+ 23.340s  pass: called off after the capture: she has gone on, and hears that there is no daughter: [['before', 'captured', 'after called-off']]
+ 24.387s  the daemon was 2474568 and is 2476040
+ 24.522s  pass: the daemon dies at the gate: nothing out of order, and she goes on: ['before', 'after called-off']
+ 25.950s  pass: it fails (exit status: 3): there is a daughter all the same, and a remark: [["the owner's command for after the capture: asking the guest service of mch_ce051efbabd766c2f106 to Captured: it ended with exit status: 3"], ['before', 'captured', 'after divided']]
+ 27.367s  pass: it fails (still ran after 1 s): there is a daughter all the same, and a remark: [["the owner's command for after the capture: asking the guest service of mch_ce051efbabd766c2f106 to Captured: it still ran after 1 s, and was killed"], ['before', 'captured', 'after divided']]
+114.507s  pass: no caller noticed any of it: FINAL connections=240 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=3017948 ticks=86225 longest_silence=0.578s dialed=0 longest_dial=0.000s
+pass

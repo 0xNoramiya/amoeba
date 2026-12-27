@@ -20,6 +20,9 @@ service Newborn {
   // The mother, before anybody has to wait: runs the command her owner wants run before a division. If it fails there
   // is no division.
   rpc Before(BeforeRequest) returns (BeforeAnswer);
+  // The mother, once her memory and her disks are in the point: runs the command for after the capture. Nothing it does
+  // is in the daughter. Once for each Before, and never after its After.
+  rpc Captured(CapturedRequest) returns (CapturedAnswer);
   // The mother, as soon as it is settled whether there is a daughter: runs the command for afterwards. Once for each
   // Before, and by herself when nobody asks for it in time.
   rpc After(AfterRequest) returns (AfterAnswer);
@@ -87,6 +90,8 @@ message BeforeRequest {
   uint64 division = 4;
 }
 message BeforeAnswer { bool ran = 1; }  // false when she has no such command, nor one for afterwards
+message CapturedRequest { uint64 division = 1; }  // nothing runs if another one was the last
+message CapturedAnswer { bool ran = 1; }
 message AfterRequest {
   string outcome = 1;   // divided, called-off
   string daughter = 2;  // her id, when there is one

@@ -19,5 +19,5 @@ if [ $bad = 0 ]; then
 	wait $first || bad=1; wait $second || bad=1; wait $third || bad=1
 fi
 cat "$out"/[1-6]; [ $bad = 0 ] || exit 1
-lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "state lost" "state kept" "divide killed" "divide stalled" "divide frozen" "rooms trouble" "asked grow" "asked flood" "asked trouble" "asked lossy" "asked hard" "asked before" "helped hooks" "helped slow" "helped moved" "postgres follow 2" "postgres clock" "postgres gone" "watched" "one_world trouble" "isolate" "alone" || exit 1
+lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "state lost" "state kept" "divide killed" "divide stalled" "divide frozen" "rooms trouble" "asked grow" "asked flood" "asked trouble" "asked lossy" "asked hard" "asked before" "helped hooks" "helped captured" "helped slow" "helped moved" "postgres follow 2" "postgres clock" "postgres gone" "watched" "one_world trouble" "isolate" "alone" || exit 1
 echo "all of them pass"
