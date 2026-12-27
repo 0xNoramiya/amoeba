@@ -1,0 +1,61 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+# One world in several machines
+
+Callers who all affect each other are one group, and Amoeba never splits a group. A room in which all players are together therefore stays in one machine, and grows no faster than its one processor. This is an arena that can be divided all the same: every half has the whole world, and tells the others what her own players do. **The program has to do that. Amoeba divides the callers and nothing else**, and nothing in it was changed for this. So it is not part of the main claim.
+
+Everybody in one room, players bump into each other, and paint tiles in the colour of their team. The tiles and the score stay.
+
+```sh
+vx machine create DISK --net eth0=NETWORK --net eth1=SECOND --service amoeba -- node /one-world.js 7000 7300
+sudo amoeba adopt MACHINE --net eth0 --port 7000
+sudo amoeba divide MACHINE
+```
+
+It is [`demo/arena/one-world.js`](../demo/arena/one-world.js), which has the calls and the clock, and [`demo/arena/world.js`](../demo/arena/world.js), which has the world. The arena of the main demo is another program and knows nothing of this.
+
+## How the world stays one
+
+**The first machine puts each tick together, and all apply the same tick.** Each half moves the players who call her, against the world as it was in the tick before, and sends where they are now and what they painted. The first machine makes one message of all that and sends it to everybody. So the same tick is the same world in every half, by the way it is made. Each player is told a hash of the world with each tick, and the test compares those of all players.
+
+**Every tile has one owner**, a half who says what is painted there and in which order. The others ask her. What was asked is part of the world until she has answered, so whoever takes a tile over finds what was still open.
+
+**A daughter wakes with the world as it was at the cut.** She learns from `/run/amoeba/born` that she is new, and from `/run/amoeba/moved` which callers she has. She calls the first machine, and says which tick she has and its hash. She gets every tick since then. If the first machine does not have them all any more, or had another world in that tick, she gets the whole world.
+
+**What a player did at the cut is done once.** Both halves may have read the same words of a player before the division. The paints of each player are counted, and the count is part of the world. A half who joins leaves out those that are counted already.
+
+**During the gap the players of the other half stand still.** They are in the world, and nobody is told that they are gone. A half whose call to the first machine breaks lets her own players go on, and everybody else stands still for them. When she is back, what they did meanwhile is added.
+
+**A half who has said nothing for 10 seconds is gone**, and her players with her. Her tiles go to the others.
+
+## What it was measured to do
+
+@@TABLE@@
+
+## What was tried
+
+[`e2e/one_world.py trouble`](../e2e/one_world.py), 400 players and three machines ([`m27/trouble.txt`](evidence/m27/trouble.txt)): the call between two halves breaks for four seconds, and both play on. She comes back, the changes since then are enough, and nobody was told that somebody was gone. Then a daughter is killed, and after 10 seconds the other two have her tiles. Then one retires, and the world and the score are as they were.
+
+What cannot be timed so well with real machines is in [`demo/arena/world.test.js`](../demo/arena/world.test.js), without any:
+
+- one machine and four halves make the same world of the same words, tick for tick;
+- two players in different halves who touch bounce off each other;
+- two paint the same tile at the same moment in different halves, and everybody sees the same one of them;
+- a daughter who comes too late gets the whole world, and so does one who went on by herself;
+- a call breaks and comes back, over and over, and nothing is lost or done twice.
+
+We put eleven faults into the program, one at a time, and those tests noticed each.
+
+## Limits
+
+- **If a daughter dies, her callers are lost, and what they did since she last spoke to the first machine**, which is a tick or two. What others asked of her tiles in the 10 seconds until she is given up waits, and is then done by the new owner.
+- **If the first machine dies, the world falls apart**: the others play on, each by herself. She is also the one with the family's address, so new callers find nobody either.
+- **The slowest half sets the pace.** All wait up to 100 ms for one who does not answer. After that her players stand still for the others until she has caught up.
+- **Every half has the whole world and hears of every player.** What a division saves is the work for each caller: to move them, and to tell them. What everybody has to know grows with all players and is done in every half.
+- A player who paints a tile of another half sees it two or three ticks later than one of their own.
+- It is a test program: players are told where they are and a hash of the world, not the paint itself. `GET /world` says the score and a hash of the tiles.
+
+## Who did it before
+
+That several servers have the same game and exchange what their players do is not new. Cronin, Filstrup, Kurc and Jamin describe servers that mirror each other for games, and how to keep them the same ([NetGames 2002](https://doi.org/10.1145/566500.566510)). Chen, Wu, Delap, Knutsson, Lu and Amza move parts of a world to other servers while the game runs, without the players noticing ([PPoPP 2005](https://doi.org/10.1145/1065944.1065982)). [MultiPaper](https://github.com/MultiPaper/MultiPaper) lets several Minecraft servers have one world, each piece of which has one server that owns it. Our tiles are owned in the same way.
+
+What is ours is how a second server comes to be: she is a copy of the first, so she has the world already, and half of the players are hers without dialing again.
