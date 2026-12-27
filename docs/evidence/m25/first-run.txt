@@ -1,0 +1,320 @@
+# The commands of "Run it" in the README, word for word, printed by e2e/first-run.sh, 27 December 2026, 10:15 to 10:19 UTC, at ef99a3d. The server is amoeba, 8 processors,
+# 32 GiB, kernel 6.18.0-boxd6. Its cluster and virtax's kernel module were taken off before, the packages of block 2 were there already. ~ stands for the directory on the
+# laptop, and git clone was led to a copy of the repository on the server, since it is private. Lines of apt, go and cargo that only say what is fetched or compiled are left out.
+
+## blocks 1 and 3, on the laptop
+SERVER=amoeba.boxd
+AT=$(ssh "$SERVER" ip -4 route get 1.1.1.1 | sed -n 's/.* src \([^ ]*\).*/\1/p')
+CARD=$(ssh "$SERVER" ip -4 route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p')
+ssh "$SERVER" 'sudo apt-get update && sudo apt-get install -y linux-headers-$(uname -r)'
+Fetched 1359 kB in 1s (1590 kB/s)
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+linux-headers-6.18.0-boxd6 is already the newest version (1).
+The following packages were automatically installed and are no longer required:
+  bridge-utils dkms dns-root-data dnsmasq-base
+Use 'sudo apt autoremove' to remove them.
+0 upgraded, 0 newly installed, 0 to remove and 2 not upgraded.
+mkdir -p ~/virtax-one && cd ~/virtax-one
+curl -fsSL https://storage.googleapis.com/virtax-releases/install-virtax-install.sh | VIRTAX_VERSION=0.1.23 sh
+Installing virtax-install 0.1.23 (linux-x86_64)...
+Installed virtax-install 0.1.23 to ~/virtax-one/virtax-install
+
+This script checks the program against the release's SHA256SUMS only. To check where it was built too, with the GitHub CLI:
+  curl -fsSLO https://storage.googleapis.com/virtax-releases/releases/0.1.23/virtax-install-linux-x86_64
+  gh attestation verify virtax-install-linux-x86_64 --repo boxd-sh/virtax --signer-workflow boxd-sh/virtax/.github/workflows/release.yml --source-ref refs/heads/main
+
+Write a starter cluster file beside it with:
+  ~/virtax-one/virtax-install init
+./virtax-install init --example single-node
+Wrote starter cluster config to cluster.toml
+Edit it with your host, then run:
+  virtax-install up cluster.toml --dry-run
+sed -i "s/ubuntu@192.0.2.10/$SERVER/; s/192.0.2.10/$AT/; s/\"eth0\"/\"$CARD\"/; s/\"latest\"/\"0.1.23\"/" cluster.toml
+./virtax-install up cluster.toml
+virtax-install: the cluster file is cluster.toml, and its state is in ./.virtax-state
+virtax-install: target release 0.1.23 (the host module built on each worker from virtax-host-dkms_0.1.23_all.deb)
+virtax-install: running preflight checks over SSH...
+  ok: ctl-0 (amoeba.boxd)
+  ok: ingress-0 (amoeba.boxd)
+  ok: worker-0 (amoeba.boxd)
+  warning: worker 'worker-0''s pool file /var/lib/virtax/pool.img, on the same file system as its layers, may still grow by 64 GiB, which would leave 0 MiB of the 20 GiB the worker keeps free: once it has grown, its machines' writes wait for room
+virtax-install: every node is on one host, a single node: each takes an address of its own from 10.255.255.248/29 (worker 10.255.255.249, ingress 10.255.255.250, control 10.255.255.251); the API is reached at 10.45.15.238:7400
+virtax-install: converging control node 'ctl-0' on amoeba.boxd (control.toml missing, console.env missing, server release not installed, virtax-control.service inactive, virtax-console.service inactive)...
+  virtax-node[control]: downloading virtax-server-linux-x86_64.tar.gz
+  virtax-node[control]: the single node's network is made
+  virtax-node[control]: virtax-control.service started
+  virtax-node[control]: virtax-console.service started
+virtax-install: minting operator API key on 'ctl-0'...
+  saved operator API key to ./.virtax-state/api-key
+virtax-install: connected to control plane leader ctl-0
+virtax-install: adding worker node 'worker-0' on amoeba.boxd...
+  virtax-node[worker]: downloading manifest.json
+  virtax-node[worker]: downloading virtax-server-linux-x86_64.tar.gz
+  virtax-node[worker]: downloading virtax-host-dkms_0.1.23_all.deb
+  virtax-node[worker]: installing virtax-host-dkms_0.1.23_all.deb: DKMS builds the host module for kernel 6.18.0-boxd6
+  virtax-node[worker]: the host module DKMS built for kernel 6.18.0-boxd6 is loaded: ABI 2, source ecf3f48899fe3023852f47e6f4b04d6acada578ac2b6e019ccf978a581b0c490
+  virtax-node[worker]: this host forwards packets already: left as it is
+  virtax-node[worker]: downloading virtax-guest-x86_64.tar.gz
+  virtax-node[worker]: the single node's network is already up to date
+  virtax-node[worker]: virtax-storage and virtax-worker restarted
+  joined worker 'worker-0' to cluster
+  worker 'worker-0' is healthy and ready
+virtax-install: adding ingress node 'ingress-0' on amoeba.boxd...
+  virtax-node[ingress]: downloading virtax-server-linux-x86_64.tar.gz
+  virtax-node[ingress]: this host forwards packets already: left as it is
+  virtax-node[ingress]: the single node's network is already up to date
+  virtax-node[ingress]: virtax-ingress.service started
+  joined ingress 'ingress-0' to cluster
+
+Virtax 0.1.23 is up!
+  control nodes: 1
+  joined learners: 2
+  state directory: ./.virtax-state
+  operator API key: ./.virtax-state/api-key
+  control API for callers: 10.45.15.238:7400
+  web console: http://10.255.255.251:7480
+ssh "$SERVER" 'umask 077; cat > virtax.env' <<< "export VIRTAX_API=$AT VIRTAX_API_KEY=$(cat .virtax-state/api-key)"
+10:16:28
+set -euv
+IMAGE=$(ssh "$SERVER" '. ~/.cargo/env; bash ~/amoeba/e2e/image.sh')
+cat >> cluster.toml <<E
+
+[[cluster.guest_services]]
+name = "amoeba"
+image = "$IMAGE"
+command = ["/newborn", "serve"]
+hooks = ["after-start-from-point"]
+E
+./virtax-install up cluster.toml
+virtax-install: the cluster file is cluster.toml, and its state is in ./.virtax-state
+virtax-install: target release 0.1.23 (the host module built on each worker from virtax-host-dkms_0.1.23_all.deb)
+virtax-install: running preflight checks over SSH...
+  ok: ctl-0 (amoeba.boxd)
+  ok: ingress-0 (amoeba.boxd)
+  ok: worker-0 (amoeba.boxd)
+  warning: worker 'worker-0''s pool file /var/lib/virtax/pool.img, on the same file system as its layers, may still grow by 64 GiB, which would leave 0 MiB of the 20 GiB the worker keeps free: once it has grown, its machines' writes wait for room
+virtax-install: every node is on one host, a single node: each takes an address of its own from 10.255.255.248/29 (worker 10.255.255.249, ingress 10.255.255.250, control 10.255.255.251); the API is reached at 10.45.15.238:7400
+virtax-install: converging control node 'ctl-0' on amoeba.boxd (control.toml changed)...
+  virtax-node[control]: control binaries 0.1.23 are already installed
+  virtax-node[control]: the single node's network is already up to date
+  virtax-node[control]: virtax-control.service restarted
+  virtax-node[control]: virtax-console.service is already up to date
+virtax-install: connected to control plane leader ctl-0
+virtax-install: upgrading worker 'worker-0' on amoeba.boxd (worker.toml changed)...
+  draining worker 'worker-0'...
+  worker 'worker-0' is drained
+  worker 'worker-0' holds nothing of any machine
+  virtax-node[worker]: downloading manifest.json
+  virtax-node[worker]: worker binaries 0.1.23 are already installed
+  virtax-node[worker]: this host forwards packets already: left as it is
+  virtax-node[worker]: guest bundle 0.1.23 is already installed
+  virtax-node[worker]: the single node's network is already up to date
+  virtax-node[worker]: virtax-storage.service is already up to date
+  virtax-node[worker]: virtax-worker.service restarted
+  undrained worker 'worker-0'
+virtax-install: converging ingress node 'ingress-0' on amoeba.boxd (ingress.toml changed)...
+  virtax-node[ingress]: ingress binary 0.1.23 is already installed
+  virtax-node[ingress]: this host forwards packets already: left as it is
+  virtax-node[ingress]: the single node's network is already up to date
+  virtax-node[ingress]: virtax-ingress.service restarted
+
+Virtax 0.1.23 is up!
+  control nodes: 1
+  joined learners: 2
+  state directory: ./.virtax-state
+  operator API key: ./.virtax-state/api-key
+  control API for callers: 10.45.15.238:7400
+  web console: http://10.255.255.251:7480
+10:17:57
+exit 0
+
+## block 2, on the server
+sudo apt-get update
+Reading package lists...
+Reading package lists...sudo apt-get install -y git curl jq make clang gcc libbpf-dev libelf-dev zlib1g-dev libzstd-dev musl-tools golang-go
+
+Building dependency tree...
+Reading state information...
+git is already the newest version (1:2.43.0-1ubuntu7.5).
+curl is already the newest version (8.5.0-2ubuntu10.17).
+jq is already the newest version (1.7.1-3ubuntu0.24.04.4).
+make is already the newest version (4.3-4.1build2).
+clang is already the newest version (1:18.0-59~exp2).
+gcc is already the newest version (4:13.2.0-7ubuntu1).
+libbpf-dev is already the newest version (1:1.3.0-2ubuntu0.1).
+libelf-dev is already the newest version (0.190-1.1ubuntu0.2).
+zlib1g-dev is already the newest version (1:1.3.dfsg-3.1ubuntu2.3).
+libzstd-dev is already the newest version (1.5.5+dfsg2-2ubuntu0.1).
+musl-tools is already the newest version (1.2.4-2).
+golang-go is already the newest version (2:1.22~2build1).
+The following packages were automatically installed and are no longer required:
+  bridge-utils dns-root-data dnsmasq-base
+Use 'sudo apt autoremove' to remove them.
+0 upgraded, 0 newly installed, 0 to remove and 2 not upgraded.
+curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal -t x86_64-unknown-linux-musl
+info: downloading installer
+warn: it looks like you have an existing rustup settings file at:
+warn: /home/boxd/.rustup/settings.toml
+info: profile set to minimal
+info: default host tuple is x86_64-unknown-linux-gnu
+warn: Updating existing toolchain, profile choice will be ignored
+
+  stable-x86_64-unknown-linux-gnu unchanged - rustc 1.101.0 (4fe83d837 2026-12-22)
+
+
+Rust is installed now. Great!
+
+To get started you may need to restart your current shell.
+This would reload your PATH environment variable to include
+Cargo's bin directory ($HOME/.cargo/bin).
+
+To configure your current shell, you need to source the
+corresponding env file under $HOME/.cargo.
+
+Consider running the right command for your shell (note the leading DOT):
+. "$HOME/.cargo/env" # For sh/ash/dash/pdksh/bash
+cargo:rerun-if-env-changed=CC_x86_64-unknown-linux-gnu
+CC_x86_64-unknown-linux-gnu = None
+cargo:rerun-if-env-changed=CC_x86_64_unknown_linux_gnu
+CC_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=HOST_CC
+HOST_CC = None
+cargo:rerun-if-env-changed=CC
+CC = None
+info: syncing channel updates for stable-x86_64-unknown-linux-gnu
+info: latest update on 2026-12-24 for version 1.101.0 (4fe83d837 2026-12-22)
+info: component rust-std for target x86_64-unknown-linux-musl is up to date
+info: default toolchain set to stable-x86_64-unknown-linux-gnu
+cargo:rerun-if-env-changed=CC_ENABLE_DEBUG_OUTPUT
+cargo:rerun-if-env-changed=CPATH
+cargo:rerun-if-env-changed=C_INCLUDE_PATH
+cargo:rerun-if-env-changed=CPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJC_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJCPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=COMPILER_PATH
+cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH
+cargo:rerun-if-env-changed=GCC_EXEC_PREFIX
+cargo:rerun-if-env-changed=CRATE_CC_NO_DEFAULTS
+CRATE_CC_NO_DEFAULTS = None
+cargo:rerun-if-env-changed=CPPFLAGS
+CPPFLAGS = None
+cargo:rerun-if-env-changed=HOST_CPPFLAGS
+HOST_CPPFLAGS = None
+cargo:rerun-if-env-changed=CPPFLAGS_x86_64_unknown_linux_gnu
+CPPFLAGS_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=CPPFLAGS_x86_64-unknown-linux-gnu
+CPPFLAGS_x86_64-unknown-linux-gnu = None
+cargo:rerun-if-env-changed=CFLAGS
+CFLAGS = None
+cargo:rerun-if-env-changed=HOST_CFLAGS
+HOST_CFLAGS = None
+cargo:rerun-if-env-changed=CFLAGS_x86_64_unknown_linux_gnu
+CFLAGS_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=CFLAGS_x86_64-unknown-linux-gnu
+CFLAGS_x86_64-unknown-linux-gnu = None
+curl -fsSL https://storage.googleapis.com/virtax-releases/install-vx.sh | VIRTAX_VERSION=0.1.23 sh
+Installing vx 0.1.23 (linux-x86_64)...
+Installed vx to /home/boxd/.local/bin/vx
+
+This script checks the archive against the release's SHA256SUMS only. To check where it was built too, with the GitHub CLI:
+  curl -fsSLO https://storage.googleapis.com/virtax-releases/releases/0.1.23/vx-linux-x86_64.tar.gz
+  gh attestation verify vx-linux-x86_64.tar.gz --repo boxd-sh/virtax --signer-workflow boxd-sh/virtax/.github/workflows/release.yml --source-ref refs/heads/main
+
+Add /home/boxd/.local/bin to your PATH, for example:
+  export PATH="/home/boxd/.local/bin:$PATH"
+
+Enable shell completions with:
+  vx completion --help
+git clone https://github.com/0xNoramiya/amoeba ~/amoeba
+Cloning into '/home/boxd/amoeba'...
+done.
+
+real	0m7.565s
+user	0m0.022s
+sys	0m0.005s
+
+## blocks 4 and 5, on the server
+set +v
+bash deploy/install.sh
+make install                                    # the daemon, as a service
+    Finished `release` profile [optimized] target(s) in 42.75s
+
+NET=$(vx network create --name first --json | jq -r .id)
+DISK=$(vx disk from-image docker.io/library/busybox:1.37 --json | jq -r .id)
+vx disk wait "$DISK"
+│ Waiting for the disk dsk_492a5aef723d3ba16265…
+The disk dsk_492a5aef723d3ba16265 is ready.
+M=$(vx machine create "$DISK" --net "eth0=$NET" --service amoeba --json -- nc -ll -p 7000 -e cat | jq -r .id)
+vx machine wait "$M" running
+│ Waiting for the machine mch_d0a7a35db07fe28dd45b to be running…
+          ID: mch_d0a7a35db07fe28dd45b
+        Kind: oci
+Architecture: x86-64
+       Phase: running
+      Worker: worker-0
+  Processors: 1 of at most 1
+      Memory: 1 GiB of at most 1 GiB
+     Devices: boot  block  dsk_492a5aef723d3ba16265
+              eth0  net  net_e7b5e330e0a1a8defa47  10.64.0.2  out: everything
+     Command: nc -ll -p 7000 -e cat
+   Variables: PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    Services: amoeba
+
+mch_d0a7a35db07fe28dd45b is the first of a family at 10.64.0.2
+AT=$(vx machine get "$M" --json | jq -r '.shape.devices[] | select(.kind == "net").address')
+
+exec 3<> "/dev/tcp/$AT/7000" 4<> "/dev/tcp/$AT/7000"
+sudo amoeba adopt "$M" --port 7000              # the connections on port 7000 may move, each by itself
+sudo amoeba divide "$M"
+mch_2794045576ecdb9ce8aa is born of mch_d0a7a35db07fe28dd45b
+  1 connections moved to her, 1 stayed
+  the gate was shut for 322 ms
+    searched         22.8 ms
+    forgotten         0.0 ms
+    written ahead    133.6 ms
+    listed           46.8 ms
+    gate              0.0 ms
+    capture           2.4 ms
+    point ready      53.3 ms
+    disks             2.2 ms
+    placed            1.2 ms
+    running         258.3 ms
+    born              4.4 ms
+    admit             0.1 ms
+    open              0.0 ms
+    told             58.1 ms
+    reap            618.5 ms
+    release          18.1 ms
+  0 strays left after 1 rounds
+the family at 10.64.0.2, ports 7000
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_d0a7a35db07fe28dd45b   0          10.64.0.2              1      ?
+  mch_2794045576ecdb9ce8aa   1          10.64.0.3              1      ?
+caller 3 is still here
+caller 4 is still here
+sudo amoeba family                              # two machines, with one caller each
+for caller in 3 4; do echo "caller $caller is still here" >&$caller; read -rt 10 said <&$caller; echo "$said"; done
+exec 3>&- 4>&-
+D=$(sudo amoeba --json family "$M" | jq -r '.families[0].family.members[1].machine')
+sudo amoeba retire "$D" --drain
+mch_2794045576ecdb9ce8aa is retired
+mch_d0a7a35db07fe28dd45b is a machine like any other again
+sudo amoeba retire "$M"
+vx machine stop "$M" --force --wait; vx machine remove "$M"; vx disk remove "$DISK"; vx network remove "$NET"
+│ Stopping machine mch_d0a7a35db07fe28dd45b
+The machine mch_d0a7a35db07fe28dd45b is stopped.
+Removed the machine mch_d0a7a35db07fe28dd45b.
+Its disks stay: dsk_492a5aef723d3ba16265.
+Removed the disk dsk_492a5aef723d3ba16265.
+Removed the network net_e7b5e330e0a1a8defa47.
+
+sudo systemctl disable --now amoeba; sudo systemctl stop amoeba-registry
+Removed "/etc/systemd/system/multi-user.target.wants/amoeba.service".
+sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
+
+real	0m56.363s
+user	0m0.021s
+sys	0m0.022s
