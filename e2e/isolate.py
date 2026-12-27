@@ -6,7 +6,7 @@ The terminal shows no break, the secret is a fake there and stays one when the r
 reached from it, and all of it is recorded."""
 import re, sys, tempfile
 from lab import *
-SECRET, FAKE, CHANGED = 'sk-live-7f3c1e90aa55', 'sk-fake-000000000000', 'sk-live-changed-1234'
+SECRET, FAKE, CHANGED, OTHER = 'sk-live-7f3c1e90aa55', 'sk-fake-000000000000', 'sk-live-changed-1234', 'sk-live-without-a-fake'
 
 class Shell:
     """A telnet session from the callers' machine, and all that its terminal shows."""
@@ -25,7 +25,8 @@ def search(m): return tuple(map(int, re.findall(r'\d+', inside(m, '/find', bytes
 # One secret comes from virtax, which writes the file itself, and again when the secret changes or its worker starts anew.
 for left in json.loads(vx('secret', 'store', 'list', '--label', 'amoeba.family=isolate', '--json'))['stores']: vx('secret', 'store', 'remove', left['id'])
 store = json.loads(vx('secret', 'store', 'create', '--name', 'isolate', '--label', 'amoeba.family=isolate', '--secret', 'KEY=-', '--json', input=SECRET))['id']
-with Lab('isolate', given=['--file', f'/run/secrets/key={store}/KEY:0400']) as lab:
+vx('secret', 'set', f'{store}/OTHER', input=OTHER)
+with Lab('isolate', given=['--file', f'/run/secrets/key={store}/KEY:0400', '--file', f'/run/secrets/other={store}/OTHER:0400']) as lab:
     write(lab.mother, 'rig/find'); inside(lab.mother, 'sh', '-c', f'echo {SECRET} > /secret; echo {SECRET} > /tmp/copy; SECRET={SECRET} setsid sleep 86400 > /dev/null 2>&1 < /dev/null &')
     inside(lab.mother, 'telnetd', '-p', '23', '-l', '/bin/sh'); say(amoeba('adopt', lab.mother, '--port', '7000', '--port', '7002', '--port', '23'))
     others = lab.callers(80, 20, 40); shell = Shell(lab); here = address(lab.outside)
@@ -40,6 +41,7 @@ with Lab('isolate', given=['--file', f'/run/secrets/key={store}/KEY:0400']) as l
     ticks = shell.ticks(); time.sleep(2); more = shell.ticks()
     lab.is_('the terminal shows no break', len(ticks) > 30 and ticks == list(range(1, len(ticks) + 1)) and more[-1] > ticks[-1] + 10, f'{len(ticks)} ticks')
     shell.type('\\003'); said = shell.ran('cat /secret /tmp/copy /run/secrets/key'); lab.is_('the session reads the fake now', said.count(FAKE) == 3 and SECRET not in said)
+    said = shell.ran('cat /run/secrets/other'); lab.is_('one that got no fake is gone in her, and still in the mother', 'No such file' in said and OTHER not in said and inside(lab.mother, 'cat', '/run/secrets/other') == OTHER, said.splitlines()[-2:-1])
     lab.is_('the secret is nowhere in her files, nor in her processes', search(d) == (0, 0), search(d)); lab.is_('and as it was in the mother', inside(lab.mother, 'cat', '/secret') == SECRET)
     said = shell.ran(f'ping -c 2 -W 1 {here}; ping -c 1 -W 1 1.1.1.1; telnet {here} 7001 < /dev/null & sleep 3; kill %1', 30); lab.is_('she reaches nobody', '100% packet loss' in said and 'Connected' not in said and ' 0% packet loss' not in said)
     vx('secret', 'set', f'{store}/KEY', input=CHANGED); key = lambda: inside(lab.mother, 'cat', '/run/secrets/key'); t = time.monotonic()
