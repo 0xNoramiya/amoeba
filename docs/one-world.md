@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # One world in several machines
 
-Callers who all affect each other are one group, and Amoeba never splits a group. A room in which all players are together therefore stays in one machine, and grows no faster than its one processor. This is an arena that can be divided all the same: every half has the whole world, and tells the others what her own players do. **The program has to do that. Amoeba divides the callers and nothing else**, and nothing in it was changed for this. So it is not part of the main claim.
+Callers who all affect each other are one group, and Amoeba never splits a group. A room in which all players are together therefore stays in one machine, and its game is as fast as that one makes it. This is an arena that can be divided all the same: every half has the whole world, and tells the others what her own players do. **The program has to do that. Amoeba divides the callers and nothing else**, and nothing in it was changed for this. So it is not part of the main claim.
 
 Everybody in one room, players bump into each other, and paint tiles in the colour of their team. The tiles and the score stay.
 
@@ -29,7 +29,22 @@ It is [`demo/arena/one-world.js`](../demo/arena/one-world.js), which has the cal
 
 ## What it was measured to do
 
-@@TABLE@@
+2,000 players in one room, on `amoeba-2`, 27 December 2026 with virtax 0.1.23: a machine with one processor divides until there are eight ([`m27/grow.txt`](evidence/m27/grow.txt)). The game wants 30 ticks a second and makes no more. [`e2e/one_world.py grow`](../e2e/one_world.py):
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Ticks a second, one machine | 19.6 | 20.5 | 20.7 |
+| Ticks a second, two | 26.1 | 24.5 | 26.1 |
+| Ticks a second, four | 30.0 | 30.0 | 30.0 |
+| Ticks a second, eight | 30.0 | 30.0 | 30.0 |
+| The longest any player heard nothing, while it divides | 1.7 s | 1.9 s | 2.0 s |
+| The same with nothing dividing, in one machine and in eight | 109 and 60 ms | 110 and 61 ms | 120 and 56 ms |
+| Between the halves, in all: two, four, eight | 1.1, 3.2, 6.8 MB a second | 1.1, 3.2, 6.9 MB a second | 1.1, 3.2, 6.8 MB a second |
+| The gate was shut, p50 and worst of 7 | 714 and 758 ms | 683 and 813 ms | 652 and 749 ms |
+
+Nobody was lost in any of them, and no two players were told of different worlds in the same tick. Four halves are enough here, and eight only send more to each other. The three runs came one after the other, on a server that was [quiet](../e2e/quiet.py).
+
+On `amoeba`, while its host kept half of the processors to itself, it did not get faster: 22.9 ticks a second in one machine and 17.7 in eight ([`m27/busy.txt`](evidence/m27/busy.txt)). The likely reason: all halves wait for each other in every tick, so the slowest sets the pace, and the more there are, the likelier one has no processor just then. Rooms that are not split do not wait for each other.
 
 ## What was tried
 

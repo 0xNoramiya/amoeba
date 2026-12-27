@@ -1,0 +1,32 @@
+# python3 e2e/one_world.py trouble, 27 December 2026 11:48 UTC, on amoeba: 8 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.23, rules 12
+ 28.659s  the arena is mch_c15f6d7cf7417f8dbe07, at 10.64.0.2, rooms at ports 7000 to 7000
+ 28.767s  mch_c15f6d7cf7417f8dbe07 is the first of a family at 10.64.0.2
+ 44.034s  machines: 1, ticks a second: 30.0, the longest silence: 215 ms, between the halves: 0.00 MB a second, players in each: [400]
+ 44.034s  pass: every half is in, and every tile has an owner who is there: {0: [0]}
+ 44.034s  pass: one machine, one world: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 50.999s  200 stay and 200 go, gate 1002 ms, the longest silence 1381 ms, the changes were enough
+ 50.999s  pass: she plays in the same world: {'half': 1, 'mine': 200, 'many': 400, 'owners': [0, 1]}
+ 53.009s  pass: 2 machines, one world: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 63.077s  machines: 2, ticks a second: 30.0, the longest silence: 121 ms, between the halves: 0.26 MB a second, players in each: [200, 200]
+ 63.077s  pass: every half is in, and every tile has an owner who is there: {0: [0, 1], 1: [0, 1]}
+ 63.077s  pass: still: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 69.959s  100 stay and 100 go, gate 1184 ms, the longest silence 1264 ms, the changes were enough
+ 69.959s  pass: she plays in the same world: {'half': 2, 'mine': 100, 'many': 400, 'owners': [0, 1, 2]}
+ 72.034s  pass: 3 machines, one world: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 82.175s  machines: 3, ticks a second: 30.0, the longest silence: 115 ms, between the halves: 0.47 MB a second, players in each: [100, 200, 100]
+ 82.175s  pass: every half is in, and every tile has an owner who is there: {0: [0, 1, 2], 1: [0, 1, 2], 2: [0, 1, 2]}
+ 82.175s  pass: still: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 86.602s  pass: the call between them broke, and both played on: [1524, 1646]
+ 86.602s  pass: her players only stood still for the others: 400
+ 86.961s  pass: she comes back
+ 89.961s  pass: one world again, and nobody was called gone: {'players': 400, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 90.065s  pass: the changes since were enough: [0, 0]
+100.360s  pass: a daughter dies: her tiles go to the others: [0, 2]
+103.361s  pass: her players are lost, and nobody else: {'players': 200, 'lost': 200, 'wrong': 0, 'disagree': 0, 'gone': 200}
+108.061s  machines: 2, ticks a second: 30.0, the longest silence: 78 ms, between the halves: 0.22 MB a second, players in each: [100, 100]
+108.061s  pass: every half is in, and every tile has an owner who is there: {0: [0, 2], 2: [0, 2]}
+108.294s  pass: all have left: 0
+111.357s  mch_3d89f1dfbbf92cc410f3 is retired
+120.876s  pass: one retires: nothing of the world is lost: [[0, 9726, 0, 10642, 0], [0, 9726, 0, 10642, 0]]
+124.099s  pass: it goes on in the first machine: {'second': 3, 'players': 50, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0, 'dial': 60, 'rate': 30.005450159961605, 'wants': 30, 'silence': 42}
+pass
