@@ -458,14 +458,14 @@ impl Daemon {
     ) -> Result<Born> {
         let point = self.cluster.capture(&mother.machine, family.id()).await.context("the capture")?;
         steps.done("capture");
-        let point = self.cluster.ready(&point).await.context("the point")?;
-        steps.done("point ready");
         // She is copied, and need not wait for her daughter. If there is to be none after all, the command for after the
         // division comes later than this one all the same: her guest service sees to that.
         let captured = prepared.then(|| {
             let (cluster, mother) = (self.cluster.clone(), mother.machine.clone());
             tokio::spawn(async move { cluster.captured(&mother, number).await })
         });
+        let point = self.cluster.ready(&point).await.context("the point")?;
+        steps.done("point ready");
         let disks = self.cluster.copy_disks(&point, family.id()).await.context("her disks")?;
         steps.done("disks");
         let daughter = self.cluster.birth(machine, &point, disks, family.id(), isolated).await.context("her start")?;
