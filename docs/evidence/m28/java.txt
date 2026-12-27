@@ -1,0 +1,17 @@
+# python3 e2e/java.py, 27 December 2026, on amoeba: 8 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.23, rules 12, the daemon of 9be9f16. The image is eclipse-temurin:25.
+ 36.776s  mch_a1b7df63d03c9451e6d7: java 25.0.5.1+2-LTS, SecureRandom is NativePRNG
+ 38.852s  mch_a1b7df63d03c9451e6d7 is the first of a family at 10.64.0.2
+ 43.018s  divided, remarks: []
+ 44.179s  round 2420 is the first she drew by herself, 254 ms after the one before; 2161 rounds since then in both
+ 44.180s  pass: before it the two are one
+ 44.182s  SecureRandom: 0 of 2161 the same
+ 44.182s  pass: SecureRandom differs: 0
+ 44.182s  UUID.randomUUID: 0 of 2161 the same
+ 44.182s  pass: UUID.randomUUID differs: 0
+ 44.183s  SecureRandom "SHA1PRNG": 2161 of 2161 the same, the first in rounds [0, 1, 2, 3, 4]
+ 44.184s  SecureRandom "DRBG": 2161 of 2161 the same, the first in rounds [0, 1, 2, 3, 4]
+ 44.184s  new Random(): 2161 of 2161 the same, the first in rounds [0, 1, 2, 3, 4]
+ 44.184s  ThreadLocalRandom: 2161 of 2161 the same, the first in rounds [0, 1, 2, 3, 4]
+ 44.185s  Math.random: 2161 of 2161 the same, the first in rounds [0, 1, 2, 3, 4]
+ 44.185s  RandomGenerator.getDefault(): 2161 of 2161 the same, the first in rounds [0, 1, 2, 3, 4]
+pass

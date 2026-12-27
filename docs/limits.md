@@ -11,7 +11,7 @@ The [README](../README.md#limits) has each of these as one line. Here is what is
 - Who belongs to no group may get to either half when they dial again, and only one of them knows what they did before.
 - What a machine does on its own account both halves do from then on: timers, queue consumers, cron.
 - Calls the machine made stay with the mother. The daughter's copies are reset, and her program has to call again. She cannot call the first machine at the family's address, which she holds herself: that takes [a second net](divide.md#help-for-programs-that-want-it).
-- Random numbers: the kernel's, OpenSSL 3's and BoringSSL's are made new. A generator a program seeded itself goes on the same in both halves: `Math.random` in Node does, and so do up to 128 UUIDs Node keeps ready.
+- Random numbers: the kernel's, OpenSSL 3's and BoringSSL's are made new. A generator a program seeded itself goes on the same in both halves: `Math.random` in Node does, and so do up to 128 UUIDs Node keeps ready. In Java two generators do that are meant for secrets ([which ones](divide.md#what-java-draws)).
 - virtax sets the mother's wall clock twice in a division, and if she is busy it can go back by some hundredths of a second. A program that measures waits by the time of day can stumble over that: [PgBouncer did](virtax-notes.md#a-clock-that-goes-back).
 
 ## Groups

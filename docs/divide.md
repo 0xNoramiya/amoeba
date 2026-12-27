@@ -114,8 +114,20 @@ On its way from a machine:
 - Secrets virtax gives the mother. The daughter has them too, and gets the new value when one is changed. One who is isolated does not.
 - Listening sockets. Both halves accept. New callers go to whichever member has the fewest, and those of a group to where it is.
 - Timers, queues being consumed, cron jobs. What the mother did on her own account, both do from now on.
-- Random numbers a program made before the copy and has not used yet, and generators seeded once in its own code. Node keeps 128 UUIDs ready, and both halves hand out the same ones. `Math.random` goes on the same way in both.
+- Random numbers a program made before the copy and has not used yet, and generators seeded once in its own code. Node keeps 128 UUIDs ready, and both halves hand out the same ones. `Math.random` goes on the same way in both. For Java see [below](#what-java-draws).
 - What the search for generators does not look at. It covers the memory that belongs to a process alone and to no file, and finds OpenSSL 3's generators and pages marked with `MADV_WIPEONFORK`. A generator in memory that processes share, or of another library, goes on the same way in both.
+
+### What Java draws
+
+A program drew from each of Java's generators every millisecond while its machine was divided, and the 2,161 rounds that both halves drew afterwards were compared (`e2e/java.py`, Java 25, [`m28/java.txt`](evidence/m28/java.txt)). Nothing in Java was changed or told.
+
+| | In both halves |
+|---|---|
+| `new SecureRandom()`, `UUID.randomUUID()` | all different |
+| `SecureRandom.getInstance("SHA1PRNG")` and `("DRBG")` | **all the same** |
+| `new Random()`, `ThreadLocalRandom`, `Math.random()`, `RandomGenerator.getDefault()` | all the same |
+
+`new SecureRandom()` on Linux reads from the kernel, whose generator is made new in the daughter. It reads ahead, but throws that away once it is 100 ms old by the clock, and the daughter's clock has gone on by more than that when she wakes (254 ms in this run). The other two were seeded once, in the program's own memory, and our search does not know them. A server that makes keys or tokens with one of them should take `new SecureRandom()`, or mix new bytes in with `setSeed` as soon as it finds `/run/amoeba/born`, which is there before any caller is. We have not tried that second way.
 
 ## Errors
 

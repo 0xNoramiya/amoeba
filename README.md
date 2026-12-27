@@ -175,7 +175,7 @@ One line each. [`docs/limits.md`](docs/limits.md) says more.
 - Timers, queue consumers and cron go on in both halves.
 - Calls the machine made stay with the mother, and the daughter has to call again.
 - The daughter cannot call the first machine at the family's address. That takes a second net.
-- A random generator that a program seeded itself goes on the same in both halves, `Math.random` for one.
+- A random generator that a program seeded itself goes on the same in both halves: `Math.random` does, and [in Java even `SecureRandom.getInstance("DRBG")`](docs/divide.md#what-java-draws).
 - The mother's wall clock can go back by some hundredths of a second.
 - Rooms behind one port are split unless `--group-by` can tell them apart.
 - `--group-by` needs callers who speak first and unencrypted: no SSH, no TLS.
