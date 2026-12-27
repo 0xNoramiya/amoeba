@@ -153,6 +153,12 @@ struct Room {
     world: bool,
 }
 
+/// How many play: of those who were let in, all but the lost.
+fn at_play(here: u64, lost: u64, outside: u64) -> usize {
+    // The three are read one after the other.
+    here.saturating_sub(lost.saturating_sub(outside)) as usize
+}
+
 /// How many players have got a tick in which somebody of their room was missing, though all had come. By the number of the
 /// tick, and not by when it came: on a poor way one from before arrives seconds later. The last one's first tick is the
 /// first with everybody in it.
@@ -316,7 +322,7 @@ async fn main() -> Result<()> {
         second = start.elapsed().as_secs();
         let (now, all) = (start.elapsed().as_millis() as u64, seen.ticks.load(Relaxed));
         let lost = seen.lost.load(Relaxed);
-        let playing = (here.load(Relaxed) - lost.min(here.load(Relaxed))) as usize;
+        let playing = at_play(here.load(Relaxed), lost, seen.outside.load(Relaxed));
         // One who hears nothing right now counts too.
         let quiet = |player: &Arc<Player>| match player.heard.load(Relaxed) {
             0 => 0,
@@ -389,6 +395,13 @@ async fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn who_was_never_let_in_is_not_missing_among_those_who_play() {
+        assert_eq!(at_play(480, 0, 0), 480);
+        assert_eq!(at_play(479, 1, 1), 479, "one was turned away, and everybody else plays");
+        assert_eq!(at_play(480, 3, 1), 478, "and two hung up");
+    }
 
     fn player(first: u64, short: u64) -> Arc<Player> {
         Arc::new(Player { first: first.into(), short: short.into(), heard: 1.into(), ..Player::default() })
