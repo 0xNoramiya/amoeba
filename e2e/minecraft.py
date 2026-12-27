@@ -6,6 +6,9 @@ The players are programs, so the servers do not ask Mojang who they are (offline
   . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/minecraft.py WHAT [PLAYERS [ANIMALS]]     (6 in each world, 0)
   ports    each world has a port of its own, and is a group by that
   door     all are behind port 25565, and the group is the address a player has dialed. mc-router passes them on in the machine
+  join     MINECRAFT_NAME=... : a server in online mode for one person with their own client, and nobody else gets in. It
+           says when they can come, by port 30000 of this server. Beside it a world of programs, which stays where it is:
+           so it is the person's world that goes to the daughter, two minutes after they came
 """
 import statistics, sys
 from lab import *
@@ -14,7 +17,11 @@ WORLDS, DOOR = {'one': 25601, 'two': 25602, 'three': 25603, 'four': 25604}, 2556
 # A player's first packet: its length, its kind, a version, how long the address is, and the address. The group is its first name.
 GROUP = r'(?s).\x00[\x80-\xff]*[\x00-\x7f].([A-Za-z0-9-]+)\.'
 what, PLAYERS, ANIMALS = sys.argv[1], *(int(it) for it in (sys.argv[2:] + ['6', '0'][len(sys.argv) - 2:]))
-if what not in ('ports', 'door'): sys.exit(f'no such test: {what}')
+if what not in ('ports', 'door', 'join'): sys.exit(f'no such test: {what}')
+PERSON = os.environ.get('MINECRAFT_NAME', '')
+if what == 'join':
+    if not re.fullmatch(r'\w{3,16}', PERSON): sys.exit('MINECRAFT_NAME has to be the name of the one who may come in')
+    WORLDS = {'yours': 25601, 'theirs': 25602}
 PROPERTIES = '''online-mode=false
 enforce-secure-profile=false
 level-type=minecraft\\:flat
@@ -25,6 +32,8 @@ simulation-distance=4
 spawn-protection=0
 max-players=50
 '''
+# Mojang says who somebody is, and only one name is let in.
+ONLINE = PROPERTIES.replace('online-mode=false', 'online-mode=true').replace('enforce-secure-profile=false\n', '') + 'white-list=true\nenforce-whitelist=true\n'
 
 class Minecraft(Lab):
     def __init__(self, name):
@@ -38,11 +47,11 @@ class Minecraft(Lab):
         for m in (self.mother, self.outside): vx('machine', 'wait', m, 'running')
         write(self.mother, f'{FROM}/server.jar', *([f'{FROM}/mc-router'] if door else [])); write(self.outside, f'{FROM}/bots.tgz', 'e2e/bots.mjs'); inside(self.outside, 'tar', 'xzf', '/bots.tgz', '-C', '/')
         # Whoever fetched the server has accepted its licence.
-        for it, port in WORLDS.items(): inside(self.mother, 'sh', '-c', f'mkdir -p /w/{it}; cd /w/{it}; echo eula=true > eula.txt; printf "%s" "$0" > server.properties; echo server-port={port} >> server.properties', PROPERTIES)
+        for it, port in WORLDS.items(): inside(self.mother, 'sh', '-c', f'mkdir -p /w/{it}; cd /w/{it}; echo eula=true > eula.txt; printf "%s" "$0" > server.properties; echo server-port={port} >> server.properties', ONLINE if it == 'yours' else PROPERTIES)
         self.address = address(self.mother); inside(self.mother, 'touch', '/go')
         for it in WORLDS: self.log(self.mother, it, 'Done (', 180)
-        say(f'four Minecraft {version} in {self.mother}, at {self.address}')
-        where = [f'{it}:{DOOR if door else port}' for it, port in WORLDS.items()]
+        say(f'{len(WORLDS)} Minecraft {version} in {self.mother}, at {self.address}')
+        where = [f'{it}:{DOOR if door else port}' for it, port in WORLDS.items() if it != 'yours']
         inside(self.outside, 'sh', '-c', f'BOTS=/bots/ setsid node /bots.mjs {self.address} {version} {PLAYERS} {" ".join(where)} > /said 2>&1 < /dev/null &')
         while not (last := self.said()) or any(it['there'] < PLAYERS for it in last['worlds'].values()):
             if last and any(it['ended'] for it in last['worlds'].values()) or time.monotonic() - T0 > 600: sys.exit(f'they do not come in: {last or inside(self.outside, "tail", "-n", "5", "/said")}')
@@ -71,7 +80,19 @@ class Minecraft(Lab):
             for it in there - {None}: found[it].append(m)
         return found
 
+def join(lab):
+    lab.order(lab.mother, 'yours', f'whitelist add {PERSON}'); lab.is_('one person may come in, and nobody else', lab.log(lab.mother, 'yours', 'to the whitelist', 30) is not None)
+    say(amoeba('adopt', lab.mother, '--net', 'eth0', '--pin', str(WORLDS['theirs']), '--group', str(WORLDS['yours'])))
+    lab.public(30000, WORLDS['yours']); say('port 30000 of this server leads to the world')
+    if not lab.log(lab.mother, 'yours', 'joined the game', 3600): sys.exit('nobody came')
+    say('they are there, and it divides in two minutes'); time.sleep(120)
+    d = amoeba('divide', lab.mother); say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}')
+    lab.is_('their world went, and no stray is left', d['moved'] == 1 and d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
+    time.sleep(30); hers = lambda wait=0: lab.log(d['daughter'], 'yours', 'left the game', wait)
+    lab.is_('half a minute later they are still in it', hers() is None); say('they play on. This ends when they leave'); hers(3600)
+
 with Minecraft('minecraft-' + what) as lab:
+    if what == 'join': join(lab); sys.exit(lab.end())
     if ANIMALS:
         for it in WORLDS: lab.order(lab.mother, it, *(f'summon minecraft:cow {nth % 9 - 4} -60 {nth // 9 % 9 - 4}' for nth in range(ANIMALS)))
     say(amoeba('adopt', lab.mother, '--net', 'eth0', *(['--port', str(DOOR), '--group-by', GROUP] if what == 'door' else [word for port in WORLDS.values() for word in ('--group', str(port))])))
