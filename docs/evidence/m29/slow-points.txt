@@ -15,6 +15,8 @@ All points of this server between 13:53, when it woke, and 20:40, and those afte
   after      0 of    57
 The list ran again from 20:55 to 21:31, after all memory in use had been read twice:
   after      4 of   243 took more than 200 ms to pack, 311 at most. 13 more waited 228 to 1,447 ms after that, until the state was written: that is the disk
+And once more from 21:44 to 22:20. All memory had been read twice, but the second reading still took 13.3 µs a page, not 2 (5):
+  after     25 of   252 took more than 200 ms to pack, 714 at most, 22 of them in the first 15 minutes. 19 waited more than 200 ms after that, 1,289 at most
 And before the server had slept since virtax was started on it, from 11:56 to 13:38:
             13 of   821 took more than 200 ms from the order to the grant, 495 at most, all between 12:50 and 13:05
 
