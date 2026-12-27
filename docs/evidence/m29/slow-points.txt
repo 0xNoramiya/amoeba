@@ -1,0 +1,84 @@
+# Why a point sometimes takes 0.4 to 0.9 seconds longer on our servers, and why `asked grow` failed in e2e-1942.txt.
+# 27 December 2026, amoeba-2: 16 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.23. The server was quiet all the time, 0.00 of 16 processors missing.
+#
+# In short: boxd had put the server to sleep before. After it wakes, memory that was in use then comes back only when it is touched, page by page, at
+# 5 to 350 µs a page. virtax's storage server packs 14.8 MB of its guest files again for every point, in one of 127 heaps it has, and a heap that nobody
+# has used since the server woke is slow once. Neither Amoeba's code nor the disk has a part in it.
+
+== 1. Which points were slow in the failed run, from virtax's journal
+20:00:18.791  the storage server is told to keep the point's state
+20:00:19.571  it is granted room for it: 780 ms later. Usually that is 15 to 25 ms. In between it packs the guest's files
+20:00:19.586  the state is in the pool: 15 ms
+
+All points of this server between 13:53, when it woke, and 20:40, and those after its heaps had been read once (see 4):
+  before   194 of 1,281 took more than 200 ms to pack
+  after      0 of    57
+
+== 2. What the storage server does meanwhile: `asked grow` again and again, its threads looked at every 20 ms
+20:30:57 471 ms before the grant, 21 after
+   before  18 times T virtax-order R -
+   before   1 times T virtax-order R srso_alias_return_thunk
+20:33:41 925 ms before the grant, 12 after
+   before  34 times T virtax-order R -
+So one thread computes all the time. It does not wait for the disk or for anybody. Its page faults and its processor time:
+time      before ms  after ms  minor faults  major  user ms  system ms
+20:30:57        471         21          3          0        460          0
+20:31:01        466         13          4          0        450         20
+20:31:05         23         15          2          0         20         10
+20:30:55         18         42          5          0         10         20
+
+== 3. Where it computes, `perf record -a -e cpu-clock -F 499`, the threads named virtax-order
+20:37:31 thread 807463   24 ms   the usual: spread over 12 places
+20:37:33 thread 807555  466 ms   120x libc+0x1a15db  89x libc+0x1a163f  15x libc+0x1a1bba  and 9 others
+libc+0x1a15db is the store of a copy loop (vmovdqa64 %zmm20,(%rcx)), libc+0x1a163f is `rep movsb`, libc+0x1a1bba is `rep stos`: memcpy, memmove and memset of glibc 2.39.
+memcpy alone is not slow, however source and target lie in their pages: 1,792 pairs tried, 0.80 µs for 4 KiB at p50, 4.84 at worst.
+
+== 4. The heaps of the storage server, one byte of every page read twice from outside (script below)
+20:40:54, the first time ever:
+127 heaps, 5465 MB read
+first read slower than 5 µs a page: 93 heaps; second read: 0
+first read slower than 20 µs a page: 25 heaps; second read: 0
+first read slower than 80 µs a page: 6 heaps; second read: 0
+the slowest, first and second read, µs a page, pages: [(220.1, 1.3, 9383), (190.9, 1.4, 11319), (129.4, 1.3, 10920), (127.4, 1.4, 10406), (109.0, 1.2, 10560), (87.5, 1.9, 10329), (77.7, 1.9, 10663), (60.0, 1.4, 13164)]
+20:50:30, after many readings, just before sleep:
+127 heaps, 5475 MB read
+first read slower than 5 µs a page: 0 heaps; second read: 0
+20:51:05, the server had been put to sleep with no machine of virtax running, and woke at 20:50:42:
+127 heaps, 5475 MB read
+first read slower than 5 µs a page: 103 heaps; second read: 0
+first read slower than 20 µs a page: 41 heaps; second read: 0
+first read slower than 80 µs a page: 8 heaps; second read: 0
+the slowest, first and second read, µs a page, pages: [(350.6, 1.5, 10924), (208.7, 1.5, 10920), (167.9, 1.1, 10918), (159.2, 1.1, 10920), (147.4, 1.7, 10957), (98.1, 1.2, 10922), (97.7, 1.1, 9638), (90.5, 1.1, 14530)]
+Everything that was in memory then is slow once: 7.9 GiB of the pool's file that the kernel had cached took 34.6 µs a page the first time and 2.5 the second.
+
+== 5. What is not slow
+Memory taken anew, 2 s and 101 s after waking: 1.9 µs a page.
+A program's own memory left alone for 0.5 s to 8 minutes while the server is awake: under 1 µs a page.
+
+== 6. When the servers woke, from their journals (chronyd: "Forward time jump detected!")
+amoeba-2  13:53:17, 20:49:33, 20:50:42 UTC. virtax was started anew at 10:02:32, so before 13:53 none of its memory had gone through a sleep. All numbers of the
+          README were taken here between 10:12 and 13:31. The runs from 14:52 on came after it.
+amoeba    19:34:25. virtax was started anew there at 10:15:59.
+
+== The script for 4
+"""heaps.py: reads each heap of the storage server twice from outside, one byte a page, and times it. Prints times only."""
+import os,re,time,ctypes,sys
+pid=next(p for p in filter(str.isdigit,os.listdir('/proc')) if (a:=open(f'/proc/{p}/cmdline','rb').read().split(b'\0'))[0].endswith(b'virtax-worker') and a[1:2]==[b'storage'])
+class iovec(ctypes.Structure): _fields_=[('base',ctypes.c_void_p),('len',ctypes.c_size_t)]
+L=ctypes.CDLL(None,use_errno=True); L.process_vm_readv.argtypes=[ctypes.c_int,ctypes.POINTER(iovec),ctypes.c_ulong,ctypes.POINTER(iovec),ctypes.c_ulong,ctypes.c_ulong]
+buf=ctypes.create_string_buffer(1024); mine=(iovec*1)(iovec(ctypes.addressof(buf),1024))
+def read(a,b):
+    n=0; t=time.monotonic()
+    for at in range(a,b,1024*4096):
+        k=min(1024,(b-at)//4096); v=(iovec*k)(*(iovec(at+i*4096,1) for i in range(k)))
+        got=L.process_vm_readv(int(pid),mine,1,v,k,0); n+=max(got,0)
+    return 1e6*(time.monotonic()-t)/max(n,1),n
+r=[]
+for l in open(f'/proc/{pid}/maps'):
+    m=re.match(r'([0-9a-f]+)-([0-9a-f]+) rw-p 00000000 00:00 0\s*$',l)
+    if not m: continue
+    a,b=int(m[1],16),int(m[2],16)
+    if a%(64<<20)==0 and 4<<20<b-a<=64<<20: first,n=read(a,b); second,_=read(a,b); r.append((first,second,n))
+print(len(r),'heaps,',sum(x[2] for x in r)*4//1024,'MB read')
+for lim in (0,2,5,10,20,40,80): print(f'first read slower than {lim} µs a page: {sum(x[0]>lim for x in r)} heaps; second read: {sum(x[1]>lim for x in r)}')
+r.sort(reverse=True); print('the slowest, first and second read, µs a page, pages:',[(round(a,1),round(b,1),n) for a,b,n in r[:8]])
