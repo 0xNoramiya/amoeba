@@ -1,0 +1,140 @@
+# Where a watcher's wait comes from: the runs of 11:03, 11:05 and 11:01 in watched-told-earlier.txt, amoeba-2, virtax 0.1.23, 27 December 2026.
+# The arena wrote down each turn of its loop that took more than 0.1 s, with the processor time it and its machine spent in it, and how many
+# connections ended in it. Extracts: turns of more than 0.25 s from the first division on, in milliseconds. A daughter has her mother's lines
+# from before her birth, left out here. "born" is when her arena read the file that says so, "open" and "first word" are of its call to the first machine.
+
+## 11:03, as it is
+the first machine:
+  1798369432.799 one turn took 831, 0 connections ended in it; the arena used the processor for 685, the machine was idle for 0
+  1798369434.092 one turn took 1293, 1523 connections ended in it; the arena used the processor for 1101, the machine was idle for 0
+  1798369444.932 one turn took 555, 0 connections ended in it; the arena used the processor for 351, the machine was idle for 0
+  1798369445.420 one turn took 488, 0 connections ended in it; the arena used the processor for 480, the machine was idle for 0
+  1798369446.121 one turn took 442, 1000 connections ended in it; the arena used the processor for 341, the machine was idle for 0
+her first daughter:
+  1798369433.415 one turn took 1447, 0 connections ended in it; the arena used the processor for 735, the machine was idle for 0
+  1798369433.995 one turn took 295, 216 connections ended in it; the arena used the processor for 167, the machine was idle for 0
+  1798369434.298 one turn took 303, 1107 connections ended in it; the arena used the processor for 302, the machine was idle for 0
+  1798369435.024 born, first 10.64.0.3
+  1798369435.137 open
+  1798369435.141 first word
+  1798369456.599 one turn took 1290, 0 connections ended in it; the arena used the processor for 1052, the machine was idle for 0
+  1798369458.157 one turn took 1558, 1000 connections ended in it; the arena used the processor for 1339, the machine was idle for 0
+  1798369459.282 one turn took 1125, 0 connections ended in it; the arena used the processor for 1098, the machine was idle for 0
+  1798369459.778 one turn took 496, 0 connections ended in it; the arena used the processor for 480, the machine was idle for 0
+  1798369460.044 one turn took 266, 0 connections ended in it; the arena used the processor for 252, the machine was idle for 0
+  1798369460.557 one turn took 513, 0 connections ended in it; the arena used the processor for 507, the machine was idle for 0
+  1798369460.914 one turn took 357, 0 connections ended in it; the arena used the processor for 355, the machine was idle for 0
+her second daughter:
+  1798369445.530 one turn took 1153, 0 connections ended in it; the arena used the processor for 422, the machine was idle for 0
+  1798369446.299 one turn took 456, 631 connections ended in it; the arena used the processor for 413, the machine was idle for 0
+  1798369446.464 born, first 10.64.0.3
+  1798369446.666 open
+  1798369446.670 first word
+the first daughter's daughter:
+  1798369457.841 one turn took 2532, 951 connections ended in it; the arena used the processor for 1514, the machine was idle for 0
+  1798369457.865 born, first 10.64.0.3
+  1798369457.973 open
+  1798369457.976 first word
+  1798369458.939 one turn took 312, 0 connections ended in it; the arena used the processor for 258, the machine was idle for 0
+  1798369459.219 one turn took 280, 0 connections ended in it; the arena used the processor for 249, the machine was idle for 0
+
+## 11:05, told earlier
+the first machine:
+  1798369531.074 one turn took 447, 0 connections ended in it; the arena used the processor for 331, the machine was idle for 0
+  1798369532.100 one turn took 1026, 0 connections ended in it; the arena used the processor for 988, the machine was idle for 0
+  1798369533.021 one turn took 921, 1563 connections ended in it; the arena used the processor for 655, the machine was idle for 0
+  1798369543.262 one turn took 479, 0 connections ended in it; the arena used the processor for 296, the machine was idle for 0
+  1798369543.889 one turn took 627, 0 connections ended in it; the arena used the processor for 623, the machine was idle for 0
+  1798369544.751 one turn took 367, 904 connections ended in it; the arena used the processor for 294, the machine was idle for 0
+her first daughter:
+  1798369533.568 one turn took 2494, 2050 connections ended in it; the arena used the processor for 1552, the machine was idle for 0
+  1798369533.571 born, first 10.64.0.3
+  1798369533.758 open
+  1798369533.763 first word
+  1798369542.814 one turn took 299, 0 connections ended in it; the arena used the processor for 300, the machine was idle for 0
+  1798369546.055 one turn took 263, 0 connections ended in it; the arena used the processor for 246, the machine was idle for 0
+  1798369554.764 one turn took 982, 0 connections ended in it; the arena used the processor for 835, the machine was idle for 0
+  1798369556.933 one turn took 2169, 1000 connections ended in it; the arena used the processor for 1921, the machine was idle for 0
+  1798369557.821 one turn took 888, 0 connections ended in it; the arena used the processor for 867, the machine was idle for 0
+  1798369558.152 one turn took 331, 0 connections ended in it; the arena used the processor for 324, the machine was idle for 0
+  1798369558.536 one turn took 384, 0 connections ended in it; the arena used the processor for 376, the machine was idle for 0
+  1798369558.796 one turn took 260, 0 connections ended in it; the arena used the processor for 245, the machine was idle for 0
+her second daughter:
+  1798369543.674 one turn took 891, 0 connections ended in it; the arena used the processor for 342, the machine was idle for 0
+  1798369545.093 one turn took 1419, 1051 connections ended in it; the arena used the processor for 1038, the machine was idle for 0
+  1798369545.095 born, first 10.64.0.3
+  1798369545.319 open
+  1798369545.323 first word
+  1798369545.666 one turn took 275, 0 connections ended in it; the arena used the processor for 255, the machine was idle for 0
+the first daughter's daughter:
+  1798369555.839 one turn took 2057, 40 connections ended in it; the arena used the processor for 1093, the machine was idle for 0
+  1798369555.880 born, first 10.64.0.3
+  1798369556.889 one turn took 1050, 960 connections ended in it; the arena used the processor for 1016, the machine was idle for 0
+  1798369556.896 open
+  1798369556.897 first word
+
+## 11:01, told earlier, and the resets slowed down
+her first daughter:
+  1798369313.075 one turn took 2015, 118 connections ended in it; the arena used the processor for 1288, the machine was idle for 0
+  1798369313.078 born, first 10.64.0.3
+  1798369313.342 open
+  1798369313.346 first word
+
+## The daughters' page faults
+# Beside the first two of these runs, ten times a second: what KVM has counted for each machine (pf_fixed under /sys/kernel/debug/kvm/). A page a daughter touches for the first
+# time is one. Added up for each second from the first count on, without tenths that had 300 or fewer. A page is 4 KiB.
+11:03, first daughter: from 1798369432.697 on 15140, 10456, 3615, 0, 0
+11:03, second: from 1798369445.085 on 15556, 10069, 2656, 0, 0
+11:03, third: from 1798369456.169 on 12914, 11450, 5319, 1010, 1342
+11:05, first daughter: from 1798369531.437 on 12264, 10300, 7531, 393, 0
+11:05, second: from 1798369543.531 on 13973, 10686, 4475, 306, 0
+11:05, third: from 1798369554.617 on 12802, 10995, 5706, 1370, 324
+
+## The arena that writes it down, against demo/arena/arena.js
+@@ -20,7 +20,11 @@
+ // A watcher gets the same texts, and each tick its number and how many players there are (32 bits each), and where each
+ // of them is (x and y, 16 bits each).
+ import { createHash } from 'node:crypto';
+-import { readFileSync, statSync } from 'node:fs';
++import { appendFileSync, readFileSync, statSync } from 'node:fs';
++let left = 0, was, words = [];
++function stat() { const cpu = readFileSync('/proc/stat', 'latin1').split('\n', 1)[0].split(/ +/).slice(1).map(Number); const { user, system } = process.cpuUsage(), { minorPageFault: faults } = process.resourceUsage(); return { at: Date.now(), cpu, user, system, faults, left }; }
++function look() { const now = stat(); if (was && now.at - was.at > 100) words.push(`${(now.at / 1000).toFixed(3)} stood ${now.at - was.at} ms, ${now.left - was.left} left; node user ${Math.round((now.user - was.user) / 1000)} system ${Math.round((now.system - was.system) / 1000)}, faults ${now.faults - was.faults}; machine user/nice/system/idle/iowait/irq/softirq/steal ${now.cpu.slice(0, 8).map((it, at) => (it - was.cpu[at]) * 10)}`); was = now; }
++setInterval(() => { if (words.length) appendFileSync('/stood', words.splice(0).join('\n') + '\n'); }, 3000);
+ import { createServer } from 'node:http';
+ 
+ const TICKS = 30, SIZE = 65536, SPEED = 180, REACH = 220, TURN = 65536;
+@@ -50,6 +54,7 @@
+     born = which;
+     source?.close();
+     const { first } = JSON.parse(readFileSync(BORN));
++    words.push(`${(Date.now() / 1000).toFixed(3)} born, first ${first}`);
+     if (first) watch(first, which);
+   }
+   return Boolean(word);
+@@ -61,7 +66,8 @@
+   source = new WebSocket(`ws://${first}:${watchersAt}/`);
+   source.binaryType = 'arraybuffer';
+   // The first text is for her, and says who she is.
+-  source.onmessage = () => { source.onmessage = ({ data }) => pass(typeof data === 'string' ? 1 : 2, Buffer.from(data)); };
++  source.onopen = () => words.push(`${(Date.now() / 1000).toFixed(3)} open`);
++  source.onmessage = () => { words.push(`${(Date.now() / 1000).toFixed(3)} first word`); source.onmessage = ({ data }) => pass(typeof data === 'string' ? 1 : 2, Buffer.from(data)); };
+   source.onclose = () => setTimeout(watch, 200, first, which);
+ }
+ 
+@@ -91,6 +97,7 @@
+     const players = this.room;
+     const at = players.indexOf(this);
+     if (at < 0) return;
++    left++;
+     players[at] = players.at(-1);
+     players.pop();
+     this.socket.destroy();
+@@ -174,6 +181,7 @@
+ let due = performance.now();
+ function play() {
+   tick = (tick + 1) >>> 0;
++  look();
+   const watched = watchersAt && isDaughter() ? rooms[0] : null;
+   for (const room of [...rooms, ...named.values()]) {
+     if (room === watched) continue;

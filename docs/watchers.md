@@ -60,22 +60,25 @@ On `amoeba` four processors are enough, and there the same test passed five time
 
 ### Why watchers wait so long
 
-The longest silence of a watcher was 2.5 s in the run that this page and the README had quoted. That was the better one of two: the [other one](evidence/m17/watched-4000-first.txt) had 3.3 s. Today it was between 2.2 and 4.0 s on `amoeba`, and between 3.0 and 3.3 on `amoeba-2`. The code is not the reason: the daemon of 26 December, run in turn with the final one, had 3.8 and 2.8 s, and the final one 2.2 and 3.2.
+In each division somebody hears nothing for two to three seconds, though the gate is shut for less than one. Amoeba tells a daughter where the first machine is at the very end, once all copies of the other half's connections are reset. With 2,000 of them that is 1.7 to 2.0 s after the gate has opened, with 1,000 it is 0.9, and until 27 December we took it for the reason.
 
-One run wrote down where the time goes ([`m22/watched-where.txt`](evidence/m22/watched-where.txt)). In its first division, of 4,000 watchers into twice 2,000, the longest silence was 3.7 s:
+It is not. We tried a daemon that tells her beside the resets, 0.2 to 0.4 s after the gate opens. The longest a watcher heard nothing, in three runs each, in turn, on `amoeba-2` with virtax 0.1.23 ([`m25/watched-told-earlier.txt`](evidence/m25/watched-told-earlier.txt)):
 
-| | |
-|---|---|
-| the gate is shut | 0.8 s |
-| until the daughter's program is told where the first machine is | 2.2 s |
-| until it has called there and passes on the first tick | 0.15 s |
-| the rest | not explained: the watcher's last tick before the gate, and those that wait in a queue |
+| | As it is | Told earlier |
+|---|---|---|
+| First division, 2,000 of 4,000 watchers move | 3.3, 2.3 and 3.2 s | 2.8, 2.9 and 2.7 s |
+| Second, 1,000 move | 2.3, 2.3 and 2.4 s | 2.4, 2.3 and 1.8 s |
+| Third, 1,000 move, from a daughter | 2.0, 1.8 and 2.1 s | 2.3, 1.9 and 3.0 s |
 
-The 2.2 s are ours. Amoeba tells her at the very end of a division, once all copies of the other half's connections are reset, and with 2,000 of them that took three rounds and 2.0 s. With 1,000 it was one round and 0.7 s. She could be told earlier. That would be a change of the daemon after its last measurements, so it is not made.
+So that change was dropped. An arena that writes down when it stands still shows why it does not help ([`m25/watched-where.txt`](evidence/m25/watched-where.txt)). The first turn of the daughter's loop after her birth takes one to two and a half seconds, and she cannot look at what she was told, or call anybody, before it is over. Her one processor is never idle in it. In the first division she passed on her first word 2.4 s after her birth as it is, and 2.3 s after it when she was told earlier.
+
+The resets are not why that turn takes so long. Four more runs slowed them down, in one of them to 50 every tenth of a second. Then 118 connections ended in that turn instead of 2,050, and it took 2.0 s all the same.
+
+We think that it is her memory. A machine started from a point gets a page of it when she first touches it: KVM counted 12,000 to 16,000 in a daughter's first second, 10,000 to 11,000 in the second and 3,000 to 8,000 in the third. That this is where the time goes is not proven. The mother's arena has slow turns too, of up to 1.3 s from the point on, and she has to be given a copy of each page she writes to after it. Both are how a point works in virtax, and it has [an open issue about the first](virtax-notes.md#what-virtaxs-issues-and-pull-requests-say).
 
 ## Limits
 
-- Watchers hear nothing for one and a half to four seconds when their machine divides: the pause, and [until the daughter's program has reached the first machine](#why-watchers-wait-so-long). What was said meanwhile is not told again. Players hear nothing for as long as the first machine stands still for the capture.
+- Watchers hear nothing for one and a half to four seconds when their machine divides: the pause, and [until the daughter's program, slow at first, has reached the first machine](#why-watchers-wait-so-long). What was said meanwhile is not told again. Players hear nothing for as long as the first machine stands still for the capture.
 - The daughter's program goes on a few milliseconds before the word that she is one is there, and may have been copied in the middle of a tick. So she can play one tick by herself, in which her watchers see the players a step from where they are. That was so in one of the nine divisions kept as evidence.
 - Only watching is shared. All players are still in one machine, and one processor.
 - If the first machine is gone, no daughter has anything to pass on.
