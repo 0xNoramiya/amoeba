@@ -1,0 +1,49 @@
+# How slow memory is after a point, with virtax 0.1.23 alone and nothing of Amoeba: `python3 e2e/touch.py 1024`, 27 December 2026.
+# On amoeba: 8 processors, 32 GiB, the pool is a file. Of three tries the second did not begin, because the server was busy.
+
+== try 1
+# 19:47:23 UTC, 6 of 8 processors kept busy for 20 s: 2.0% of the time was missing, quiet
+        touched for the first time:   16409 ms for the first piece,  62.6 µs a page;   21028 ms for the second,  80.2 µs a page
+            before the first point:       4 ms for the first piece,   0.0 µs a page;       3 ms for the second,   0.0 µs a page
+            before the first point:       6 ms for the first piece,   0.0 µs a page;       4 ms for the second,   0.0 µs a page
+a point: the call took 20 ms, and it was ready after 14159 ms
+       round 1 from the capture on:   12565 ms for the first piece,  47.9 µs a page;   19440 ms for the second,  74.2 µs a page
+       round 2 from the capture on:       4 ms for the first piece,   0.0 µs a page;       4 ms for the second,   0.0 µs a page
+       round 3 from the capture on:       4 ms for the first piece,   0.0 µs a page;       3 ms for the second,   0.0 µs a page
+       round 4 from the capture on:       4 ms for the first piece,   0.0 µs a page;       4 ms for the second,   0.0 µs a page
+KVM took 791866 faults meanwhile, and 527735 of them ended with the page in place. Each piece has 262144 pages
+           before the second point:       4 ms for the first piece,   0.0 µs a page;       3 ms for the second,   0.0 µs a page
+           before the second point:       4 ms for the first piece,   0.0 µs a page;       3 ms for the second,   0.0 µs a page
+a point: the call took 8 ms, and it was ready after 17657 ms
+       round 1 from the capture on:      60 ms for the first piece,   0.2 µs a page;   28618 ms for the second, 109.2 µs a page
+       round 2 from the capture on:    8005 ms for the first piece,  30.5 µs a page;      19 ms for the second,   0.1 µs a page
+       round 3 from the capture on:       4 ms for the first piece,   0.0 µs a page;       4 ms for the second,   0.0 µs a page
+       round 4 from the capture on:       6 ms for the first piece,   0.0 µs a page;       5 ms for the second,   0.0 µs a page
+KVM took 528205 faults meanwhile, and 264295 of them ended with the page in place. Each piece has 262144 pages
+# exit 0. Of 8 processors 0.22 were missing on average, 0.32 over the worst minute. 0.96 may be
+
+== try 2
+# 19:49:49 UTC, 6 of 8 processors kept busy for 20 s: 27.4% of the time was missing, busy
+# 19:50:29 UTC, 6 of 8 processors kept busy for 20 s: 9.5% of the time was missing, busy
+# 19:51:09 UTC, 6 of 8 processors kept busy for 20 s: 3.9% of the time was missing, busy
+
+== try 3
+# 19:51:29 UTC, 6 of 8 processors kept busy for 20 s: 1.1% of the time was missing, quiet
+        touched for the first time:   17012 ms for the first piece,  64.9 µs a page;   16902 ms for the second,  64.5 µs a page
+            before the first point:       4 ms for the first piece,   0.0 µs a page;       3 ms for the second,   0.0 µs a page
+            before the first point:       4 ms for the first piece,   0.0 µs a page;       4 ms for the second,   0.0 µs a page
+a point: the call took 13 ms, and it was ready after 12445 ms
+       round 1 from the capture on:   11529 ms for the first piece,  44.0 µs a page;   15983 ms for the second,  61.0 µs a page
+       round 2 from the capture on:       5 ms for the first piece,   0.0 µs a page;       3 ms for the second,   0.0 µs a page
+       round 3 from the capture on:       4 ms for the first piece,   0.0 µs a page;       3 ms for the second,   0.0 µs a page
+       round 4 from the capture on:       4 ms for the first piece,   0.0 µs a page;       3 ms for the second,   0.0 µs a page
+KVM took 792092 faults meanwhile, and 527950 of them ended with the page in place. Each piece has 262144 pages
+           before the second point:       5 ms for the first piece,   0.0 µs a page;       3 ms for the second,   0.0 µs a page
+           before the second point:       4 ms for the first piece,   0.0 µs a page;       4 ms for the second,   0.0 µs a page
+a point: the call took 8 ms, and it was ready after 1486 ms
+       round 1 from the capture on:      49 ms for the first piece,   0.2 µs a page;   15540 ms for the second,  59.3 µs a page
+       round 2 from the capture on:       5 ms for the first piece,   0.0 µs a page;       4 ms for the second,   0.0 µs a page
+       round 3 from the capture on:       4 ms for the first piece,   0.0 µs a page;       3 ms for the second,   0.0 µs a page
+       round 4 from the capture on:       4 ms for the first piece,   0.0 µs a page;       3 ms for the second,   0.0 µs a page
+KVM took 528139 faults meanwhile, and 264294 of them ended with the page in place. Each piece has 262144 pages
+# exit 0. Of 8 processors 0.12 were missing on average, 0.17 over the worst minute. 0.96 may be

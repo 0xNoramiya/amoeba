@@ -39,7 +39,7 @@ In every run each world went whole to one half. A block placed after the divisio
 
 The gate is shut longer than in [the pause test](pause.md), because virtax takes 1.1 to 1.4 seconds to start a machine of this size.
 
-**Players notice more than the gate.** After virtax has copied a machine, each page of its memory is slow to touch once, and Java touches much of it all the time. Amoeba has the memory written down [before the gate is shut](pause.md#one-at-a-time), so the worlds are slow already then. Of 20 ticks a second they made:
+**Players notice more than the gate.** After virtax has copied a machine, each page of its memory is [slow to touch once](virtax-notes.md#memory-after-a-point), and Java touches much of it all the time. Amoeba has the memory written down [before the gate is shut](pause.md#one-at-a-time), so the worlds are slow already then. Of 20 ticks a second they made:
 
 | | For how long | Ticks a second |
 |---|---|---|
@@ -49,7 +49,38 @@ The gate is shut longer than in [the pause test](pause.md), because virtax takes
 
 Then they make up for it, faster than 20 a second, and 21 to 25 seconds after the division every world was at 20 again.
 
-**With more to do it is worse.** @@
+## Worlds that are too much for one machine
+
+This is what a division is for. Each world gets 400 more cows at a time, until one machine no longer keeps up. With 1,200 in each it made 9.5 to 10.2 ticks a second, and not 20. Then it is divided. `python3 e2e/minecraft.py ports 6 400`, three times on `amoeba-2`, 27 December 2026, the server quiet each time ([`m30/load.txt`](evidence/m30/load.txt)). Ticks a second of each world, in the three runs:
+
+| | For how long | World one | World two | World three | World four |
+|---|---|---|---|---|---|
+| **Before**, in one machine | 15 s | 9.5, 8.6, 9.0 | 11.7, 9.6, 10.4 | 9.9, 10.0, 9.7 | 9.7, 9.7, 9.8 |
+| while the machine is searched for random generators | 26.5, 25.9, 22.6 s | 8.5, 9.5, 8.3 | 8.7, 8.7, 10.0 | 7.9, 9.2, 8.5 | 8.5, 8.9, 8.2 |
+| while its memory is written down | 4.3, 5.7, 3.9 s | 1.0, 0.7, 0.9 | 0.9, 0.8, 0.8 | 0.8, 0.8, 1.0 | 0.9, 0.8, 0.9 |
+| from then until the gate is open | 1.4, 2.0, 1.7 s | the same | the same | the same | the same |
+| 0 to 10 s after it | 10 s | the same | the same | the same | the same |
+| 10 to 20 s after it | 10 s | 2.9, 1.0, 2.6 | 4.7, 3.9, 2.3 | 1.2, 2.2, 3.0 | 3.4, 3.6, 3.3 |
+| 20 to 30 s after it | 10 s | 10.4, 7.1, 12.4 | 12.4, 9.6, 6.7 | 8.1, 9.4, 13.4 | 11.1, 8.2, 7.0 |
+| 30 to 40 s after it | 10 s | 20.9, 19.4, 14.3 | 23.3, 18.0, 10.3 | 19.7, 19.6, 16.9 | 19.3, 15.4, 10.9 |
+| **After**, in two machines | 15 s | **20.0, 16.9, 20.0** | **20.0, 20.0, 15.6** | **20.0, 13.8, 20.0** | **20.0, 20.0, 20.0** |
+
+**From about 10 ticks a second to 20.0, 17.7 and 18.9, and nobody had to come in again.** "After" is two to three minutes after the division, when the game had stopped the copies nobody is in. Two such worlds are just about what two processors can do, so in two of the three runs not every world reached 20.
+
+**The way there is hard on the players.** For 16 to 18 seconds the worlds almost stand still, and for about 10 more they are slower than before. Nobody is disconnected, but the longest that any player heard nothing was 3.9, 4.8 and 4.5 s. The gate itself was shut for 1.1, 1.6 and 1.4 s of that. A server says how old its world is every 20 ticks, so at one tick a second one answer covers 20 seconds: "the same" means that these phases cannot be told apart.
+
+**Nearly all of it is the cost of copying memory, and not of dividing.** With `point` in place of `ports` nothing is divided and Amoeba has no part at all. virtax takes one point of the same machine, as it would for a backup:
+
+| Ticks a second, all four worlds, in three runs | For how long | |
+|---|---|---|
+| before it | 10 s | 8.1 to 11.2 |
+| while it is written down | 5.3, 3.4, 3.6 s | 1.0 to 3.8 |
+| 0 to 10 s after it | 10 s | 1.0 to 2.7 |
+| 10 to 20 s after it | 10 s | 6.3 to 10.6 |
+| 20 to 40 s after it | 20 s | 9.0 to 12.3 |
+
+One copy makes the worlds slow for about 15 seconds. A division takes two, one ahead of the gate and one behind it, and is about 10 seconds longer. What makes the memory slow, and how to see it without a game, is in [virtax-notes.md](virtax-notes.md#memory-after-a-point).
+
 
 ## What to know
 
