@@ -206,6 +206,8 @@ struct Caller {
     doubted: Option<Instant>,
     /// By how much her clock may be behind that of the one who answered them.
     early: Duration,
+    /// When they are let in, if it is too early for her now.
+    due: Option<Instant>,
 }
 
 /// What a member's refusal means.
@@ -313,6 +315,13 @@ fn early(answered: Clock, hers: Clock) -> Duration {
     u64::try_from(behind).ok().filter(|it| *it > 0).map_or(Duration::ZERO, |it| Duration::from_micros(it) + MARGIN)
 }
 
+/// How long it is until a member's clock has passed the moment when a caller was answered by another, so long `ago`. What
+/// she says before that is older than what they were told, and their kernel throws it away. After that it is also the
+/// caller's minute for her.
+fn too_early(answered: Clock, hers: Clock, ago: Duration) -> Duration {
+    early(answered, hers).saturating_sub(ago)
+}
+
 /// Newcomers of which groups have to wait, while a member divides.
 enum Halt {
     /// All she has: it is not decided yet which go.
@@ -379,6 +388,7 @@ impl Coming {
             refused: 0,
             doubted: None,
             early: Duration::ZERO,
+            due: None,
         };
         let caller = self.callers.entry(flow).or_insert_with(fresh);
         if caller.wants.is_none() {
@@ -540,7 +550,7 @@ impl Daemon {
     }
 
     /// Passes on what a caller has said to the member who has their group. Whoever names none is the first machine's.
-    fn let_in(&self, programs: &mut Programs, coming: &mut Coming, door: u32, flow: &Flow) -> bool {
+    fn let_in(self: &Arc<Self>, programs: &mut Programs, coming: &mut Coming, door: u32, flow: &Flow) -> bool {
         let Some((caller, group)) = coming.callers.get(flow).and_then(|it| Some((it, it.wants?))) else { return false };
         if caller.passed_on {
             return false;
@@ -549,6 +559,20 @@ impl Daemon {
         let home = known.unwrap_or_else(|| programs.emptiest(door));
         if coming.waits(door, group, home) {
             return false;
+        }
+        if let Some((answered, hers)) = self.clocks_between(programs, flow, home) {
+            // They have acknowledged the answer. When nobody knows how long that took them, it was before they spoke.
+            let ago = programs.dialed_ago(flow).map(|(ago, way)| Duration::from_micros((ago - way).max(0) as u64));
+            let (now, wait) =
+                (Instant::now(), too_early(answered, hers, ago.unwrap_or_else(|| caller.since.elapsed())));
+            if !wait.is_zero() {
+                let caller = coming.callers.get_mut(flow).expect("still there");
+                if caller.due.is_none_or(|due| due <= now) {
+                    caller.due = Some(now + wait);
+                    self.let_in_after(wait, door, *flow);
+                }
+                return false;
+            }
         }
         let (home, group) = match known {
             Some(home) => (home, group),
@@ -584,6 +608,39 @@ impl Daemon {
         true
     }
 
+    fn let_in_after(self: &Arc<Self>, wait: Duration, door: u32, flow: Flow) {
+        let daemon = self.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(wait).await;
+            let let_in = {
+                let (mut programs, mut coming) = (daemon.programs(), daemon.coming());
+                daemon.let_in(&mut programs, &mut coming, door, &flow)
+            };
+            if let_in {
+                daemon.play(&[flow]);
+            }
+        });
+    }
+
+    /// The clock of the one who told this caller the time when they dialed, and that of the member who gets them now. `None`
+    /// if one of them is not known.
+    fn clocks_between(&self, programs: &Programs, flow: &Flow, to: u32) -> Option<(Clock, Clock)> {
+        let door = programs.member(to)?.door;
+        let ago = programs.dialed_ago(flow).map(|(ago, _)| Duration::from_micros(ago.unsigned_abs()));
+        let tended = self.tended();
+        let family = tended.values().find(|it| it.clocks.contains_key(&to));
+        let answered = family
+            .and_then(|it| it.answered_before(ago, Instant::now()))
+            .or_else(|| programs.hearing(door).first().copied())
+            .unwrap_or(door);
+        // Nothing is unsure about one clock.
+        if answered == to {
+            return Some((SAME, SAME));
+        }
+        let clocks = &family?.clocks;
+        clocks.get(&answered).copied().zip(clocks.get(&to).copied())
+    }
+
     /// There is no room for this caller now. They say their words again, unless they were told that we have heard them.
     fn turn_away(&self, programs: &Programs, coming: &mut Coming, flow: &Flow) {
         self.turned_away.fetch_add(1, Ordering::Relaxed);
@@ -604,23 +661,10 @@ impl Daemon {
 
     fn pass_on(&self, programs: &Programs, flow: &Flow, caller: &mut Caller, to: u32) {
         let Some((she, mtu)) = programs.member(to).zip(mtu_of(to)) else { return };
-        let (dialed, now) = (programs.dialed_ago(flow), programs.hearing(she.door).first().copied());
-        let (one, clocks) = {
-            let tended = self.tended();
-            let ago = dialed.map(|(ago, _)| Duration::from_micros(ago.unsigned_abs()));
-            let before = tended
-                .values()
-                .find(|it| it.clocks.contains_key(&to))
-                .and_then(|it| it.answered_before(ago, Instant::now()));
-            let answered = before.or(now).unwrap_or(she.door);
-            let clock = |tap| tended.values().find_map(|tended| tended.clocks.get(&tap).copied());
-            // Nothing is unsure about one clock.
-            (to == answered, if to == answered { Some((SAME, SAME)) } else { clock(answered).zip(clock(to)) })
-        };
-        if let Some((answered, hers)) = clocks.filter(|_| !one) {
-            caller.early = caller.early.max(early(answered, hers));
-        }
-        let later = clocks.zip(dialed).map(|((answered, hers), (ago, way))| later(answered, hers, ago, way));
+        let clocks = self.clocks_between(programs, flow, to);
+        caller.early = caller.early.max(clocks.map_or(Duration::ZERO, |(answered, hers)| early(answered, hers)));
+        let later =
+            clocks.zip(programs.dialed_ago(flow)).map(|((answered, hers), (ago, way))| later(answered, hers, ago, way));
         let frames: Vec<_> = caller.packets(later).iter().flat_map(|packet| cut(packet, she.hardware, mtu)).collect();
         caller.frames = frames.len() as u32;
         for frame in frames {
@@ -684,7 +728,7 @@ impl Daemon {
     }
 
     /// Lets in whoever had to wait and need not any more.
-    pub fn let_all_in(&self, family: &Family) {
+    pub fn let_all_in(self: &Arc<Self>, family: &Family) {
         let here = family.address.octets();
         let let_in: Vec<Flow> = {
             let (mut programs, mut coming) = (self.programs(), self.coming());
@@ -835,7 +879,7 @@ impl Daemon {
     }
 
     /// Nobody has to wait any more.
-    pub fn halt_nobody(&self, family: &Family) {
+    pub fn halt_nobody(self: &Arc<Self>, family: &Family) {
         if family.asks.is_some() {
             self.coming().halted.remove(&family.door());
             self.let_all_in(family);
@@ -844,7 +888,7 @@ impl Daemon {
 
     /// The first machine is about to be one like any other. Whoever has said half of their words to us by now has to have
     /// them with her before she hears the other half: of that alone she knows no connection.
-    pub async fn hand_over(&self, family: &Family) -> Result<()> {
+    pub async fn hand_over(self: &Arc<Self>, family: &Family) -> Result<()> {
         let Some(asks) = &family.asks else { return Ok(()) };
         let (door, start) = (family.door(), Instant::now());
         self.coming().halted.insert(door, Halt::Over);
@@ -1201,6 +1245,17 @@ mod tests {
             caller.waits_for_a_sign(said)
         };
         assert!(!unknown() && !unknown(), "there may be something before it that nobody heard");
+    }
+
+    #[test]
+    fn a_caller_waits_until_her_clock_has_passed_the_moment_when_they_were_answered() {
+        let clock = |behind, unsure| Clock { behind, unsure };
+        let (mother, daughter, ms) = (clock(0, 5_000), clock(150_000, 5_000), Duration::from_millis);
+        assert_eq!(too_early(mother, daughter, ms(0)), ms(160) + MARGIN);
+        assert_eq!(too_early(mother, daughter, ms(100)), ms(60) + MARGIN);
+        assert_eq!(too_early(mother, daughter, ms(400)), Duration::ZERO);
+        assert_eq!(too_early(daughter, mother, ms(0)), Duration::ZERO, "her clock is ahead");
+        assert_eq!(too_early(SAME, SAME, ms(0)), Duration::ZERO, "it was her");
     }
 
     #[test]

@@ -7,7 +7,7 @@
 //                                                       so many: whoever falls behind makes the rest later. Only the sum is
 //                                                       said. With LONG every other one has so many bytes behind the name,
 //                                                       with FROM they come from the ports after that, one after the other.
-//                                                       `late` is when those who took over 300 ms dialed, were answered and were served
+//                                                       `late` is when those who took over 150 ms dialed, were answered and were served
 //   node words.mjs ADDRESS PORT never MANY SECONDS      so many callers with a name of 7,900 letters that does not end
 //   node words.mjs ADDRESS PORT busy MANY               so many callers at once, and one who says it slowly after them
 import { connect } from 'node:net';
@@ -88,7 +88,7 @@ if (what === 'each') {
     const wait = start + n * 1000 / rate - Date.now(); if (wait > 0) await pause(wait);
     const one = (async () => {
       const it = await call('steady', n % 2 ? [size ? long(n % 50, size) : ask(n % 50)] : ['GET /ro', `om/${n % 50} HTTP/1.1\r\n\r\n`], { wait: n % 2 ? 0 : 5, from: from ? from + n : undefined });
-      sum.calls++; took.push(it.ms); if (it.ms > 300) late.push([it.at, it.answered, it.at + it.ms]);
+      sum.calls++; took.push(it.ms); if (it.ms > 150) late.push([it.at, it.answered, it.at + it.ms]);
       if (n % 2 && size ? heard(it, n % 50) : served(it, n % 50)) sum.served++; else if (sum.failed.length < 10) sum.failed.push(it);
     })();
     open.add(one); one.then(() => open.delete(one));
