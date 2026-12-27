@@ -68,6 +68,10 @@ pub struct Family {
     /// Daughters who are gone and whose mothers have not been told.
     #[serde(default)]
     pub gone: Vec<Member>,
+    /// Its members keep something that has to last. What a daughter's groups changed since her division is only with her,
+    /// so she goes only when somebody orders it who has been told so, and no group is forgotten.
+    #[serde(default)]
+    pub stateful: bool,
 }
 
 /// What a connection belongs to.
@@ -136,6 +140,12 @@ impl Family {
     /// The group a connection belongs to, if any.
     pub fn group_of(&self, flow: &Flow) -> Option<usize> {
         self.groups.iter().position(|group| group.ports.contains(&flow.port()))
+    }
+
+    /// The ports whose connections go each their own way.
+    pub fn alone(&self) -> impl Iterator<Item = &u16> {
+        let grouped = |port: &u16| self.groups.iter().any(|group| group.ports.contains(port));
+        self.ports.iter().filter(move |port| !grouped(port) && !self.asks_at(**port))
     }
 
     /// Whether newcomers say at this port what group they want.
@@ -231,7 +241,18 @@ pub mod tests {
     pub fn family() -> Family {
         let members = vec![member("mch_a", 3, DOOR, 0), member("mch_b", 5, DAUGHTER, 1)];
         let (address, net, ports) = (members[0].address, "eth0".into(), [7000].into());
-        Family { address, net, ports, groups: vec![], asks: None, members, watch: None, divisions: 1, gone: vec![] }
+        Family {
+            address,
+            net,
+            ports,
+            groups: vec![],
+            asks: None,
+            members,
+            watch: None,
+            divisions: 1,
+            gone: vec![],
+            stateful: false,
+        }
     }
     fn socket(here: u8, port: u16) -> Socket {
         let address = |last| Ipv4Addr::new(10, 64, 0, last);
@@ -274,6 +295,7 @@ pub mod tests {
         assert!(can(&[7000, 7001]) && can(&[80, 80]) && can(&[7000, 80, 80]));
         assert!(!can(&[7000, 80]));
         assert_eq!((family.groups_of(DOOR), family.groups_of(DAUGHTER)), (vec![0, 1], vec![]));
+        assert_eq!(family.alone().collect::<Vec<_>>(), [&80]);
     }
 
     #[test]
@@ -312,6 +334,7 @@ pub mod tests {
         text.as_object_mut().unwrap().remove("asks");
         text.as_object_mut().unwrap().remove("divisions");
         text.as_object_mut().unwrap().remove("gone");
+        text.as_object_mut().unwrap().remove("stateful");
         text["members"][0].as_object_mut().unwrap().remove("division");
         assert_eq!(serde_json::from_value::<Family>(text).unwrap(), Family { divisions: 0, ..family() });
     }

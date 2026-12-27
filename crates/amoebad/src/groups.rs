@@ -4,6 +4,7 @@
 
 use std::cmp::Reverse;
 use std::collections::BTreeSet;
+use std::fmt::{self, Display, Formatter};
 use std::str::FromStr;
 
 use anyhow::{Context, Error, Result, ensure};
@@ -22,6 +23,14 @@ pub struct Group {
     /// It stays with the first machine, always.
     #[serde(default)]
     pub pinned: bool,
+}
+
+/// As the owner named it.
+impl Display for Group {
+    fn fmt(&self, out: &mut Formatter) -> fmt::Result {
+        let ports: Vec<String> = self.ports.iter().map(ToString::to_string).collect();
+        out.write_str(&ports.join(","))
+    }
 }
 
 /// Groups as the owner names them: `7000`, `7000,7001` for one group at two ports, `7000-7007` for eight groups.

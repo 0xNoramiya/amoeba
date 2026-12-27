@@ -1,0 +1,14 @@
+# python3 e2e/state.py lost, 27 December 2026 11:42 UTC, on amoeba, 8 processors, virtax 0.1.23, daemon of b330045, before --stateful
+ 13.096s  the rooms are mch_f54925604635eefd00bc, at 10.64.0.2
+ 13.204s  mch_f54925604635eefd00bc is the first of a family at 10.64.0.2
+ 19.491s  pass: half of the rooms move, and every caller counts on without a step missing: {'r0': 56, 'r1': 56, 'r2': 56, 'r3': 52, 'r4': 52, 'r5': 52, 'r6': 52, 'r7': 56}
+ 19.573s  pass: each number is on the disk of one of them: ['r3', 'r4', 'r5', 'r6']
+ 19.631s  pass: newcomers find every room as it was left
+ 22.183s  pass: the watch retires a daughter nobody calls
+ 22.260s  pass: the watch has retired her: what her rooms counted since the division is lost, and only that: {'r3': 37, 'r4': 37, 'r5': 37, 'r6': 37}
+ 28.254s  pass: half of the rooms move, and every caller counts on without a step missing: {'r0': 114, 'r1': 114, 'r2': 114, 'r3': 70, 'r4': 70, 'r5': 70, 'r6': 70, 'r7': 114}
+ 28.352s  pass: each number is on the disk of one of them: ['r3', 'r4', 'r5', 'r6']
+ 28.427s  pass: newcomers find every room as it was left
+ 31.461s  mch_e5c6d30111ac3f5a9cfb is retired
+ 31.520s  pass: the owner has retired her: what her rooms counted since the division is lost, and only that: {'r3': 37, 'r4': 37, 'r5': 37, 'r6': 37}
+pass
