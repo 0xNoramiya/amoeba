@@ -1,4 +1,4 @@
-# `python3 e2e/much.py`, 27 December 2026, 15:06 to 15:21 UTC, on amoeba: 8 processors, virtax 0.1.23, rules 12. Four programs with 2,048 MiB of memory each,
+# `python3 e2e/much.py`, 27 December 2026, 15:14 to 15:21 UTC, on amoeba: 8 processors, virtax 0.1.23, rules 12. Four programs with 2,048 MiB of memory each,
 # which draw random numbers with `getrandom` of glibc 2.43 (Ubuntu 26.04). It draws them without a call to the kernel, from memory that a fork would wipe.
 
 == the guest service of 424e7df, which looks for that memory in the daughter as well: FAIL
