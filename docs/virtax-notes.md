@@ -9,7 +9,7 @@ virtax itself is not patched.
 
 - **Points.** A division is a point of the mother and a machine started from it, both through the Rust SDK. The call for a capture comes back after 2 ms. The mother is stopped for a moment ([how long](#what-a-division-rests-on)) and then runs on. A second point, taken before anybody has to wait, keeps the one that counts small.
 - **A guest service.** `newborn` is told `after-start-from-point`. It gives the daughter the family's address, and makes the OpenSSL and BoringSSL generators in her programs draw from new seeds.
-- **The taps.** Two tcx programs sit in front of virtax's own at each tap. They decide which member a packet belongs to, and change its hardware addresses and nothing else. virtax's program judges what leaves after them, and sees honest packets of the first machine.
+- **The taps.** Two tcx programs sit in front of virtax's own at each tap. They decide which member a packet belongs to, and change its hardware addresses and nothing else. virtax's program judges what leaves after them, and sees honest packets of the first machine. 27 December 2026: virtax does not offer this place officially, and boxd told us it plans tc plug points in the network path, which would suit the programs better.
 
 ## What a division rests on
 

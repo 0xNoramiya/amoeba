@@ -118,7 +118,7 @@ sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba /etc/syst
 4. **Open.** The moving connections are hers from here on, and what was held is passed on.
 5. **Reap.** Each half's copies of the other's connections are reset.
 
-Two eBPF programs at each machine's tap decide which half a packet belongs to. They change its hardware addresses and nothing else. If anything fails before the gate opens, the daughter is destroyed and the mother goes on with everyone.
+Two eBPF programs at each machine's tap decide which half a packet belongs to. They change its hardware addresses and nothing else. They sit in front of virtax's own program, a place virtax does not offer officially. boxd told us it plans tc plug points in the network path, which would suit them better. If anything fails before the gate opens, the daughter is destroyed and the mother goes on with everyone.
 
 Without the gate, 30 of 30 connections that talked were lost, each time: they had heard answers the daughter does not know she gave. So it goes for [each step that was left out](docs/divide.md#without-a-step). The gate is also a TLA+ model (`make model`): no broken connection in 195,777 states, and one after seven steps without the gate.
 
