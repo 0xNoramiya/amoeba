@@ -3,13 +3,14 @@
 """One room, all of whose players go on in the same world when its machine divides. The program does that, not Amoeba:
 demo/arena/one-world.js. The swarm notices when two players are told of different worlds in the same tick (`disagree`).
   . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/one_world.py WHAT
-  grow [PLAYERS [MACHINES]]     (2000, 8) it divides until there are so many machines
-  late [PLAYERS [MACHINES]]     the same, but she who divides goes on only when the division is over, and not as soon as she is copied
+  grow [PLAYERS [MACHINES [APART]]]     (2000, 8, 0) it divides until there are so many machines, with so many seconds between
+                                two divisions: virtax takes longer for a point soon after another, so times are compared with 20
+  late [PLAYERS [MACHINES [APART]]]     the same, but she who divides goes on only when the division is over, and not as soon as she is copied
   trouble                       the call between two halves breaks for some seconds, then a daughter dies, and one retires
 """
 import statistics, sys, time
 from lab import *
-what = sys.argv[1]; PLAYERS, MACHINES = (int(it) for it in (sys.argv[2:] + ['2000', '8'][len(sys.argv) - 2:])) if what in ('grow', 'late') else (400, 3)
+what = sys.argv[1]; PLAYERS, MACHINES, APART = (int(it) for it in (sys.argv[2:] + ['2000', '8', '0'][len(sys.argv) - 2:])) if what in ('grow', 'late') else (400, 3, 0)
 if what not in ('grow', 'late', 'trouble'): sys.exit(f'no such test: {what}')
 def world(m): return json.loads(inside(m, 'wget', '-qO-', 'http://127.0.0.1:7000/world'))
 def until(what, sees, wait=15):
@@ -36,7 +37,7 @@ with Arena('one-world-' + what, one_world=True, late=what == 'late') as lab:
     alone = rate(); one('one machine, one world')
     while len(members := lab.members()) < MACHINES:
         for m in members[:MACHINES - len(members)]:
-            first = len(swarm.said); d = amoeba('divide', m)
+            time.sleep(APART); first = len(swarm.said); d = amoeba('divide', m)
             joined = until('she is in', lambda: (it := world(d['daughter']))['linked'] and it); said = swarm.said[first:] + look(3)
             # Each player's longest wait for a new tick, by who has them now.
             waits, hers = {}, lab.hers(d['daughter']); [waits.update({port: max(ms, waits.get(port, 0))}) for it in said for port, ms in it.get('waited', [])]
