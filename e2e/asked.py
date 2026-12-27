@@ -146,11 +146,11 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         def late(at=None):
             """Divides while they come, so that the minute turns for her so long after the beginning, or else not meanwhile. When the last who waited was served, counted from the opening."""
             left = turns(lab.mother) - time.monotonic(); time.sleep((left - at - 1) % 60 if at else left + 1 if left < 10 else 0); was, looks = refused(lab.mother), []
-            for _ in range(5): t = time.time(); it = inside(lab.outside, 'date', '+%s%3N'); looks.append((time.time() - t, int(it) / 1000 - (t + time.time()) / 2))
+            for _ in range(5): t = time.time(); it = inside(lab.outside, 'node', '-p', 'Date.now()'); looks.append((time.time() - t, int(it) / 1000 - (t + time.time()) / 2))
             if at: time.sleep((turns(lab.mother) - time.monotonic() - at - 1) % 60)
-            steady = going('steady', 200, 4); time.sleep(1); d = divided(lab.mother); opened = time.time() + min(looks)[1] - sum(ms for step, ms in d['steps'] if step in ('told', 'reap', 'release')) / 1000
-            it = json.loads(steady.communicate()[0]); lab.is_('every call was served', it['served'] == it['calls'] == 800, {k: it[k] for k in ('calls', 'served', 'p50', 'p99', 'slowest', 'failed')}); after = sorted(round(served - opened * 1000) for _, served in it['late']); gate = d['gate_shut_ms']
-            say(f"{len(after)} calls took over 300 ms, the gate was shut for {gate:.0f}. When they were served, counted from the opening: {after[::max(1, len(after) // 10)]} ms"); lab.is_('the gate was shut long enough to tell', gate > 400 and len(after) > 20)
+            steady = going('steady', 200, 8); time.sleep(1); d = divided(lab.mother); opened = time.time() + min(looks)[1] - sum(ms for step, ms in d['steps'] if step in ('told', 'reap', 'release')) / 1000
+            it = json.loads(steady.communicate()[0]); lab.is_('every call was served', it['served'] == it['calls'] == 1600, {k: it[k] for k in ('calls', 'served', 'p50', 'p99', 'slowest', 'failed')}); after = sorted(round(served - opened * 1000) for _, served in it['late']); gate = d['gate_shut_ms']
+            say(f"{len(after)} calls took over 300 ms, the gate was shut for {gate:.0f}. When they were served, counted from the opening: {after[::max(1, len(after) // 10)]} ms"); lab.is_('the gate was shut long enough to tell', gate > 400 and len(after) > 20 and after[-1] > -100)
             return d, after[-1], refused(d['daughter']) - was
         adopt(); two = Swarm(lab, 4, '--rooms', '4'); two.all_there(); d, last, _ = late(); gate = d['gate_shut_ms']; lab.is_('whoever waited is served as soon as the gate is open', last < gate / 2, f'the last {last} ms after it')
         # Who dialed behind the gate has the mother's word. When the minute turned for her in that time, the daughter does not believe it before it has turned for her too.
