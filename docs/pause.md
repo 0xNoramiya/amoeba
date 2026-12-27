@@ -3,7 +3,9 @@
 
 While a machine divides, the callers who move hear nothing from the moment the gate shuts until their new machine speaks to them. This is how long that takes, what it is made of, and what was tried to shorten it.
 
-All numbers are from `e2e/pause.py` on `amoeba`: 8 processors, 32 GiB, itself a virtual machine, so virtax's machines run one level deeper than they would on a server of your own. 200 callers in a machine on the same server ask without a pause, and the server says something of its own on each connection four times a second; in each of 20 divisions 100 of them move. Milliseconds, over all callers of all runs, 25 December 2026.
+**The figures in the README are in [The last measurement](#the-last-measurement), from the server `amoeba-2`.** What comes before is how it got there, on `amoeba`.
+
+All numbers are from `e2e/pause.py`. `amoeba` has 8 processors and 32 GiB, `amoeba-2` has 16 and as much memory. Both are virtual machines themselves, so virtax's machines run one level deeper than they would on a server of your own. 200 callers in a machine on the same server ask without a pause, and the server says something of its own on each connection four times a second; in each of 20 divisions 100 of them move. Milliseconds, over all callers of all runs, 25 December 2026.
 
 | | | p50 | p99 | worst |
 |---|---|---|---|---|
@@ -37,7 +39,7 @@ Since then a division also looks after groups (`docs/divide.md`). Measured once 
 
 The 569 are one slow division of the 20, in which virtax took 488 ms to start the daughter instead of 276. Without it the worst is 410.
 
-And with the code as it is now, on the same day. These are the figures in the README. Now the test also has 10 runs (3 with 2,000 connected) that are as long as one with a division, and in which nothing divides (`docs/evidence/m12/pause-200.txt`, `pause-2000.txt`):
+And with the code of `v0.1.0`, on the same day. From here on the test also has 10 runs (3 with 2,000 connected) that are as long as one with a division, and in which nothing divides (`docs/evidence/m12/pause-200.txt`, `pause-2000.txt`):
 
 | | | p50 | p99 | worst |
 |---|---|---|---|---|
@@ -49,6 +51,46 @@ And with the code as it is now, on the same day. These are the figures in the RE
 | | stayed | 363 | 551 | 568 |
 | | nothing divides | 107 | 151 | 205 |
 | | gate shut | 594 | 607 | 607 |
+
+### The last measurement
+
+27 December 2026, on `amoeba-2`, since the host of `amoeba` was busy. The final code and the older `b8eeff6` were measured in turn, because one run on `amoeba` the night before had been slower ([below](#what-is-left)). Before each run and during it [`e2e/quiet.py`](../e2e/quiet.py) looked whether the host left the server its processors: none was missing. All output is in [`m21`](evidence/m21).
+
+200 connected, 100 moving, 20 divisions each, in the order in which they ran:
+
+| | | p50 | p99 | worst |
+|---|---|---|---|---|
+| `b8eeff6` | moved | 419 | 484 | 491 |
+| | stayed | 44 | 65 | 66 |
+| | nothing divides | 16 | 27 | 28 |
+| | gate shut | 406 | 457 | 457 |
+| final code | moved | 407 | 483 | 484 |
+| | stayed | 46 | 86 | 94 |
+| | nothing divides | 15 | 29 | 30 |
+| | gate shut | 395 | 464 | 464 |
+| final code, again | moved | 417 | 488 | 491 |
+| | stayed | 48 | 105 | 106 |
+| | nothing divides | 17 | 51 | 51 |
+| | gate shut | 399 | 459 | 459 |
+| `b8eeff6`, again | moved | 406 | 470 | 471 |
+| | stayed | 44 | 98 | 101 |
+| | nothing divides | 15 | 30 | 31 |
+| | gate shut | 390 | 447 | 447 |
+
+2,000 connected, 1,000 moving, 6 divisions each:
+
+| | | p50 | p99 | worst |
+|---|---|---|---|---|
+| `b8eeff6` | moved | 857 | 1,026 | 1,053 |
+| | stayed | 333 | 525 | 526 |
+| | nothing divides | 106 | 149 | 150 |
+| | gate shut | 609 | 624 | 624 |
+| final code | moved | 842 | 991 | 1,021 |
+| | stayed | 351 | 513 | 533 |
+| | nothing divides | 93 | 160 | 162 |
+| | gate shut | 593 | 614 | 614 |
+
+Between the two versions there is no difference that the next run would not turn around. With 200 connected `amoeba-2` is some 30 ms slower than `amoeba` was: virtax starts the daughter in 327 ms there and in 294 here. The README has the second run of the final code, the slower of the two.
 
 ## What it is made of
 
@@ -95,15 +137,38 @@ The last line has one slow run of 20 in it, in which virtax took 471 ms to start
 - **A division that is called off** takes longer to be forgotten than the others. What the mother says behind her gate is not held, since her daughter says all of it herself. If there is no daughter in the end, the callers wait for the mother's own timer: after a gate that was shut for 10 seconds they had heard nothing for 13.3. It has been 5 seconds at most since.
 - **Between the search and the capture a program may make a new generator**, in a process or a thread that starts just then. Its copy in the daughter draws the same numbers until a second search in the background has found it.
 
+## Rooms with callers from outside
+
+Sixteen rooms behind one port, divided three times in four minutes, while players from a runner of GitHub's come and stay. Each player is told 30 times a second where they are, so the number of players sets the number of packets. The first line is from 26 December, when nobody had looked at that number. The other three ran one after the other on 27 December ([`m13/outside.txt`](evidence/m13/outside.txt), [`m21/outside-rooms.txt`](evidence/m21/outside-rooms.txt)).
+
+| Server | Players | Packets a second out, most | Dropped before the card | Gates shut for, ms | The longest any player heard nothing |
+|---|---|---|---|---|---|
+| `amoeba` | 1,060 | 13,300, in other runs with as many | not counted | 600, 2,600, 3,306 | 27 s |
+| `amoeba-2` | 240 | 7,405 | 0 | 570, 533, 462 | 0.73 s, in a division |
+| `amoeba-2` | 320 | 9,844 | 0 | 470, 442, 471 | 0.56 s, in a division |
+| `amoeba-2` | 1,060 | 14,667 | 267,061 | 657, 1,674, 1,821 | 15.8 s, almost two minutes after the last division |
+
+Nobody was lost in any of them, and no room was split.
+
+**Below what the server lets out, the silence is the division's own**: a gate that is shut for half a second, and the way there and back. **Above it, packets are dropped before the card**, with or without a division, and whoever loses some waits for the kernel to send them again, each time twice as long. The long silences are not those of the gates: the longest one began when nothing had divided for almost two minutes.
+
+Short calls went on beside the players, ten a second to a program in the machine and ten to the same program on the server itself, with no machine and no Amoeba before it. All were served in the three runs on `amoeba-2`:
+
+| Players | In the machine, p50, p99, slowest | On the server itself |
+|---|---|---|
+| 240 | 362, 392, 1,307 ms | 361, 384, 399 ms |
+| 320 | 298, 319, 949 ms | 299, 319, 379 ms |
+| 1,060 | 660, 3,087, 64,241 ms | 715, 2,531, 3,967 ms |
+
 ## What is left
 
 Starting a machine from a point, and waiting for the point to be ready, is virtax's. On a server that is not a virtual machine itself both are probably shorter: virtax's README gives 90 ms for a start from a point, where we see 273. We have not measured it. Three changes that shorten these two steps are in virtax's main branch since 25 December and in no release yet: pull requests 2137, 2140 and 2160 ([`docs/virtax-notes.md`](virtax-notes.md)). We stay with 0.1.21 and have not tried them.
 
-virtax's live Move holds a machine still for 31 ms at the median, by its own figures. Why that is another thing, and measured in another way, is in the [README](../README.md#move-and-amoeba).
+virtax's live Move holds a machine still for 31 ms at the median, by its own figures. Why that is another thing, and measured in another way, is in [`move.md`](move.md).
 
 **Traffic from outside slows the server's disk.** In two runs with callers from outside a probe wrote 4 KiB and synced it, over and over. In 124 stretches of five seconds `eth0` passed more than 5,000 packets a second each way, and `fsync` took 105 ms: that is the middle one of their medians, and 138 the highest. In 167 stretches without traffic the highest was 4.0 ([`m13/disk.txt`](evidence/m13/disk.txt)). virtax writes a point down before the gate can open, so gates that are shut for half a second among callers on the same server were shut for up to 3.3 there ([`m13/outside.txt`](evidence/m13/outside.txt)). Why network and disk get in each other's way is below what we can see from inside a boxd machine.
 
-**The server's way out is narrow.** `eth0` never passed more than 13,300 packets a second (`m13/disk.txt`). What came faster waited 75 ms in its queue, and when that was full it was dropped. Whoever loses packets there waits for the kernel to send them again.
+**The server's way out is narrow.** `eth0` of `amoeba` never passed more than 13,300 packets a second (`m13/disk.txt`), and that of `amoeba-2` 14,667. What came faster waited 75 ms in its queue, and when that was full it was dropped. [What that does to players](#rooms-with-callers-from-outside) is above.
 
 **A server that shares its processors.** `amoeba` is a virtual machine, and on the evening of 26 December its host gave much of it to others. From 19:03 UTC on up to 85% of the processors' time was missing ("steal"), and one read of 4 KiB from the disk took 23.9 seconds. A soak was under way ([`m19/soak-busy-host.txt`](evidence/m19/soak-busy-host.txt)). Its first 400 divisions were as always. Of all 1,000, 22 were called off since the daughter was not ready within 5 seconds, two never began since virtax did not answer or the machine still stood paused, and five had a step afterwards that took too long. By the rule of the test that is a failure. None of its 800 connections was lost, nor of 916,626 short ones, and nobody was told a wrong byte. The longest silence was 11.2 seconds.
 

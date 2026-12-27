@@ -1,0 +1,61 @@
+# The soak. amoeba-2: 16 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.21 with its pool in a file.
+
+# make soak, 27 December 2026 03:05 UTC, on amoeba-2, 16 processors, daemon of e6518f6, tests of e6518f6
+# 03:05:37 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+bash deploy/install.sh
+    Finished `release` profile [optimized] target(s) in 0.08s
+bash rig/images.sh > /dev/null
+python3 e2e/soak.py 
+# 2026-12-27 03:05:40 UTC, kernel 6.18.0-boxd6, 16 processors; /var/tmp is ext4 on /dev/vda (rw,relatime)
+# dirty_background_ratio 10, dirty_ratio 20, dirty_background_bytes 0, dirty_bytes 0, dirty_expire_centisecs 3000, dirty_writeback_centisecs 500
+# virtax_host 0.1.21, abi=2, copies_outside_locks=Y; put_away in virtax's worker.toml: not set
+  0.062s  1000 divisions in 4 families, seed 1; 0 layers in 0 regions, 0 MiB; the daemon has 42 MiB and 25 files; pool free 64 GiB
+  9.181s  mother mch_1afa8a4da110826b7d5f at 10.64.0.3, callers mch_d11de8a6c252eca8b417
+  9.207s  mother mch_1c9738e4efca678e80ba at 10.64.0.2, callers mch_4db36e4d14d5261aeeef
+  9.251s  mch_1afa8a4da110826b7d5f is the first of a family at 10.64.0.3
+  9.347s  mch_1c9738e4efca678e80ba is the first of a family at 10.64.0.2
+  9.391s  mother mch_6cb0e0348dbad76c5cb5 at 10.64.0.6, callers mch_d48fe39b229a0b2813d4
+  9.468s  mch_6cb0e0348dbad76c5cb5 is the first of a family at 10.64.0.6
+ 11.737s  mother mch_f0f2780c5f4ba5b509c2 at 10.64.0.8, callers mch_a1d8e3921e79e45a6179
+ 11.818s  mch_f0f2780c5f4ba5b509c2 is the first of a family at 10.64.0.8
+ 76.507s  50 divisions, gate p50 518 ms, capture p50 2.4 ms; 96 layers in 26 regions, 1345 MiB; the daemon has 56 MiB and 28 files; pool free 52 GiB
+162.100s  100 divisions, gate p50 470 ms, capture p50 2.4 ms; 111 layers in 27 regions, 1418 MiB; the daemon has 59 MiB and 28 files; pool free 52 GiB
+249.522s  150 divisions, gate p50 504 ms, capture p50 2.5 ms; 135 layers in 26 regions, 1533 MiB; the daemon has 62 MiB and 28 files; pool free 51 GiB
+338.624s  200 divisions, gate p50 538 ms, capture p50 2.7 ms; 156 layers in 27 regions, 1632 MiB; the daemon has 62 MiB and 28 files; pool free 50 GiB
+427.413s  250 divisions, gate p50 539 ms, capture p50 2.7 ms; 157 layers in 27 regions, 1642 MiB; the daemon has 63 MiB and 28 files; pool free 48 GiB
+522.151s  300 divisions, gate p50 574 ms, capture p50 2.9 ms; 177 layers in 27 regions, 1756 MiB; the daemon has 63 MiB and 28 files; pool free 48 GiB
+614.518s  350 divisions, gate p50 630 ms, capture p50 2.9 ms; 175 layers in 26 regions, 1751 MiB; the daemon has 63 MiB and 28 files; pool free 49 GiB
+707.841s  400 divisions, gate p50 611 ms, capture p50 3.1 ms; 175 layers in 26 regions, 1745 MiB; the daemon has 64 MiB and 28 files; pool free 48 GiB
+803.834s  450 divisions, gate p50 636 ms, capture p50 2.9 ms; 175 layers in 27 regions, 1766 MiB; the daemon has 64 MiB and 28 files; pool free 48 GiB
+897.768s  500 divisions, gate p50 633 ms, capture p50 3.0 ms; 172 layers in 26 regions, 1743 MiB; the daemon has 64 MiB and 28 files; pool free 49 GiB
+987.806s  550 divisions, gate p50 608 ms, capture p50 2.9 ms; 174 layers in 27 regions, 1771 MiB; the daemon has 65 MiB and 28 files; pool free 47 GiB
+1080.967s  600 divisions, gate p50 569 ms, capture p50 2.5 ms; 174 layers in 27 regions, 1767 MiB; the daemon has 65 MiB and 28 files; pool free 48 GiB
+1172.427s  650 divisions, gate p50 559 ms, capture p50 2.7 ms; 172 layers in 26 regions, 1753 MiB; the daemon has 65 MiB and 28 files; pool free 49 GiB
+1262.003s  700 divisions, gate p50 561 ms, capture p50 2.6 ms; 174 layers in 27 regions, 1775 MiB; the daemon has 66 MiB and 28 files; pool free 48 GiB
+1356.740s  750 divisions, gate p50 568 ms, capture p50 2.5 ms; 174 layers in 27 regions, 1775 MiB; the daemon has 66 MiB and 28 files; pool free 48 GiB
+1447.997s  800 divisions, gate p50 542 ms, capture p50 2.4 ms; 173 layers in 26 regions, 1757 MiB; the daemon has 66 MiB and 27 files; pool free 48 GiB
+1539.349s  850 divisions, gate p50 568 ms, capture p50 2.6 ms; 173 layers in 26 regions, 1766 MiB; the daemon has 66 MiB and 28 files; pool free 47 GiB
+1628.406s  900 divisions, gate p50 567 ms, capture p50 2.6 ms; 175 layers in 27 regions, 1779 MiB; the daemon has 66 MiB and 28 files; pool free 47 GiB
+freeze 1: 03:33:14.4 to 03:33:16.5 UTC, 2.1 s. First slow: fsync takes 0.6 s; a read from the disk takes 0.6 s
+  at worst: fsync 2.21 s, a read from the disk 2.19 s, virtax 1.47 s, the clock, late by 0.00 s
+  up to 13 MiB dirty, 10 MiB in writeback; vda: up to 167 in flight, 152 MiB/s, busy 100%, a write 175 ms, a flush 0 ms
+  processors at most 88% busy, iowait 5%, steal 1%; 0 waits for memory in one look
+  waiting in virtax_host: 0 tasks, the longest 0.0 s; longest anywhere:
+       1.6 s  1 x virtax-order: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fdatasync
+       1.6 s  1 x tokio-rt-worker: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       1.6 s  1 x pythonN: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < filemap_write_and_wait_range.part.0 < kiocb_write_and_wait < __iomap_dio_rw < iomap_dio_rw < ext4_file_read_iter
+       1.6 s  1 x pythonN: folio_wait_bit_common < folio_wait_bit < folio_wait_writeback < __filemap_fdatawait_range < file_write_and_wait_range < ext4_sync_file < vfs_fsync_range < do_fsync < __x64_sys_fsync
+       0.6 s  1 x boxd-automation: __wait_on_buffer < __ext4_find_entry < ext4_lookup.part.0 < ext4_lookup < lookup_open.isra.0 < open_last_lookups < path_openat < do_filp_open < do_sys_openat2
+       0.0 s  2 x tokio-rt-worker: synchronize_rcu_normal < synchronize_rcu < vhost_net_release < __fput < fput_close_sync < __x64_sys_close < x64_sys_call < do_syscall_64 < entry_SYSCALL_64_after_hwframe
+1721.196s  950 divisions, gate p50 562 ms, capture p50 2.7 ms; 175 layers in 27 regions, 1776 MiB; the daemon has 67 MiB and 28 files; pool free 45 GiB
+1812.390s  1000 divisions, gate p50 555 ms, capture p50 2.4 ms; 166 layers in 23 regions, 1725 MiB; the daemon has 67 MiB and 28 files; pool free 47 GiB
+1838.344s  family 1: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=29183400 ticks=1164954 longest_silence=1.098s dialed=181709 longest_dial=0.116s
+1840.435s  family 0: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=29610101 ticks=1166305 longest_silence=0.984s dialed=181618 longest_dial=0.125s
+1840.914s  family 2: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=29995528 ticks=1164835 longest_silence=0.964s dialed=181262 longest_dial=0.139s
+1847.946s  family 3: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=29573402 ticks=1170784 longest_silence=0.953s dialed=182430 longest_dial=0.092s
+1848.585s  after all: 0 layers in 0 regions, 0 MiB; the daemon has 67 MiB and 25 files; pool free 64 GiB
+1 freezes in 30.8 minutes
+1848.625s  1000 divisions went through; gate shut p50 565 ms, p99 920 ms, worst 1077 ms
+0 of 1000 divisions were called off
+pass
+# exit 0. Of 16 processors 0.09 were missing on average, 0.19 over the worst minute. 1.2 may be
