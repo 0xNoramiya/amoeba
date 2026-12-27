@@ -64,7 +64,17 @@ Before that it was measured twice with virtax 0.1.21, on two servers. Each line 
 
 **The 8 seconds** are one moment, and both families had it in their eleventh division: 8.0 s for a writer in each, 7.6 and 7.0 for a reader. In the other 22 divisions of that run nobody waited longer than 2.3 s. No gate was shut for long then (660 and 618 ms) and no processor time was missing. But for about 9 seconds nothing on the server was written down, not even the system's own journal, and virtax's worker complained that the control node took too long. So the server's disk stood still, as we had [seen before](virtax-notes.md). That is what the journal lets us conclude, since nothing was watching the disk itself. The second run has [`e2e/freeze.py`](../e2e/freeze.py) beside it, which does: one stop of 0.6 s in six minutes ([`m22/freeze.txt`](evidence/m22/freeze.txt)), and nobody waited longer than 2.6 s.
 
-The gate is shut longer than the 0.4 s of the small server in [the pause test](pause.md): this machine is busy with both processors and changes more memory. How much of it is which was not measured. The writers wait longest: they are paused from before the gate shuts until after it has opened.
+The gate is shut longer than the 0.4 s of the small server in [the pause test](pause.md): this machine is busy with both processors and changes more memory. How much of it is which was not measured. The writers wait longest: they are paused from before the gate shuts, and at the time of these runs that lasted until after it had opened.
+
+**Now they go on as soon as the machine is copied.** Measured with that and without it in turn, on the same quiet server on 27 December 2026 ([`m31/postgres-waits.txt`](evidence/m31/postgres-waits.txt), `e2e/postgres.py follow 6` and `late 6`):
+
+| | Without, 12 divisions | With, 18 divisions |
+|---|---|---|
+| longest wait of a writer | p50 1.8 s, worst 2.1 | p50 1.4 s, worst 1.8 |
+| longest wait of a reader | p50 0.7 s, worst 1.0 | p50 0.7 s, worst 1.1 |
+| gate shut | p50 687 ms, worst 986 | p50 600 ms, worst 1,070 |
+
+About 90 of the 460 ms that writers gain are the gate, which happened to be shut for less in those runs. A third run without it ended with its first division: virtax took 4.9 seconds to write her down, so it was called off. Nobody loses a connection by that, but the test stops there.
 
 ## Limits
 

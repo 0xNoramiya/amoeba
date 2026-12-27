@@ -33,6 +33,6 @@ What the commands said, as they said it. The first line of a file names the comm
 | `m26` | what a daughter takes with her when she goes (`lost.txt`), and a family for which that is not allowed: the command before it knew the word, and after (`kept.txt`) |
 | `m27` | one world in several machines: a copy who plays on by herself, and a first repair that went by the clock (`apart.txt`), then as it is: from 1 machine to 8 with 2,000 players (`grow.txt`), with a call that breaks, a daughter who dies and one who retires (`trouble.txt`), and as it was before (`grow-before.txt`, and `busy.txt` on a server whose host was busy) |
 | `m28` | what a copied Java does with its random numbers (`java.txt`) |
-| `m31` | a third command, which runs in the mother as soon as she is copied: how long one world stands still with it and without it, 48 runs in turn (`world-waits.txt`)@@ |
+| `m31` | a third command, which runs in the mother as soon as she is copied: how long one world stands still with it and without it, 48 runs in turn (`world-waits.txt`), and the same for the writers of Postgres (`postgres-waits.txt`). What virtax's points waited for that day (`points.txt`). The command where it does harm, and where not (`captured.txt`)@@ |
 
 A test that failed is here too, where it found something. "The tree of milestone 7" in a first line is the code as it was when `m7` was made.
