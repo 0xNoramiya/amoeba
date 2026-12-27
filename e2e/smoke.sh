@@ -20,7 +20,7 @@ clean() {
 log=$(mktemp)
 trap clean EXIT
 net=$(vx network create --name smoke "${L[@]}" --json | id); say "network $net"
-disk=$(vx disk from-image docker.io/library/busybox:1.37 "${L[@]}" --json | id); say "disk $disk"
+disk=$(vx disk from-image public.ecr.aws/docker/library/busybox:1.37 "${L[@]}" --json | id); say "disk $disk"
 vx disk wait "$disk" >/dev/null 2>&1 || true
 m=$(vx machine create "$disk" --name smoke "${L[@]}" --net "eth0=$net" --json -- sh -c 'mkdir -p /w; date > /w/index.html; echo $$ > /w/pid; exec httpd -f -p 8080 -h /w' | id); say "machine $m asked for"
 vx machine wait "$m" running >/dev/null 2>&1; say "running"
