@@ -333,8 +333,6 @@ pub struct Coming {
     given_up: Vec<(Flow, Caller)>,
     /// By the door.
     halted: HashMap<u32, Halt>,
-    /// From when on a member's clock is past everything that was answered before she was heard.
-    ready: HashMap<u32, Instant>,
     /// Callers who dial from a port that has an entry, by the member who has it: she has to say whether that connection
     /// is over. There is a list while she is being asked, and one answer is for all who are on it when she is asked.
     asked_about: HashMap<u32, BTreeMap<Flow, (Owner, Vec<u8>)>>,
@@ -425,13 +423,12 @@ impl Coming {
     }
 
     /// Whether newcomers to a group that is with `home` have to wait.
-    fn waits(&self, door: u32, group: u64, home: u32, now: Instant) -> bool {
-        let halted = match self.halted.get(&door) {
+    fn waits(&self, door: u32, group: u64, home: u32) -> bool {
+        match self.halted.get(&door) {
             Some(Halt::Hers(mother)) => home == *mother,
             Some(Halt::These(groups)) => groups.contains(&group),
             Some(Halt::Over) | None => false,
-        };
-        halted || self.ready.get(&home).is_some_and(|ready| now < *ready)
+        }
     }
 
     fn is_over(&self, door: u32) -> bool {
@@ -550,7 +547,7 @@ impl Daemon {
         }
         let known = if group == 0 { Some(door) } else { programs.home_of(door, group) };
         let home = known.unwrap_or_else(|| programs.emptiest(door));
-        if coming.waits(door, group, home, Instant::now()) {
+        if coming.waits(door, group, home) {
             return false;
         }
         let (home, group) = match known {
@@ -607,20 +604,23 @@ impl Daemon {
 
     fn pass_on(&self, programs: &Programs, flow: &Flow, caller: &mut Caller, to: u32) {
         let Some((she, mtu)) = programs.member(to).zip(mtu_of(to)) else { return };
-        let answered = programs.hearing(she.door).first().copied().unwrap_or(she.door);
-        let clocks = {
+        let (dialed, now) = (programs.dialed_ago(flow), programs.hearing(she.door).first().copied());
+        let (one, clocks) = {
             let tended = self.tended();
+            let ago = dialed.map(|(ago, _)| Duration::from_micros(ago.unsigned_abs()));
+            let before = tended
+                .values()
+                .find(|it| it.clocks.contains_key(&to))
+                .and_then(|it| it.answered_before(ago, Instant::now()));
+            let answered = before.or(now).unwrap_or(she.door);
             let clock = |tap| tended.values().find_map(|tended| tended.clocks.get(&tap).copied());
             // Nothing is unsure about one clock.
-            if to == answered { Some((SAME, SAME)) } else { clock(answered).zip(clock(to)) }
+            (to == answered, if to == answered { Some((SAME, SAME)) } else { clock(answered).zip(clock(to)) })
         };
-        if to != answered
-            && let Some((answered, hers)) = clocks
-        {
+        if let Some((answered, hers)) = clocks.filter(|_| !one) {
             caller.early = caller.early.max(early(answered, hers));
         }
-        let later =
-            clocks.zip(programs.dialed_ago(flow)).map(|((answered, hers), (ago, way))| later(answered, hers, ago, way));
+        let later = clocks.zip(dialed).map(|((answered, hers), (ago, way))| later(answered, hers, ago, way));
         let frames: Vec<_> = caller.packets(later).iter().flat_map(|packet| cut(packet, she.hardware, mtu)).collect();
         caller.frames = frames.len() as u32;
         for frame in frames {
@@ -789,7 +789,6 @@ impl Daemon {
     pub fn tidy_up(&self) {
         let (mut programs, mut coming, now) = (self.programs(), self.coming(), Instant::now());
         self.make_way(&programs, &mut coming);
-        coming.ready.retain(|_, ready| now < *ready);
         let old = |caller: &Caller| now.duration_since(caller.since) > PATIENCE;
         let passed_on: Vec<Flow> =
             coming.callers.iter().filter(|(_, it)| it.passed_on).map(|(flow, _)| *flow).collect();
@@ -914,29 +913,9 @@ impl Daemon {
             }
         }
         programs.set_hearing(door, &order)?;
-        let now = Instant::now();
-        let mut last = Duration::ZERO;
-        if before.first() != order.first()
-            && let Some(answered) = before.first().and_then(|tap| clocks.get(tap))
-        {
-            let mut coming = self.coming();
-            for (tap, clock) in order.iter().filter_map(|tap| Some((tap, clocks.get(tap)?))) {
-                let behind = if before.first() == Some(tap) { Duration::ZERO } else { early(*answered, *clock) };
-                if !behind.is_zero() {
-                    coming.ready.insert(*tap, now + behind);
-                    last = last.max(behind);
-                }
-            }
-        }
-        if !last.is_zero() {
-            let (daemon, id) = (self.clone(), family.id().to_owned());
-            tokio::spawn(async move {
-                // Whoever is ready earlier is let in with whatever they or others say next.
-                tokio::time::sleep(last).await;
-                if let Ok(family) = daemon.family_of(&id) {
-                    daemon.let_all_in(&family);
-                }
-            });
+        // Whoever dialed before this has the word of the one before, who may be ahead of those who take newcomers from now on.
+        if let Some(first) = before.first().filter(|first| order.first() != Some(first)) {
+            self.tended().entry(family.id().to_owned()).or_default().answers_no_more(*first, Instant::now());
         }
         Ok(())
     }
@@ -1295,15 +1274,14 @@ mod tests {
     }
 
     #[test]
-    fn newcomers_wait_for_a_group_that_moves_and_for_a_clock() {
-        let (mut coming, now) = (Coming::default(), Instant::now());
-        assert!(!coming.waits(DOOR, 5, DOOR, now));
+    fn newcomers_wait_for_a_group_that_moves() {
+        let mut coming = Coming::default();
+        assert!(!coming.waits(DOOR, 5, DOOR));
         coming.halted.insert(DOOR, Halt::Hers(DOOR));
-        assert!(coming.waits(DOOR, 5, DOOR, now) && !coming.waits(DOOR, 6, DAUGHTER, now));
+        assert!(coming.waits(DOOR, 5, DOOR) && !coming.waits(DOOR, 6, DAUGHTER));
         coming.halted.insert(DOOR, Halt::These([5].into()));
-        assert!(coming.waits(DOOR, 5, DAUGHTER, now) && !coming.waits(DOOR, 6, DOOR, now));
+        assert!(coming.waits(DOOR, 5, DAUGHTER) && !coming.waits(DOOR, 6, DOOR));
         coming.halted.clear();
-        coming.ready.insert(DAUGHTER, now + MARGIN);
-        assert!(coming.waits(DOOR, 5, DAUGHTER, now) && !coming.waits(DOOR, 5, DAUGHTER, now + MARGIN));
+        assert!(!coming.waits(DOOR, 5, DAUGHTER));
     }
 }
