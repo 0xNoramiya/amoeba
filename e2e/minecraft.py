@@ -105,12 +105,13 @@ class Minecraft(Lab):
         for name, a, b in phases:
             silent = max((it['silence'] for row in rows if a < row['at'] / 1000 <= b + 1 for it in row['worlds'].values()), default=0)
             say(f'{name}, {b - a:.1f} s: ticks a second {", ".join(f"{it} {(age(it, b) - age(it, a)) / (b - a):.1f}" for it in WORLDS)}. The longest any player heard nothing: {silent} ms')
-    def cut_off(self, rows, began):
+    def cut_off(self, rows, began, *members):
         """Nobody may be, and the checks after this say so. Here is who it was, when, and why, by their own word and the servers'."""
         for it in WORLDS:
             if not (ended := rows[-1]['worlds'][it]['ended']): continue
             first = next(row['at'] for row in rows if row['worlds'][it]['ended']) / 1000 - began; say(f'cut off in {it}, the first {first:.0f} s after the order: {ended}')
-            for m in self.members(): say(f'  its server in {m}: {re.findall(r"^(.*lost connection: .*)$", self.log(m, it, "Done (") or "", re.M)}')
+            # Minecraft ends a server whose tick takes a minute (`max-tick-time`). Then nobody's connection was lost on the way.
+            for m in members or self.members(): say(f'  its server in {m}: {re.findall(r"^(.*(?:lost connection: |single server tick took|forcibly shutdown).*)$", self.log(m, it, "Done (") or "", re.M)}')
     def divided(self, rows, began, steps):
         """From the order to divide on: while she is searched, written down, behind the gate, and after it."""
         self.cut_off(rows, began); at, phases = began, []
@@ -160,7 +161,8 @@ with Minecraft('minecraft-' + what) as lab:
     if what == 'point':
         lab.memory()
         time.sleep(30); since = lab.said()['second'] - 25; began = time.time(); point = lab.made('machine', 'capture', lab.mother); vx('point', 'wait', point, timeout=600); ready = time.time(); time.sleep(43)
-        lab.pace(lab.said(since), ('before it', began - 10, began), ('while it is written down', began, ready), *lab.after(ready)); sys.exit(lab.end())
+        rows = lab.said(since); lab.cut_off(rows, began, lab.mother); ended = {it: rows[-1]['worlds'][it]['ended'] for it in WORLDS}
+        lab.pace(rows, ('before it', began - 10, began), ('while it is written down', began, ready), *lab.after(ready)); lab.is_('nobody was cut off', not any(ended.values()), ended); sys.exit(lab.end())
     alone = lab.play('one machine', 15); before = lab.build('one machine'); lab.memory()
     left = {it: lab.left(lab.mother, it) for it in WORLDS}; since = lab.said()['second']; began = time.time(); d = amoeba('divide', lab.mother); lab.is_('two worlds go and two stay, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
     say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); time.sleep(3); rows = lab.said(since)
