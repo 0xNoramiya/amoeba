@@ -32,7 +32,7 @@ PAGES = MIB * 256
 
 def vx(*words): return subprocess.run(['vx', *words], check=True, capture_output=True, text=True, timeout=300).stdout
 def made(*words): return json.loads(vx(*words[:2], '--json', *words[2:]))['id']
-def faults(): return [int(it) for it in subprocess.run(['sudo', 'cat', *(f'/sys/kernel/debug/kvm/{it}' for it in ('pf_taken', 'pf_fixed', 'remote_tlb_flush'))], check=True, capture_output=True, text=True).stdout.split()]
+def faults(): return [int(it) for it in subprocess.run(['sudo', 'cat', *(f'/sys/kernel/debug/kvm/{it}' for it in ('pf_taken', 'pf_fixed', 'remote_tlb_flush_requests'))], check=True, capture_output=True, text=True).stdout.split()]
 def said(m): return [l.split() for l in vx('machine', 'logs', m).splitlines() if l.split() and l.split()[0] in (*STEPS, 'filled')]
 def touch(m, title, times=2):
     """Has the program in `m` go through the steps so many times over."""
