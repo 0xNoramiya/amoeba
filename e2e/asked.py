@@ -27,7 +27,7 @@ def until(wait, sees):
 with Arena('asked-' + what, ROOMS, by_name=True) as lab:
     def words(*w): return [json.loads(l) for l in inside(lab.outside, 'node', '/words.mjs', lab.address, '8080', *map(str, w)).splitlines()]
     def going(*w): return subprocess.Popen(['vx', 'machine', 'exec', lab.outside, '--', 'node', '/words.mjs', lab.address, '8080', *map(str, w)], stdout=subprocess.PIPE, text=True)
-    def sums(it, slowest): it = json.loads(it.communicate()[0]); lab.is_('every call was served', it['served'] == it['calls'] > 0 and it['slowest'] < slowest, {k: it[k] for k in ('calls', 'served', 'p50', 'p99', 'slowest', 'failed')})
+    def sums(it, slowest): it = json.loads(it.communicate()[0]); lab.is_('every call was served', it['served'] == it['calls'] > 0 and it['slowest'] < slowest, {k: it[k] for k in ('calls', 'served', 'p50', 'p99', 'slowest', 'failed')}); return it['calls']
     def adopt(): say(amoeba('adopt', lab.mother, '--port', '7000', '--port', '8080', '--group-by', BY))
     def whole(swarm, more=''): time.sleep(2.5); lab.is_('every room is whole' + more, swarm.well(), swarm.last)
     def places(many=ROOMS, rooms=None):
@@ -113,8 +113,8 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         lab.is_('and of many at once hardly fewer than it does alone', them['at once']['served'] > 0.9 * alone['served'], {'alone': alone, 'now': them['at once']})
         lab.is_('no packet was damaged', count('damaged') == 0)
     if what == 'before':
-        gone = lambda: sum(l.split()[3] == '06' for l in inside(lab.mother, 'sh', '-c', 'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != asks ] || cat $p/net/tcp; done | sort -u').splitlines() if ':' in l)
-        come = lambda *w: sums(going('steady', *w), 1000); come(50, 2, 0, 12000); start = time.monotonic(); come(400, 4, 0, 14000); lab.is_('she remembers them', (many := gone()) >= 1700, many)
+        gone = lambda: len({tuple(l.split()[1:3]) for l in inside(lab.mother, 'sh', '-c', 'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != asks ] || cat $p/net/tcp; done | sort -u').splitlines() if ':' in l and l.split()[3] == '06'})
+        come = lambda *w: sums(going('steady', *w), 1000); made = come(50, 2, 0, 12000); start = time.monotonic(); made += come(400, 4, 0, 14000); lab.is_('she remembers every call that was made', (many := gone()) == made == 1700, f'{many} of {made}')
         # Some come while she is made to forget them. Whoever is not heard then dials again after a second.
         adopt(); them = going('steady', 200, 5, 0, 14000); time.sleep(1); d = divided(lab.mother); sums(them, 2500); say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps'])); lab.is_('she remembers them no more', (many := gone()) == 0, many)
         come(50, 2, 0, 12000); time.sleep(max(0, start + 58 - time.monotonic())); come(180, 8.5, 0, 14000)

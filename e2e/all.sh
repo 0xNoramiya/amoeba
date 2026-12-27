@@ -2,22 +2,28 @@
 # SPDX-License-Identifier: Apache-2.0
 # Every test of a family against the virtax on this server. Those that need nothing but a family of their own run side
 # by side. Those that load or fill the server, or kill or stop something on it, have it for themselves.
+# One that fails stops none of the others. How each ended is at the end, and the whole has failed if one has. Beside it is
+# how many processors the server's host kept to itself meanwhile (steal), on average.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-out=$(mktemp -d); trap 'rm -r "$out"' EXIT; bad=0
-one() { echo "== $*"; python3 "e2e/$1.py" "${@:2}"; }
-lane() { for test in "$@"; do one $test || return 1; done; }
-lane "family newcomers" "family slow" > "$out/1" 2>&1 & first=$!
-lane "family again" "family drain" "rooms split" > "$out/2" 2>&1 & second=$!
-lane "divide plain" "divide gone" "divide removed" > "$out/3" 2>&1 & third=$!
-wait $first || bad=1; wait $second || bad=1; wait $third || bad=1
+out=$(mktemp -d); trap 'rm -r "$out"' EXIT
+stolen() { awk '/^cpu /{print $9}' /proc/stat; }
+one() {
+	echo "== $*"; local since=$SECONDS before=$(stolen) code=0; python3 "e2e/$1.py" "${@:2}" || code=$?
+	local took=$((SECONDS - since)); local missing=$(awk "BEGIN{printf \"%.2f\", ($(stolen) - $before) / $(getconf CLK_TCK) / ($took ? $took : 1)}")
+	echo "$([ $code = 0 ] && echo pass || echo "FAIL, exit $code"), $took s, $missing of $(nproc) processors missing: $*" >> "$out/ended"
+}
+lane() { for test in "$@"; do one $test; done; }
+lane "family newcomers" "family slow" > "$out/1" 2>&1 &
+lane "family again" "family drain" "rooms split" > "$out/2" 2>&1 &
+lane "divide plain" "divide gone" "divide removed" > "$out/3" 2>&1 &
+wait; cat "$out"/[1-3]
 # These take minutes, because a SYN cookie holds the minute it was made in.
-if [ $bad = 0 ]; then
-	lane "asked minutes" > "$out/4" 2>&1 & first=$!
-	lane "asked words" "asked isolate" "one-port cold" "one-port again" "one-port two" > "$out/5" 2>&1 & second=$!
-	lane "helped pinned" "helped dial" > "$out/6" 2>&1 & third=$!
-	wait $first || bad=1; wait $second || bad=1; wait $third || bad=1
-fi
-cat "$out"/[1-6]; [ $bad = 0 ] || exit 1
-lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "state lost" "state kept" "divide killed" "divide stalled" "divide frozen" "rooms trouble" "asked grow" "asked flood" "asked trouble" "asked lossy" "asked hard" "asked before" "helped hooks" "helped slow" "helped moved" "postgres follow 2" "postgres clock" "postgres gone" "watched" "one_world trouble" "isolate" "alone" || exit 1
-echo "all of them pass"
+lane "asked minutes" > "$out/4" 2>&1 &
+lane "asked words" "asked isolate" "one-port cold" "one-port again" "one-port two" > "$out/5" 2>&1 &
+lane "helped pinned" "helped dial" > "$out/6" 2>&1 &
+wait; cat "$out"/[4-6]
+lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "state lost" "state kept" "divide killed" "divide stalled" "divide frozen" "rooms trouble" "asked grow" "asked flood" "asked trouble" "asked lossy" "asked hard" "asked before" "helped hooks" "helped slow" "helped moved" "postgres follow 2" "postgres clock" "postgres gone" "watched" "one_world trouble" "isolate" "alone"
+echo; echo "== how each ended"; cat "$out/ended"; failed=$(grep -c ^FAIL "$out/ended")
+[ "$failed" = 0 ] || { echo "$failed of $(wc -l < "$out/ended") failed"; exit 1; }
+echo "all $(wc -l < "$out/ended") of them pass"
