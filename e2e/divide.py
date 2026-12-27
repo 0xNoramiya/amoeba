@@ -41,6 +41,8 @@ class Disk:
     def thawed(self): time.sleep(max(0, self.until - time.monotonic()) + 1)
 
 with Lab('divide-' + what, memory='22GiB' if what == 'no-room' else None) as lab:
+    if what == 'no-room':  # before anybody calls: on a slow server it takes longer than they stay
+        ballast = lab.made('disk', 'from-image', BUSYBOX); vx('disk', 'wait', ballast); vx('machine', 'wait', lab.made('machine', 'create', ballast, '--memory', '20GiB', '--', 'sleep', '86400'), 'running')
     lab.adopt(); callers = lab.callers(TALKING, QUIET, {'plain': 14, 'no-room': 8, 'killed': 26, 'stalled': 45, 'frozen': 60, 'gone': 8, 'removed': 20}[what]); time.sleep(1.5)
     if what == 'plain':
         d = judged(lab, amoeba('divide', lab.mother)); e = judged(lab, amoeba('divide', d), 50); say('callers:', spread(lab))
@@ -50,7 +52,6 @@ with Lab('divide-' + what, memory='22GiB' if what == 'no-room' else None) as lab
         lab.nothing_lost('nothing is lost over two generations', callers)
         say(amoeba('retire', e, '--drain')); say(amoeba('retire', d, '--drain')); lab.is_('nothing is left over', left_over(lab) == [], left_over(lab)); say(amoeba('retire', lab.mother))
     if what == 'no-room':
-        ballast = lab.made('disk', 'from-image', BUSYBOX); vx('disk', 'wait', ballast); vx('machine', 'wait', lab.made('machine', 'create', ballast, '--memory', '20GiB', '--', 'sleep', '86400'), 'running')
         why = amoeba('divide', lab.mother, check=False); lab.is_('the division is called off', 'called off' in str(why), why)
         lab.is_('the mother has everyone', spread(lab) == {lab.mother: 200}, spread(lab)); lab.is_('nothing is left over', left_over(lab) == [], left_over(lab))
         lab.nothing_lost('nothing is lost', callers)
