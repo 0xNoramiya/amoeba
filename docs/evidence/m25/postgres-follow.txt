@@ -1,0 +1,97 @@
+# e2e/postgres.py follow, twice side by side, and that twice. amoeba-2: 16 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.23 with rules 12 and its pool in a file.
+
+# bash a script that starts two at once, 27 December 2026 11:22 UTC, on amoeba-2, 16 processors, virtax 0.1.23, 96ef236
+# 11:22:35 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+## follow-1
+ 26.663s  Postgres is in mch_7e7071acde8c8d8d45e9, at 10.64.0.2
+ 26.738s  mch_7e7071acde8c8d8d45e9 is the first of a family at 10.64.0.2
+ 43.127s  well 1: moved 20, stayed 28, gate 868 ms, 3144 writes and 97529 reads, a writer waited 2167 ms at most and a reader 884, rows 3144 and 3144
+ 75.638s  well 2: moved 20, stayed 28, gate 1055 ms, 8203 writes and 195223 reads, a writer waited 2705 ms at most and a reader 1193, rows 11347 and 11347
+103.385s  well 3: moved 20, stayed 28, gate 1410 ms, 7201 writes and 164515 reads, a writer waited 2945 ms at most and a reader 1594, rows 18548 and 18548
+131.823s  well 4: moved 20, stayed 28, gate 1844 ms, 5209 writes and 152571 reads, a writer waited 2966 ms at most and a reader 1894, rows 23757 and 23757
+155.301s  well 5: moved 20, stayed 28, gate 651 ms, 5767 writes and 137946 reads, a writer waited 1933 ms at most and a reader 803, rows 29524 and 29524
+181.763s  well 6: moved 20, stayed 28, gate 805 ms, 5480 writes and 149568 reads, a writer waited 2131 ms at most and a reader 858, rows 35004 and 35004
+206.297s  well 7: moved 20, stayed 28, gate 710 ms, 5704 writes and 146381 reads, a writer waited 1913 ms at most and a reader 724, rows 40708 and 40708
+234.027s  well 8: moved 20, stayed 28, gate 982 ms, 5881 writes and 161830 reads, a writer waited 2697 ms at most and a reader 1002, rows 46589 and 46589
+264.900s  well 9: moved 20, stayed 28, gate 1768 ms, 5728 writes and 164137 reads, a writer waited 3198 ms at most and a reader 1777, rows 52317 and 52317
+292.016s  well 10: moved 20, stayed 28, gate 752 ms, 6285 writes and 157117 reads, a writer waited 2201 ms at most and a reader 766, rows 58602 and 58602
+316.647s  well 11: moved 20, stayed 28, gate 856 ms, 5928 writes and 150143 reads, a writer waited 2555 ms at most and a reader 865, rows 64530 and 64530
+343.641s  well 12: moved 20, stayed 28, gate 704 ms, 5681 writes and 153275 reads, a writer waited 1923 ms at most and a reader 716, rows 70211 and 70211
+344.387s  gate shut, ms: p50 868, worst 1844
+344.387s  longest wait of a writer, ms: p50 2555, worst 3198
+344.387s  longest wait of a reader, ms: p50 884, worst 1894
+344.388s  pass: no copy of a connection is left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+344.388s  pass: no connection was lost, and no reader saw half a transaction or an older state: 0 runs of 12
+344.388s  pass: each time both halves had the same rows, and the daughter refused to write: 12 of 12
+pass
+## follow-2
+ 25.946s  Postgres is in mch_138af4d74400464a1f97, at 10.64.0.4
+ 26.029s  mch_138af4d74400464a1f97 is the first of a family at 10.64.0.4
+ 42.129s  well 1: moved 20, stayed 28, gate 675 ms, 2922 writes and 96325 reads, a writer waited 1988 ms at most and a reader 736, rows 2922 and 2922
+ 78.036s  well 2: moved 20, stayed 28, gate 1202 ms, 8064 writes and 202144 reads, a writer waited 2090 ms at most and a reader 1216, rows 10986 and 10986
+103.337s  well 3: moved 20, stayed 28, gate 1793 ms, 5518 writes and 149120 reads, a writer waited 3382 ms at most and a reader 1898, rows 16504 and 16504
+130.077s  well 4: moved 20, stayed 28, gate 1448 ms, 5083 writes and 142849 reads, a writer waited 2985 ms at most and a reader 1456, rows 21587 and 21587
+153.379s  well 5: moved 20, stayed 28, gate 606 ms, 4810 writes and 135110 reads, a writer waited 2035 ms at most and a reader 617, rows 26397 and 26397
+179.763s  well 6: moved 20, stayed 28, gate 740 ms, 5626 writes and 154120 reads, a writer waited 2186 ms at most and a reader 749, rows 32023 and 32023
+203.156s  well 7: moved 20, stayed 28, gate 755 ms, 5183 writes and 144257 reads, a writer waited 2072 ms at most and a reader 765, rows 37206 and 37206
+229.023s  well 8: moved 20, stayed 28, gate 700 ms, 5269 writes and 144634 reads, a writer waited 1900 ms at most and a reader 707, rows 42475 and 42475
+256.586s  well 9: moved 20, stayed 28, gate 1002 ms, 5584 writes and 149180 reads, a writer waited 2893 ms at most and a reader 1085, rows 48059 and 48059
+281.365s  well 10: moved 20, stayed 28, gate 729 ms, 5207 writes and 132050 reads, a writer waited 1922 ms at most and a reader 838, rows 53266 and 53266
+305.950s  well 11: moved 20, stayed 28, gate 775 ms, 6317 writes and 153368 reads, a writer waited 2146 ms at most and a reader 781, rows 59583 and 59583
+331.541s  well 12: moved 20, stayed 28, gate 602 ms, 4922 writes and 146351 reads, a writer waited 1992 ms at most and a reader 614, rows 64505 and 64505
+332.366s  gate shut, ms: p50 755, worst 1793
+332.366s  longest wait of a writer, ms: p50 2090, worst 3382
+332.366s  longest wait of a reader, ms: p50 781, worst 1898
+332.366s  pass: no copy of a connection is left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+332.366s  pass: no connection was lost, and no reader saw half a transaction or an older state: 0 runs of 12
+332.366s  pass: each time both halves had the same rows, and the daughter refused to write: 12 of 12
+pass
+# exit 0. Of 16 processors 0.01 were missing on average, 0.01 over the worst minute. 0.96 may be
+
+# bash a script that starts two at once, 27 December 2026 11:28 UTC, on amoeba-2, 16 processors, virtax 0.1.23, 96ef236
+# 11:28:46 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+## follow-1
+ 26.797s  Postgres is in mch_03dd86f2879478fa68c9, at 10.64.0.4
+ 26.885s  mch_03dd86f2879478fa68c9 is the first of a family at 10.64.0.4
+ 43.215s  well 1: moved 20, stayed 28, gate 854 ms, 3297 writes and 98902 reads, a writer waited 1942 ms at most and a reader 866, rows 3297 and 3297
+ 77.359s  well 2: moved 20, stayed 28, gate 954 ms, 8497 writes and 208930 reads, a writer waited 2424 ms at most and a reader 965, rows 11794 and 11794
+101.106s  well 3: moved 20, stayed 28, gate 757 ms, 6334 writes and 149603 reads, a writer waited 2005 ms at most and a reader 768, rows 18128 and 18128
+125.590s  well 4: moved 20, stayed 28, gate 550 ms, 5906 writes and 149476 reads, a writer waited 1801 ms at most and a reader 558, rows 24034 and 24034
+148.440s  well 5: moved 20, stayed 28, gate 703 ms, 6178 writes and 141780 reads, a writer waited 1849 ms at most and a reader 714, rows 30212 and 30212
+174.039s  well 6: moved 20, stayed 28, gate 800 ms, 5428 writes and 152411 reads, a writer waited 1903 ms at most and a reader 807, rows 35640 and 35640
+199.033s  well 7: moved 20, stayed 28, gate 866 ms, 6240 writes and 154324 reads, a writer waited 2711 ms at most and a reader 1019, rows 41880 and 41880
+222.425s  well 8: moved 20, stayed 28, gate 582 ms, 5910 writes and 140543 reads, a writer waited 1975 ms at most and a reader 729, rows 47790 and 47790
+245.801s  well 9: moved 20, stayed 28, gate 748 ms, 5685 writes and 151960 reads, a writer waited 2054 ms at most and a reader 758, rows 53475 and 53475
+270.758s  well 10: moved 20, stayed 28, gate 636 ms, 6218 writes and 146402 reads, a writer waited 1879 ms at most and a reader 647, rows 59693 and 59693
+294.147s  well 11: moved 20, stayed 28, gate 816 ms, 5101 writes and 138733 reads, a writer waited 1743 ms at most and a reader 940, rows 64794 and 64794
+319.822s  well 12: moved 20, stayed 28, gate 620 ms, 6610 writes and 149759 reads, a writer waited 1835 ms at most and a reader 667, rows 71404 and 71404
+320.601s  gate shut, ms: p50 757, worst 954
+320.601s  longest wait of a writer, ms: p50 1942, worst 2711
+320.601s  longest wait of a reader, ms: p50 768, worst 1019
+320.601s  pass: no copy of a connection is left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+320.601s  pass: no connection was lost, and no reader saw half a transaction or an older state: 0 runs of 12
+320.601s  pass: each time both halves had the same rows, and the daughter refused to write: 12 of 12
+pass
+## follow-2
+ 26.341s  Postgres is in mch_3780537c1ad245559814, at 10.64.0.2
+ 26.429s  mch_3780537c1ad245559814 is the first of a family at 10.64.0.2
+ 42.500s  well 1: moved 20, stayed 28, gate 769 ms, 3294 writes and 102096 reads, a writer waited 2009 ms at most and a reader 864, rows 3294 and 3294
+ 78.192s  well 2: moved 20, stayed 28, gate 1027 ms, 8051 writes and 202670 reads, a writer waited 2731 ms at most and a reader 1178, rows 11345 and 11345
+102.436s  well 3: moved 20, stayed 28, gate 761 ms, 5494 writes and 149761 reads, a writer waited 2105 ms at most and a reader 770, rows 16839 and 16839
+127.091s  well 4: moved 20, stayed 28, gate 638 ms, 5880 writes and 140942 reads, a writer waited 1711 ms at most and a reader 745, rows 22719 and 22719
+149.205s  well 5: moved 20, stayed 28, gate 748 ms, 5672 writes and 138761 reads, a writer waited 2090 ms at most and a reader 757, rows 28391 and 28391
+174.764s  well 6: moved 20, stayed 28, gate 671 ms, 5663 writes and 146646 reads, a writer waited 1852 ms at most and a reader 680, rows 34054 and 34054
+197.141s  well 7: moved 20, stayed 28, gate 722 ms, 5164 writes and 134395 reads, a writer waited 2372 ms at most and a reader 730, rows 39218 and 39218
+221.230s  well 8: moved 20, stayed 28, gate 593 ms, 5116 writes and 142654 reads, a writer waited 1920 ms at most and a reader 602, rows 44334 and 44334
+244.997s  well 9: moved 20, stayed 28, gate 658 ms, 6363 writes and 145409 reads, a writer waited 1769 ms at most and a reader 667, rows 50697 and 50697
+268.400s  well 10: moved 20, stayed 28, gate 682 ms, 5521 writes and 138545 reads, a writer waited 1995 ms at most and a reader 688, rows 56218 and 56218
+293.038s  well 11: moved 20, stayed 28, gate 681 ms, 5837 writes and 143680 reads, a writer waited 1885 ms at most and a reader 692, rows 62055 and 62055
+317.127s  well 12: moved 20, stayed 28, gate 712 ms, 5373 writes and 143513 reads, a writer waited 2322 ms at most and a reader 733, rows 67428 and 67428
+318.310s  gate shut, ms: p50 712, worst 1027
+318.310s  longest wait of a writer, ms: p50 2009, worst 2731
+318.310s  longest wait of a reader, ms: p50 733, worst 1178
+318.310s  pass: no copy of a connection is left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+318.310s  pass: no connection was lost, and no reader saw half a transaction or an older state: 0 runs of 12
+318.310s  pass: each time both halves had the same rows, and the daughter refused to write: 12 of 12
+pass
+# exit 0. Of 16 processors 0.01 were missing on average, 0.01 over the worst minute. 0.96 may be

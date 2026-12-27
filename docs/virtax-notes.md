@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Notes on virtax
 
-What we found out about virtax by trying it, each with the command that showed it: with 0.1.21 until 27 December 2026, and with 0.1.23 since. All of it was tried again with 0.1.23, or read again in its source, except where a line says otherwise. The server is `amoeba`, itself a virtual machine: 8 processors, 32 GiB, kernel 6.18.0-boxd6. Times are from there. Raw output is under `docs/evidence/m1/`.
+What we found out about virtax by trying it, each with the command that showed it: with 0.1.21 until 27 December 2026, and with 0.1.23 since. All of it was tried again with 0.1.23, or read again in its source, except where a line says otherwise ([the list](evidence/m25/rules12.txt)). The server is `amoeba`, itself a virtual machine: 8 processors, 32 GiB, kernel 6.18.0-boxd6. Times are from there. Raw output is under `docs/evidence/m1/`.
 
 ## What Amoeba does with virtax
 
@@ -60,7 +60,8 @@ The processor is an AMD. On one of Intel's BoringSSL mixes numbers of the proces
 | Left out | lost | hung | silent ones unanswered | copies left over |
 |---|---|---|---|---|
 | nothing | 0 | 0 | 0 | 0 |
-| the gate | 0 | 30 | 0 | 0 |
+| the gate, with virtax 0.1.21 | 0 | 30 | 0 | 0 |
+| the gate, with 0.1.23, five times | 30, 4, 11, 0, 0 | 0, 26, 19, 30, 30 | 0 | 0 |
 | the family address | 0 | 30 | 10 | 41 in the daughter |
 | the ARP rule | 0 | 30 | 10 | 41 in the daughter |
 | provoking strays | 0 | 0 | 0 | 10 in each |
@@ -70,7 +71,7 @@ The same as in the rig.
 
 ## Found on the way
 
-- **A machine cannot call a public port of a machine on another network.** The ingress node takes the call and wraps it to the worker, and `from_other_hosts` (`worker/ebpf/src/from_other_hosts.rs`, line 150 at v0.1.21) drops it as `OtherNetwork`: it finds the caller among its own nets and does not ask whether the packet came through the ingress node. From the same network it works. The one-server page of the documentation says a machine reaches a public port "as a caller from outside does". Callers from outside have no net and are not affected. Not reported to virtax yet: that is for the owner to decide.
+- **A machine cannot call a public port of a machine on another network.** The ingress node takes the call and wraps it to the worker, and `from_other_hosts` (`worker/ebpf/src/from_other_hosts.rs`, line 150 at v0.1.23) drops it as `OtherNetwork`: it finds the caller among its own nets and does not ask whether the packet came through the ingress node. From the same network it works. The one-server page of the documentation says a machine reaches a public port "as a caller from outside does". Callers from outside have no net and are not affected. Not reported to virtax yet: that is for the owner to decide.
 - **The server cannot call its own public address.** The ingress node takes packets off the card, and these never reach it. So the callers of `--public` run in a machine.
 - A disk made by `vx disk copy` has to be waited for before a machine can start from it, else `it is still being made`.
 - A machine cannot start from a point before the point is ready, so all that virtax has to write to its pool first is part of the pause.
@@ -83,9 +84,9 @@ The same as in the rig.
 - `virtax-install up` refuses to change a cluster's only worker while a machine runs on it, and changes nothing. A new image of the guest service therefore needs every machine stopped.
 - virtax keeps VMM processes ready before anyone asks for a machine. A `virtax-vmm` without a machine is such a spare, not a leak.
 - An image registry on loopback is refused. A private address works: `e2e/image.sh` uses the one virtax's single node has for itself.
-- **With Docker on the server, virtax's machines reach nothing outside.** Docker sets the policy of iptables' FORWARD to DROP. `virtax-install` warns of it and changes nothing. Two rules let them out again, until Docker or the server starts anew: `iptables -I DOCKER-USER -s 10.64.0.0/10 -j ACCEPT` and `iptables -I DOCKER-USER -d 10.64.0.0/10 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT`. Connections from outside through a public port, and Amoeba's own, are not concerned. It cost us two runs with Postgres, whose image fetches PgBouncer at its first start.
+- **With Docker on the server, virtax's machines reach nothing outside** (seen with 0.1.21). Docker sets the policy of iptables' FORWARD to DROP. `virtax-install` warns of it and changes nothing. Two rules let them out again, until Docker or the server starts anew: `iptables -I DOCKER-USER -s 10.64.0.0/10 -j ACCEPT` and `iptables -I DOCKER-USER -d 10.64.0.0/10 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT`. Connections from outside through a public port, and Amoeba's own, are not concerned. It cost us two runs with Postgres, whose image fetches PgBouncer at its first start.
 - **A cluster of two servers** (`virtax-install` 0.1.21): a pool in a file is refused as soon as there are two workers. An ingress node may not share a server with a worker unless the whole cluster is one server. No node may have an address inside 10.64.0.0/10, the block of the machines. And a control node beside a worker needs an address of its own, since both take the same ports. We gave it one on a VXLAN between the servers.
-- **A machine that is slow to read loses packets at her tap, and one connection can then be silent for more than a minute.** With 10,000 players on 16 arena machines a player heard nothing for 18.8 s ([`two-servers.md`](two-servers.md)). On 27 December we ran it once more on plain virtax, without our daemon or programs, and counted ([`evidence/m24/lost.txt`](evidence/m24/lost.txt)). This time the longest silence was 80.4 s.
+- **A machine that is slow to read loses packets at her tap, and one connection can then be silent for more than a minute.** With 10,000 players on 16 arena machines a player heard nothing for 18.8 s ([`two-servers.md`](two-servers.md)). On 27 December we ran it once more on plain virtax 0.1.21, without our daemon or programs, and counted ([`evidence/m24/lost.txt`](evidence/m24/lost.txt)). This time the longest silence was 80.4 s.
   - *Where they go.* All players are in one machine with 8 processors, and the kernel holds 1,000 packets for each of them at her tap. The server's own 8 processors were 100% busy, and she did not empty these queues in time. The kernel dropped 2.83 million of the 22.4 million packets for her, 12.6%, evenly from the moment most players were there. At the taps of the 16 arena machines it dropped 53 of 16.5 million, in the server's own queues none, and no machine turned a connection away because too many waited (`ListenOverflows` 0).
   - *Why it lasts so long.* The arenas sent 2.27 million pieces again. TCP waits twice as long before each further try, and one update that is lost eight times in a row has cost more than a minute. One arena machine had tried one piece seven times by second 55 and eight times at second 99, and at second 123 it was still not through. Everything after it on that connection waits too. With one in eight lost and 10,000 connections, a few are that unlucky.
   - *What it means.* The server is full. With 6,000 players on the same 16 machines the longest silence was 0.1 s. Counting took processor time as well, so the game ran at 20.8 ticks a second and not at 28.5. We did not count in the run on two servers, with its 86.8 s. Its players were in the same machine on the same server, so the same cause is likely, but not shown.
@@ -131,9 +132,9 @@ It saw two freezes in the first soak of 26 December (`docs/evidence/m10/freezes.
 
 ## The upgrade to 0.1.23
 
-Done on `amoeba` as a user would, with `virtax-install up` and a new version in `cluster.toml`, once straight from 0.1.21 and once by way of 0.1.22 ([both logs](evidence/m25/upgrade.txt)). 0.1.23 may follow 0.1.21 directly: it still applies the rules of that release ([virtax's page on it](https://docs.virtax.dev/setup/upgrades)).
+Done on `amoeba` as a user would, with `virtax-install up` and a new version in `cluster.toml`, once straight from 0.1.21 and once by way of 0.1.22, and then on `amoeba-2` ([the logs](evidence/m25/upgrade.txt)). 0.1.23 may follow 0.1.21 directly: it still applies the rules of that release ([virtax's page on it](https://docs.virtax.dev/setup/upgrades)).
 
-- It took 87 seconds directly, and 98 and 80 in two steps. Every machine has to be stopped or hibernated first: with one worker there is nowhere to move them, and `up` refuses.
+- It took 87 and 86 seconds directly, and 98 and 80 in two steps. Every machine has to be stopped or hibernated first: with one worker there is nowhere to move them, and `up` refuses.
 - Nothing went wrong. Our daemon kept running and had to be built again only because `isolate` needed a change ("The hole", above). `asked hard` failed in the first run, but that was an old mistake of ours and has nothing to do with the release ([`divide.md`](divide.md#groups-that-are-asked-for), what closed connections do).
 - `vx` is not upgraded along with the cluster. `install-vx.sh` has to run again.
 - The host module is new in 0.1.22 and the same in 0.1.23. So a cluster that came by way of 0.1.22 goes on with the module that says 0.1.22. That is right, and `deploy/install.sh` asks the worker's release instead.

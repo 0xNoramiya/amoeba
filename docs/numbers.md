@@ -3,7 +3,7 @@
 
 Everything the [README](../README.md#numbers) says in one line, with its command, its output and the runs that went badly.
 
-There are two servers, both boxd machines in Frankfurt with kernel 6.18.0-boxd6 and virtax 0.1.21. Both are virtual themselves, so virtax's machines are nested. **No table here mixes the two without saying so in its rows.**
+There are two servers, both boxd machines in Frankfurt with kernel 6.18.0-boxd6. The first section is with virtax 0.1.23, everything below it with 0.1.21. Both are virtual themselves, so virtax's machines are nested. **No table here mixes the two without saying so in its rows.**
 
 | | Processors | Memory | Pool |
 |---|---|---|---|
@@ -12,9 +12,48 @@ There are two servers, both boxd machines in Frankfurt with kernel 6.18.0-boxd6 
 
 The callers were machines on the same server, unless a line says that they came from outside.
 
-## The final code
+## The final code, with virtax 0.1.23
 
-All on `amoeba-2`, 27 December 2026, since the host of `amoeba` was busy ([`pause.md`](pause.md#what-is-left)). What a quiet host is was [written down](../e2e/quiet.py) before the first of these runs, and every run is listed [below](#every-run-on-the-final-code), also those that were stopped.
+All on `amoeba-2`, 27 December 2026. What a quiet host is was [written down](../e2e/quiet.py) before the first run, and every run is listed [below](#every-run-on-the-final-code), also those that failed or were stopped.
+
+### The pause
+
+| | 200 callers connected, 100 moving, 20 divisions | 2,000 connected, 1,000 moving, 6 divisions |
+|---|---|---|
+| How long a caller who moves hears nothing | p50 414 ms, p99 456, worst 460 | p50 939 ms, p99 1,245, worst 1,258 |
+| How long one who stays hears nothing | p50 55 ms, p99 109, worst 111 | p50 413 ms, p99 715, worst 756 |
+| The same with nothing dividing | p50 16 ms, p99 29, worst 29 | p50 119 ms, p99 225, worst 230 |
+| How long the gate is shut | p50 401 ms, worst 443 | p50 650 ms, worst 677, and 653 and 721 in the other run |
+| Command and output | `python3 e2e/pause.py 20`, [`m25/pause-200.txt`](evidence/m25/pause-200.txt) | `python3 e2e/pause.py 6 2000`, the slower of two runs, [`m25/pause-2000.txt`](evidence/m25/pause-2000.txt) |
+
+2,000 callers who ask without a pause are more than the machine's one processor keeps up with, so then those who stay wait long too.
+
+### The demo
+
+`make demo`: 2,000 players in 16 rooms, from 1 machine to 8 by itself ([`m25/demo.txt`](evidence/m25/demo.txt)). Ticks a second are the mean of ten seconds, as the players heard them.
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| One machine | 12.3 | 12.6 | 15.5 |
+| The eight it became | 30.0 | 30.1 | 30.1 |
+| The longest any player heard nothing | 1,854 ms | 1,730 ms | 1,671 ms |
+
+Nobody was cut off, and no room was split. The longest silence is longer than 1,258 ms above, since those were measured with a small test server and not with the arena.
+
+### The rest
+
+| | |
+|---|---|
+| 1,000 divisions and retirements, four families at once | 800 connections and 722,402 short ones: none lost, none hanging, no wrong byte. Gate shut p50 567 ms, p99 1,000, worst 1,738, and the longest any caller heard nothing was 1.9 s. No division was called off. The server's disk stopped once, for 1.3 s (`make soak`, [`m25/soak.txt`](evidence/m25/soak.txt)) |
+| Callers from outside: a runner of GitHub Actions, over the internet and raw TCP forwards | 100 connections, three divisions: none lost, none hanging, no wrong byte, longest silence 445 ms. All 100 begin with the same sequence numbers at both ends, both ways. So nothing in between ended TCP, and it was the callers' own connections that were divided (`e2e/outside.py`, the workflow `outside`, [`m25/outside.txt`](evidence/m25/outside.txt)) |
+| Sixteen rooms behind one port, with callers from outside the same way, who join while the machine divides three times | 320 players and at most 9,801 packets a second: longest silence 0.66 s. 1,060 and 14,198, which is more than the server lets out: 12.0 s. In both no room was split, nobody was lost, and every short call into the machine beside them was served. [`pause.md`](pause.md#rooms-with-callers-from-outside) has the table (`e2e/outside.py rooms`, [`m25/outside-rooms.txt`](evidence/m25/outside-rooms.txt)) |
+| Rooms behind one port, from 1 machine to 8 while 480 players join, three times in a row | no room was split, and nobody was lost. Newcomers waited for 884, 828 and 863 ms at most (`e2e/asked.py grow`, [`m25/asked-grow.txt`](evidence/m25/asked-grow.txt)) |
+| A Postgres with 8 writers and 40 readers, set up for it | 48 divisions, in each of which 20 readers moved: nobody lost, and the same rows in both halves afterwards. 2,372 reads a second in one half and 4,320 in two, in the middle one of three runs. The copy was 3 ms behind at p50 and 1.4 s at worst. A writer waited 3.4 s at worst, and a reader 1.9 ([`postgres.md`](postgres.md#numbers), `e2e/postgres.py`, `m25/postgres-*.txt`) |
+| One room with 50 players and 4,000 who watch, in a program that helps | 22.5 ticks a second in one machine and 29.9 in the four it became, in the middle one of three runs, all of which passed. Nobody lost. The longest a watcher heard nothing was 3.4 s, and a player 0.9 s ([`watchers.md`](watchers.md#what-was-tried), `e2e/watched.py 50 4000 3`, [`m25/watched.txt`](evidence/m25/watched.txt)) |
+
+## With virtax 0.1.21, the code of v0.2.1
+
+All on `amoeba-2`, 27 December 2026, since the host of `amoeba` was busy ([`pause.md`](pause.md#what-is-left)).
 
 ### The pause
 
@@ -26,7 +65,7 @@ All on `amoeba-2`, 27 December 2026, since the host of `amoeba` was busy ([`paus
 | How long the gate is shut | p50 399 ms, worst 459 | p50 593 ms, worst 614 |
 | | `e2e/pause.py 20`, the second of two runs, [`m21/pause-200.txt`](evidence/m21/pause-200.txt) | `e2e/pause.py 6 2000`, [`m21/pause-2000.txt`](evidence/m21/pause-2000.txt) |
 
-2,000 callers who ask without a pause are more than the machine's one processor keeps up with, so then those who stay wait long too. Both runs with 200 and the old code measured in turn are in [`pause.md`](pause.md#the-last-measurement).
+2,000 callers who ask without a pause are more than the machine's one processor keeps up with, so then those who stay wait long too. Both runs with 200 and the old code measured in turn are in [`pause.md`](pause.md#with-virtax-0121-older-and-newer-code-in-turn).
 
 ### The demo
 
@@ -54,7 +93,7 @@ Nobody was cut off, and no room was split. The longest silence is longer than th
 
 ## Earlier, on `amoeba`
 
-26 December 2026, with the code of that day. The files are under `docs/evidence/`.
+26 December 2026, with the code of that day and virtax 0.1.21. The files are under `docs/evidence/`.
 
 ### The pause
 
@@ -101,6 +140,27 @@ Each of these is one second, and on one machine they go up and down. All players
 
 Of the measurements above, from the first one on. "Stopped" is by the [rule](../e2e/quiet.py): too much of the processors was missing. Those of 26 December came before the rule was written down.
 
+With virtax 0.1.23, all on `amoeba-2` and on 27 December:
+
+| When, UTC | What | |
+|---|---|---|
+| 10:12, 10:16 | `e2e/pause.py 20` and `6 2000`, before the new release had raised its rules | went through: [what the release changed](pause.md#with-virtax-0123) |
+| 10:32 to 11:07 | `e2e/watched.py 50 4000 3`, ten times, in turn with a daemon that was [dropped](watchers.md#why-watchers-wait-so-long) | nine passed. One **failed**, with that other daemon, and by a hair: 29.1 ticks a second at the median, where the test wants more than 29.1 ([`m25/watched-told-earlier.txt`](evidence/m25/watched-told-earlier.txt)) |
+| 11:10, 11:12 | the same, final code. The first run of the three was at 10:32 | passed, twice |
+| 11:14, 11:17, 11:19 | `make demo` | passed, three times |
+| 11:22, 11:28 | `e2e/postgres.py follow`, each time two side by side | passed |
+| 11:34, 11:35, 11:37 | `e2e/postgres.py rates` | passed, three times |
+| 11:38 | `make soak` | passed, none of 1,000 divisions called off |
+| 12:09, 12:14, 12:20 | `e2e/pause.py 20`, then `6 2000` twice, with the release's own rules | went through: [both tables](pause.md#with-virtax-0123) |
+| 12:16, 12:18 | `e2e/watched.py 50 4000 3` as it was before it counted every silence | passed, twice ([what that shows](watchers.md#what-was-tried)) |
+| 12:21, 12:23, 12:24 | `e2e/asked.py grow` | passed, three times in a row. A newcomer waited 884 ms at a gate at most ([`m25/asked-grow.txt`](evidence/m25/asked-grow.txt)). On `amoeba` it had failed twice that day, [once by the disk and once while the host was busy](evidence/m25/rules12.txt) |
+| 12:33 | the workflow `outside`, 100 connections | passed ([`m25/outside.txt`](evidence/m25/outside.txt)) |
+| 12:37 | the same with rooms, 320 players | passed ([`m25/outside-rooms.txt`](evidence/m25/outside-rooms.txt)) |
+| 12:46 | the same, 1,060 players | **cut short by us**: our script against forgotten servers ended it after 7 minutes, when three divisions had gone through |
+| 12:58 | the same, 1,060 players | passed: nobody lost. The server's way out was full |
+
+With virtax 0.1.21:
+
 | When, UTC | Server | What | |
 |---|---|---|---|
 | 26 December, 23:47 | `amoeba` | `e2e/pause.py 6 2000` | went through. Slower than ever: those who moved 967 ms at p50, 1,349 at worst |
@@ -108,7 +168,7 @@ Of the measurements above, from the first one on. "Stopped" is by the [rule](../
 | 23:53 | `amoeba` | `make demo` | stopped by hand after three divisions: about half of the processors was missing. Nobody lost until then, longest silence 6.5 s |
 | 27 December, 00:46 | `amoeba` | `e2e/pause.py 20`, older code | stopped after 5 of 20 divisions |
 | 01:40 | `amoeba` | the same | stopped after 13 of 20 |
-| 02:31 to 02:51 | `amoeba-2` | `e2e/pause.py 20` four times and `6 2000` twice, older code and final code in turn | went through: [the last measurement](pause.md#the-last-measurement) |
+| 02:31 to 02:51 | `amoeba-2` | `e2e/pause.py 20` four times and `6 2000` twice, older code and final code in turn | went through: [both tables](pause.md#with-virtax-0121-older-and-newer-code-in-turn) |
 | 02:53, 02:55, 02:58 | `amoeba-2` | `make demo` | passed, three times |
 | 03:01, 03:02, 03:03 | `amoeba-2` | `e2e/asked.py grow` | passed, three times |
 | 03:05 | `amoeba-2` | `make soak` | passed |

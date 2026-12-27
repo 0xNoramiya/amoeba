@@ -11,14 +11,14 @@ Amoeba does this with machines of [virtax](https://github.com/boxd-sh/virtax), w
 
 The demo's page at twice its speed. A cell is a machine, a grain a player's connection, a cluster a room of the game. The red grain is the browser that was filmed.
 
-The game wants to make 30 ticks a second. With 2,000 players in 16 rooms one machine does not keep up, and the eight it becomes do. Three runs on `amoeba-2`, a server with 16 processors (`make demo`, [`m21/demo.txt`](docs/evidence/m21/demo.txt), 27 December 2026):
+The game wants to make 30 ticks a second. With 2,000 players in 16 rooms one machine does not keep up, and the eight it becomes do. Three runs on `amoeba-2`, a server with 16 processors (`make demo`, [`m25/demo.txt`](docs/evidence/m25/demo.txt), 27 December 2026):
 
 | | Run 1 | Run 2 | Run 3 |
 |---|---|---|---|
-| Ticks a second, one machine | 12.7 | 13.6 | 16.4 |
-| Ticks a second, the eight it became | 30.5 | 30.1 | 30.0 |
+| Ticks a second, one machine | 12.3 | 12.6 | 15.5 |
+| Ticks a second, the eight it became | 30.0 | 30.1 | 30.1 |
 | Players cut off, and rooms split | 0 and 0 | 0 and 0 | 0 and 0 |
-| The longest any player heard nothing | 1.6 s | 1.8 s | 1.6 s |
+| The longest any player heard nothing | 1.9 s | 1.7 s | 1.7 s |
 
 virtax can fork a running machine, but whoever is connected stays with the original, however busy it is. With Amoeba half of the callers go along with the copy.
 
@@ -120,7 +120,7 @@ sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba /etc/syst
 
 Two eBPF programs at each machine's tap decide which half a packet belongs to. They change its hardware addresses and nothing else. If anything fails before the gate opens, the daughter is destroyed and the mother goes on with everyone.
 
-Without the gate, 30 of 30 connections that talked heard nothing more: they had heard answers the daughter does not know she gave. So it goes for [each step that was left out](docs/divide.md#without-a-step). The gate is also a TLA+ model (`make model`): no broken connection in 195,777 states, and one after seven steps without the gate.
+Without the gate, 30 of 30 connections that talked were lost, each time: they had heard answers the daughter does not know she gave. So it goes for [each step that was left out](docs/divide.md#without-a-step). The gate is also a TLA+ model (`make model`): no broken connection in 195,777 states, and one after seven steps without the gate.
 
 [`docs/divide.md`](docs/divide.md) is the manual page: what a daughter inherits and what she does not, as `fork(2)` has it for processes.
 
@@ -145,24 +145,24 @@ virtax has a live [Move](https://docs.virtax.dev/build/move): a running machine 
 |---|---|---|
 | Afterwards | one machine, on another server | two machines, on the same server |
 | Connections | all go along | each goes on with exactly one half |
-| Longest silence of a caller, p50 and p99 | 164 and 238 ms with 100 connected, between our two servers | 200 connected: 417 and 488 ms for those who move, 48 and 105 for those who stay |
-| | | 2,000 connected: 842 and 991 ms, and 351 and 513 |
+| Longest silence of a caller, p50 and p99 | 164 and 238 ms with 100 connected, between our two servers, with virtax 0.1.21 | 200 connected: 414 and 456 ms for those who move, 55 and 109 for those who stay |
+| | | 2,000 connected: 939 and 1,245 ms, and 413 and 715 |
 
 We measured both. A Move is quicker: it holds the machine still only for what she wrote last, for 68 ms at p50 between our servers and [31 by virtax's figures](https://docs.virtax.dev/internals/performance). In a division the moving connections wait until there is a second machine. [More on both](docs/move.md).
 
 ## Numbers
 
-Kernel 6.18.0-boxd6, virtax 0.1.21, 26 and 27 December 2026. Both servers are boxd machines in Frankfurt, virtual themselves: `amoeba` with 8 processors, `amoeba-2` with 16. The callers were machines on the same server, or came from outside where it says so.
+Kernel 6.18.0-boxd6, virtax 0.1.23, 27 December 2026. Both servers are boxd machines in Frankfurt, virtual themselves: `amoeba` with 8 processors, `amoeba-2` with 16. The callers were machines on the same server, or came from outside where it says so.
 
 | | | Server |
 |---|---|---|
-| The gate is shut | p50 399 ms, worst 459 with 200 connected; 593 and 614 with 2,000 | `amoeba-2` |
-| The longest silence with nothing dividing | p50 17 ms, worst 51 with 200; 93 and 162 with 2,000 | `amoeba-2` |
-| 1,000 divisions, four families at once | all went through. 800 connections and 727,019 short ones: none lost. The gate shut p50 565 ms, worst 1,077 | `amoeba-2` |
-| 100 callers from outside, three divisions | none lost, longest silence 525 ms, the same sequence numbers at both ends | `amoeba-2` |
-| Sixteen rooms behind one port, callers from outside | 320 players, at most 9,844 packets a second: no room split, nobody lost, longest silence 0.56 s. With 1,060 players the server's way out was full, and it was [15.8 s](docs/pause.md#rooms-with-callers-from-outside) | `amoeba-2` |
-| A Postgres with 8 writers and 40 readers | 48 divisions, nobody lost, the same rows in both halves. 2,384 reads a second in one, 4,229 in two. A writer waited 2.6 s at worst, and once 8.0, when [the server's disk stood still](docs/postgres.md#numbers) | `amoeba-2` |
-| One room with 50 players and 4,000 watchers | 21.7 ticks a second in one machine, 30.0 in four, in the middle one of three runs. The slowest had 29.1, and our test counts that as failed. A watcher heard nothing for [3.3 s](docs/watchers.md#why-watchers-wait-so-long) at worst | `amoeba-2` |
+| The gate is shut | p50 401 ms, worst 443 with 200 connected; 653 and 721 with 2,000 | `amoeba-2` |
+| The longest silence with nothing dividing | p50 16 ms, worst 29 with 200; 119 and 230 with 2,000 | `amoeba-2` |
+| 1,000 divisions, four families at once | all went through. 800 connections and 722,402 short ones: none lost. The gate shut p50 567 ms, worst 1,738 | `amoeba-2` |
+| 100 callers from outside, three divisions | none lost, longest silence 445 ms, the same sequence numbers at both ends | `amoeba-2` |
+| Sixteen rooms behind one port, callers from outside | 320 players, at most 9,801 packets a second: no room split, nobody lost, longest silence 0.66 s. With 1,060 players the server's way out was full, and it was [12.0 s](docs/pause.md#rooms-with-callers-from-outside) | `amoeba-2` |
+| A Postgres with 8 writers and 40 readers | 48 divisions, nobody lost, the same rows in both halves. 2,372 reads a second in one, 4,320 in two. [A writer waited 3.4 s at worst](docs/postgres.md#numbers), and with virtax 0.1.21 once 8.0, when the server's disk stood still | `amoeba-2` |
+| One room with 50 players and 4,000 watchers | 22.5 ticks a second in one machine, 29.9 in four, in the middle one of three runs. A watcher heard nothing for [3.4 s](docs/watchers.md#why-watchers-wait-so-long) at worst | `amoeba-2` |
 
 [`docs/numbers.md`](docs/numbers.md) has every line with its command, the earlier series and the runs that failed. [`docs/pause.md`](docs/pause.md) says what the pause consists of and what shortened it.
 

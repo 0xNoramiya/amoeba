@@ -1,0 +1,111 @@
+# A division without the gate, five times on virtax and once in the rig: all 30 connections that talk and move are lost, but not all in the same way.
+# python3 e2e/by-hand.py --skip gate, 27 December 2026, on amoeba: 8 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.23, rules 12, the programs of 96ef236.
+# "hung": heard nothing more until the test ended. "lost": cut off, "Connection reset by peer". With virtax 0.1.21 it was 30 hung (m1/without-gate.txt).
+
+## The one of the list in rules12.txt
+  7.687s  mch_1f9e8e71e0923dd6a7ef has 80 callers, 40 will move; NO GATE
+  8.114s  gate open; mch_2b7389681e4c0e1d7f45 inherited 81 connections, 40 are hers
+  8.836s  after 1 rounds, copies left over: {'mch_1f9e8e71e0923dd6a7ef': 0, 'mch_2b7389681e4c0e1d7f45': 0} | let go of 0
+connection 59 lost: Connection reset by peer; port 51656, talking, talking, asked 1432, waiting, 2.761 s old, at 1798373600.180
+connection 57 lost: Connection reset by peer; port 51636, talking, talking, asked 1437, waiting, 2.761 s old, at 1798373600.180
+connection 55 lost: Connection reset by peer; port 51618, talking, talking, asked 1426, waiting, 2.761 s old, at 1798373600.180
+connection 53 lost: Connection reset by peer; port 51590, talking, talking, asked 1433, waiting, 2.761 s old, at 1798373600.180
+connection 51 lost: Connection reset by peer; port 51576, talking, talking, asked 1434, waiting, 2.761 s old, at 1798373600.180
+connection 49 lost: Connection reset by peer; port 51546, talking, talking, asked 1435, waiting, 2.761 s old, at 1798373600.180
+connection 47 lost: Connection reset by peer; port 51526, talking, talking, asked 1428, waiting, 2.761 s old, at 1798373600.180
+connection 45 lost: Connection reset by peer; port 51510, talking, talking, asked 1438, waiting, 2.761 s old, at 1798373600.180
+connection 43 lost: Connection reset by peer; port 51502, talking, talking, asked 1430, waiting, 2.761 s old, at 1798373600.180
+connection 41 lost: Connection reset by peer; port 51472, talking, talking, asked 1432, waiting, 2.761 s old, at 1798373600.180
+FINAL connections=80 lost=30 hung=0 wrong=0 quiet_unanswered=0 replies=473817 ticks=3660 longest_silence=0.043s dialed=0 longest_dial=0.000s
+STAT gated_in=0 gated_out=0 steered_in=100 steered_out=90 strayed=139 no_member=0 kept_in=0 no_room=0 dialed=0 provoked=20 resets=139 standin_spoofed=0 standin_arp_refused=0
+
+## 12:59 UTC, captured, see below
+  7.937s  mch_ed9445e84e02573ef50f has 80 callers, 40 will move; NO GATE
+  8.413s  gate open; mch_a5c425af95900ca3f16d inherited 81 connections, 40 are hers
+  9.181s  after 1 rounds, copies left over: {'mch_ed9445e84e02573ef50f': 0, 'mch_a5c425af95900ca3f16d': 0} | let go of 0
+connection 21 lost: Connection reset by peer; port 53228, talking, talking, asked 1397, waiting, 2.810 s old, at 1798376345.010
+connection 25 lost: Connection reset by peer; port 53250, talking, talking, asked 1405, waiting, 2.810 s old, at 1798376345.010
+connection 27 lost: Connection reset by peer; port 53260, talking, talking, asked 1399, waiting, 2.818 s old, at 1798376345.017
+connection 23 lost: Connection reset by peer; port 53240, talking, talking, asked 1393, waiting, 2.818 s old, at 1798376345.018
+FINAL connections=80 lost=4 hung=26 wrong=0 quiet_unanswered=0 replies=386283 ticks=3660 longest_silence=0.041s dialed=0 longest_dial=0.000s
+STAT gated_in=0 gated_out=0 steered_in=596 steered_out=405 strayed=85 no_member=0 kept_in=0 no_room=0 dialed=0 provoked=20 resets=85 standin_spoofed=0 standin_arp_refused=0
+
+## 13:00 UTC
+  7.988s  mch_28744a2729699a88b1ac has 80 callers, 40 will move; NO GATE
+  8.486s  gate open; mch_9992fda145aa7baf6a3f inherited 81 connections, 40 are hers
+  9.258s  after 1 rounds, copies left over: {'mch_28744a2729699a88b1ac': 0, 'mch_9992fda145aa7baf6a3f': 0} | let go of 0
+connection 19 lost: Connection reset by peer; port 43788, talking, talking, asked 962, waiting, 2.837 s old, at 1798376380.762
+connection 17 lost: Connection reset by peer; port 43774, talking, talking, asked 965, waiting, 2.837 s old, at 1798376380.762
+connection 15 lost: Connection reset by peer; port 43758, talking, talking, asked 967, waiting, 2.837 s old, at 1798376380.762
+connection 13 lost: Connection reset by peer; port 43738, talking, talking, asked 971, waiting, 2.837 s old, at 1798376380.762
+connection 11 lost: Connection reset by peer; port 43716, talking, talking, asked 970, waiting, 2.837 s old, at 1798376380.762
+connection 9 lost: Connection reset by peer; port 43702, talking, talking, asked 973, waiting, 2.837 s old, at 1798376380.762
+connection 7 lost: Connection reset by peer; port 43680, talking, talking, asked 974, waiting, 2.837 s old, at 1798376380.762
+connection 5 lost: Connection reset by peer; port 43674, talking, talking, asked 976, waiting, 2.837 s old, at 1798376380.762
+connection 3 lost: Connection reset by peer; port 43656, talking, talking, asked 973, waiting, 2.837 s old, at 1798376380.762
+connection 1 lost: Connection reset by peer; port 43642, talking, talking, asked 976, waiting, 2.837 s old, at 1798376380.762
+FINAL connections=80 lost=11 hung=19 wrong=0 quiet_unanswered=0 replies=341424 ticks=3690 longest_silence=0.049s dialed=0 longest_dial=0.000s
+STAT gated_in=0 gated_out=0 steered_in=417 steered_out=276 strayed=96 no_member=0 kept_in=0 no_room=0 dialed=0 provoked=63 resets=96 standin_spoofed=0 standin_arp_refused=0
+
+## 13:00 UTC
+  9.175s  mch_5b582f1ed6eda83e5488 has 80 callers, 40 will move; NO GATE
+  9.742s  gate open; mch_920ec1f526f1f9d5a8f3 inherited 81 connections, 40 are hers
+ 10.520s  after 1 rounds, copies left over: {'mch_5b582f1ed6eda83e5488': 0, 'mch_920ec1f526f1f9d5a8f3': 0} | let go of 0
+FINAL connections=80 lost=0 hung=30 wrong=0 quiet_unanswered=0 replies=271404 ticks=3690 longest_silence=0.061s dialed=0 longest_dial=0.000s
+STAT gated_in=0 gated_out=0 steered_in=638 steered_out=420 strayed=82 no_member=0 kept_in=0 no_room=0 dialed=0 provoked=21 resets=81 standin_spoofed=0 standin_arp_refused=0
+
+## 13:01 UTC
+  8.433s  mch_3b8bb5b3c06296ca6eae has 80 callers, 40 will move; NO GATE
+  8.941s  gate open; mch_4ab37a2bfc1b99d504c1 inherited 81 connections, 40 are hers
+  9.690s  after 1 rounds, copies left over: {'mch_3b8bb5b3c06296ca6eae': 0, 'mch_4ab37a2bfc1b99d504c1': 0} | let go of 0
+FINAL connections=80 lost=0 hung=30 wrong=0 quiet_unanswered=0 replies=297671 ticks=3690 longest_silence=0.061s dialed=0 longest_dial=0.000s
+STAT gated_in=0 gated_out=0 steered_in=605 steered_out=390 strayed=81 no_member=0 kept_in=0 no_room=0 dialed=0 provoked=76 resets=81 standin_spoofed=0 standin_arp_refused=0
+
+## sudo python3 rig/divide.py --once --skip gate: the same programs and two kernels, without virtax
+   13.2s  p has 80 callers, 40 will move; NO GATE
+   15.2s  gate open; d inherited 81 connections, 40 are hers
+   17.1s  copies left over: {'p': 0, 'd': 0} | let go of 0
+connection 19 lost: Connection reset by peer; port 58496, talking, talking, asked 406, waiting, 6.772 s old, at 1798376495.018
+FINAL connections=80 lost=1 hung=29 wrong=0 quiet_unanswered=0 replies=127272 ticks=6901 longest_silence=1.045s dialed=0 longest_dial=0.000s
+STAT gated_in=0 gated_out=0 steered_in=719 steered_out=474 strayed=83 no_member=0 kept_in=0 no_room=0 dialed=0 provoked=25 resets=82 standin_spoofed=113 standin_arp_refused=0
+
+## Why some are cut off: what passed the daughter's tap, and every reset, for the four of the second run
+# Tap 14505 is the mother's, 14507 the daughter's, 14506 the callers'. Times in seconds. The switch was between 44.869 and 44.871.
+# She says something on the connection while it is not written down as hers yet (44.869). So she is taken for a copy, and our daemon resets
+# her end (44.874). The caller, who has heard nothing, says it again after 0.2 s, and her kernel knows no such connection (45.07).
+# With the gate shut what she says is held, not judged, and passed on when the connection is hers.
+== port 53228
+44.869383 In tap 14507 10.64.0.2.7000 > 10.64.0.3.53228: Flags [P.], seq 77505:77569, ack 76993, length 64
+44.874693 Out tap 14507 10.64.0.3.53228 > 10.64.0.2.7000: Flags [R], seq 4117889847, length 0
+44.874701 Out tap 14505 10.64.0.3.53228 > 10.64.0.2.7000: Flags [R], seq 4117902263, length 0
+45.072755 Out tap 14507 10.64.0.3.53228 > 10.64.0.2.7000: Flags [P.], seq 89345:89409, ack 89985, length 64
+45.073484 In tap 14507 10.64.0.2.7000 > 10.64.0.3.53228: Flags [R], seq 1560799662, length 0
+45.073484 In tap 14505 10.64.0.2.7000 > 10.64.0.3.53228: Flags [R], seq 1560799662, length 0
+45.073495 Out tap 14506 10.64.0.2.7000 > 10.64.0.3.53228: Flags [R], seq 1560799662, length 0
+== port 53240
+44.869381 In tap 14507 10.64.0.2.7000 > 10.64.0.3.53240: Flags [P.], seq 77249:77313, ack 76737, length 64
+44.873091 Out tap 14507 10.64.0.3.53240 > 10.64.0.2.7000: Flags [P.], seq 89089:89153, ack 89729, length 64
+44.873184 In tap 14507 10.64.0.2.7000 > 10.64.0.3.53240: Flags [.], ack 76737, length 0
+44.874691 Out tap 14507 10.64.0.3.53240 > 10.64.0.2.7000: Flags [R], seq 2138077530, length 0
+44.913249 Out tap 14505 10.64.0.3.53240 > 10.64.0.2.7000: Flags [R], seq 2138089882, length 0
+45.080797 Out tap 14507 10.64.0.3.53240 > 10.64.0.2.7000: Flags [P.], seq 89089:89153, ack 89729, length 64
+45.081098 In tap 14507 10.64.0.2.7000 > 10.64.0.3.53240: Flags [R], seq 1730467510, length 0
+45.081098 In tap 14505 10.64.0.2.7000 > 10.64.0.3.53240: Flags [R], seq 1730467510, length 0
+== port 53250
+44.869379 In tap 14507 10.64.0.2.7000 > 10.64.0.3.53250: Flags [P.], seq 78081:78145, ack 77569, length 64
+44.871392 Out tap 14507 10.64.0.3.53250 > 10.64.0.2.7000: Flags [P.], seq 89857:89921, ack 90497, length 64
+44.871646 In tap 14507 10.64.0.2.7000 > 10.64.0.3.53250: Flags [.], ack 77569, length 0
+44.874683 Out tap 14507 10.64.0.3.53250 > 10.64.0.2.7000: Flags [R], seq 1539962906, length 0
+44.913246 Out tap 14505 10.64.0.3.53250 > 10.64.0.2.7000: Flags [R], seq 1539975194, length 0
+45.072788 Out tap 14507 10.64.0.3.53250 > 10.64.0.2.7000: Flags [P.], seq 89857:89921, ack 90497, length 64
+45.073500 In tap 14507 10.64.0.2.7000 > 10.64.0.3.53250: Flags [R], seq 2329314068, length 0
+45.073500 In tap 14505 10.64.0.2.7000 > 10.64.0.3.53250: Flags [R], seq 2329314068, length 0
+== port 53260
+44.869368 In tap 14507 10.64.0.2.7000 > 10.64.0.3.53260: Flags [P.], seq 77633:77697, ack 77121, length 64
+44.873199 Out tap 14507 10.64.0.3.53260 > 10.64.0.2.7000: Flags [P.], seq 89473:89537, ack 90113, length 64
+44.873276 In tap 14507 10.64.0.2.7000 > 10.64.0.3.53260: Flags [.], ack 77121, length 0
+44.874678 Out tap 14507 10.64.0.3.53260 > 10.64.0.2.7000: Flags [R], seq 509383442, length 0
+44.913242 Out tap 14505 10.64.0.3.53260 > 10.64.0.2.7000: Flags [R], seq 509395794, length 0
+45.080766 Out tap 14507 10.64.0.3.53260 > 10.64.0.2.7000: Flags [P.], seq 89473:89537, ack 90113, length 64
+45.081093 In tap 14507 10.64.0.2.7000 > 10.64.0.3.53260: Flags [R], seq 3400673918, length 0
+45.081093 In tap 14505 10.64.0.2.7000 > 10.64.0.3.53260: Flags [R], seq 3400673918, length 0

@@ -1,0 +1,162 @@
+# Every test on the final code, one after the other or side by side as in e2e/all.sh, then those of docs/virtax-notes.md, "Before an upgrade".
+# 27 December 2026, on amoeba: 8 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.23, rules 12, a cluster made anew with that release.
+
+## e2e/all.sh with the daemon of 96ef236
+11:07:51 pass 35 s: family newcomers
+11:07:51 pass 35 s: divide plain
+11:08:06 pass 50 s: family again
+11:08:17 pass 26 s: divide gone
+11:08:31 pass 40 s: family slow
+11:08:46 pass 40 s: family drain
+11:08:52 pass 35 s: divide removed
+11:09:08 pass 22 s: rooms split
+11:09:54 pass 46 s: helped pinned
+11:10:01 pass 53 s: asked words
+11:10:34 pass 33 s: asked isolate
+11:10:42 pass 8 s: one-port cold
+11:10:58 pass 16 s: one-port again
+11:11:30 pass 96 s: helped dial
+11:15:04 pass 246 s: one-port two
+11:15:49 pass 401 s: asked minutes
+11:16:00 pass 10 s: service
+11:16:54 pass 54 s: family grow
+11:17:54 pass 60 s: family watch
+11:19:14 FAIL 1 80 s: rooms grow
+11:19:49 FAIL 1 35 s: divide no-room
+11:20:33 pass 44 s: divide killed
+11:21:34 pass 61 s: divide stalled
+11:22:50 pass 76 s: divide frozen
+11:23:37 pass 47 s: rooms trouble
+11:24:36 FAIL 1 59 s: asked grow
+11:25:02 pass 26 s: asked flood
+11:25:55 pass 53 s: asked trouble
+11:27:01 pass 66 s: asked lossy
+11:28:37 pass 96 s: asked hard
+11:29:59 pass 82 s: asked before
+11:31:28 pass 89 s: helped hooks
+11:32:17 pass 49 s: helped slow
+11:32:56 pass 39 s: helped moved
+11:34:06 pass 70 s: postgres follow 2
+11:34:42 pass 36 s: postgres clock
+11:35:51 pass 69 s: postgres gone
+11:37:05 pass 74 s: watched
+11:38:03 pass 58 s: isolate
+11:39:52 pass 109 s: alone
+11:40:57 pass 65 s: twins
+
+# What failed, and why:
+# rooms grow    a newcomer waited 2,786 ms at a gate, 2,000 are allowed. The host kept much of the processors to itself. Nobody was lost, no room was split.
+# divide no-room   a fault of the test: its callers had hung up before the division. Repaired in b330045.
+# asked grow    the seventh division was called off, "not ready after 5s". The server's disk had stood still (docs/pause.md, "What is left"). Nobody was lost.
+
+## Again, at b330045 (the test repaired, the daemon the same), and what needs no virtax
+11:41:49 pass 50 s: rooms grow
+11:42:25 pass 36 s: divide no-room
+11:44:57 pass 108 s: make rig
+11:45:07 pass 10 s: make model
+11:46:05 pass 55 s: asked grow, again 1
+11:47:01 pass 56 s: asked grow, again 2
+11:48:34 FAIL 1 93 s: asked grow, again 3
+
+# asked grow, the third time: a newcomer waited 2,961 ms, 2,000 are allowed. Every step of its divisions took two to three times as long as in the
+# two runs before, and right after it 30% of the processors were missing. Nobody was lost, no room was split. Three times in a row on
+# amoeba-2, where the host was quiet: asked-grow.txt.
+
+## With the daemon of the next commit, "Say what a daughter takes with her when she goes, and --stateful"
+11:57:12 pass 40 s: state lost
+11:57:53 pass 41 s: state kept
+11:58:35 pass 42 s: family drain
+11:59:38 pass 63 s: family watch
+12:00:01 pass 23 s: rooms split
+12:00:47 pass 46 s: asked words
+12:01:39 pass 52 s: asked trouble
+12:02:21 pass 42 s: helped pinned
+
+## By hand, without the daemon: the steps of docs/divide.md with the programs of the final code
+12:02:24 pass 1 s: make decide
+12:02:59 pass 35 s: by-hand --public --bulk 100
+12:03:34 pass 35 s: by-hand --twice --bulk 100
+12:04:09 pass 35 s: by-hand --restart-worker
+12:11:42 pass 453 s: family layers
+12:12:32 pass 50 s: twins --service
+
+## By hand with a step left out, and what a division costs in memory
+== by-hand.py
+  8.901s  after 1 rounds, copies left over: {'mch_b5c4a03ac33398b4c0f6': 0, 'mch_f5b38ca14c47c3f03ae7': 0} | let go of 0
+FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=642783 ticks=6690 longest_silence=0.450s dialed=0 longest_dial=0.000s
+== by-hand.py --skip gate
+  8.836s  after 1 rounds, copies left over: {'mch_1f9e8e71e0923dd6a7ef': 0, 'mch_2b7389681e4c0e1d7f45': 0} | let go of 0
+FINAL connections=80 lost=30 hung=0 wrong=0 quiet_unanswered=0 replies=473817 ticks=3660 longest_silence=0.043s dialed=0 longest_dial=0.000s
+== by-hand.py --skip address
+ 13.323s  after 7 rounds, copies left over: {'mch_cb2962188f424acf377b': 0, 'mch_5df39d32bb054cf4ec0a': 41} | let go of 0
+FINAL connections=80 lost=0 hung=30 wrong=0 quiet_unanswered=10 replies=439519 ticks=3630 longest_silence=0.038s dialed=0 longest_dial=0.000s
+== by-hand.py --skip arp
+ 13.207s  after 7 rounds, copies left over: {'mch_77cca5e4144673e605fc': 0, 'mch_2ff016851ec289830d81': 41} | let go of 0
+FINAL connections=80 lost=0 hung=30 wrong=0 quiet_unanswered=10 replies=446276 ticks=3622 longest_silence=0.040s dialed=0 longest_dial=0.000s
+== by-hand.py --skip reap
+ 14.430s  nobody provoked them; copies left over: {'mch_164baafa07fd28c98736': 10, 'mch_dc21e2f1bb76c398223f': 10}
+FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=547867 ticks=6690 longest_silence=0.649s dialed=0 longest_dial=0.000s
+== by-hand.py --abort
+  8.448s  mch_c549c22cf1e6fe56b058 died; the gate is lifted and mch_0a356d05b4eb9eecfb7f has 81 connections
+FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=468034 ticks=6720 longest_silence=0.820s dialed=0 longest_dial=0.000s
+== by-hand.py --capture
+  8.358s  capture 1: vx came back after 13 ms, ready after 163 ms
+  8.446s  capture 2: vx came back after 7 ms, ready after 88 ms
+FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=500625 ticks=6720 longest_silence=0.072s dialed=0 longest_dial=0.000s
+== memory.py
+ 49.158s  the first point: the call 8 ms, ready after 4171 ms
+ 49.381s  the second: the call 13 ms, ready after 223 ms
+ 49.559s  the third, with the first removed: the call 20 ms, ready after 158 ms
+pass
+
+## With a guest service of its own, which can be taken out of reach or silenced
+12:21:31 pass 60 s: unreachable
+12:23:04 pass 93 s: helped silent
+12:23:51 pass 47 s: asked silent
+
+## Once more in full, with --stateful and the shared world of the next two commits
+12:26:46 pass 36 s: family newcomers
+12:26:46 pass 36 s: divide plain
+12:27:01 pass 51 s: family again
+12:27:11 pass 25 s: divide gone
+12:27:26 pass 40 s: family slow
+12:27:40 pass 39 s: family drain
+12:27:43 pass 32 s: divide removed
+12:28:03 pass 23 s: rooms split
+12:28:46 pass 43 s: helped pinned
+12:28:56 pass 53 s: asked words
+12:29:26 pass 30 s: asked isolate
+12:29:34 pass 8 s: one-port cold
+12:29:50 pass 16 s: one-port again
+12:30:19 pass 93 s: helped dial
+12:33:47 pass 237 s: one-port two
+12:34:43 pass 400 s: asked minutes
+12:34:53 pass 10 s: service
+12:35:41 pass 48 s: family grow
+12:36:44 pass 63 s: family watch
+12:37:33 pass 49 s: rooms grow
+12:38:11 pass 38 s: divide no-room
+12:38:41 pass 30 s: state lost
+12:39:14 pass 33 s: state kept
+12:39:55 pass 41 s: divide killed
+12:40:56 pass 61 s: divide stalled
+12:42:12 pass 76 s: divide frozen
+12:42:58 pass 46 s: rooms trouble
+12:43:55 pass 57 s: asked grow
+12:44:23 pass 28 s: asked flood
+12:45:12 pass 49 s: asked trouble
+12:46:15 pass 63 s: asked lossy
+12:47:34 pass 79 s: asked hard
+12:48:56 pass 82 s: asked before
+12:50:26 pass 90 s: helped hooks
+12:51:16 pass 50 s: helped slow
+12:51:58 pass 42 s: helped moved
+12:53:20 pass 82 s: postgres follow 2
+12:53:53 pass 33 s: postgres clock
+12:54:56 pass 63 s: postgres gone
+12:56:09 pass 73 s: watched
+12:57:56 FAIL 1 107 s: one_world trouble
+
+# one_world trouble: 200 players were told of other worlds than the rest for 23 ticks, right after the first division. A fault of the example program,
+# demo/arena/one-world.js, and not of the daemon: a copy played on by herself until she knew that she is one. Repaired in the commit that brings the program,
+# what happened is in docs/one-world.md. "isolate" and "alone" come after it in the list and were not reached. Above they passed with the same daemon.

@@ -44,7 +44,7 @@ A division goes through these steps. Each is there because of what happens witho
 | 1 | *Prepare.* The mother notes the family address, so that the daughter wakes up knowing it, and where in her memory the generators are that the daughter has to seed anew. At ports that ask, her kernel is made to forget the connections her programs have closed. | The daughter has another address than her connections, and none of them lives on. What closed connections do is [below](#groups-that-are-asked-for). |
 | 2 | *Write ahead.* Her memory goes to the pool once, as a point nobody uses. | Nothing breaks. The gate stays shut for as long as all of her memory takes to write, not only what changed since: `docs/pause.md`. |
 | 3 | *Halt.* If the mother has groups, the first packets of newcomers to them are held from here on. Then she is asked who is connected. | Who dials between the question and the gate would be with the mother, and the rest of the group with the daughter. |
-| 4 | *Gate.* Newcomers to the groups that stay are let in again. No packet of a moving connection passes, in either direction. What is said meanwhile is held. | Callers hear answers the daughter does not know she gave, and then nothing more. |
+| 4 | *Gate.* Newcomers to the groups that stay are let in again. No packet of a moving connection passes, in either direction. What is said meanwhile is held. | Callers hear answers the daughter does not know she gave, and then nothing more, or they are cut off. |
 | 5 | *Capture.* The mother's memory and disks at one instant, as a virtax point. She is stopped for it, [at most 31 ms](virtax-notes.md#what-a-division-rests-on) by what her callers heard. | |
 | 6 | *Birth.* A machine is started from the point. | |
 | 7 | *Admit.* Our programs, at her tap since before she runs, know her as a member. She is written down as one, and as the one who has the groups that move. | virtax drops what she says in the family's name. |
@@ -60,7 +60,7 @@ Measured on virtax by leaving the step out, with 60 connections that talk and 20
 
 | Step | Left out |
 |---|---|
-| **Gate.** Packets of the moving connections are stopped, both ways, and held. | 30 of 30 that talk heard nothing more until the test ended, 20 seconds later: they had heard answers the daughter does not know she gave |
+| **Gate.** Packets of the moving connections are stopped, both ways, and held. | 30 of 30 that talk are lost, in each of seven runs: they had heard answers the daughter does not know she gave. Most hear nothing more until the test ends, 20 seconds later. The others are cut off, 0 to 30 of them in a run: she said something on the connection before it was hers, and was reset as a copy ([`m25/without-gate.txt`](evidence/m25/without-gate.txt)) |
 | **Capture** the mother, and start the daughter from the point. | |
 | **Address.** The daughter wakes up holding the family's address. | the same 30 hear nothing more, and the 10 silent ones get no answer |
 | **ARP rule.** She asks for hardware addresses in her own name. | the same: virtax refuses her questions as forged, and she never sends a packet |
@@ -238,7 +238,7 @@ TLC finds this in `model/Division.tla` when the gate is left out, with a single 
 2. She says her first byte. The caller hears it, and acknowledges it.
 3. The daughter is born from the capture and is given the connection. As far as she knows, nothing was ever said on it.
 
-The caller has a byte that his machine never sent. When she says her own first byte, he takes it for the one he has and drops it, and she ignores what he acknowledges, because she did not send it. Neither end closes, and neither gets any further. The rig shows the same with real kernels: without the gate, 30 of 30 connections that were talking heard nothing more until the test ended.
+The caller has a byte that his machine never sent. When she says her own first byte, he takes it for the one he has and drops it, and she ignores what he acknowledges, because she did not send it. Neither end closes, and neither gets any further. The rig shows the same with real kernels: without the gate, all 30 connections that were talking are lost: 29 heard nothing more until the test ended, and one was cut off.
 
 With the gate, TLC goes through all states of the model, with two bytes each way, packets that are late, lost, repeated or out of order, and divisions called off at any point, and finds no such end.
 

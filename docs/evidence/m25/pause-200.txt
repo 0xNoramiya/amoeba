@@ -1,0 +1,39 @@
+# 200 callers connected, 100 moving, 20 divisions. amoeba-2: 16 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.23 with rules 12 and its pool in a file.
+
+# python3 e2e/pause.py 20, 27 December 2026 12:09 UTC, on amoeba-2, 16 processors, virtax 0.1.23, 96ef236
+# 12:10:05 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+  7.653s  mother mch_e6fffcf9452800cd1f10 at 10.64.0.2, callers mch_92cbd28a2fe8672f256c
+  7.747s  mch_e6fffcf9452800cd1f10 is the first of a family at 10.64.0.2
+ 77.735s  pass: nothing divides, 10 times for 5.0 s: everybody tells: 2000
+ 82.838s  pass: run 0: nobody is lost: [100, 100, []]
+ 90.748s  pass: run 1: nobody is lost: [100, 100, []]
+ 98.747s  pass: run 2: nobody is lost: [100, 100, []]
+106.843s  pass: run 3: nobody is lost: [100, 100, []]
+114.807s  pass: run 4: nobody is lost: [100, 100, []]
+122.833s  pass: run 5: nobody is lost: [100, 100, []]
+130.774s  pass: run 6: nobody is lost: [100, 100, []]
+138.964s  pass: run 7: nobody is lost: [100, 100, []]
+146.973s  pass: run 8: nobody is lost: [100, 100, []]
+154.952s  pass: run 9: nobody is lost: [100, 100, []]
+162.968s  pass: run 10: nobody is lost: [100, 100, []]
+170.970s  pass: run 11: nobody is lost: [100, 100, []]
+178.946s  pass: run 12: nobody is lost: [100, 100, []]
+187.000s  pass: run 13: nobody is lost: [100, 100, []]
+194.922s  pass: run 14: nobody is lost: [100, 100, []]
+202.903s  pass: run 15: nobody is lost: [100, 100, []]
+210.908s  pass: run 16: nobody is lost: [100, 100, []]
+219.040s  pass: run 17: nobody is lost: [100, 100, []]
+227.096s  pass: run 18: nobody is lost: [100, 100, []]
+235.140s  pass: run 19: nobody is lost: [100, 100, []]
+  milliseconds                 p50     p99   worst   (of)
+  silence, moved               414     456     460   (2000)
+  silence, stayed               55     109     111   (2000)
+  silence, undivided            16      29      29   (2000)
+  wait, moved                  409     456     486   (2000)
+  wait, stayed                  12      87      90   (2000)
+  wait, undivided               11      24      25   (2000)
+  gate shut                    401     443     443   (20)
+  worst silence of each run: 392 397 399 401 404 410 419 420 420 421 422 423 429 430 440 443 447 453 456 460
+  steps, p50 and worst: searched 85.5 132.6, forgotten 0.0 0.0, written ahead 46.2 81.9, listed 65.3 107.2, gate 0.2 0.4, capture 2.3 4.7, point ready 49.2 61.5, disks 2.5 3.2, placed 1.8 2.5, running 334.9 376.6, born 5.2 16.2, admit 0.1 0.2, open 8.8 13.4, told 88.1 132.0, reap 628.8 633.5, release 23.4 31.7
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.64 may be

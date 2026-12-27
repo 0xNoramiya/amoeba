@@ -1,0 +1,49 @@
+# 2,000 callers connected, 1,000 moving, 6 divisions. amoeba-2: 16 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.23 with rules 12 and its pool in a file.
+
+# python3 e2e/pause.py 6 2000, 27 December 2026 12:14 UTC, on amoeba-2, 16 processors, virtax 0.1.23, 96ef236
+# 12:14:28 UTC, 12 of 16 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+  9.465s  mother mch_c8580aebe10990689ded at 10.64.0.2, callers mch_d11fc39d246dc8a4290c
+  9.554s  mch_c8580aebe10990689ded is the first of a family at 10.64.0.2
+ 38.503s  pass: nothing divides, 3 times for 5.4 s: everybody tells: 6000
+ 44.206s  pass: run 0: nobody is lost: [1000, 1000, []]
+ 53.213s  pass: run 1: nobody is lost: [1000, 1000, []]
+ 62.952s  pass: run 2: nobody is lost: [1000, 1000, []]
+ 72.472s  pass: run 3: nobody is lost: [1000, 1000, []]
+ 81.877s  pass: run 4: nobody is lost: [1000, 1000, []]
+ 90.736s  pass: run 5: nobody is lost: [1000, 1000, []]
+  milliseconds                 p50     p99   worst   (of)
+  silence, moved               939    1245    1258   (6000)
+  silence, stayed              413     715     756   (6000)
+  silence, undivided           119     225     230   (6000)
+  wait, moved                  825    1230    1258   (6000)
+  wait, stayed                 319     707     755   (6000)
+  wait, undivided               81     125     126   (6000)
+  gate shut                    650     677     677   (6)
+  worst silence of each run: 1007 1083 1091 1099 1099 1258
+  steps, p50 and worst: searched 82.0 128.3, forgotten 0.0 0.0, written ahead 56.9 64.9, listed 155.7 195.6, gate 2.2 4.7, capture 3.4 3.6, point ready 46.0 51.1, disks 2.9 3.2, placed 2.0 2.3, running 571.6 609.8, born 7.3 35.1, admit 0.1 0.2, open 55.1 87.8, told 155.6 298.5, reap 998.2 1323.3, release 24.1 29.2
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.64 may be
+
+# python3 e2e/pause.py 6 2000, 27 December 2026 12:19 UTC, on amoeba-2, 16 processors, virtax 0.1.23, 96ef236
+# 12:20:18 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+  7.664s  mother mch_320f3482ba45ae4fea9e at 10.64.0.2, callers mch_c3ae5f4ca4d9e33e042b
+  7.758s  mch_320f3482ba45ae4fea9e is the first of a family at 10.64.0.2
+ 37.155s  pass: nothing divides, 3 times for 5.5 s: everybody tells: 6000
+ 42.875s  pass: run 0: nobody is lost: [1000, 1000, []]
+ 51.608s  pass: run 1: nobody is lost: [1000, 1000, []]
+ 60.699s  pass: run 2: nobody is lost: [1000, 1000, []]
+ 69.638s  pass: run 3: nobody is lost: [1000, 1000, []]
+ 79.021s  pass: run 4: nobody is lost: [1000, 1000, []]
+ 87.858s  pass: run 5: nobody is lost: [1000, 1000, []]
+  milliseconds                 p50     p99   worst   (of)
+  silence, moved               916    1156    1176   (6000)
+  silence, stayed              411     623     637   (6000)
+  silence, undivided           120     180     182   (6000)
+  wait, moved                  754     968    1084   (6000)
+  wait, stayed                 270     448     455   (6000)
+  wait, undivided               46     203     206   (6000)
+  gate shut                    653     721     721   (6)
+  worst silence of each run: 1011 1056 1061 1082 1096 1176
+  steps, p50 and worst: searched 89.7 113.4, forgotten 0.0 0.0, written ahead 59.0 68.3, listed 150.9 165.8, gate 2.1 4.9, capture 2.6 3.6, point ready 49.8 51.4, disks 2.3 2.9, placed 1.8 1.9, running 576.0 649.0, born 7.3 8.4, admit 0.1 0.1, open 57.4 69.0, told 154.4 291.2, reap 676.6 1327.0, release 22.9 25.6
+pass
+# exit 0. Of 16 processors 0.01 were missing on average, 0.01 over the worst minute. 0.64 may be

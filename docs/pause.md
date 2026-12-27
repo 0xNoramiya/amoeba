@@ -3,7 +3,7 @@
 
 While a machine divides, the callers who move hear nothing from the moment the gate shuts until their new machine speaks to them. This is how long that takes, what it is made of, and what was tried to shorten it.
 
-**The figures in the README are in [The last measurement](#the-last-measurement), from the server `amoeba-2`.** What comes before is how it got there, on `amoeba`.
+**The figures in the README are in [With virtax 0.1.23](#with-virtax-0123), from the server `amoeba-2`.** What comes before is how it got there, with virtax 0.1.21 and mostly on `amoeba`.
 
 All numbers are from `e2e/pause.py`. `amoeba` has 8 processors and 32 GiB, `amoeba-2` has 16 and as much memory. Both are virtual machines themselves, so virtax's machines run one level deeper than they would on a server of your own. 200 callers in a machine on the same server ask without a pause, and the server says something of its own on each connection four times a second; in each of 20 divisions 100 of them move. Milliseconds, over all callers of all runs, 25 December 2026.
 
@@ -52,7 +52,7 @@ And with the code of `v0.1.0`, on the same day. From here on the test also has 1
 | | nothing divides | 107 | 151 | 205 |
 | | gate shut | 594 | 607 | 607 |
 
-### The last measurement
+### With virtax 0.1.21, older and newer code in turn
 
 27 December 2026, on `amoeba-2`, since the host of `amoeba` was busy. The final code and the older `b8eeff6` were measured in turn, because one run on `amoeba` the night before had been slower ([below](#what-is-left)). Before each run and during it [`e2e/quiet.py`](../e2e/quiet.py) looked whether the host left the server its processors: none was missing. All output is in [`m21`](evidence/m21).
 
@@ -90,7 +90,47 @@ And with the code of `v0.1.0`, on the same day. From here on the test also has 1
 | | nothing divides | 93 | 160 | 162 |
 | | gate shut | 593 | 614 | 614 |
 
-Between the two versions there is no difference that the next run would not turn around. With 200 connected `amoeba-2` is some 30 ms slower than `amoeba` was: virtax starts the daughter in 327 ms there and in 294 here. The README has the second run of the final code, the slower of the two.
+Between the two versions there is no difference that the next run would not turn around. With 200 connected `amoeba-2` is some 30 ms slower than `amoeba` was: virtax starts the daughter in 327 ms there and in 294 here. The README had the second run of the final code, the slower of the two, until the upgrade.
+
+### With virtax 0.1.23
+
+The same day, on the same server and under the same rule, after the upgrade. virtax changed how a point is written and how a machine is started from one. A cluster that is upgraded keeps the older release's [rules](virtax-notes.md#the-upgrade-to-0123) for an hour, so it was measured with both. The daemon is the same in all of them.
+
+200 connected, 100 moving, 20 divisions each ([`m25/pause-200-plain.txt`](evidence/m25/pause-200-plain.txt), [`m25/pause-200.txt`](evidence/m25/pause-200.txt)):
+
+| | | p50 | p99 | worst |
+|---|---|---|---|---|
+| rules 10 | moved | 433 | 517 | 520 |
+| | stayed | 46 | 78 | 79 |
+| | nothing divides | 16 | 31 | 37 |
+| | gate shut | 420 | 498 | 498 |
+| rules 12 | moved | 414 | 456 | 460 |
+| | stayed | 55 | 109 | 111 |
+| | nothing divides | 16 | 29 | 29 |
+| | gate shut | 401 | 443 | 443 |
+
+2,000 connected, 1,000 moving, 6 divisions each ([`m25/pause-2000-plain.txt`](evidence/m25/pause-2000-plain.txt), [`m25/pause-2000.txt`](evidence/m25/pause-2000.txt)):
+
+| | | p50 | p99 | worst |
+|---|---|---|---|---|
+| rules 10 | moved | 1,026 | 6,409 | 6,410 |
+| | stayed | 399 | 1,843 | 1,848 |
+| | nothing divides | 103 | 131 | 136 |
+| | gate shut | 784 | 3,842 | 3,842 |
+| rules 12 | moved | 939 | 1,245 | 1,258 |
+| | stayed | 413 | 715 | 756 |
+| | nothing divides | 119 | 225 | 230 |
+| | gate shut | 650 | 677 | 677 |
+| rules 12, again | moved | 916 | 1,156 | 1,176 |
+| | stayed | 411 | 623 | 637 |
+| | nothing divides | 120 | 180 | 182 |
+| | gate shut | 653 | 721 | 721 |
+
+With 200 connected nothing is gained and nothing lost: 414 ms at p50 against 407 and 417 [with 0.1.21](#with-virtax-0121-older-and-newer-code-in-turn). The point is ready a little sooner, 49 ms after the capture and not 58 to 60, and the machine starts a little later, 335 ms and not 327 to 329.
+
+With 2,000 it is slower: 939 and 916 ms against 857 and 842. Most of that is the start of a machine from the point, 572 and 576 ms and not 531 and 508. But the callers of the machine that nothing divides also waited longer, 119 and 120 ms and not 106 and 93, and that is not in a division at all. So part of it is the server or the hour. We did not run the old release again beside the new one, so we cannot say how much is virtax's.
+
+The 6.4 s with rules 10 are one division of six, in which the point was ready only after 3.3 s. That is [the disk](#what-is-left), and it happened with 0.1.21 too.
 
 ## What it is made of
 
@@ -139,7 +179,7 @@ The last line has one slow run of 20 in it, in which virtax took 471 ms to start
 
 ## Rooms with callers from outside
 
-Sixteen rooms behind one port, divided three times in four minutes, while players from a runner of GitHub's come and stay. Each player is told 30 times a second where they are, so the number of players sets the number of packets. The first line is from 26 December, when nobody had looked at that number. The other three ran one after the other on 27 December ([`m13/outside.txt`](evidence/m13/outside.txt), [`m21/outside-rooms.txt`](evidence/m21/outside-rooms.txt)).
+Sixteen rooms behind one port, divided three times in four minutes, while players from a runner of GitHub's come and stay. Each player is told 30 times a second where they are, so the number of players sets the number of packets. The first line is from 26 December, when nobody had looked at that number. The next three ran one after the other in the night to 27 December, with virtax 0.1.21, and the last two at noon with 0.1.23 ([`m13/outside.txt`](evidence/m13/outside.txt), [`m21/outside-rooms.txt`](evidence/m21/outside-rooms.txt), [`m25/outside-rooms.txt`](evidence/m25/outside-rooms.txt)).
 
 | Server | Players | Packets a second out, most | Dropped before the card | Gates shut for, ms | The longest any player heard nothing |
 |---|---|---|---|---|---|
@@ -147,22 +187,26 @@ Sixteen rooms behind one port, divided three times in four minutes, while player
 | `amoeba-2` | 240 | 7,405 | 0 | 570, 533, 462 | 0.73 s, in a division |
 | `amoeba-2` | 320 | 9,844 | 0 | 470, 442, 471 | 0.56 s, in a division |
 | `amoeba-2` | 1,060 | 14,667 | 267,061 | 657, 1,674, 1,821 | 15.8 s, almost two minutes after the last division |
+| `amoeba-2`, 0.1.23 | 320 | 9,801 | 0 | 500, 497, 451 | 0.66 s, in a division |
+| `amoeba-2`, 0.1.23 | 1,060 | 14,198 | 229,395 | 821, 1,596, 2,220 | 12.0 s, more than two minutes after the last division |
 
 Nobody was lost in any of them, and no room was split.
 
-**Below what the server lets out, the silence is the division's own**: a gate that is shut for half a second, and the way there and back. **Above it, packets are dropped before the card**, with or without a division, and whoever loses some waits for the kernel to send them again, each time twice as long. The long silences are not those of the gates: the longest one began when nothing had divided for almost two minutes.
+**Below what the server lets out, the silence is the division's own**: a gate that is shut for half a second, and the way there and back. **Above it, packets are dropped before the card**, with or without a division, and whoever loses some waits for the kernel to send them again, each time twice as long. The long silences are not those of the gates: both times the longest one began when nothing had divided for almost two minutes or longer.
 
-Short calls went on beside the players, ten a second to a program in the machine and ten to the same program on the server itself, with no machine and no Amoeba before it. All were served in the three runs on `amoeba-2`:
+Short calls went on beside the players, ten a second to a program in the machine and ten to the same program on the server itself, with no machine and no Amoeba before it. In the runs on `amoeba-2` every call into the machine was served. Of those to the server itself 19 of 3,702 were reset in the last run, with 1,060 players, and we do not know by whom:
 
 | Players | In the machine, p50, p99, slowest | On the server itself |
 |---|---|---|
 | 240 | 362, 392, 1,307 ms | 361, 384, 399 ms |
 | 320 | 298, 319, 949 ms | 299, 319, 379 ms |
 | 1,060 | 660, 3,087, 64,241 ms | 715, 2,531, 3,967 ms |
+| 320, 0.1.23 | 288, 307, 910 ms | 287, 306, 352 ms |
+| 1,060, 0.1.23 | 861, 3,862, 16,980 ms | 917, 3,044, 6,264 ms |
 
 ## What is left
 
-Starting a machine from a point, and waiting for the point to be ready, is virtax's. On a server that is not a virtual machine itself both are probably shorter: virtax's README gives 90 ms for a start from a point, where we see 273. We have not measured it. Three changes that shorten these two steps are in virtax's main branch since 25 December and in no release yet: pull requests 2137, 2140 and 2160 ([`docs/virtax-notes.md`](virtax-notes.md)). We stay with 0.1.21 and have not tried them.
+Starting a machine from a point, and waiting for the point to be ready, is virtax's. On a server that is not a virtual machine itself both are probably shorter. Two waits that virtax took out in 0.1.22 (2137 and 2160), and a point that no longer waits for the server's disk (2140), are in the numbers above. On our server they gained nothing that we could measure.
 
 virtax's live Move holds a machine still for 31 ms at the median, by its own figures. Why that is another thing, and measured in another way, is in [`move.md`](move.md).
 

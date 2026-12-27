@@ -37,9 +37,20 @@ sudo amoeba adopt MACHINE --net eth0 --pin 6432 --group 6433 --group 6434 --grou
 
 ## Numbers
 
-Postgres in a machine with two processors, 8 writers and 40 readers who ask without a pause. Measured twice, on two servers. Each line comes with its command and commit in [`m16`](evidence/m16) and [`m22`](evidence/m22).
+Postgres in a machine with two processors, 8 writers and 40 readers who ask without a pause. 27 December 2026 on `amoeba-2`, with virtax 0.1.23 ([`m25/postgres-follow.txt`](evidence/m25/postgres-follow.txt), [`m25/postgres-rates.txt`](evidence/m25/postgres-rates.txt)):
 
-| | 26 December 2026, `amoeba` | 27 December 2026, `amoeba-2`, final code |
+| | |
+|---|---|
+| 24 divisions, two families side by side, and once more | 20 readers moved each time. Nobody lost a connection, both halves had the same rows afterwards, and the daughter refused to write: 48 of 48 |
+| gate shut, for the 20 who move | p50 868 and 755 ms in the first two families, worst 1,844. Once more: 757 and 712, worst 1,027 |
+| longest wait of a writer, pause included | p50 2.6 and 2.1 s, worst 3.4. Once more: 1.9 and 2.0, worst 2.7 |
+| longest wait of a reader | p50 0.9 and 0.8 s, worst 1.9. Once more: 0.8 and 0.7, worst 1.2 |
+| reads a second, one half and then two | three runs: 2,339 and 4,282, 2,372 and 4,320, 2,498 and 4,226: 1.7 to 1.8 times |
+| how far the daughter is behind, by the first machine's account | p50 3 ms, worst 940, 768 and 1,449 |
+
+Before that it was measured twice with virtax 0.1.21, on two servers. Each line comes with its command and commit in [`m16`](evidence/m16) and [`m22`](evidence/m22).
+
+| | 26 December 2026, `amoeba` | 27 December 2026, `amoeba-2`, code of v0.2.1 |
 |---|---|---|
 | 24 divisions, two families side by side | [20 readers moved](evidence/m16/follow-1.txt) each time. Nobody lost a connection, both halves had the same rows afterwards, and the daughter refused to write: 24 of 24 | [the same](evidence/m22/postgres-follow.txt), and [once more](evidence/m22/postgres-follow-again.txt): 48 of 48 |
 | gate shut, for the 20 who move | p50 994 ms, worst 1,948 | p50 660, worst 906. Once more: 627 and 1,012 |

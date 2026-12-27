@@ -26,7 +26,18 @@ It is some twenty lines in [`demo/arena/arena.js`](../demo/arena/arena.js), `isD
 
 [`e2e/watched.py`](../e2e/watched.py): 50 players and 2,000 or 4,000 watchers, three divisions. Each tick a player is told where they are, and a watcher where everybody is. The swarm adds up the places the players were told and compares them with what each watcher was told in the same tick.
 
-Three times on `amoeba-2`, 27 December 2026, with the final code and 4,000 watchers ([`m22/watched-half.txt`](evidence/m22/watched-half.txt)):
+Three times on `amoeba-2`, 27 December 2026, with virtax 0.1.23 and 4,000 watchers ([`m25/watched.txt`](evidence/m25/watched.txt)). All three passed, and the test wants more than 29.1 ticks a second:
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Ticks a second in one machine | 22.0 | 22.5 | 26.0 |
+| In the four it became, for players and for watchers | 29.8 and 29.5 | 29.9 and 29.7 | 30.0 and 30.0 |
+| Lost, or announced as gone | nobody | nobody | nobody |
+| How long a watcher heard nothing, at worst, in each division | 3.3, 2.3 and 2.0 s | 3.3, 2.3 and 2.4 s | 3.4, 2.4 and 2.4 s |
+| How long a player did | 0.9, 0.9 and 0.1 s | 0.7, 0.8 and 0.1 s | 0.8, 0.9 and 0.1 s |
+| How far a watcher is behind the players, p50, in one machine and in four | 17.5 and 23 ms | 19.5 and 24.5 ms | 16.5 and 24 ms |
+
+The same on the same day with virtax 0.1.21 and the code of v0.2.1 ([`m22/watched-half.txt`](evidence/m22/watched-half.txt)). Its players look better than they were: the test did not count a silence that ended before `divide` returned, and now it does. That test as it was, run twice with virtax 0.1.23 and the code of now, gave a player 0.1, 0.5 and 0.2 s, and 0.1, 0.5 and 1.6 ([`m25/watched-then.txt`](evidence/m25/watched-then.txt)). The 1.6 s came in a division of a daughter, which does not touch the players' machine. We do not know why, and saw it once.
 
 | | Run 1 | Run 2 | Run 3 |
 |---|---|---|---|
@@ -38,7 +49,7 @@ Three times on `amoeba-2`, 27 December 2026, with the final code and 4,000 watch
 | How long a player did | 0.2, 0.5 and 0.1 s | 0.1, 0.5 and 0.1 s | 0.1, 0.5 and 0.1 s |
 | How far a watcher is behind the players, p50, in one machine and in four | 19 and 19 ms | 19 and 23 ms | 17 and 21 ms |
 
-And as it was before, on `amoeba`, 26 December 2026:
+And as it was before, on `amoeba`, 26 December 2026, with 0.1.21 too:
 
 | | [2,000 watchers](evidence/m17/watched.txt) | [4,000 watchers](evidence/m17/watched-4000.txt) |
 |---|---|---|
