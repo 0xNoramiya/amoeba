@@ -28,7 +28,7 @@ serde.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["io-util", "rt-multi-thread", "signal"] }
 tokio-stream.workspace = true
-virtax = "=0.1.21"
+virtax = "=0.1.23"
 
 [lints]
 workspace = true

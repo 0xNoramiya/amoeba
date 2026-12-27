@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // layers: how many layers of machines' memory virtax's host module holds, in how many regions, and how many MiB they are.
-// Only reads. After worker/kernel/src/abi.rs of virtax 0.1.21.
+// Only reads. After worker/kernel/src/abi.rs of virtax 0.1.23.
 #include <fcntl.h>
 #include <stdint.h>
 #include <stdio.h>
