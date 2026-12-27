@@ -1,20 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 // Players of Minecraft who are programs, for e2e/minecraft.py. They come with mineflayer (MIT), which is not in this repository.
 //   node bots.mjs ADDRESS VERSION MANY WORLD:PORT...     so many in each world, who dial WORLD.example, whatever ADDRESS is
-// One in each world stands still and builds, the others walk around it. Every second one of them says a number that is one
-// higher than the last, and everybody in the same world has to hear all of them, in that order and from no other world.
+// One in each world stands still and builds, the others walk around it. Every second the next of them says the next number.
+// Everybody in the same world has to hear all of them within TOLD ms, once, in the same order and from no other world. The order
+// is not always that of the numbers: what several say while nobody is heard gets there by connections of their own.
 // Prints a line of JSON every second. On 127.0.0.1:8080, /build has each builder put a block somewhere new, waits until all in
 // that world see it, and says who does. /again has all of them come once more, and /end ends them.
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 const require = createRequire(process.env.BOTS ?? '/bots/'), { createBot } = require('mineflayer'), { Vec3 } = require('vec3');
 
-const [address, version, many, ...places] = process.argv.slice(2), worlds = [], now = () => performance.now(), AROUND = 12, HOLDS = 36;
+const [address, version, many, ...places] = process.argv.slice(2), worlds = [], now = () => performance.now(), AROUND = 12, HOLDS = 36, TOLD = 10_000;
 class World {
-  constructor(name, port) { Object.assign(this, { name, port, bots: [], said: 0, wrong: [], ended: [], built: 0 }); }
+  constructor(name, port) { Object.assign(this, { name, port, bots: [], said: [], wrong: [], ended: [], built: 0 }); }
   enter(nth) {
     const bot = createBot({ host: address, port: this.port, fakeHost: `${this.name}.example`, username: `${this.name}_${nth}`, auth: 'offline', version, viewDistance: 'tiny', checkTimeoutInterval: 60_000 });
-    const it = { bot, nth, heard: null, last: now(), silence: 0, ages: [], there: false };
+    const it = { bot, nth, heard: [], since: 0, last: now(), silence: 0, ages: [], there: false };
     this.bots.push(it);
     bot._client.on('packet', () => { const at = now(); it.silence = Math.max(it.silence, at - it.last); it.last = at; });
     // Once a second by the world's clock the server says how old the world is.
@@ -23,8 +24,8 @@ class World {
     bot.on('messagestr', (text) => {
       const [, world, number] = /(\w+) counts (\d+)/.exec(text) ?? [];
       if (!world) return;
-      if (world !== this.name || (it.heard !== null && Number(number) !== it.heard + 1)) this.wrong.push(`${bot.username} heard ${world} ${number} after ${it.heard}`);
-      it.heard = Number(number);
+      if (world !== this.name || it.heard.includes(Number(number))) this.wrong.push(`${bot.username} heard ${world} ${number} after ${it.heard.slice(-3)}`);
+      it.heard.push(Number(number));
     });
     const gone = (why) => { if (it.there !== null) this.ended.push(`${bot.username}: ${String(why?.message ?? JSON.stringify(why))}`); it.there = null; };
     for (const end of ['kicked', 'error', 'end']) bot.on(end, gone);
@@ -37,6 +38,15 @@ class World {
     await new Promise((done) => setTimeout(done, 2000));
     for (const { nth } of before) { this.enter(nth); await new Promise((done) => setTimeout(done, 1000)); }
     while (!this.bots.every((it) => it.there) && !this.ended.length) await new Promise((done) => setTimeout(done, 100));
+  }
+  /** Who has not heard what was said TOLD ms ago or earlier, and who heard it in another order than the first of them. */
+  get apart() {
+    const known = this.said.findLastIndex((at) => now() - at > TOLD) + 1, said = this.bots.filter((it) => it.there).map(({ bot, heard, since }) => [bot.username, since, heard]);
+    const order = (heard, from) => heard.filter((it) => it > from && it <= known).join();
+    return said.flatMap(([name, since, heard]) => {
+      const from = Math.max(since, said[0][1]), missing = this.said.map((_, at) => at + 1).filter((it) => it > since && it <= known && !heard.includes(it));
+      return missing.length ? [`${name} did not hear ${missing.slice(0, 5)}`] : order(heard, from) !== order(said[0][2], from) ? [`${name} heard them in another order than ${said[0][0]}`] : [];
+    });
   }
   /** Ticks a second, as told to the players over the last ten. */
   get rate() {
@@ -72,13 +82,13 @@ setInterval(() => {
   for (const world of worlds) {
     if (second % 2) world.walk();
     const speaker = world.bots.filter((it) => it.there)[second % Math.max(1, world.bots.filter((it) => it.there).length)];
-    if (world.counting && speaker) speaker.bot.chat(`${world.name} counts ${++world.said}`);
+    if (world.counting && speaker) speaker.bot.chat(`${world.name} counts ${world.said.push(now())}`);
     // Whoever comes while others count would miss the first ones.
-    world.counting ||= world.bots.every((it) => it.there);
+    if (!world.counting && world.bots.every((it) => it.there)) { world.counting = true; for (const it of world.bots) it.since = world.said.length; }
   }
   console.log(JSON.stringify({ second, worlds: Object.fromEntries(worlds.map((it) => {
     const silence = Math.max(...it.bots.filter((one) => one.there).map((one) => { const longest = Math.max(one.silence, now() - one.last); one.silence = 0; return longest; }), 0);
-    return [it.name, { there: it.bots.filter((one) => one.there).length, ended: it.ended, wrong: it.wrong.slice(0, 5), rate: Number(it.rate.toFixed(1)), silence: Math.round(silence), said: it.said }];
+    return [it.name, { there: it.bots.filter((one) => one.there).length, ended: it.ended, wrong: [...it.wrong, ...it.apart].slice(0, 5), rate: Number(it.rate.toFixed(1)), silence: Math.round(silence), said: it.said.length }];
   })) }));
 }, 1000);
 
