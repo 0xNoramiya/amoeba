@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // What virtax's init says to a guest service, as far as Amoeba needs it: written after guest/init/proto of virtax
-// 0.1.23, the same on the wire.
+// 0.1.24, the same on the wire.
 syntax = "proto3";
 package virtax.init;
 
