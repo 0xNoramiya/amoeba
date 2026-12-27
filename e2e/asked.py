@@ -118,8 +118,11 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         gone = lambda: len({tuple(l.split()[1:3]) for l in inside(lab.mother, 'sh', '-c', 'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != asks ] || cat $p/net/tcp; done | sort -u').splitlines() if ':' in l and l.split()[3] == '06'})
         come = lambda *w: sums(going('steady', *w), 1000); made = come(50, 2, 0, 12000); start = time.monotonic(); made += come(400, 4, 0, 14000); lab.is_('she remembers every call that was made', (many := gone()) == made == 1700, f'{many} of {made}')
         # Some come while she is made to forget them. Whoever is not heard then dials again after a second.
-        adopt(); them = going('steady', 200, 5, 0, 14000); time.sleep(1); d = divided(lab.mother); sums(them, 2500); say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps'])); lab.is_('she remembers them no more', (many := gone()) == 0, many)
-        come(50, 2, 0, 12000); time.sleep(max(0, start + 58 - time.monotonic())); come(180, 8.5, 0, 14000)
+        # Their calls are over in a few milliseconds. If just one was open when she is looked at, she would have one group, and
+        # one is not divided. So somebody stays in each of two rooms.
+        adopt(); two = Swarm(lab, 2, '--rooms', '2'); two.all_there()
+        them = going('steady', 200, 5, 0, 14000); time.sleep(1); d = divided(lab.mother, 1); sums(them, 2500); say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps'])); lab.is_('she remembers them no more', (many := gone()) == 0, many)
+        come(50, 2, 0, 12000); time.sleep(max(0, start + 58 - time.monotonic())); come(180, 8.5, 0, 14000); whole(two)
     if what == 'silent':
         adopt(); d, _ = [divided(lab.mother)['daughter'] for _ in range(2)]; silence(d, True)
         steady = going('steady', 50, 8, 0, 12000); time.sleep(2); divided(lab.mother); sums(steady, 3500)
