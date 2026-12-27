@@ -95,36 +95,52 @@ The same as in the rig.
 
 ### Memory after a point
 
-After virtax has taken a point of a machine, each page the program had written is slow to touch once more. A program that goes through gigabytes all the time, as Java's garbage collector does, nearly stands still meanwhile: [four Minecraft worlds](minecraft.md#worlds-that-are-too-much-for-one-machine) went from about 10 ticks a second to 1, for 15 seconds, by one point alone. Nothing of Amoeba is needed to see it.
+After virtax has taken a point of a machine, each page of its memory is slow to touch once more: in the machine itself, and in every machine started from the point. **A page that is read first and written later costs about twice as much as one that is written at once. In the machine itself both take the same number of faults. The one difference KVM counts is a flush: exactly one more for each page.** virtax 0.1.24 does not change that, and its release notes list it under "Known limits": "A page a machine reads first and writes later still costs one unmap of its own" ([2412](https://github.com/boxd-sh/virtax/issues/2412), open).
 
-**Exact steps**, on a server with virtax 0.1.23 and no machine running:
+It matters to a program that goes through gigabytes all the time, as Java's garbage collector does. [Four Minecraft worlds](minecraft.md#worlds-that-are-too-much-for-one-machine) went from about 10 ticks a second to between 1 and 4, for about 15 seconds, by one point alone. Nothing of Amoeba is needed to see it.
+
+**Exact steps**, on a server with no machine running, with virtax 0.1.23 and with 0.1.24:
 
 ```sh
 . ~/virtax-one/env
-python3 e2e/touch.py 1024
+python3 e2e/touch.py 256
 ```
 
-[`e2e/touch.py`](../e2e/touch.py) uses `vx` and nothing else: `vx disk from-image public.ecr.aws/docker/library/python:3.13-alpine`, `vx machine create DISK --cpus 2 --memory 3072MiB -- python3 -c PROGRAM`, `vx machine capture`, `vx point wait`. The program holds two pieces of 1 GiB, 262,144 pages each. Over and over it reads one byte of every page of the first and writes one to every page of the second, and says how long that took. Beside it we read `pf_taken` and `pf_fixed` in `/sys/kernel/debug/kvm`, KVM's own counters.
+[`e2e/touch.py`](../e2e/touch.py) uses `vx` and nothing else: `vx disk from-image public.ecr.aws/docker/library/python:3.13-alpine`, `vx machine create`, `vx machine capture`, `vx point wait`, and a second machine started from the point. One program holds three pieces of 256 MiB, 65,536 pages each, and touches one byte of every page: the first piece it only reads, the second it only writes, the third it reads and then writes. Beside each step we read three of KVM's own counters in `/sys/kernel/debug/kvm`: `pf_taken`, `pf_fixed` and `remote_tlb_flush_requests`. The last one matters: `remote_tlb_flush` leaves out flushes that find no processor running.
 
-**What we expected.** Reading as fast as before the point, since a comment in the module says that "a read keeps its PTE on the page now frozen" (`protect` in `worker/kernel/zig/freeze.zig`). And for the first write to a page one fault and one copy.
+**What we expected.** Reading as fast as before the point, since a comment in the module says that "a read keeps its PTE on the page now frozen" (`protect` in `worker/kernel/zig/freeze.zig`). And for the first write to a page one fault and one copy, whether it was read before or not.
 
-**What we saw**, in two runs on `amoeba`, 27 December 2026 ([`m30/touch.txt`](evidence/m30/touch.txt)):
+**What we saw**, three quiet runs with each version on the same server (8 processors, 32 GiB, itself a virtual machine), 27 December 2026 ([0.1.23](evidence/m33/touch-0123.txt), [0.1.24](evidence/m33/touch-0124.txt)). Before any point, and the second time after one, every step takes 0.1 µs a page or less and no faults.
 
-| Going through 1 GiB once | Reading the first piece | Writing to the second |
-|---|---|---|
-| before the first point | 4 to 6 ms | 3 to 4 ms |
-| the first time after it | **11.5 and 12.6 s**, 44 and 48 µs a page | **16.0 and 19.4 s**, 61 and 74 µs a page |
-| the second time after it | 4 and 5 ms | 3 and 4 ms |
-| the first time after a second point | 49 and 60 ms | 15.5 and 28.6 s |
+| First touch of each page after a point, median | 0.1.23 | 0.1.24 | Faults a page, 0.1.23 and 0.1.24 | Flushes a page, both |
+|---|---|---|---|---|
+| **The machine the point was taken of** | | | | |
+| only read | 37.3 µs | 42.7 µs | 1 and 1 | 0 |
+| written, not read before | 59.3 µs | 61.5 µs | 2 and 2 | 0 |
+| **read, and then written** | **122.4 µs** | **131.1 µs** | 2 and 2 | **1** |
+| **A copy started from the point** | | | | |
+| only read | 40.6 µs | 44.4 µs | 1 and 1 | 0 |
+| written, not read before | 55.1 µs | 47.3 µs | **2 and 1** | 0 |
+| **read, and then written** | **133.7 µs** | **131.9 µs** | 2 and 2 | **1** |
 
-After the first point KVM took 791,866 and 792,092 faults, three for each pair of pages, and 527,735 and 527,950 of them ended with a page in place. After the second it took 528,205 and 528,139, and 264,295 and 264,294 ended with one: the first piece had not been written since the first point, and only the second faulted, twice a page. The call for a point took 8 to 20 ms, and the point was ready after 1.5 to 17.7 s. In one run the second reading after the second point took 8.0 s, although KVM took no faults for it. We do not know why.
+In most rows the first of the three runs was the slowest, once by 80 %. So a difference of a few µs between the versions says nothing. The counts were the same in every run.
 
-**Why, as far as the sources say** (virtax at v0.1.23, Linux 6.18):
+**The flush, and where it comes from.** Before virtax copies a page it takes the page below out of every page table (`Copying.before` in `worker/kernel/zig/fault.zig`). The kernel announces that to KVM. KVM drops its own entry for the page, and only if there was one it has every processor of the machine forget its translations (`tdp_mmu_zap_leafs` in `arch/x86/kvm/mmu/tdp_mmu.c`, then `kvm_flush_remote_tlbs`). After a point the entries are gone, so the first write to a page finds none and nothing has to be forgotten. A read has put one back. So the same write costs one flush more, page by page.
 
-- *A page that is only read faults once.* `virtax_protect` (`worker/kernel/c/inode.c`) write-protects the pages in the worker's own page table, and there the entry stays, as the comment says. But the kernel announces that to KVM, and KVM knows only one answer to such an announcement: it drops its own entries for the whole range (`kvm_mmu_notifier_invalidate_range_start` calls `kvm_mmu_unmap_gfn_range`). So the guest leaves its processor once for each page, only to be given the same page again. Pages that were not written since the last point are not protected again, and stay fast.
-- *A page that is written faults twice.* The first fault gets to `served` (`worker/kernel/zig/fault.zig`), which takes the frozen page out of every page table before it copies it (`Copying.before`). That is one more announcement to KVM, for the very page whose fault is being handled. KVM notices that something changed meanwhile (`is_page_fault_stale` in `arch/x86/kvm/mmu/mmu.c`), throws the result away and lets the guest try again. The second fault finds the copy in place.
+**What 0.1.24 made better** ([2449](https://github.com/boxd-sh/virtax/pull/2449)). In a copy, a page that is written without being read first takes one fault now and not two: virtax unmaps the page below only where that machine itself may have it mapped. That was the median of 55.1 µs against 47.3. It is the only row whose counts changed.
 
-**What we do not know.** All of this ran in a server that is itself a virtual machine, where each fault costs far more than on a server of its own. There it will be less, and by how much we cannot say. The counts of faults should be the same. We have changed nothing in virtax and tried no remedy. Two places look worth a question: whether neighbouring pages could be given back to KVM together after a point (`around` in `fault.zig` does it for pages that were put away, and Linux has had `KVM_PRE_FAULT_MEMORY` since 6.11), and whether the first of the two faults of a write could be saved.
+**What is left.**
+
+- *A page that is read first and written later*, as said above, in both machines.
+- *The machine the point was taken of gains nothing.* A freeze marks all her pages as perhaps mapped, so each first write still unmaps, and faults twice. 2412 is about machines started from a point. This one pays the same.
+- *Reading faults once a page.*
+
+**Why there are faults at all, as far as the sources say** (virtax at v0.1.24, Linux 6.18):
+
+- *A page that is only read faults once.* `virtax_protect` (`worker/kernel/c/inode.c`) write-protects the pages in the worker's own page table, and there the entry stays, as the comment says. But the kernel announces that to KVM too, and KVM knows only one answer to such an announcement: it drops its own entries for the whole range (`kvm_mmu_notifier_invalidate_range_start` calls `kvm_mmu_unmap_gfn_range`). So the guest leaves its processor once for each page, only to be given the same page again. Pages that were not written since the last point are not protected again, and stay fast.
+- *A page that is written faults twice.* The unmap before the copy is an announcement for the very page whose fault is being handled. KVM notices that something changed meanwhile (`is_page_fault_stale` in `arch/x86/kvm/mmu/mmu.c`), throws the result away and lets the guest try again. The second fault finds the copy in place. With 0.1.24 this no longer happens in a copy that has not touched the page before. In the machine the point was taken of it does, because a freeze marks all of her pages as mapped (`markAllMappedBelow` in `freeze.zig`).
+
+**What we do not know.** All of this ran in a server that is itself a virtual machine, where a fault costs far more than on a server of its own. The virtax team expects far less there, and is measuring it (2412). The counts should be the same. We have changed nothing in virtax and tried no remedy. Three places look worth a question: whether a run of neighbours could be copied up under one unmap, which the virtax team is weighing already in 2412; whether neighbouring pages could be given back to KVM together after a point (`around` in `fault.zig` does it for pages that were put away, and Linux has had `KVM_PRE_FAULT_MEMORY` since 6.11); and whether the machine that was captured could keep a record of which pages KVM may really have mapped since the freeze.
 
 ### A clock that goes back
 
@@ -155,7 +171,7 @@ Read on 26 December 2026, all 82 issues and the pull requests that touch points,
 | 2175 | With less than 20 GiB free on the server's disk, machines hang at their first write | 0.1.22 warns before an upgrade | In the README's instructions |
 | 2088 (2097) | A machine is made from a point only over that point's own disks | 0.1.22 | We give her copies of exactly those |
 | 2109 (closed) | A page a machine frees reads afterwards as it was at the last capture | not to be changed | The real secret can come back into free pages of an isolated daughter. In [`isolate.md`](isolate.md) |
-| 2412 (open) | The first write to each 4 KiB page after a start from a point stops all processors of that machine for a moment | no | A daughter pays it after each division. In [a program with thousands of connections](watchers.md#why-watchers-wait-so-long) we think it is most of what her callers wait for once the gate is open: KVM counted 12,000 to 16,000 pages in her first second |
+| 2412 (open), and 2449 | A write to a page that the machine has read since the point takes the page out of its tables first, and stops all its processors for a moment. That is so for each page of 4 KiB | 0.1.24 in part: a write to a page that only another machine has mapped no longer does it | A daughter pays it after each division, and so does her mother: [memory after a point](#memory-after-a-point). In [a program with thousands of connections](watchers.md#why-watchers-wait-so-long) we think it is most of what her callers wait for once the gate is open: KVM counted 12,000 to 16,000 pages in her first second |
 | 2413 (open) | A machine made from a point can take twice its memory on the server or more, and the check for room counts it once | no | So can a family: with too little memory the kernel kills a member. In the limits |
 
 **The hole.** virtax writes a machine's secret files each time something it tells the machine has changed: a secret, her name, or because its worker started anew. It would have written the real secret over the fakes of an isolated daughter, and after a rotation the new one. So she is told no secrets any more. That comes after the fakes: since 0.1.22 virtax removes the secret files it no longer has for a machine, and leaves one that somebody else has written into. We did it before the fakes until 0.1.23, and there the file was gone ([the test that failed](evidence/m25/isolate-before.txt)). `e2e/isolate.py` changes a secret and restarts the worker, and looks.
