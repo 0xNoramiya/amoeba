@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Two servers
 
-All members of a family live on one server. This page is what we measured before asking whether a daughter could live on another one. Nothing here is built, and we have run no virtax cluster of two servers yet, nor its Move.
+All members of a family live on one server. This page is what we measured before asking whether a daughter could live on another one. Nothing here is built. What virtax does by itself between two servers was tried on 27 December 2026: [the results](#what-came-out).
 
 The two servers are boxd machines in Frankfurt with virtax 0.1.21 and a cluster of its own on each: `amoeba` with 8 processors, `amoeba-2` with 16, both with 32 GiB. 26 December 2026. The output is in [`evidence/m15`](evidence/m15).
 
@@ -59,6 +59,8 @@ Written on 27 December 2026, before any of it ran. The question behind it: would
 - *What is measured.* The ticks a second that a player hears, as the mean over all players and 30 seconds, after 15 seconds to settle. Three pairs, in the order without, with, with, without, without, with.
 - *What counts as a gain.* The middle one of the three ratios is 1.20 or more, and none is below 1. Nobody may be lost.
 - *What it does not show.* These players are on the first server. Players from outside also need its card, and `amoeba` never let out more than 13,300 packets a second: 443 players at 30 ticks a second. If that holds, this arena can never fill the processors of `amoeba` with players from outside, and a second server helps only programs that work more for each packet.
+
+*Added at 05:50 UTC, after the first runs.* With 2,000, 3,000, 4,000, 5,000 and 6,000 players `amoeba` alone, with 8 machines, made 30.0 ticks a second each time. So the number of players was not found, and by the definition above there is nothing to gain up to 6,000. At 6,000 its processors were 92% busy. The search goes on by the same rule with 7,000, 8,000, 9,000 and 10,000, and everything else stays as it was written. The result is told as what it is: found beyond the range that was set first.
 
 **3. Small packets between the servers.** 30,000 UDP packets a second each way at the same time, 60 bytes of content each, for a minute. It counts as good if less than 0.1% are lost, each way.
 
