@@ -104,7 +104,7 @@ sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba /etc/syst
 ## How it works
 
 1. **Gate.** Half of the connections are chosen. Their packets are stopped, both ways, and held.
-2. **Capture.** virtax takes a point of the machine, the *mother*. She runs on.
+2. **Capture.** virtax takes a point of the machine, the *mother*. That stops her for a moment, [at most 31 ms](docs/virtax-notes.md#what-a-division-rests-on) by what her callers heard, and she runs on.
 3. **Birth.** virtax starts the *daughter* from the point. Our guest service gives her the family's address, and has OpenSSL and BoringSSL in her draw from new seeds.
 4. **Open.** The moving connections are hers from here on, and what was held is passed on.
 5. **Reap.** Each half's copies of the other's connections are reset.
@@ -182,7 +182,7 @@ One line each. [`docs/limits.md`](docs/limits.md) says more.
 - TCP over IPv4 only. UDP callers stay with the first machine, and a daughter's copy of the program may speak to them too.
 - TCP in IP fragments is not followed.
 - The first machine is the door: all packets come in at her tap, and she has to live as long as the family.
-- All members are on one server.
+- All members are on one server. A second one gained our game [2% with 10,000 players](docs/two-servers.md#what-came-out).
 - Only virtax 0.1.21, x86-64 and `oci` machines.
 - What runs under `vx machine exec` ends in the daughter. SSH sessions go on.
 - If the server's disk stops while the gate is shut, callers wait, up to 5 seconds. Then the division is called off.

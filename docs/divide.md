@@ -43,7 +43,7 @@ A division goes through these steps. Each is there because of what happens witho
 | 2 | *Write ahead.* Her memory goes to the pool once, as a point nobody uses. | Nothing breaks. The gate stays shut for as long as all of her memory takes to write, not only what changed since: `docs/pause.md`. |
 | 3 | *Halt.* If the mother has groups, the first packets of newcomers to them are held from here on. Then she is asked who is connected. | Who dials between the question and the gate would be with the mother, and the rest of the group with the daughter. |
 | 4 | *Gate.* Newcomers to the groups that stay are let in again. No packet of a moving connection passes, in either direction. What is said meanwhile is held. | Callers hear answers the daughter does not know she gave, and then nothing more. |
-| 5 | *Capture.* The mother's memory and disks at one instant, as a virtax point. | |
+| 5 | *Capture.* The mother's memory and disks at one instant, as a virtax point. She is stopped for it, [at most 31 ms](virtax-notes.md#what-a-division-rests-on) by what her callers heard. | |
 | 6 | *Birth.* A machine is started from the point. | |
 | 7 | *Admit.* Our programs, at her tap since before she runs, know her as a member. She is written down as one, and as the one who has the groups that move. | virtax drops what she says in the family's name. |
 | 8 | *Open.* The moving connections are hers. What the callers said behind the gate is passed on to her, and what she said to them. So are the newcomers to her groups. | |
