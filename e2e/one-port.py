@@ -50,7 +50,7 @@ class Callers:
                 return tap, seq, ack, flags, clock, tcp[off:]
     def call(self, asked, answers, serves, room, to=PORT):
         """A SYN to all of `asked`. The answer of `answers` is the one the caller hears, and `serves` gets the first data."""
-        self.port = self.port + 1 if self.port < 60000 else 20000; first = random.getrandbits(32); now = lambda: int(time.time() * 1000) & 0xffffffff; said = {}
+        self.port, self.late = self.port + 1 if self.port < 60000 else 20000, []; first = random.getrandbits(32); now = lambda: int(time.time() * 1000) & 0xffffffff; said = {}
         for tap in asked: tap.say(self.segment(to, first, 0, 2, b'\2\4\5\xb4\4\2\x08\n' + struct.pack('!II', now(), 0) + b'\1\3\3\7'))
         while len(said) < len(asked) and (it := self.heard(asked, 1)):
             if it[3] & 0x12 == 0x12: said[it[0].name] = it
@@ -67,6 +67,7 @@ class Callers:
                 serves.say(ask() if not body else self.segment(to, mine, wanted, 0x10, b'\1\1\x08\n' + struct.pack('!II', now(), clock or 0))); continue
             _, seq, _, flags, stamp, data = it
             if flags & 4: return 'reset', said
+            if stamp is not None: self.late.append(now() - stamp & 0xffffffff)
             # A real caller drops a segment whose clock runs backwards.
             if stamp is not None and clock is not None and (stamp - clock & 0xffffffff) >> 31: back = True
             elif stamp is not None: clock = stamp
@@ -74,7 +75,17 @@ class Callers:
             ends = flags & 1 and seq + len(data) & 0xffffffff == wanted & 0xffffffff
             serves.say(self.segment(to, mine, wanted + bool(ends), 0x11 if ends else 0x10, b'\1\1\x08\n' + struct.pack('!II', now(), clock or 0)))
             if ends: return ('the clock ran back' if back else 'served' if re.fullmatch(b'asked=' + re.escape(request.split(bytes([13]))[0]) + rb'\nagain=\d+ x+', body) and len(body.split(b'\n')[1]) == 20000 else 'wrong'), said
-def behind(said, one, other): return (said[one][4] - said[other][4] & 0xffffffff ^ 0x80000000) - 0x80000000
+def signed(it): return (it & 0xffffffff ^ 0x80000000) - 0x80000000
+def behind(said, one, other): return signed(said[one][4] - said[other][4])
+def clocks(callers, taps):
+    """How many ms each clock is behind the first one's, by what they say once a connection stands: the answer to a SYN tells the
+    time in steps of 64 ms. The same port for all of them, since a kernel may begin to count elsewhere for each."""
+    rows = []
+    for n in range(9):
+        port, row = callers.port, []
+        for tap in taps: callers.port = port; callers.call([tap], tap, tap, n); row.append(min(callers.late))
+        rows.append([signed(it - row[0]) for it in row])
+    return {tap.name: sorted(row[i] for row in rows)[4] for i, tap in enumerate(taps)}
 def play(it):
     taps = [Tap(m) for m in it['members']]; callers = Callers(it['family'], it['me'], it['first']); say = lambda *w: print(*w, flush=True); T0 = time.monotonic(); bad = 0
     def is_(what, ok, seen): nonlocal bad; bad += not ok; say(f'{"pass" if ok else "FAIL"}: {what}: {seen}')
@@ -102,8 +113,8 @@ def play(it):
         count = Counter(callers.call([mother], mother, daughter, n, QUIET)[0] for n in range(5)); is_(f'at a port where she heard no SYN for {FOR} s the daughter refuses', all_(count, 'reset'), dict(count))
         count = Counter(callers.call(taps, daughter, daughter, n, QUIET)[0] for n in range(5)); is_('and once both hear them again she does not', all_(count, 'served'), dict(count))
     if it['part'] == 'four':
-        _, said = callers.call(taps, taps[0], taps[0], 0); clocks = {t.name: behind(said, 'mother', t.name) for t in taps}; say('clocks behind the mother, in ms:', clocks)
-        last = max(taps, key=lambda t: clocks[t.name]); say('the furthest behind is', last.name); went = {t.name: Counter() for t in taps}; n = 0; cut = []
+        _, said = callers.call(taps, taps[0], taps[0], 0); late = clocks(callers, taps); say('clocks behind the mother, in ms:', late, 'and by their answers to one SYN:', {t.name: behind(said, 'mother', t.name) for t in taps})
+        last = max(taps, key=lambda t: late[t.name]); say('the furthest behind is', last.name); went = {t.name: Counter() for t in taps}; n = 0; cut = []
         while time.monotonic() - T0 < 70:
             to = taps[n % 4]; what, _ = callers.call(taps, last, to, n); went[to.name][what] += 1; n += 1; time.sleep(0.005)
             if what != 'served': cut.append((round(time.monotonic() - T0, 1), to.name, what))

@@ -14,7 +14,7 @@ The callers were machines on the same server, unless a line says that they came 
 
 ## The final code, with virtax 0.1.23
 
-All on `amoeba-2`, 27 December 2026. What a quiet host is was [written down](../e2e/quiet.py) before the first run, and every run is listed [below](#every-run-on-the-final-code), also those that failed or were stopped.
+All on `amoeba-2`, 27 December 2026. What a quiet host is was [written down](../e2e/quiet.py) before the first run, and every run is listed [below](#every-run-on-the-final-code), also those that failed or were stopped. The server had not slept since virtax was started on it. That matters: [once it has](virtax-notes.md#found-on-the-way), more of the points take half a second longer.
 
 ### The pause
 
@@ -163,6 +163,13 @@ With virtax 0.1.23, all on `amoeba-2` and on 27 December:
 | 12:46 | the same, 1,060 players | **cut short by us**: our script against forgotten servers ended it after 7 minutes, when three divisions had gone through |
 | 12:58 | the same, 1,060 players | passed: nobody lost. The server's way out was full |
 | 13:26, 13:29, 13:31 | `e2e/one_world.py grow` | passed, three times ([`m27/grow.txt`](evidence/m27/grow.txt)) |
+| 13:38, on `amoeba` | `make e2e`, all 43 tests | **failed** at the ninth, `asked words`, and stopped there: a caller's lost words were said again after 420 ms, and 400 is the limit. The probable cause is the server's busy host, which kept about half of the processors' time to itself. **That is not proven** ([`m29/busy.txt`](evidence/m29/busy.txt)) |
+| 13:54 to 14:34, on `amoeba` | the 31 tests that were not reached, each whatever the others did, and `asked words` three times more | 28 of the 31 passed, and `asked words` all three times. **Three failed**: in `asked grow` a newcomer waited 2.9 s at a gate, in `watched` they heard 25.3 ticks a second instead of 29.1, both probably for the same reason, **not proven** either. `asked before` counted 1,699 closed connections and wanted 1,700, but no more had been made: a fault of the test ([`m29/rest.txt`](evidence/m29/rest.txt)). Repaired since: it makes exactly 1,700 calls and compares, and fails when she forgets one ([`m29/before.txt`](evidence/m29/before.txt)) |
+| 14:52 to 15:36, on `amoeba-2` | `make e2e` with the tests repaired, all 43 | 41 passed and **two failed**, with 0.00 of 16 processors missing. In `asked grow` one of 480 newcomers was reset: **a fault of ours**, since proven with a test that fails without the repair ([`m29/turn.txt`](evidence/m29/turn.txt)). `divide no-room` asked virtax for a machine of 22 GiB when the server had less free, so it did not get as far as our code ([`m29/no-room.txt`](evidence/m29/no-room.txt)). The whole run is in [`m29/e2e-1452.txt`](evidence/m29/e2e-1452.txt) |
+| 19:38, on `amoeba` | the same with that fault repaired, 44 tests | **stopped** after a minute and a half: 1.25 of 8 processors were missing |
+| 19:42 to 20:18, on `amoeba-2` | the same, all 44 | 43 passed and **one failed**, with 0.01 of 16 processors missing. In `asked grow` a newcomer waited 2.1 s at a gate, and 2 is the limit ([`m29/e2e-1942.txt`](evidence/m29/e2e-1942.txt)). Two of its seven copies took 0.6 and 0.8 seconds instead of 0.05. **That is the server's memory**: some of it is slow at the first touch, above all after boxd has put the server to sleep, as we do to save money ([`m29/slow-points.txt`](evidence/m29/slow-points.txt)) |
+| 20:55 to 21:31, on `amoeba-2` | the same again, all 44, after all the server's memory had been read once | 43 passed, `asked grow` among them, and **one failed**, with 0.01 of 16 processors missing: `one-port two` ([`m29/e2e-2055.txt`](evidence/m29/e2e-2055.txt)). **A fault of the test**: it read the members' clocks in steps of 64 ms, and took the wrong one of two that were closer than that ([`m29/tie.txt`](evidence/m29/tie.txt)) |
+| 21:44 to 22:20, on `amoeba-2` | the same with that test repaired, all 44 | **passed, all 44**, with 0.00 of 16 processors missing ([`m29/e2e-2144.txt`](evidence/m29/e2e-2144.txt)). This is what v0.3.0 is tagged on. All memory in use was read once before it, because some of it is slow at the first touch, and that had made `asked grow` fail at 19:42. This is about the server and not about what is tested, but whoever repeats it without that reading may see the same failure. It did not even help for the whole run: 25 of its 252 points were slow all the same. None of them was in `asked grow`, where a newcomer waited 1.1 s at most |
 
 With virtax 0.1.21:
 
