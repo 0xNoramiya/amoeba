@@ -43,7 +43,7 @@ const MOST_OF_ONE: usize = 128 << 10;
 /// What a packet takes beside its own bytes, about.
 pub const BESIDE: usize = 128;
 /// How often a member hears a caller's first words again before we believe that she refuses them, and has not only missed
-/// something.
+/// something. If her clock may be behind that of the one who answered them, that much time has to pass as well.
 const BELIEVED_AFTER: u32 = 3;
 /// How often she hears words again that a caller will not repeat, after she has answered the first of them.
 const TO_BE_SURE: u32 = 2;
@@ -201,15 +201,18 @@ struct Caller {
     /// How many frames their words made when they were last passed on, and how often they were after she had answered.
     frames: u32,
     repeated: u32,
-    /// How often the member has refused them.
+    /// How often the member has refused them, and since when.
     refused: u32,
+    doubted: Option<Instant>,
+    /// By how much her clock may be behind that of the one who answered them.
+    early: Duration,
 }
 
 /// What a member's refusal means.
 #[derive(Debug, PartialEq, Eq)]
 enum Refusal {
-    /// She may have missed the beginning. She has to hear it again.
-    Again,
+    /// She may have missed the beginning, or it is too early for her. She has to hear it again after this long.
+    Again(Duration),
     /// She has said so before, of another frame of the same words.
     Known,
     Meant,
@@ -230,14 +233,17 @@ impl Caller {
         self.packets.insert(0, whole);
     }
 
-    /// She refuses every frame for itself. If the first is lost, she refuses all the others.
-    fn is_refused(&mut self) -> Refusal {
+    /// She refuses every frame for itself. If the first is lost, she refuses all the others. And as long as the minute may
+    /// have turned for the one who answered and not yet for her, she refuses what she will take when it has.
+    fn is_refused(&mut self, now: Instant) -> Refusal {
         let (before, frames) = (self.refused, self.frames.max(1));
+        let doubted = now.duration_since(*self.doubted.get_or_insert(now));
         self.refused += 1;
-        match before {
-            _ if before >= BELIEVED_AFTER * frames => Refusal::Meant,
-            _ if before.is_multiple_of(frames) => Refusal::Again,
-            _ => Refusal::Known,
+        match before / frames {
+            tries if tries >= BELIEVED_AFTER && doubted >= self.early => Refusal::Meant,
+            _ if !before.is_multiple_of(frames) => Refusal::Known,
+            tries if tries == 0 || self.early.is_zero() => Refusal::Again(Duration::ZERO),
+            tries => Refusal::Again(MARGIN * (1 << (tries - 1).min(4))),
         }
     }
 
@@ -298,6 +304,13 @@ const SAME: Clock = Clock { behind: 0, unsure: 0 };
 fn later(answered: Clock, hers: Clock, ago: i64, way: i64) -> i64 {
     let ahead = answered.behind - hers.behind - answered.unsure - hers.unsure;
     (ago - way + ahead).div_euclid(1_000) & !63
+}
+
+/// How long it may be until it is the same minute for a member as for another who `answered`. A cookie of a minute that has
+/// not begun for her she does not believe. Nothing is left of it when her clock is certain to be ahead.
+fn early(answered: Clock, hers: Clock) -> Duration {
+    let behind = hers.behind - answered.behind + hers.unsure + answered.unsure;
+    u64::try_from(behind).ok().filter(|it| *it > 0).map_or(Duration::ZERO, |it| Duration::from_micros(it) + MARGIN)
 }
 
 /// Newcomers of which groups have to wait, while a member divides.
@@ -366,6 +379,8 @@ impl Coming {
             frames: 0,
             repeated: 0,
             refused: 0,
+            doubted: None,
+            early: Duration::ZERO,
         };
         let caller = self.callers.entry(flow).or_insert_with(fresh);
         if caller.wants.is_none() {
@@ -599,6 +614,11 @@ impl Daemon {
             // Nothing is unsure about one clock.
             if to == answered { Some((SAME, SAME)) } else { clock(answered).zip(clock(to)) }
         };
+        if to != answered
+            && let Some((answered, hers)) = clocks
+        {
+            caller.early = caller.early.max(early(answered, hers));
+        }
         let later =
             clocks.zip(programs.dialed_ago(flow)).map(|((answered, hers), (ago, way))| later(answered, hers, ago, way));
         let frames: Vec<_> = caller.packets(later).iter().flat_map(|packet| cut(packet, she.hardware, mtu)).collect();
@@ -611,15 +631,24 @@ impl Daemon {
     }
 
     /// A member refuses a caller whose first words we have passed on. If they are long, the beginning may have got lost
-    /// on the way into her. So she hears them again a few times, and the caller hears of it only after that.
-    pub fn refused(&self, flow: &Flow, member: u32) {
+    /// on the way into her, or it is not yet the minute for her that is in the caller's cookie. So she hears them again a
+    /// few times, and the caller hears of it only after that.
+    pub fn refused(self: &Arc<Self>, flow: &Flow, member: u32) {
         let (mut programs, mut coming) = (self.programs(), self.coming());
         if !programs.owner(flow).is_some_and(|owner| owner.is_coming_to(member)) {
             return;
         }
         if let Some(caller) = coming.callers.get_mut(flow) {
-            match caller.is_refused() {
-                Refusal::Again => return self.pass_on(&programs, flow, caller, member),
+            match caller.is_refused(Instant::now()) {
+                Refusal::Again(Duration::ZERO) => return self.pass_on(&programs, flow, caller, member),
+                Refusal::Again(after) => {
+                    let (daemon, flow, since) = (self.clone(), *flow, caller.since);
+                    tokio::spawn(async move {
+                        tokio::time::sleep(after).await;
+                        daemon.say_again(&flow, member, since);
+                    });
+                    return;
+                }
                 Refusal::Known => return,
                 Refusal::Meant => {}
             }
@@ -628,6 +657,17 @@ impl Daemon {
         match programs.forget(flow) {
             Ok(()) => self.refuse(&programs, &mut coming, flow),
             Err(error) => println!("a caller waits for a member who does not want them: {error:#}"),
+        }
+    }
+
+    /// Unless the member has answered meanwhile, or the caller is somebody else's or another by now.
+    fn say_again(&self, flow: &Flow, member: u32, since: Instant) {
+        let (programs, mut coming) = (self.programs(), self.coming());
+        let caller = coming.callers.get_mut(flow).filter(|caller| caller.passed_on && caller.since == since);
+        if let Some(caller) = caller
+            && programs.owner(flow).is_some_and(|owner| owner.is_coming_to(member))
+        {
+            self.pass_on(&programs, flow, caller, member);
         }
     }
 
@@ -881,9 +921,8 @@ impl Daemon {
         {
             let mut coming = self.coming();
             for (tap, clock) in order.iter().filter_map(|tap| Some((tap, clocks.get(tap)?))) {
-                let behind = clock.behind - answered.behind + clock.unsure + answered.unsure;
-                if let Some(behind) = u64::try_from(behind).ok().filter(|_| clock.behind > answered.behind) {
-                    let behind = Duration::from_micros(behind) + MARGIN;
+                let behind = if before.first() == Some(tap) { Duration::ZERO } else { early(*answered, *clock) };
+                if !behind.is_zero() {
                     coming.ready.insert(*tap, now + behind);
                     last = last.max(behind);
                 }
@@ -1097,15 +1136,35 @@ mod tests {
         let caller = coming.keep(DOOR, FLOW, &packet(1, 7, b"GET /room/one "), Some(1), now).unwrap();
         caller.frames = 10;
         // The first of ten was lost, and she refuses the other nine. When they are said again it happens again.
-        let once: Vec<_> = (0..9).map(|_| caller.is_refused()).collect();
-        assert_eq!(once.iter().filter(|it| **it == Refusal::Again).count(), 1);
+        let again = Refusal::Again(Duration::ZERO);
+        let once: Vec<_> = (0..9).map(|_| caller.is_refused(now)).collect();
+        assert_eq!(once.iter().filter(|it| **it == again).count(), 1);
         assert!(!once.contains(&Refusal::Meant));
-        let more: Vec<_> = (9..31).map(|_| caller.is_refused()).collect();
-        assert_eq!(more.iter().filter(|it| **it == Refusal::Again).count(), 2);
+        let more: Vec<_> = (9..31).map(|_| caller.is_refused(now)).collect();
+        assert_eq!(more.iter().filter(|it| **it == again).count(), 2);
         assert_eq!(more.iter().position(|it| *it == Refusal::Meant), Some(21), "after three times");
         (caller.frames, caller.refused) = (1, 0);
-        let all = [(); 4].map(|()| caller.is_refused());
-        assert_eq!(all, [Refusal::Again, Refusal::Again, Refusal::Again, Refusal::Meant]);
+        let all = [(); 4].map(|()| caller.is_refused(now));
+        assert_eq!(all, [again, Refusal::Again(Duration::ZERO), Refusal::Again(Duration::ZERO), Refusal::Meant]);
+    }
+
+    #[test]
+    fn who_may_be_behind_the_one_who_answered_is_asked_until_her_minute_has_turned() {
+        let clock = |behind, unsure| Clock { behind, unsure };
+        assert_eq!(early(clock(300_000, 2_000), clock(0, 2_000)), Duration::ZERO, "she is ahead for certain");
+        assert_eq!(early(clock(300_000, 9_000), clock(290_000, 9_000)), Duration::from_millis(8) + MARGIN);
+        let (mut coming, start) = (Coming::default(), Instant::now());
+        let caller = coming.keep(DOOR, FLOW, &packet(1, 7, b"GET /room/one "), Some(1), start).unwrap();
+        for early in [18, 100, 700].map(Duration::from_millis) {
+            (caller.refused, caller.doubted, caller.early) = (0, None, early);
+            // She refuses at once, over and over, and hears the words again when we say so.
+            let (mut now, mut tries) = (start, 0);
+            while let Refusal::Again(after) = caller.is_refused(now) {
+                (now, tries) = (now + after, tries + 1);
+            }
+            let took = now.duration_since(start);
+            assert!(took >= early && took < 2 * early + 2 * MARGIN && tries < 12, "{tries} tries in {took:?}");
+        }
     }
 
     #[test]
