@@ -27,11 +27,11 @@ with Arena('watched', watched=True) as lab:
     lab.is_(f'{PLAYERS} players and {WATCHERS} watchers are there', swarm.last['watchers']['here'] == WATCHERS, {k: swarm.last['watchers'][k] for k in ('here', 'lost', 'why')}); look(3)
     before = look(10); say(f'one machine: ticks {rates(before)}, a watcher {statistics.median(it["watchers"]["behind_p50"] for it in before)} ms behind (p50)')
     for nth in range(DAUGHTERS):
-        most = max(lab.members(), key=lambda m: ends(m, 7100)); wrong = swarm.last['watchers']['wrong_ticks']; first = len(swarm.said)
+        most = max(lab.members(), key=lambda m: ends(m, 7100)); wrong = swarm.last['watchers']['wrong_ticks']; since = time.time(); first = len(swarm.said)
         # A silence may have ended before the order returns.
         d = amoeba('divide', most); said = look(8, first); w = said[-1]['watchers']
         silence = max(it['watchers']['silence'] for it in said); wrong = w['wrong_ticks'] - wrong
-        say(f"division {nth + 1}: {d['moved']} went from {'the first machine' if most == lab.mother else 'a daughter'}, gate {d['gate_shut_ms']:.0f} ms, the longest a watcher heard nothing {silence} ms and a player {max(it['silence'] for it in said)}, ticks in which some watcher was told of another game: {wrong}")
+        say(f"division {nth + 1}: {d['moved']} went from {'the first machine' if most == lab.mother else 'a daughter'}, gate {d['gate_shut_ms']:.0f} ms, the daughter is told where the first machine is {told_after(d, since):.0f} ms after it opens, the longest a watcher heard nothing {silence} ms and a player {max(it['silence'] for it in said)}, ticks in which some watcher was told of another game: {wrong}")
         lab.is_('nobody is lost, or announced as gone', swarm.well() and w['lost'] == w['back'] == swarm.last['gone'] == 0, {**{k: swarm.last[k] for k in ('lost', 'wrong', 'gone')}, **{k: w[k] for k in ('lost', 'back', 'why')}})
         lab.is_(f'every watcher hears again within {LONGEST} ms', silence < LONGEST, silence); lab.is_('a daughter plays on by herself for two ticks at most', wrong <= 2, wrong)
     after = look(10); say(f'{DAUGHTERS + 1} machines: ticks {rates(after)}, a watcher {statistics.median(it["watchers"]["behind_p50"] for it in after)} ms behind (p50)')

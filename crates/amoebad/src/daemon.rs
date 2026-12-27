@@ -544,7 +544,7 @@ impl Daemon {
         Ok(others.filter_map(at).next())
     }
 
-    /// The last thing in a division: her daughter can call her now.
+    /// Tells a daughter where she can call the machines she comes from, and runs the owner's command for that.
     pub async fn settled(&self, family: &Family, daughter: &Member) -> Result<()> {
         // Her mother may be gone by now, if the daemon died meanwhile.
         let mother = match &daughter.mother {
@@ -605,7 +605,7 @@ impl Daemon {
         done.into_iter().collect()
     }
 
-    async fn finish_with(&self, family: &Family, member: &Member) -> Result<()> {
+    async fn finish_with(self: &Arc<Self>, family: &Family, member: &Member) -> Result<()> {
         // Whether she answers at all shows soon. The owner's command may take its time.
         let report = self.cluster.report(&member.machine).await?;
         let last = family.last_born();
@@ -626,14 +626,15 @@ impl Daemon {
         }
         self.spare_no_more([member.tap]);
         let borrowed = report.borrowed.iter().filter_map(|address| address.parse().ok()).collect();
-        let (rounds, left) = self.reap(family, &[(member, &borrowed)]).await?;
+        let (left, settling) = self.reap(family, &[member], (member, &borrowed)).await;
+        let (rounds, left) = left?;
         if rounds > 0 {
             println!("{} had strays: {left} left after {rounds} rounds", member.machine);
         }
-        self.cluster.release(&member.machine).await?;
+        self.cluster.release(&member.machine, false).await?;
         // Whoever has settled already does nothing.
-        if member.mother.is_some()
-            && let Err(error) = self.settled(family, member).await
+        if let Some(settling) = settling
+            && let Err(error) = settling.await.map_err(Into::into).flatten()
         {
             println!("{} cannot settle: {error:#}", member.machine);
         }

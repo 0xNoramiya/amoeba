@@ -10,7 +10,7 @@ service Newborn {
   rpc Report(ReportRequest) returns (ReportAnswer);
   // Every live TCP connection over IPv4, in every network namespace of the machine.
   rpc Sockets(SocketsRequest) returns (SocketsAnswer);
-  // The daughter, once her strays are reset: lets go of the addresses she borrowed. The mother: forgets the note.
+  // The daughter, once no stray is left at an address she borrowed: lets go of those. The mother: forgets the note.
   rpc Release(ReleaseRequest) returns (ReleaseAnswer);
   // The daughter, before the gate opens: puts fakes where secrets are, in her files and in the memory of her processes.
   rpc Swap(SwapRequest) returns (SwapAnswer);
@@ -26,8 +26,8 @@ service Newborn {
   // Either half, as soon as it is settled which callers each has and before the copies of the other's are reset: leaves
   // word of it for the program, in /run/amoeba/moved.
   rpc Moved(MovedRequest) returns (MovedAnswer);
-  // The daughter, after Release: leaves word of where she can call the machines she comes from, in /run/amoeba/born,
-  // and runs the command her owner wants run then. Only the first time.
+  // The daughter, once she borrows no address any more: leaves word of where she can call the machines she comes from,
+  // in /run/amoeba/born, and runs the command her owner wants run then. Only the first time.
   rpc Settled(SettledRequest) returns (SettledAnswer);
   // Runs the command her owner wants run in a mother when a daughter of hers is gone. Asked again until it succeeds.
   rpc Gone(GoneRequest) returns (GoneAnswer);
@@ -95,7 +95,11 @@ message AfterRequest {
 }
 message AfterAnswer { bool ran = 1; }
 
-message ReleaseRequest {}
+message ReleaseRequest {
+  // Copies of her mother's callers are still being reset. She goes on taking in what claims to come from herself: some
+  // of them may have no other way to hear that they are dead. Asked once more when none is left.
+  bool strays = 1;
+}
 message ReleaseAnswer { uint32 released = 1; }
 
 // The secret itself is not said: it is `masked` with the bytes of `mask` over it. All three have one length.

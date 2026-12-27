@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """What the tests against the virtax on this server share. All a test makes carries the label amoeba.family=NAME, so tests
 with different names can run side by side, and each cleans up after itself."""
-import itertools, json, os, re, socket, subprocess, sys, threading, time, signal
+import calendar, itertools, json, os, re, socket, subprocess, sys, threading, time, signal
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 T0 = time.monotonic(); PUBLIC = os.environ['VIRTAX_API'].partition(':')[0]
 # Docker's own images where Docker publishes them a second time. Docker Hub gives 100 an hour to whoever has no account,
@@ -59,6 +59,13 @@ def at_the_gate(m, step='gate'):
     for line in log.stdout:
         if re.match(rf' *({step}:|divided|called off)', line): break
     log.stdout.close(); return it
+
+def told_after(d, since):
+    """Milliseconds from the opening of a division's gate until the daughter's program found where the first machine is: by
+    the daemon's log and the time of her file, which is of the last word she got. The division was ordered after `since`."""
+    listed = next(l for l in sh('sudo', 'journalctl', '-u', 'amoeba', '--since', f'@{since:.3f}', '-o', 'short-unix').splitlines() if ' listed: ' in l)
+    day, clock = inside(d['daughter'], 'stat', '-c', '%y', '/run/amoeba/born').split()[:2]; whole, part = clock.split('.')
+    return (calendar.timegm(time.strptime(f'{day} {whole}', '%Y-%m-%d %H:%M:%S')) + float(f'0.{part}') - float(listed.split()[0])) * 1000 - d['gate_shut_ms']
 
 def silence(m, silent):
     """Has a machine's guest service answer nobody, or go on. For that it has to be the one of e2e/unreachable.sh."""

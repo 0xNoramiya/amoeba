@@ -14,6 +14,8 @@ use newborn::sockets::{Seen, Socket};
 use newborn::swap::{Pair, Swapped};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use tokio::sync::oneshot;
+use tokio::task::JoinHandle;
 use virtax::{Machine, Point};
 
 use crate::cluster::{self, Which};
@@ -387,20 +389,19 @@ impl Daemon {
         steps.done("told");
         remark("telling the mother's program who moved", in_mother);
         remark("telling the daughter's program who moved", in_daughter);
-        let left = self.reap(&family, &[(&mother, &BTreeSet::new()), (&born.member, &born.borrowed)]).await;
+        let (left, settling) = self.reap(&family, &[&mother, &born.member], (&born.member, &born.borrowed)).await;
         steps.done("reap");
-        remark("the daughter's release", self.cluster.release(&born.member.machine).await.map(drop));
-        remark("the mother's release", self.cluster.release(&mother.machine).await.map(drop));
+        remark("the daughter's release", self.cluster.release(&born.member.machine, false).await.map(drop));
+        remark("the mother's release", self.cluster.release(&mother.machine, false).await.map(drop));
         remark("removing the point", self.cluster.remove_point(&born.point).await);
         remark("removing the point before it", self.cluster.remove_point(&earlier).await);
         // The owner's commands may take a minute.
         let commands = async {
-            let settled = self.settled(&family, &born.member).await;
-            let after = match after {
-                Some(after) => after.await.map_err(Into::into).flatten(),
+            let ended = async |command: Option<JoinHandle<Result<()>>>| match command {
+                Some(command) => command.await.map_err(Into::into).flatten(),
                 None => Ok(()),
             };
-            (settled, after)
+            (ended(settling).await, ended(after).await)
         };
         let (settled, after) = self.beside(family.id(), commands).await;
         remark("the owner's command for a daughter who has settled", settled);
@@ -595,7 +596,7 @@ impl Daemon {
         if let Err(error) = self.settle(family, family.groups_of(mother.tap)) {
             println!("  newcomers of her groups wait for the next look: {error:#}");
         }
-        let _ = self.cluster.release(&mother.machine).await;
+        let _ = self.cluster.release(&mother.machine, false).await;
         match self.cluster.sweep(family.id(), &known).await {
             Ok(removed) => {
                 println!("  removed {removed:?}");
@@ -675,14 +676,52 @@ impl Daemon {
         left
     }
 
-    /// Has every stray of these members speak and be reset, in rounds, until none is left. Returns the rounds and
-    /// how many strays are left.
-    pub async fn reap(&self, family: &Family, of: &[(&Member, &BTreeSet<Ipv4Addr>)]) -> Result<(u32, usize)> {
-        let mut left = 0;
-        for round in 0..=ROUNDS {
-            left = 0;
-            let mut failed = None;
-            for (member, borrowed) in of {
+    /// Resets the copies in these members of connections that another one has. Beside that `she`, born of the last
+    /// division, is told where she can call the machines she comes from: her program may be waiting for it. While she
+    /// has copies of calls her mother made she holds the addresses of those, and calling there she would reach herself.
+    /// So these are reset by themselves, and she lets go of the addresses first. Returns the rounds, how many strays are
+    /// left, and the owner's command for a daughter who has settled, which may still run.
+    pub async fn reap(
+        self: &Arc<Self>,
+        family: &Family,
+        members: &[&Member],
+        (she, borrowed): (&Member, &BTreeSet<Ipv4Addr>),
+    ) -> (Result<(u32, usize)>, Option<JoinHandle<Result<()>>>) {
+        let (gone, are_gone) = oneshot::channel::<()>();
+        let of_callers = async {
+            // They keep a machine too busy to say that those few are gone. So those come first, for a round at most.
+            drop(tokio::time::timeout(BETWEEN_ROUNDS, are_gone).await);
+            self.reset(members, BETWEEN_ROUNDS, |member, it, owner| family.is_stray(member.tap, it, owner)).await
+        };
+        let of_calls = async {
+            let mut left = Ok((0, 0));
+            if !borrowed.is_empty() {
+                left = self.reset(&[she], SOON, |_, it, _| borrowed.contains(&it.here)).await;
+                left = self.cluster.release(&she.machine, true).await.and(left);
+            }
+            drop(gone);
+            let (daemon, family, daughter) = (self.clone(), family.clone(), she.clone());
+            let settled = async move { daemon.settled(&family, &daughter).await };
+            (left, she.mother.is_some().then(|| tokio::spawn(settled)))
+        };
+        let (of_callers, (of_calls, settling)) = tokio::join!(of_callers, of_calls);
+        let both = |(rounds, left): (u32, usize)| of_calls.map(|(others, more)| (rounds.max(others), left + more));
+        (of_callers.and_then(both), settling)
+    }
+
+    /// Has every socket of these members that `is_stray` speak and be reset, in rounds, until none is left. Looks for
+    /// them every so often. Returns the rounds and how many are left.
+    async fn reset(
+        &self,
+        members: &[&Member],
+        every: Duration,
+        is_stray: impl Fn(&Member, &Socket, Option<Owner>) -> bool,
+    ) -> Result<(u32, usize)> {
+        let (mut rounds, mut last) = (0, None::<Instant>);
+        loop {
+            let (mut left, mut failed) = (0, None);
+            let begins = last.is_none_or(|last| last.elapsed() >= BETWEEN_ROUNDS);
+            for member in members {
                 let sockets = match self.cluster.sockets(&member.machine).await {
                     Ok(sockets) => sockets,
                     // She may be gone. The strays of the others are reset all the same.
@@ -694,18 +733,25 @@ impl Daemon {
                 let programs = self.programs();
                 for socket in sockets {
                     let flow = Flow::from(socket);
-                    if family.is_stray(member.tap, &socket, programs.owner(&flow), borrowed) {
+                    if is_stray(member, &socket, programs.owner(&flow)) {
                         left += 1;
-                        self.wire.provoke(member.tap, programs::hardware(member.address), &flow, round)?;
+                        if begins && rounds <= ROUNDS {
+                            self.wire.provoke(member.tap, programs::hardware(member.address), &flow, rounds)?;
+                        }
                     }
                 }
             }
             if left == 0 {
-                return failed.map_or(Ok((round, 0)), Err);
+                return failed.map_or(Ok((rounds, 0)), Err);
             }
-            tokio::time::sleep(BETWEEN_ROUNDS).await;
+            if begins {
+                if rounds > ROUNDS {
+                    return Ok((ROUNDS, left));
+                }
+                (rounds, last) = (rounds + 1, Some(Instant::now()));
+            }
+            tokio::time::sleep(every).await;
         }
-        Ok((ROUNDS, left))
     }
 }
 
