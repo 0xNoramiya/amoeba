@@ -75,6 +75,16 @@ class Minecraft(Lab):
         say(f"ticks a second: {', '.join(f'{k} {v['rate']}' for k, v in s.items())}"); return statistics.mean(it['rate'] for it in s.values())
     def build(self, what):
         built = json.loads(inside(self.outside, 'wget', '-qO-', 'http://127.0.0.1:8080/build')); self.is_(f'{what}: a new block is there for everybody in its world', all(it.get('seen') == PLAYERS for it in built.values()), built); return built
+    def owed(self, daughter):
+        """A server that was held up makes the ticks it owes as fast as it can, unless it gives up on them, which it says. That is no speed, so this waits until it is over."""
+        clock = lambda m: float(inside(m, 'cat', '/proc/uptime').split()[0]); ours = [self.mother, daughter]; began = {m: (time.monotonic(), clock(m)) for m in ours}; t, last, fast = time.monotonic(), 0, {}
+        while (now := time.monotonic() - t) < 25 or now - last < 12 and now < 120:
+            for it, world in self.said()['worlds'].items():
+                if world['rate'] > 20.5: last = now; fast[it] = max(fast.get(it, 0), world['rate'])
+            time.sleep(1)
+        say(f'more than 20 ticks a second for {last + 3:.0f} s after the division, at most: {fast}')
+        ran = {m: (clock(m) - began[m][1]) / (time.monotonic() - began[m][0]) for m in ours}; self.is_('a second in either machine is a second', all(abs(it - 1) < 0.02 for it in ran.values()), {m: round(it, 3) for m, it in ran.items()})
+        for m in ours: say(f'given up on in {m}: {({it: re.findall("Running ([0-9]+ms) or ([0-9]+) ticks behind", self.log(m, it, "Done (") or "") for it in WORLDS})}')
     def where(self):
         """Which machines have players of a world, by the machines' own word."""
         found = {it: [] for it in WORLDS}; ports = {port: it for it, port in WORLDS.items()}
@@ -106,10 +116,7 @@ with Minecraft('minecraft-' + what) as lab:
     left = {it: lab.left(lab.mother, it) for it in WORLDS}; since = lab.said()['second']; d = amoeba('divide', lab.mother); lab.is_('two worlds go and two stay, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
     say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); time.sleep(3); rows = lab.said(since)
     say(f"the longest any player heard nothing, ms: {', '.join(f'{it} {max(row['worlds'][it]['silence'] for row in rows)}' for it in WORLDS)}")
-    # A server that was held up makes the ticks it owes as fast as it can. That is no speed.
-    t = time.monotonic(); fastest = 0
-    while (rate := max(it['rate'] for it in lab.said()['worlds'].values())) > 20.5 and time.monotonic() - t < 90: fastest = max(fastest, rate); time.sleep(1)
-    say(f'for {time.monotonic() - t + 3:.0f} s after the division a server made more than 20 ticks a second, {fastest} at most')
+    lab.owed(d['daughter'])
     both = lab.play('two machines', 20); after = lab.build('two machines'); lab.is_('it is another place than before', all(before[it].get('at') != after[it].get('at') for it in WORLDS))
     where = lab.where(); lab.is_('each world has its players in one machine, and each machine some', all(len(it) == 1 for it in where.values()) and len({m for it in where.values() for m in it}) == 2, where)
     for it, (m,) in where.items():
