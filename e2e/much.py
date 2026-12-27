@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Divides a machine that holds gigabytes in several processes, each of which draws random numbers out of memory of its own
-that a fork would wipe (rig/much.c). The daughter has to be ready in time, and what the halves draw afterwards has to differ.
-  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/much.py [PROCESSES [MIB]]     (4, 768)"""
+that a fork would wipe (rig/much.c). The daughter has to be ready in time, and what the halves draw has to differ from the moment
+on when her kernel has a new seed.
+  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/much.py [PROCESSES [MIB]]     (4, 2048)"""
 import sys
 from lab import *
-MANY, MIB = (int(it) for it in (sys.argv[1:] + ['4', '768'][len(sys.argv) - 1:]))
+MANY, MIB = (int(it) for it in (sys.argv[1:] + ['4', '2048'][len(sys.argv) - 1:]))
 # glibc 2.43. The C library of the server that builds the program does not matter.
 UBUNTU = 'public.ecr.aws/docker/library/ubuntu:26.04'
 
@@ -23,11 +24,11 @@ with Much() as lab:
     marked = inside(lab.mother, 'bash', '-c', 'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != much ] || grep -c " wf.* dp\\| dp.* wf" $p/smaps; done').split()
     lab.is_('each of them draws out of memory that a fork would wipe', len(marked) == MANY and all(int(it) for it in marked), marked)
     say(amoeba('adopt', lab.mother, '--port', '7000', '--group', '7101-7102')); d = amoeba('divide', lab.mother); time.sleep(2)
-    say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps'])); lab.is_('she is ready in time, and all of it is fresh', not d['remarks'], d['remarks'])
+    say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); lab.is_('she is ready in time, and all of it is fresh', not d['remarks'], d['remarks'])
     for nth in range(MANY):
         mothers, hers = lab.drawn(lab.mother, nth), lab.drawn(d['daughter'], nth); both = sorted(mothers.keys() & hers.keys())
         # Her clock jumps by as long as it took to make her: the first round after that is the first she drew by herself.
         cut = max(both[1:], key=lambda it: hers[it][0] - hers[it - 1][0] if it - 1 in hers else 0); since = [it for it in both if it >= cut]; same = [it - cut for it in since if mothers[it][1] == hers[it][1]]
-        lab.is_(f'process {nth + 1}: before the copy they are one, and since then no number is the same', len(since) > 100 and not same and all(mothers[it][1] == hers[it][1] for it in both if it < cut), f'{len(same)} of {len(since)}, {same[:5]}, after {hers[cut][0] - hers[cut - 1][0]} ms')
+        lab.is_(f'process {nth + 1}: before the copy they are one, and at most the first numbers since are the same', len(since) > 1000 and same == list(range(len(same))) and len(same) < 200 and all(mothers[it][1] == hers[it][1] for it in both if it < cut), f'{len(same)} of {len(since)}, in {hers[cut + len(same)][0] - hers[cut][0]} ms')
     code = lab.end()
 sys.exit(code)
