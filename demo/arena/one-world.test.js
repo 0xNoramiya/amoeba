@@ -86,3 +86,33 @@ test('players of two machines play in one world, also after the call between the
     for (const it of calls) it.destroy();
   }
 });
+
+test('who wakes as a copy tells nobody of a world she went on with by herself', async () => {
+  const port = 30000 + Math.floor(Math.random() * 2000), dir = mkdtempSync(join(tmpdir(), 'one-world-')), [born, moved] = ['born', 'moved'].map((name) => join(dir, name));
+  // The first machine, who is slow to answer.
+  const mother = createServer((socket) => socket.on('error', () => {})).listen(0, '127.0.0.1');
+  await once(mother, 'listening');
+  const machine = spawn(process.execPath, [new URL('one-world.js', import.meta.url).pathname, port, port + 1000], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, AMOEBA_BORN: born, AMOEBA_MOVED: moved } });
+  await once(machine.stdout, 'data');
+  const socket = new WebSocket(`ws://127.0.0.1:${port}/`), told = [];
+  socket.binaryType = 'arraybuffer';
+  socket.onmessage = ({ data }) => { if (typeof data !== 'string') { const news = new DataView(data); told.push([news.getUint32(0), news.getUint32(14)]); } };
+  await once(socket, 'open');
+  // Whoever goes on by herself soon has another world, because players say something all the time.
+  const player = setInterval(() => { const heading = Math.floor(Math.random() * 65536); socket.send(Buffer.from([heading >> 8, heading & 255])); }, 5);
+  // A machine that is copied sleeps while the copy is made, and knows that it is one only some time after it has woken.
+  const sleeps = async () => { machine.kill('SIGSTOP'); await sleep(50); const last = told.at(-1); await sleep(350); told.length = 0; machine.kill('SIGCONT'); return last; };
+  try {
+    await sleep(500);
+    const [before] = await sleeps(); await sleep(1500);
+    assert.ok(told.at(-1)[0] > before + 15, `one who only slept goes on: ${told.at(-1)[0] - before} ticks in 1.5 s`);
+    const last = await sleeps(); await sleep(150);
+    writeFileSync(born, JSON.stringify({ family: '127.0.0.1', generation: 1 })); await sleep(100);
+    writeFileSync(moved, JSON.stringify({ half: 'daughter', family: '127.0.0.1', generation: 1, callers: [] }));
+    writeFileSync(born, JSON.stringify({ family: '127.0.0.1', generation: 1, first: `127.0.0.1:${mother.address().port}` })); await sleep(500);
+    assert.deepEqual([...new Set(told.map(String))], [String(last)], 'the last tick that both have, and no other');
+    assert.ok(told.length > 10, `her callers hear something: ${told.length} times`);
+  } finally {
+    clearInterval(player); machine.kill('SIGCONT'); machine.kill(); mother.close(); socket.close();
+  }
+});

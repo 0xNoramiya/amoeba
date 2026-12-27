@@ -37,7 +37,7 @@ with Arena('one-world-' + what, one_world=True) as lab:
         for m in members[:MACHINES - len(members)]:
             first = len(swarm.said); d = amoeba('divide', m)
             joined = until('she is in', lambda: (it := world(d['daughter']))['linked'] and it); said = swarm.said[first:] + look(3)
-            say(f"{d['stayed']} stay and {d['moved']} go, gate {d['gate_shut_ms']:.0f} ms, the longest silence {max(it['silence'] for it in said)} ms, " + ('the whole world was sent' if world(lab.mother)['wholes'] else 'the changes were enough'))
+            say(f"{d['stayed']} stay and {d['moved']} go, gate {d['gate_shut_ms']:.0f} ms, the longest silence {max(it['silence'] for it in said)} ms, " + ('the whole world was sent' if world(lab.mother)['wholes'] else 'the changes were enough') + (f". She had missed {joined['copied'][0]} ms, and knew after {joined['copied'][1]}" if joined and joined['copied'] else ''))
             lab.is_('she plays in the same world', bool(joined), joined and {k: joined[k] for k in ('half', 'mine', 'many', 'owners')})
         look(2); one(f'{len(lab.members())} machines, one world'); last = rate(); one('still')
     if what == 'grow':

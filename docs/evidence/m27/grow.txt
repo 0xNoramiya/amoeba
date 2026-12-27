@@ -1,6 +1,7 @@
 # One room whose 2,000 players go on in one world while the machine divides, from 1 to 8, three times.
 # amoeba-2: 16 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.23 with rules 12 and its pool in a file. Each half has one processor.
 # "ticks a second" is what the players heard, the mean of ten seconds. 30 are wanted, and no more are made.
+# 91a7268 was a working commit: its arena and its test are those of the commit that brings this file.
 
 # python3 e2e/one_world.py grow, 27 December 2026 12:26 UTC, on amoeba-2, 16 processors, virtax 0.1.23, 91a7268
 # 12:26:38 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
