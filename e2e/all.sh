@@ -23,7 +23,7 @@ lane "asked minutes" > "$out/4" 2>&1 &
 lane "asked words" "asked isolate" "one-port cold" "one-port again" "one-port two" > "$out/5" 2>&1 &
 lane "helped pinned" "helped dial" > "$out/6" 2>&1 &
 wait; cat "$out"/[4-6]
-lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "state lost" "state kept" "divide killed" "divide stalled" "divide frozen" "much" "rooms trouble" "asked grow" "asked flood" "asked trouble" "asked lossy" "asked hard" "asked before" "asked turn" "helped hooks" "helped slow" "helped moved" "postgres follow 2" "postgres clock" "postgres gone" "watched" "one_world trouble" "isolate" "alone"
+lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "state lost" "state kept" "divide killed" "divide stalled" "divide frozen" "address" "much" "rooms trouble" "asked grow" "asked flood" "asked trouble" "asked lossy" "asked hard" "asked before" "asked turn" "helped hooks" "helped slow" "helped moved" "postgres follow 2" "postgres clock" "postgres gone" "watched" "one_world trouble" "isolate" "alone"
 echo; echo "== how each ended"; cat "$out/ended"; failed=$(grep -c ^FAIL "$out/ended")
 [ "$failed" = 0 ] || { echo "$failed of $(wc -l < "$out/ended") failed"; exit 1; }
 echo "all $(wc -l < "$out/ended") of them pass"
