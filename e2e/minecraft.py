@@ -101,13 +101,19 @@ class Minecraft(Lab):
         """Ticks a second of each world, and for how long a player heard nothing at most, in each phase: its name, when it began and when it ended.
         The server says every 20 ticks how old the world is. Between two of these it is taken to have gone on evenly."""
         def age(it, at):
-            told = sorted({tuple(row['worlds'][it]['age']) for row in rows}); return next((b[1] - (b[0] / 1000 - at) * (b[1] - a[1]) / (b[0] - a[0]) * 1000 for a, b in zip(told, told[1:]) if at * 1000 <= b[0]), told[-1][1])
+            told = sorted({tuple(row['worlds'][it]['age']) for row in rows if 'age' in row['worlds'][it]}); return next((b[1] - (b[0] / 1000 - at) * (b[1] - a[1]) / (b[0] - a[0]) * 1000 for a, b in zip(told, told[1:]) if at * 1000 <= b[0]), told[-1][1])
         for name, a, b in phases:
             silent = max((it['silence'] for row in rows if a < row['at'] / 1000 <= b + 1 for it in row['worlds'].values()), default=0)
             say(f'{name}, {b - a:.1f} s: ticks a second {", ".join(f"{it} {(age(it, b) - age(it, a)) / (b - a):.1f}" for it in WORLDS)}. The longest any player heard nothing: {silent} ms')
+    def cut_off(self, rows, began):
+        """Nobody may be, and the checks after this say so. Here is who it was, when, and why, by their own word and the servers'."""
+        for it in WORLDS:
+            if not (ended := rows[-1]['worlds'][it]['ended']): continue
+            first = next(row['at'] for row in rows if row['worlds'][it]['ended']) / 1000 - began; say(f'cut off in {it}, the first {first:.0f} s after the order: {ended}')
+            for m in self.members(): say(f'  its server in {m}: {re.findall(r"^(.*lost connection: .*)$", self.log(m, it, "Done (") or "", re.M)}')
     def divided(self, rows, began, steps):
         """From the order to divide on: while she is searched, written down, behind the gate, and after it."""
-        at, phases = began, []
+        self.cut_off(rows, began); at, phases = began, []
         for nth, (name, _) in enumerate(steps):
             if called := {'searched': 'while it is searched', 'written ahead': 'while it is written down', 'open': 'from then until the gate is open'}.get(name):
                 end = began + sum(ms for _, ms in steps[:nth + 1]) / 1000; phases.append((called, at, end)); at = end
