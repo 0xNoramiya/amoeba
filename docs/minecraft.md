@@ -69,6 +69,8 @@ This is what a division is for. Each world gets 400 more cows at a time, until o
 
 **The way there is hard on the players.** For 16 to 18 seconds the worlds almost stand still, and for about 10 more they are slower than before. Nobody is disconnected, but the longest that any player heard nothing was 3.9, 4.8 and 4.5 s. The gate itself was shut for 1.1, 1.6 and 1.4 s of that. A server says how old its world is every 20 ticks, so at one tick a second one answer covers 20 seconds: "the same" means that these phases cannot be told apart.
 
+**When the disk is slow, everybody is out.** Minecraft ends a server whose one tick takes a minute (`max-tick-time`). In three more runs that evening virtax wrote the first point at 155 to 192 MB a second. In the three runs above it was 716 to 915. Writing down took 22, 26 and 36 s, and not 4 to 6. The division did what it should: 12 players moved, 12 stayed, no stray. But the worlds had stood nearly still for so long that Minecraft's own watchdog ended them, in both machines, 25 to 42 seconds after the gate was open: "A single server tick took 60.00 seconds", "server will forcibly shutdown". No connection was lost on the way, and to the players that makes no difference ([`m30/watchdog.txt`](evidence/m30/watchdog.txt)). The processors were quiet in all of these runs. So look at the disk too before you divide something that is overloaded.
+
 **Nearly all of it is the cost of copying memory, and not of dividing.** With `point` in place of `ports` nothing is divided and Amoeba has no part at all. virtax takes one point of the same machine, as it would for a backup:
 
 | Ticks a second, all four worlds, in three runs | For how long | |
