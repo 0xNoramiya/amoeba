@@ -40,8 +40,9 @@ with Arena('one-world-' + what, one_world=True, late=what == 'late') as lab:
             joined = until('she is in', lambda: (it := world(d['daughter']))['linked'] and it); said = swarm.said[first:] + look(3)
             # Each player's longest wait for a new tick, by who has them now.
             waits, hers = {}, lab.hers(d['daughter']); [waits.update({port: max(ms, waits.get(port, 0))}) for it in said for port, ms in it.get('waited', [])]
-            longest = lambda ports: (lambda v: f'p50 {v[len(v) // 2]} ms, worst {v[-1]}')(sorted(waits.get(port, 0) for port in ports)); there = lab.hers(m)
-            say(f"{d['stayed']} stay ({longest(there)}) and {d['moved']} go ({longest(hers)}), gate {d['gate_shut_ms']:.0f} ms, " + ('the whole world was sent' if world(lab.mother)['wholes'] else 'the changes were enough'))
+            longest = lambda ports: (lambda v: f'p50 {v[len(v) // 2]} ms, worst {v[-1]}' if v else 'nobody')(sorted(waits.get(port, 0) for port in ports)); there = lab.hers(m)
+            others = set().union(*(lab.hers(it) for it in lab.members() if it not in (m, d['daughter'])))
+            say(f"{d['stayed']} stay ({longest(there)}) and {d['moved']} go ({longest(hers)}), the others ({longest(others)}), gate {d['gate_shut_ms']:.0f} ms, " + ('the whole world was sent' if world(lab.mother)['wholes'] else 'the changes were enough'))
             lab.is_('she plays in the same world', bool(joined), joined and {k: joined[k] for k in ('half', 'mine', 'many', 'owners')})
         look(2); one(f'{len(lab.members())} machines, one world'); last = rate(); one('still')
     if what != 'trouble':
