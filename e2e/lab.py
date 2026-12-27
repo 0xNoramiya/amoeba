@@ -149,10 +149,10 @@ class Lab:
     def end(self): print('pass' if not self.bad else f'{self.bad} failed'); return self.bad > 0
 
 class Swarm:
-    """Players from a machine, who say once a second how they fare. `last` is the newest of it, `longest` the longest silence so far."""
+    """Players from a machine, who say once a second how they fare. `said` is all of it, `last` the newest, `longest` the longest silence so far."""
     n = itertools.count(1)
     def __init__(self, lab, players, *more, heard=False):
-        self.m, self.pid, self.players, self.last, self.longest = lab.outside, f'/swarm{next(Swarm.n)}.pid', players, None, 0; self.more = {}
+        self.m, self.pid, self.players, self.last, self.longest = lab.outside, f'/swarm{next(Swarm.n)}.pid', players, None, 0; self.said, self.more = [], {}
         words = ['/swarm', f'{lab.address}:7000', '--players', players, '--seconds', 86400, *(['--rooms', lab.rooms] if lab.rooms > 1 and '--rooms' not in more else []), *(['--by-name'] if lab.by_name else []), *more]
         self.it = subprocess.Popen(['vx', 'machine', 'exec', self.m, '--', 'sh', '-c', f'echo $$ > {self.pid}; exec {" ".join(map(str, words))}'], stdout=subprocess.PIPE, text=True)
         # What they say goes to the dish too.
@@ -160,7 +160,7 @@ class Swarm:
         threading.Thread(target=self.listen, daemon=True).start()
     def listen(self):
         for line in self.it.stdout:
-            self.last = json.loads(line); self.longest = max(self.longest, self.last['silence'])
+            self.last = json.loads(line); self.said.append(self.last); self.longest = max(self.longest, self.last['silence'])
             if self.dish: self.dish.stdin.write(json.dumps({**self.last, **self.more}) + '\n'); self.dish.stdin.flush()
     def all_there(self):
         while not self.last or self.last['players'] < self.players:

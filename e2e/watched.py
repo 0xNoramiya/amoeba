@@ -16,20 +16,20 @@ def ends(m, port, column=1):
 with Arena('watched', watched=True) as lab:
     say(amoeba('adopt', lab.mother, '--net', 'eth0', '--pin', '7000', '--port', '7100'))
     swarm = Swarm(lab, PLAYERS, '--watchers', WATCHERS, '--watch-at', 7100, '--ramp', 400); seen = []
-    def look(seconds):
-        """The swarm's words of so many seconds from now."""
-        said, last = [], swarm.last
-        while len(said) < seconds:
-            if swarm.last is not last: last = swarm.last; said.append(last)
-            time.sleep(0.05)
-        return said
+    def look(seconds, since=None):
+        """The swarm's words of so many seconds from now, and those before that from the one at `since` on."""
+        now = len(swarm.said)
+        while len(swarm.said) < now + seconds: time.sleep(0.05)
+        return swarm.said[now if since is None else since:]
     def rates(said): return ' and '.join(f"{statistics.median(it['rate'] for it in who):.1f} a second for {name}" for name, who in (('players', said), ('watchers', [it['watchers'] for it in said])))
     swarm.all_there(); t = time.monotonic()
     while swarm.last['watchers']['here'] < WATCHERS and time.monotonic() - t < 90: time.sleep(0.2)
     lab.is_(f'{PLAYERS} players and {WATCHERS} watchers are there', swarm.last['watchers']['here'] == WATCHERS, {k: swarm.last['watchers'][k] for k in ('here', 'lost', 'why')}); look(3)
     before = look(10); say(f'one machine: ticks {rates(before)}, a watcher {statistics.median(it["watchers"]["behind_p50"] for it in before)} ms behind (p50)')
     for nth in range(DAUGHTERS):
-        most = max(lab.members(), key=lambda m: ends(m, 7100)); wrong = swarm.last['watchers']['wrong_ticks']; d = amoeba('divide', most); said = look(8); w = said[-1]['watchers']
+        most = max(lab.members(), key=lambda m: ends(m, 7100)); wrong = swarm.last['watchers']['wrong_ticks']; first = len(swarm.said)
+        # A silence may have ended before the order returns.
+        d = amoeba('divide', most); said = look(8, first); w = said[-1]['watchers']
         silence = max(it['watchers']['silence'] for it in said); wrong = w['wrong_ticks'] - wrong
         say(f"division {nth + 1}: {d['moved']} went from {'the first machine' if most == lab.mother else 'a daughter'}, gate {d['gate_shut_ms']:.0f} ms, the longest a watcher heard nothing {silence} ms and a player {max(it['silence'] for it in said)}, ticks in which some watcher was told of another game: {wrong}")
         lab.is_('nobody is lost, or announced as gone', swarm.well() and w['lost'] == w['back'] == swarm.last['gone'] == 0, {**{k: swarm.last[k] for k in ('lost', 'wrong', 'gone')}, **{k: w[k] for k in ('lost', 'back', 'why')}})
