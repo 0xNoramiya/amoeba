@@ -1,0 +1,41 @@
+# asked.py hard over and over with the daemon of v0.2.1, 27 December 2026, on amoeba-2: 16 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.21. Four rounds: in the fourth 9 of 301 callers hear nothing.
+# One of them, seen at the callers' machine. At 264.1 port 50684 says a name that does not end, and is refused. A member who remembers a closed connection there keeps a half one: hers are the SYN-ACKs that come again.
+# At 270.9 another caller comes from that port and is answered with a cookie. The words get to the member with the half connection, who drops them.
+ 91.166s  0 alone 3379 adopting 5598 of 5601 then 302 of 302 [] sockets {'b73b': {'0A': 2, '06': 7923}} {'b73b': {'0A': 2, '06': 7636}, '5088': {'0A':
+151.922s  0 busy 4497 closed
+200.160s  1 alone 4600 adopting 5601 of 5601 then 301 of 301 [] sockets {'b73b': {'0A': 2, '06': 8129}} {'b73b': {'0A': 2, '06': 8010}, '298d': {'0A':
+261.622s  1 busy 4578 closed
+321.819s  2 alone 2910 adopting 5601 of 5601 then 301 of 301 [] sockets {'b73b': {'0A': 2, '06': 10180}} {'b73b': {'0A': 2, '06': 10100}, '2fcf': {'0A
+341.613s  2 busy 4600 closed
+489.827s  3 alone 4411 adopting 5601 of 5601 then 292 of 301 [{'way': 'steady', 'port': 50684, 'first': '', 'bytes': 0, 'again': None, 'end': 'nothing
+509.179s  3 busy 4600 closed
+65264.117106 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [S], seq 1834396181, win 64860, options [mss 1410,sackOK,TS val 1021089504 ecr 0,nop,wscale 7], length 0
+65264.130732 IP 10.64.0.2.8080 > 10.64.0.3.50684: Flags [S.], seq 3388629348, ack 1834396182, win 64308, options [mss 1410,sackOK,TS val 2822691478 ecr 1021089504,nop,wscale 7], length 0
+65264.130835 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [.], ack 3388629349, win 507, options [nop,nop,TS val 1021089518 ecr 2822691478], length 0
+65264.285380 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [P.], seq 1834396182:1834398978, ack 3388629349, win 507, options [nop,nop,TS val 1021089673 ecr 2822691478], length 2796: HTTP [|http]
+65264.285383 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [P.], seq 1834398978:1834401774, ack 3388629349, win 507, options [nop,nop,TS val 1021089673 ecr 2822691478], length 2796: HTTP
+65264.285422 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [P.], seq 1834401774:1834404092, ack 3388629349, win 507, options [nop,nop,TS val 1021089673 ecr 2822691478], length 2318: HTTP
+65264.316397 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [P.], seq 1834403172:1834404092, ack 3388629349, win 507, options [nop,nop,TS val 1021089704 ecr 2822691478], length 920: HTTP
+65264.322172 IP 10.64.0.2.8080 > 10.64.0.3.50684: Flags [.], ack 1834404092, win 512, options [nop,nop,TS val 2822691478 ecr 1021089704], length 0
+65264.986499 IP 10.64.0.2.8080 > 10.64.0.3.50684: Flags [R.], seq 3388629349, ack 1834404092, win 0, length 0
+65265.132775 IP 10.64.0.2.8080 > 10.64.0.3.50684: Flags [S.], seq 3388629348, ack 1834396182, win 64308, options [mss 1410,sackOK,TS val 2822692480 ecr 1021089504,nop,wscale 7], length 0
+65265.133205 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [R], seq 1834396182, win 0, length 0
+65267.180755 IP 10.64.0.2.8080 > 10.64.0.3.50684: Flags [S.], seq 3388629348, ack 1834396182, win 64308, options [mss 1410,sackOK,TS val 2822694528 ecr 1021089504,nop,wscale 7], length 0
+65267.181108 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [R], seq 1834396182, win 0, length 0
+65270.925106 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [S], seq 1940768284, win 64860, options [mss 1410,sackOK,TS val 1021096312 ecr 0,nop,wscale 7], length 0
+65270.925408 IP 10.64.0.2.8080 > 10.64.0.3.50684: Flags [.], ack 1834396182, win 502, options [nop,nop,TS val 2822698572 ecr 1021089504], length 0
+65270.925639 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [R], seq 1834396182, win 0, length 0
+65270.928603 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [S], seq 1940768284, win 64860, options [mss 1410,sackOK,TS val 1021096316 ecr 0,nop,wscale 7], length 0
+65270.928809 IP 10.64.0.2.8080 > 10.64.0.3.50684: Flags [S.], seq 4042333920, ack 1940768285, win 64308, options [mss 1410,sackOK,TS val 2822698268 ecr 1021096316,nop,wscale 7], length 0
+65270.929019 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [.], ack 4042333921, win 507, options [nop,nop,TS val 1021096316 ecr 2822698268], length 0
+65270.929219 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [P.], seq 1940768285:1940768310, ack 4042333921, win 507, options [nop,nop,TS val 1021096316 ecr 2822698268], length 25: HTTP: GET /room/43 HTTP/1.1
+65271.137660 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [P.], seq 1940768285:1940768310, ack 4042333921, win 507, options [nop,nop,TS val 1021096525 ecr 2822698268], length 25: HTTP: GET /room/43 HTTP/1.1
+65271.345579 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [P.], seq 1940768285:1940768310, ack 4042333921, win 507, options [nop,nop,TS val 1021096733 ecr 2822698268], length 25: HTTP: GET /room/43 HTTP/1.1
+65271.753565 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [P.], seq 1940768285:1940768310, ack 4042333921, win 507, options [nop,nop,TS val 1021097141 ecr 2822698268], length 25: HTTP: GET /room/43 HTTP/1.1
+65272.577618 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [P.], seq 1940768285:1940768310, ack 4042333921, win 507, options [nop,nop,TS val 1021097965 ecr 2822698268], length 25: HTTP: GET /room/43 HTTP/1.1
+65274.241616 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [P.], seq 1940768285:1940768310, ack 4042333921, win 507, options [nop,nop,TS val 1021099629 ecr 2822698268], length 25: HTTP: GET /room/43 HTTP/1.1
+65277.505816 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [P.], seq 1940768285:1940768310, ack 4042333921, win 507, options [nop,nop,TS val 1021102893 ecr 2822698268], length 25: HTTP: GET /room/43 HTTP/1.1
+65284.353958 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [P.], seq 1940768285:1940768310, ack 4042333921, win 507, options [nop,nop,TS val 1021109741 ecr 2822698268], length 25: HTTP: GET /room/43 HTTP/1.1
+65297.666100 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [P.], seq 1940768285:1940768310, ack 4042333921, win 507, options [nop,nop,TS val 1021123053 ecr 2822698268], length 25: HTTP: GET /room/43 HTTP/1.1
+65323.778627 IP 10.64.0.3.50684 > 10.64.0.2.8080: Flags [P.], seq 1940768285:1940768310, ack 4042333921, win 507, options [nop,nop,TS val 1021149165 ecr 2822698268], length 25: HTTP: GET /room/43 HTTP/1.1
+

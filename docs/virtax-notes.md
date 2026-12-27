@@ -109,7 +109,7 @@ Read on 26 December 2026, all 82 issues and the pull requests that touch points,
 | 2140 | A point counted as ready only once the local copy of its frozen disk layers was synced to the server's disk | 0.1.22 | Two points for each division, and the gate is shut for the second. It is not why the server stood still, but how that reached us: see below |
 | 2137, 2160 | Two waits less, one until a point is ready, one while a machine is built | 0.1.22 | Both are in the pause: [what changed](pause.md) |
 | 2078, for 2070 | An answer goes back the way its flow was opened last, by a SYN through the ingress node or directly. Before, a machine that called another through its public port and also directly lost direct calls at random | 0.1.22 | This is decided at the door's ingress, where we hand in what daughters say. Callers from both ways pass the tests |
-| 2141 | A command run with `vx machine exec` was ended in a machine made from a point | 0.1.22 | It goes on in a daughter now: see [`divide.md`](divide.md) |
+| 2141 | A command run with `vx machine exec` was ended in a machine made from a point | 0.1.22 | What it names, an end within 30 seconds, is repaired. In our daughters such a command still ends at once, as before: see [`divide.md`](divide.md#the-daughter-differs-from-the-mother-in-the-following-ways) |
 | 2174 | A machine made from a point could reach everything outside, whatever its source could | 0.1.22, by rules 11 | Not a daughter: we give her the mother's rules, and one who is isolated none (`crates/amoebad/src/cluster.rs`, `birth`) |
 | 2090 | A secret file stayed in a machine that was no longer told of it | 0.1.22 | It broke `amoeba isolate`: see "The hole" |
 | 2089 | A secret that a point still named could be removed, and a machine made from it then ran without it or with an old file | 0.1.22 | Little: our points live for seconds |
@@ -134,7 +134,7 @@ It saw two freezes in the first soak of 26 December (`docs/evidence/m10/freezes.
 Done on `amoeba` as a user would, with `virtax-install up` and a new version in `cluster.toml`, once straight from 0.1.21 and once by way of 0.1.22 ([both logs](evidence/m25/upgrade.txt)). 0.1.23 may follow 0.1.21 directly: it still applies the rules of that release ([virtax's page on it](https://docs.virtax.dev/setup/upgrades)).
 
 - It took 87 seconds directly, and 98 and 80 in two steps. Every machine has to be stopped or hibernated first: with one worker there is nowhere to move them, and `up` refuses.
-- Nothing went wrong. Our daemon kept running and had to be built again only because `isolate` needed a change ("The hole", above).
+- Nothing went wrong. Our daemon kept running and had to be built again only because `isolate` needed a change ("The hole", above). `asked hard` failed in the first run, but that was an old mistake of ours and has nothing to do with the release ([`divide.md`](divide.md#groups-that-are-asked-for), what closed connections do).
 - `vx` is not upgraded along with the cluster. `install-vx.sh` has to run again.
 - The host module is new in 0.1.22 and the same in 0.1.23. So a cluster that came by way of 0.1.22 goes on with the module that says 0.1.22. That is right, and `deploy/install.sh` asks the worker's release instead.
 - An hour after the last node has the new release, the cluster raises its rules from 10 to 12. From then on `virtax-install` cannot bring the old release back.

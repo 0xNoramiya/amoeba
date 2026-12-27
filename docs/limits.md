@@ -35,7 +35,8 @@ The [README](../README.md#limits) has each of these as one line. Here is what is
 ## virtax and the server
 
 - virtax 0.1.23 on x86-64, and `deploy/install.sh` takes no other ([what to repeat before an upgrade](virtax-notes.md#before-an-upgrade)). For 0.1.21 there is [v0.2.1](https://github.com/0xNoramiya/amoeba/tree/v0.2.1). Only `oci` machines: the others run no guest service.
-- A terminal or a command that somebody runs in the mother with `vx machine exec` does not go on in the daughter: virtax 0.1.21 ends it there as she starts. SSH sessions do.
+- A terminal or a command that somebody runs in the mother with `vx machine exec` does not go on in the daughter: virtax 0.1.23 ends it there as she starts. SSH sessions do.
+- A family needs memory for every member, and a daughter can take more than her mother's size: virtax keeps the memory of the point beside what she writes herself, and its check for room counts a machine once ([issue 2413](https://github.com/boxd-sh/virtax/issues/2413), open with 0.1.23). When the server has none left, its kernel kills a member. We have not measured how much more it is.
 - When the server's disk stops answering while a gate is shut, the callers behind it wait too. After 5 seconds the division is called off and the mother goes on with everyone. How often that happened, and how long callers then heard nothing, is in [`pause.md`](pause.md#what-is-left).
 - The daemon is needed to divide, not to run: connections go on without it, and it takes up its families when it is back. New callers are then spread by the last counts it wrote down.
 

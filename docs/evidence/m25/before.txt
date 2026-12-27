@@ -1,0 +1,25 @@
+# python3 e2e/asked.py before, twice, code of the commit that adds this test, 27 December 2026, on amoeba: 8 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.23, rules 10
+ 11.028s  the arena is mch_7642e0b9bd6477b0ac77, at 10.64.0.2, rooms by their names at port 7000
+ 13.404s  pass: every call was served: {'calls': 101, 'served': 101, 'p50': 6, 'p99': 22, 'slowest': 24, 'failed': []}
+ 17.460s  pass: every call was served: {'calls': 1601, 'served': 1601, 'p50': 6, 'p99': 104, 'slowest': 153, 'failed': []}
+ 17.506s  pass: she remembers them: 1702
+ 17.617s  mch_7642e0b9bd6477b0ac77 is the first of a family at 10.64.0.2
+ 19.985s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 529.7274269999999}
+ 22.679s  pass: every call was served: {'calls': 1001, 'served': 1001, 'p50': 6, 'p99': 1037, 'slowest': 1331, 'failed': []}
+ 22.679s  ms: searched 254, forgotten 70, written ahead 269, listed 131, gate 0, capture 3, point ready 44, disks 3, placed 2, running 473, born 5, admit 0, open 41, told 28, reap 10, release 25
+ 22.742s  pass: she remembers them no more: 0
+ 24.799s  pass: every call was served: {'calls': 101, 'served': 101, 'p50': 5, 'p99': 10, 'slowest': 14, 'failed': []}
+ 79.961s  pass: every call was served: {'calls': 1532, 'served': 1532, 'p50': 5, 'p99': 10, 'slowest': 35, 'failed': []}
+pass
+ 12.728s  the arena is mch_503cb0f2c526b647af32, at 10.64.0.2, rooms by their names at port 7000
+ 15.107s  pass: every call was served: {'calls': 101, 'served': 101, 'p50': 7, 'p99': 15, 'slowest': 22, 'failed': []}
+ 19.189s  pass: every call was served: {'calls': 1602, 'served': 1602, 'p50': 6, 'p99': 97, 'slowest': 154, 'failed': []}
+ 19.236s  pass: she remembers them: 1703
+ 19.348s  mch_503cb0f2c526b647af32 is the first of a family at 10.64.0.2
+ 22.963s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 576.4921280000001}
+ 24.414s  pass: every call was served: {'calls': 1001, 'served': 1001, 'p50': 6, 'p99': 1027, 'slowest': 1849, 'failed': []}
+ 24.414s  ms: searched 288, forgotten 668, written ahead 251, listed 109, gate 0, capture 3, point ready 51, disks 3, placed 2, running 503, born 14, admit 0, open 39, told 36, reap 616, release 22
+ 24.483s  pass: she remembers them no more: 0
+ 26.546s  pass: every call was served: {'calls': 101, 'served': 101, 'p50': 6, 'p99': 10, 'slowest': 17, 'failed': []}
+ 81.667s  pass: every call was served: {'calls': 1531, 'served': 1531, 'p50': 6, 'p99': 11, 'slowest': 19, 'failed': []}
+pass

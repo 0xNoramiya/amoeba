@@ -1,0 +1,141 @@
+# python3 e2e/asked.py hard, four times in a row and then three times with the check of its last line made fair, as in before.txt. 1 failed: her own kernel resets connections that a program has closed, beyond 2,048
+== 1
+ 16.006s  the arena is mch_f96662ff2417453a3afb, at 10.64.0.2, rooms by their names at port 7000
+ 89.682s  mch_f96662ff2417453a3afb is the first of a family at 10.64.0.2
+ 90.596s  mch_f96662ff2417453a3afb is the first of a family at 10.64.0.2
+ 91.501s  mch_f96662ff2417453a3afb is the first of a family at 10.64.0.2
+ 92.411s  mch_f96662ff2417453a3afb is the first of a family at 10.64.0.2
+ 93.325s  mch_f96662ff2417453a3afb is the first of a family at 10.64.0.2
+ 94.263s  mch_f96662ff2417453a3afb is the first of a family at 10.64.0.2
+ 95.164s  mch_f96662ff2417453a3afb is the first of a family at 10.64.0.2
+ 96.076s  mch_f96662ff2417453a3afb is the first of a family at 10.64.0.2
+102.652s  pass: every call was served: {'calls': 5601, 'served': 5601, 'p50': 5, 'p99': 18, 'slowest': 897, 'failed': []}
+102.740s  mch_f96662ff2417453a3afb is the first of a family at 10.64.0.2
+105.126s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 338.503699}
+106.359s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 384.44211}
+117.419s  pass: every call was served: {'calls': 301, 'served': 301, 'p50': 7, 'p99': 14, 'slowest': 19, 'failed': []}
+121.593s  pass: who never came to the point made way: [381, '{"callers":2600,"refused":381}']
+140.968s  FAIL: a program that was busy serves who was told to wait: {'way': 'slowly', 'port': 41011, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 2576, 'again': 303, 'end': 'ECONNRESET', 'ms': 11082, 'at': 1798364940848}
+140.968s  pass: and of many at once hardly fewer than it does alone: {'alone': {'way': 'at once', 'of': 4600, 'served': 3393, 'ends': ['ECONNRESET', 'nothing', 'closed']}, 'now': {'way': 'at once', 'of': 4600, 'served': 3406, 'ends': ['ECONNRESET', 'closed']}}
+140.982s  pass: no packet was damaged
+1 failed
+== 2
+ 11.705s  the arena is mch_c1b4e3b2f8b9fc398865, at 10.64.0.2, rooms by their names at port 7000
+ 25.841s  mch_c1b4e3b2f8b9fc398865 is the first of a family at 10.64.0.2
+ 26.789s  mch_c1b4e3b2f8b9fc398865 is the first of a family at 10.64.0.2
+ 27.721s  mch_c1b4e3b2f8b9fc398865 is the first of a family at 10.64.0.2
+ 28.664s  mch_c1b4e3b2f8b9fc398865 is the first of a family at 10.64.0.2
+ 29.595s  mch_c1b4e3b2f8b9fc398865 is the first of a family at 10.64.0.2
+ 30.527s  mch_c1b4e3b2f8b9fc398865 is the first of a family at 10.64.0.2
+ 31.461s  mch_c1b4e3b2f8b9fc398865 is the first of a family at 10.64.0.2
+ 32.395s  mch_c1b4e3b2f8b9fc398865 is the first of a family at 10.64.0.2
+ 38.822s  pass: every call was served: {'calls': 5601, 'served': 5601, 'p50': 5, 'p99': 22, 'slowest': 3904, 'failed': []}
+ 38.902s  mch_c1b4e3b2f8b9fc398865 is the first of a family at 10.64.0.2
+ 40.007s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 317.328597}
+ 41.120s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 330.818894}
+ 52.312s  pass: every call was served: {'calls': 301, 'served': 301, 'p50': 6, 'p99': 15, 'slowest': 35, 'failed': []}
+ 56.359s  pass: who never came to the point made way: [1161, '{"callers":2600,"refused":298}']
+ 76.363s  pass: a program that was busy serves who was told to wait: {'way': 'slowly', 'port': 41011, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 266, 'end': 'closed', 'ms': 7149, 'at': 1798365017810}
+ 76.363s  pass: and of many at once hardly fewer than it does alone: {'alone': {'way': 'at once', 'of': 4600, 'served': 3468, 'ends': ['ECONNRESET', 'closed']}, 'now': {'way': 'at once', 'of': 4600, 'served': 4600, 'ends': ['closed']}}
+ 76.376s  pass: no packet was damaged
+pass
+== 3
+ 13.253s  the arena is mch_45e46d1db5ee5cb027a8, at 10.64.0.2, rooms by their names at port 7000
+ 27.227s  mch_45e46d1db5ee5cb027a8 is the first of a family at 10.64.0.2
+ 28.154s  mch_45e46d1db5ee5cb027a8 is the first of a family at 10.64.0.2
+ 29.073s  mch_45e46d1db5ee5cb027a8 is the first of a family at 10.64.0.2
+ 29.988s  mch_45e46d1db5ee5cb027a8 is the first of a family at 10.64.0.2
+ 30.922s  mch_45e46d1db5ee5cb027a8 is the first of a family at 10.64.0.2
+ 31.845s  mch_45e46d1db5ee5cb027a8 is the first of a family at 10.64.0.2
+ 32.770s  mch_45e46d1db5ee5cb027a8 is the first of a family at 10.64.0.2
+ 33.686s  mch_45e46d1db5ee5cb027a8 is the first of a family at 10.64.0.2
+ 40.177s  pass: every call was served: {'calls': 5601, 'served': 5601, 'p50': 5, 'p99': 15, 'slowest': 1715, 'failed': []}
+ 40.275s  mch_45e46d1db5ee5cb027a8 is the first of a family at 10.64.0.2
+ 41.463s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 397.354168}
+ 42.598s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 360.244352}
+ 53.792s  pass: every call was served: {'calls': 301, 'served': 301, 'p50': 6, 'p99': 13, 'slowest': 28, 'failed': []}
+ 57.797s  pass: who never came to the point made way: [1630, '{"callers":2600,"refused":287}']
+ 77.985s  pass: a program that was busy serves who was told to wait: {'way': 'slowly', 'port': 41011, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 241, 'end': 'closed', 'ms': 7189, 'at': 1798365096607}
+ 77.985s  pass: and of many at once hardly fewer than it does alone: {'alone': {'way': 'at once', 'of': 4600, 'served': 3435, 'ends': ['ECONNRESET', 'closed']}, 'now': {'way': 'at once', 'of': 4600, 'served': 4600, 'ends': ['closed']}}
+ 77.997s  pass: no packet was damaged
+pass
+== 4
+ 13.120s  the arena is mch_8703844c822fc42d6643, at 10.64.0.2, rooms by their names at port 7000
+ 27.203s  mch_8703844c822fc42d6643 is the first of a family at 10.64.0.2
+ 28.123s  mch_8703844c822fc42d6643 is the first of a family at 10.64.0.2
+ 29.070s  mch_8703844c822fc42d6643 is the first of a family at 10.64.0.2
+ 29.976s  mch_8703844c822fc42d6643 is the first of a family at 10.64.0.2
+ 30.890s  mch_8703844c822fc42d6643 is the first of a family at 10.64.0.2
+ 31.829s  mch_8703844c822fc42d6643 is the first of a family at 10.64.0.2
+ 32.748s  mch_8703844c822fc42d6643 is the first of a family at 10.64.0.2
+ 33.670s  mch_8703844c822fc42d6643 is the first of a family at 10.64.0.2
+ 40.153s  pass: every call was served: {'calls': 5601, 'served': 5601, 'p50': 5, 'p99': 22, 'slowest': 7460, 'failed': []}
+ 40.227s  mch_8703844c822fc42d6643 is the first of a family at 10.64.0.2
+ 42.614s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 377.079283}
+ 43.818s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 313.19011600000005}
+ 55.021s  pass: every call was served: {'calls': 301, 'served': 301, 'p50': 6, 'p99': 14, 'slowest': 28, 'failed': []}
+ 59.066s  pass: who never came to the point made way: [2103, '{"callers":2600,"refused":287}']
+ 79.328s  pass: a program that was busy serves who was told to wait: {'way': 'slowly', 'port': 41011, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 275, 'end': 'closed', 'ms': 7190, 'at': 1798365176983}
+ 79.328s  pass: and of many at once hardly fewer than it does alone: {'alone': {'way': 'at once', 'of': 4600, 'served': 3518, 'ends': ['ECONNRESET', 'closed']}, 'now': {'way': 'at once', 'of': 4600, 'served': 4600, 'ends': ['closed']}}
+ 79.343s  pass: no packet was damaged
+pass
+== 6
+ 11.925s  the arena is mch_8a937e85146f990005cb, at 10.64.0.2, rooms by their names at port 7000
+ 26.319s  mch_8a937e85146f990005cb is the first of a family at 10.64.0.2
+ 27.219s  mch_8a937e85146f990005cb is the first of a family at 10.64.0.2
+ 28.131s  mch_8a937e85146f990005cb is the first of a family at 10.64.0.2
+ 29.041s  mch_8a937e85146f990005cb is the first of a family at 10.64.0.2
+ 29.969s  mch_8a937e85146f990005cb is the first of a family at 10.64.0.2
+ 30.900s  mch_8a937e85146f990005cb is the first of a family at 10.64.0.2
+ 31.836s  mch_8a937e85146f990005cb is the first of a family at 10.64.0.2
+ 32.748s  mch_8a937e85146f990005cb is the first of a family at 10.64.0.2
+ 39.291s  pass: every call was served: {'calls': 5601, 'served': 5601, 'p50': 5, 'p99': 38, 'slowest': 1830, 'failed': []}
+ 39.365s  mch_8a937e85146f990005cb is the first of a family at 10.64.0.2
+ 41.684s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 330.099127}
+ 42.937s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 389.257977}
+ 54.133s  pass: every call was served: {'calls': 301, 'served': 301, 'p50': 7, 'p99': 15, 'slowest': 27, 'failed': []}
+ 58.207s  pass: who never came to the point made way: [3839, '{"callers":2600,"refused":316}']
+ 78.019s  pass: a program that was busy serves who was told to wait: {'way': 'slowly', 'port': 41011, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 315, 'end': 'closed', 'ms': 10209, 'at': 1798365541069}
+ 78.019s  pass: and of many at once hardly fewer than it does alone: {'alone': {'way': 'at once', 'of': 4600, 'served': 4600, 'ends': ['closed']}, 'now': {'way': 'at once', 'of': 4600, 'served': 4600, 'ends': ['closed']}}
+ 78.031s  pass: no packet was damaged
+pass
+== 7
+ 13.384s  the arena is mch_896d1f513dac9f8f9e9c, at 10.64.0.2, rooms by their names at port 7000
+ 27.915s  mch_896d1f513dac9f8f9e9c is the first of a family at 10.64.0.2
+ 28.829s  mch_896d1f513dac9f8f9e9c is the first of a family at 10.64.0.2
+ 29.764s  mch_896d1f513dac9f8f9e9c is the first of a family at 10.64.0.2
+ 30.693s  mch_896d1f513dac9f8f9e9c is the first of a family at 10.64.0.2
+ 31.598s  mch_896d1f513dac9f8f9e9c is the first of a family at 10.64.0.2
+ 32.497s  mch_896d1f513dac9f8f9e9c is the first of a family at 10.64.0.2
+ 33.409s  mch_896d1f513dac9f8f9e9c is the first of a family at 10.64.0.2
+ 34.326s  mch_896d1f513dac9f8f9e9c is the first of a family at 10.64.0.2
+ 40.869s  pass: every call was served: {'calls': 5601, 'served': 5601, 'p50': 5, 'p99': 15, 'slowest': 7741, 'failed': []}
+ 40.964s  mch_896d1f513dac9f8f9e9c is the first of a family at 10.64.0.2
+ 43.288s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 346.260157}
+ 44.513s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 379.202345}
+ 55.701s  pass: every call was served: {'calls': 301, 'served': 301, 'p50': 6, 'p99': 14, 'slowest': 28, 'failed': []}
+ 59.753s  pass: who never came to the point made way: [4271, '{"callers":2600,"refused":299}']
+ 79.997s  pass: a program that was busy serves who was told to wait: {'way': 'slowly', 'port': 41011, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 238, 'end': 'closed', 'ms': 7074, 'at': 1798365621808}
+ 79.997s  pass: and of many at once hardly fewer than it does alone: {'alone': {'way': 'at once', 'of': 4600, 'served': 4600, 'ends': ['closed']}, 'now': {'way': 'at once', 'of': 4600, 'served': 4600, 'ends': ['closed']}}
+ 80.013s  pass: no packet was damaged
+pass
+== 8
+ 15.126s  the arena is mch_f21b20e2df9b626d47a9, at 10.64.0.2, rooms by their names at port 7000
+ 29.667s  mch_f21b20e2df9b626d47a9 is the first of a family at 10.64.0.2
+ 30.589s  mch_f21b20e2df9b626d47a9 is the first of a family at 10.64.0.2
+ 31.517s  mch_f21b20e2df9b626d47a9 is the first of a family at 10.64.0.2
+ 32.440s  mch_f21b20e2df9b626d47a9 is the first of a family at 10.64.0.2
+ 33.352s  mch_f21b20e2df9b626d47a9 is the first of a family at 10.64.0.2
+ 34.290s  mch_f21b20e2df9b626d47a9 is the first of a family at 10.64.0.2
+ 35.203s  mch_f21b20e2df9b626d47a9 is the first of a family at 10.64.0.2
+ 36.106s  mch_f21b20e2df9b626d47a9 is the first of a family at 10.64.0.2
+ 42.601s  pass: every call was served: {'calls': 5601, 'served': 5601, 'p50': 5, 'p99': 26, 'slowest': 1856, 'failed': []}
+ 42.693s  mch_f21b20e2df9b626d47a9 is the first of a family at 10.64.0.2
+ 45.067s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 364.534495}
+ 46.303s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 389.913822}
+ 57.501s  pass: every call was served: {'calls': 301, 'served': 301, 'p50': 6, 'p99': 13, 'slowest': 32, 'failed': []}
+ 61.532s  pass: who never came to the point made way: [5049, '{"callers":2600,"refused":287}']
+ 81.419s  pass: a program that was busy serves who was told to wait: {'way': 'slowly', 'port': 41011, 'first': 'asked=GET /room/one HTTP/1.1', 'bytes': 20029, 'again': 296, 'end': 'closed', 'ms': 10365, 'at': 1798365704462}
+ 81.419s  pass: and of many at once hardly fewer than it does alone: {'alone': {'way': 'at once', 'of': 4600, 'served': 4600, 'ends': ['closed']}, 'now': {'way': 'at once', 'of': 4600, 'served': 4600, 'ends': ['closed']}}
+ 81.433s  pass: no packet was damaged
+pass

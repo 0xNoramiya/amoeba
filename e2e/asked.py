@@ -116,7 +116,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         gone = lambda: sum(l.split()[3] == '06' for l in inside(lab.mother, 'sh', '-c', 'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != asks ] || cat $p/net/tcp; done | sort -u').splitlines() if ':' in l)
         come = lambda *w: sums(going('steady', *w), 1000); come(50, 2, 0, 12000); start = time.monotonic(); come(400, 4, 0, 14000); lab.is_('she remembers them', (many := gone()) >= 1700, many)
         # Some come while she is made to forget them. Whoever is not heard then dials again after a second.
-        adopt(); them = going('steady', 200, 5, 0, 14000); time.sleep(1); d = divided(lab.mother); sums(them, 3000); say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps'])); lab.is_('she remembers them no more', (many := gone()) == 0, many)
+        adopt(); them = going('steady', 200, 5, 0, 14000); time.sleep(1); d = divided(lab.mother); sums(them, 2500); say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps'])); lab.is_('she remembers them no more', (many := gone()) == 0, many)
         come(50, 2, 0, 12000); time.sleep(max(0, start + 58 - time.monotonic())); come(180, 8.5, 0, 14000)
     if what == 'silent':
         adopt(); d, _ = [divided(lab.mother)['daughter'] for _ in range(2)]; silence(d, True)
