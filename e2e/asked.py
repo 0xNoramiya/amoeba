@@ -144,19 +144,22 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         d = divided(lab.mother); whole(first); whole(more, ' after a division'); lab.is_('and still not', lab.hers(it['daughter']) == {port} and d['moved'] == 240)
     if what == 'late':
         def late(at=None):
-            """Divides while they come, so that the minute turns for her so long after the beginning, or else not meanwhile. When the last who waited was served, counted from the opening."""
-            left = turns(lab.mother) - time.monotonic(); time.sleep((left - at - 1) % 60 if at else left + 1 if left < 10 else 0); was, looks = refused(lab.mother), []
+            """Divides while they come, so that the minute turns for her so long after the beginning, or else not meanwhile. When the last who waited was served, and when the minute turned for the daughter, counted from the opening."""
+            looks = []
             for _ in range(5): t = time.time(); it = inside(lab.outside, 'node', '-p', 'Date.now()'); looks.append((time.time() - t, int(it) / 1000 - (t + time.time()) / 2))
-            if at: time.sleep((turns(lab.mother) - time.monotonic() - at - 1) % 60)
-            steady = going('steady', 200, 8); time.sleep(1); d = divided(lab.mother); opened = time.time() + min(looks)[1] - sum(ms for step, ms in d['steps'] if step in ('told', 'reap', 'release')) / 1000
-            it = json.loads(steady.communicate()[0]); lab.is_('every call was served', it['served'] == it['calls'] == 1600, {k: it[k] for k in ('calls', 'served', 'p50', 'p99', 'slowest', 'failed')}); after = sorted(round(served - opened * 1000) for _, served in it['late']); gate = d['gate_shut_ms']
-            say(f"{len(after)} calls took over 300 ms, the gate was shut for {gate:.0f}. When they were served, counted from the opening: {after[::max(1, len(after) // 10)]} ms"); lab.is_('the gate was shut long enough to tell', gate > 400 and len(after) > 20 and after[-1] > -100)
-            return d, after[-1], refused(d['daughter']) - was
-        adopt(); two = Swarm(lab, 4, '--rooms', '4'); two.all_there(); d, last, usual = late(); gate = d['gate_shut_ms']; lab.is_('whoever waited is served as soon as the gate is open', last < gate / 2, f'the last {last} ms after it'); whole(two); two.leave()
+            left = turns(lab.mother) - time.monotonic(); time.sleep((left - at - 1) % 60 if at else left + 1 if left < 10 else 0)
+            steady = going('steady', 200, 8); time.sleep(1); d = divided(lab.mother); opened = time.time() - sum(ms for step, ms in d['steps'] if step in ('told', 'reap', 'release')) / 1000; turned = (turns(d['daughter']) - time.monotonic() + time.time() - opened) % 60
+            it = json.loads(steady.communicate()[0]); lab.is_('every call was served', it['served'] == it['calls'] == 1600, {k: it[k] for k in ('calls', 'served', 'p50', 'p99', 'slowest', 'failed')}); gate = d['gate_shut_ms']
+            # A SYN whose answer comes when the mother is no longer the one who answers has to be said again, after a second.
+            again = [answered - dialed for dialed, answered, _ in it['late'] if answered - dialed > 900]; after = sorted(round(served - (opened + min(looks)[1]) * 1000) for dialed, answered, served in it['late'] if answered - dialed <= 900)
+            say(f"{len(after)} calls took over 300 ms, the gate was shut for {gate:.0f}. When they were served, counted from the opening: {after[::max(1, len(after) // 10)]} ms. {len(again)} more had to dial again"); lab.is_('the gate was shut long enough to tell', gate > 400 and len(after) > 20 and after[-1] > -100)
+            return d, after[-1], turned * 1000
+        adopt(); two = Swarm(lab, 4, '--rooms', '4'); two.all_there(); d, last, _ = late(); lab.is_('whoever waited is served as soon as the gate is open', last < d['gate_shut_ms'] / 2, f'the last {last} ms after it'); whole(two); two.leave()
         # Without her the first machine answers again.
         say(amoeba('retire', d['daughter'])); two = Swarm(lab, 4, '--rooms', '4'); two.all_there()
         # Who dialed behind the gate has the mother's word. When the minute turned for her in that time, the daughter does not believe it before it has turned for her too.
-        shut = sum(ms for step, ms in d['steps'][:next(nth for nth, (step, _) in enumerate(d['steps']) if step == 'gate') + 1]) / 1000; d, last, many = late(shut + gate / 2000); lab.is_('and when the minute turns meanwhile, once it has turned for her', last < d['gate_shut_ms'] + 300, f'the last {last} ms after it, and she refused {many} times, and {usual} in the division before'); whole(two)
+        shut = sum(ms for step, ms in d['steps'][:next(nth for nth, (step, _) in enumerate(d['steps']) if step == 'gate') + 1]) / 1000; d, last, turned = late(shut + d['gate_shut_ms'] / 2000); lab.is_('the minute turned for the mother while the gate was shut, and for the daughter after it', turned < d['gate_shut_ms'], f'{turned:.0f} ms after it')
+        lab.is_('and whoever waited is served as soon as it has', last < turned + d['gate_shut_ms'] / 2, f'the last {last} ms after the opening'); whole(two)
     if what == 'turn':
         adopt(); hers = [divided(lab.mother)['daughter'] for _ in range(2)]; tap = {it['machine']: it['tap'] for it in lab.family()['family']['members']}
         due = turns(lab.mother); due += 60 * (due - time.monotonic() < 5); time.sleep(due - time.monotonic() - 3); due = turns(lab.mother); behind = {m: turns(m) - due for m in hers}
