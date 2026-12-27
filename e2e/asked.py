@@ -13,6 +13,7 @@
   before     1,700 callers have come and gone when the family is adopted, and come again from the same ports: some during a division, some after it, and all when the kernel, which remembers a closed connection for a minute, is about to forget them. A daughter does so later than her mother
   turn       newcomers are answered by one who is not the one furthest behind, as when two clocks are too close to tell. Then the
              minute turns for her, and not yet for those who have the groups: they refuse a cookie of a minute to come
+  late       newcomers wait for the gate, and not for as long again once it is open
   minutes    three divisions in six minutes, with newcomers all the while: a cookie holds the minute it was made in
 """
 import sys, time
@@ -37,6 +38,11 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         at = {r: it for r, it in lab.where().items() if rooms is None or r in rooms}; lab.is_('every room is in one machine', len(at) == many and all(len(it) == 1 for it in at.values()), sorted(len(it) for it in at.values())); return {r: next(iter(it)) for r, it in at.items()}
     def divided(m, moved=None):
         d = amoeba('divide', m); lab.is_('a division in whole rooms, and no stray is left', d['strays_left'] == 0 and not d['remarks'] and (moved is None or d['moved'] == moved), {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks', 'gate_shut_ms')}); return d
+    def turns(m):
+        """When the minute in her cookies turns next, by our clock. Her kernel counts it in jiffies, and there are 1,000 in a second."""
+        looks = []
+        for _ in range(5): t = time.monotonic(); it = inside(m, 'grep', '-m1', '^jiffies', '/proc/timer_list'); looks.append((time.monotonic() - t, t, int(it.split()[1])))
+        took, t, it = min(looks); return t + took / 2 + (60000 - it % 60000) / 1000
     before = [inside(lab.mother, 'cat', f) for f in COOKIES]
     if what == 'words':
         why = amoeba('adopt', lab.mother, '--port', '9999', '--group-by', BY, check=False); lab.is_('a port where nobody listens is refused', 'nobody listens at port 9999' in str(why) and 'no family' in str(amoeba('family', lab.mother, check=False)), why)
@@ -135,12 +141,15 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         lab.is_('one caller is moved', it['moved'] == 1 and it['strays_left'] == 0 and lab.hers(it['daughter']) == {port}, {k: it[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')}); time.sleep(2.5)
         lab.is_('they play on', one.well(), one.last); whole(first); more = Swarm(lab, 160, '--seats', str(SEATS + 10)); more.all_there(); whole(more, ', newcomers included'); lab.is_('nobody comes to the one who is isolated', lab.hers(it['daughter']) == {port})
         d = divided(lab.mother); whole(first); whole(more, ' after a division'); lab.is_('and still not', lab.hers(it['daughter']) == {port} and d['moved'] == 240)
+    if what == 'late':
+        # Not near a change of the minute: then she may have to hear some again until it has changed for her as well.
+        adopt(); two = Swarm(lab, 2, '--rooms', '2'); two.all_there(); left = turns(lab.mother) - time.monotonic(); time.sleep(left + 1 if left < 10 else 0)
+        looks = []
+        for _ in range(5): t = time.time(); it = inside(lab.outside, 'date', '+%s%3N'); looks.append((time.time() - t, int(it) / 1000 - (t + time.time()) / 2))
+        steady = going('steady', 200, 4); time.sleep(1); d = divided(lab.mother, 1); opened = time.time() + min(looks)[1] - sum(ms for step, ms in d['steps'] if step in ('told', 'reap', 'release')) / 1000
+        out = steady.communicate()[0]; late = sorted(served / 1000 - opened for _, served in json.loads(out)['late']); say(f"{len(late)} calls took over 300 ms. When they were served, counted from the opening: {[round(it * 1000) for it in late[::max(1, len(late) // 10)]]} ms")
+        lab.is_('the gate was shut long enough to tell', d['gate_shut_ms'] > 400 and len(late) > 20, len(late)); lab.is_('whoever waited is served as soon as the gate is open', late[-1] < d['gate_shut_ms'] / 2000, f"the last {late[-1] * 1000:.0f} ms after it, and it was shut for {d['gate_shut_ms']:.0f}"); whole(two)
     if what == 'turn':
-        def turns(m):
-            """When the minute in her cookies turns next, by our clock. Her kernel counts it in jiffies, and there are 1,000 in a second."""
-            looks = []
-            for _ in range(5): t = time.monotonic(); it = inside(m, 'grep', '-m1', '^jiffies', '/proc/timer_list'); looks.append((time.monotonic() - t, t, int(it.split()[1])))
-            took, t, it = min(looks); return t + took / 2 + (60000 - it % 60000) / 1000
         def refused(m): names, values = (l.split() for l in inside(m, 'grep', '^TcpExt', '/proc/net/netstat').splitlines()); return int(values[names.index('SyncookiesFailed')])
         adopt(); hers = [divided(lab.mother)['daughter'] for _ in range(2)]; tap = {it['machine']: it['tap'] for it in lab.family()['family']['members']}
         due = turns(lab.mother); due += 60 * (due - time.monotonic() < 5); time.sleep(due - time.monotonic() - 3); due = turns(lab.mother); behind = {m: turns(m) - due for m in hers}
