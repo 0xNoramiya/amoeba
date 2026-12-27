@@ -94,7 +94,7 @@ setInterval(() => {
     // Whoever comes while others count would miss the first ones.
     if (!world.counting && world.bots.length === Number(many) && world.bots.every((it) => it.there)) { world.counting = true; for (const it of world.bots) it.since = world.said.length; }
   }
-  console.log(JSON.stringify({ second, worlds: Object.fromEntries(worlds.map((it) => {
+  console.log(JSON.stringify({ second, at: Date.now(), worlds: Object.fromEntries(worlds.map((it) => {
     const silence = Math.max(...it.bots.filter((one) => one.there).map((one) => { const longest = Math.max(one.silence, now() - one.last); one.silence = 0; return longest; }), 0);
     return [it.name, { there: it.bots.filter((one) => one.there).length, ended: it.ended, wrong: [...it.wrong, ...it.apart].slice(0, 5), rate: Number(it.rate.toFixed(1)), silence: Math.round(silence), said: it.said.length }];
   })) }));

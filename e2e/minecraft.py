@@ -80,16 +80,25 @@ class Minecraft(Lab):
         looks = []
         for _ in range(5): t = time.monotonic(); it = inside(m, 'cat', '/proc/uptime'); looks.append((time.monotonic() - t, t, float(it.split()[0])))
         took, t, it = min(looks); return t + took / 2, it
-    def owed(self, daughter):
-        """A server that was held up makes the ticks it owes as fast as it can, unless it gives up on them, which it says. That is no speed, so this waits until it is over."""
-        ours = [self.mother, daughter]; began = {m: self.clock(m) for m in ours}; t, last, fast = time.monotonic(), 0, {}
-        while (now := time.monotonic() - t) < 25 or now - last < 12 and now < 120:
+    def caught_up(self, least):
+        """A server that was held up makes the ticks it owes as fast as it can, unless it gives up on them, which it says. That is no speed, so this waits until it is over. For how long, and how many a second at most."""
+        t, last, fast = time.monotonic(), 0, {}
+        while (now := time.monotonic() - t) < least or now - last < 12 and now < 120:
             for it, world in self.said()['worlds'].items():
                 if world['rate'] > 20.5: last = now; fast[it] = max(fast.get(it, 0), world['rate'])
             time.sleep(1)
-        say(f'more than 20 ticks a second for {last + 3:.0f} s after the division, at most: {fast}')
-        ended = {m: self.clock(m) for m in ours}; ran = {m: (ended[m][1] - began[m][1]) / (ended[m][0] - began[m][0]) for m in ours}; self.is_('a second in either machine is a second', all(abs(it - 1) < 0.02 for it in ran.values()), {m: round(it, 3) for m, it in ran.items()})
+        return last, fast
+    def owed(self, daughter):
+        ours = [self.mother, daughter]; began = {m: self.clock(m) for m in ours}; last, fast = self.caught_up(25)
+        say(f'more than 20 ticks a second for {last + 3:.0f} s after the division, at most: {fast}'); ended = {m: self.clock(m) for m in ours}
+        ran = {m: (ended[m][1] - began[m][1]) / (ended[m][0] - began[m][0]) for m in ours}; self.is_('a second in either machine is a second', all(abs(it - 1) < 0.02 for it in ran.values()), {m: round(it, 3) for m, it in ran.items()})
         for m in ours: say(f'given up on in {m}: {({it: re.findall("Running ([0-9]+ms) or ([0-9]+) ticks behind", self.log(m, it, "Done (") or "") for it in WORLDS})}')
+    def silences(self, rows, began, steps):
+        """For how long players heard nothing, while the machine is still searched and written down, and from the gate on."""
+        gate = began + sum(ms for _, ms in steps[:[name for name, _ in steps].index('gate')]) / 1000
+        by = [(row['at'] / 1000 - gate, max(it['silence'] for it in row['worlds'].values()), min(it['rate'] for it in row['worlds'].values())) for row in rows]
+        for when, its in ('before the gate', [it for it in by if it[0] <= 0]), ('from then on', [it for it in by if it[0] > 0]):
+            say(f'{when}: the longest any player heard nothing {max(it[1] for it in its)} ms, the slowest world {min(it[2] for it in its)} ticks a second. Over 500 ms, by the second from the gate: {({round(it[0]): it[1] for it in its if it[1] > 500})}')
     def where(self):
         """Which machines have players of a world, by the machines' own word."""
         found = {it: [] for it in WORLDS}; ports = {port: it for it, port in WORLDS.items()}
@@ -117,10 +126,11 @@ with Minecraft('minecraft-' + what) as lab:
     if what == 'door':
         # Who came before `adopt` has no group that anybody knows, and stays: so everybody comes once more.
         inside(lab.outside, 'wget', '-qO-', 'http://127.0.0.1:8080/again'); time.sleep(5)
+    last, fast = lab.caught_up(12); say(f'they have made the ticks they owed from their start after {last:.0f} s, at most: {fast}')
     alone = lab.play('one machine', 15); before = lab.build('one machine'); say(f'memory: {inside(lab.mother, "grep", "MemAvailable", "/proc/meminfo")}')
-    left = {it: lab.left(lab.mother, it) for it in WORLDS}; since = lab.said()['second']; d = amoeba('divide', lab.mother); lab.is_('two worlds go and two stay, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
+    left = {it: lab.left(lab.mother, it) for it in WORLDS}; since = lab.said()['second']; began = time.time(); d = amoeba('divide', lab.mother); lab.is_('two worlds go and two stay, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
     say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); time.sleep(3); rows = lab.said(since)
-    say(f"the longest any player heard nothing, ms: {', '.join(f'{it} {max(row['worlds'][it]['silence'] for row in rows)}' for it in WORLDS)}")
+    say(f"the longest any player heard nothing, ms: {', '.join(f'{it} {max(row['worlds'][it]['silence'] for row in rows)}' for it in WORLDS)}"); lab.silences(rows, began, d['steps'])
     lab.owed(d['daughter'])
     both = lab.play('two machines', 20); after = lab.build('two machines'); lab.is_('it is another place than before', all(before[it].get('at') != after[it].get('at') for it in WORLDS))
     where = lab.where(); lab.is_('each world has its players in one machine, and each machine some', all(len(it) == 1 for it in where.values()) and len({m for it in where.values() for m in it}) == 2, where)
