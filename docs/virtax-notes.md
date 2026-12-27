@@ -3,6 +3,14 @@
 
 What we found out about virtax 0.1.21 by trying it, each with the command that showed it. The server is `amoeba`, itself a virtual machine: 8 processors, 32 GiB, kernel 6.18.0-boxd6. Times are from there. Raw output is under `docs/evidence/m1/`.
 
+## What Amoeba does with virtax
+
+virtax itself is not patched.
+
+- **Points.** A division is a point of the mother and a machine started from it, both through the Rust SDK. The capture takes 2 ms, and the mother runs on. A second point, taken before anybody has to wait, keeps the one that counts small.
+- **A guest service.** `newborn` is told `after-start-from-point`. It gives the daughter the family's address, and makes the OpenSSL and BoringSSL generators in her programs draw from new seeds.
+- **The taps.** Two tcx programs sit in front of virtax's own at each tap. They decide which member a packet belongs to, and change its hardware addresses and nothing else. virtax's program judges what leaves after them, and sees honest packets of the first machine.
+
 ## What a division rests on
 
 **Is our program before virtax's at a tap?** Yes. `bpftool net show dev TAP` during `python3 e2e/by-hand.py`:

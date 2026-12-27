@@ -1,0 +1,45 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+# Limits
+
+The [README](../README.md#limits) has each of these as one line. Here is what is behind them.
+
+## Which programs
+
+- It is for servers whose connections do not depend on each other, or only within a group: game rooms, WebSocket gateways, SSH, streaming. Divide a database and you have two databases. A Postgres can be [set up for it](postgres.md): then one half takes all writes, and the other is a copy for readers that lags a little.
+- To the program, the other half's callers have disconnected, all at once, and some of them while they were still being let in. If it tells the world about that (marks a user offline, saves and closes a session), both halves will, unless it looks into the file that says [who moved](divide.md#help-for-programs-that-want-it). If it falls over it, it takes its half of the callers along: the game of our own demo did once ([`m11/arena-crash.txt`](evidence/m11/arena-crash.txt)).
+- What a machine does on its own account both halves do from then on: timers, queue consumers, cron.
+- Calls the machine made stay with the mother. The daughter's copies are reset, and her program has to call again. She cannot call the first machine at the family's address, which she holds herself: that takes [a second net](divide.md#help-for-programs-that-want-it).
+- Random numbers: the kernel's, OpenSSL 3's and BoringSSL's are made new. A generator a program seeded itself goes on the same in both halves: `Math.random` in Node does, and so do up to 128 UUIDs Node keeps ready.
+- virtax sets the mother's wall clock twice in a division, and if she is busy it can go back by some hundredths of a second. A program that measures waits by the time of day can stumble over that: [PgBouncer did](virtax-notes.md#a-clock-that-goes-back).
+
+## Groups
+
+- Many rooms behind one port are split, unless the whole port is one group or `--group-by` can tell them apart. A family has at most 1,024 named ports.
+- `--group-by` needs callers who speak first and unencrypted. SSH cannot use it, and of TLS one could see the server's name at most, which is not built.
+- Only the first request of a connection counts, so it does not work behind a proxy that sends requests for several rooms through one connection.
+- Callers who were connected before `adopt` have no known group and stay with the first machine: adopt before they come. Whoever dials in the very moment a port is adopted or let go may be refused, and has to dial again.
+- One who dials and says nothing for one to two minutes is refused when they speak, and so is one who does not finish the name within 30 seconds.
+- It sets `tcp_syncookies=2` and `tcp_max_tw_buckets=0` in the machine. `retire` puts both back.
+- A server has room for 65,536 groups, of all its families together. When it is full, newcomers to a new group are turned away until some are empty.
+- A machine with one group cannot be divided, however busy it is. Groups are shared out by how many callers they have, so one large group and a few small ones do not halve the work. Those who only watch a room can be shared out, if [the program helps](watchers.md).
+- A daughter who is leaving keeps her groups, newcomers included, until each has been empty once. A room that is never empty keeps her.
+- `amoeba isolate` takes one caller out of their group, on purpose.
+
+## The network
+
+- TCP over IPv4 only. Callers over UDP all stay with the first machine, and a daughter's copy of a program that speaks to them by itself does so too, under her own address ([what was found](udp.md)). TCP in IP fragments is not followed: a fragment goes to the first machine, whoever has the connection.
+- One server keeps track of 262,144 connections of families, for at least two seconds each. A SYN flood at a port named with `--port` or `--group` alone can fill that. Then newcomers to a group that lives in a daughter are dropped, and counted as `no_room` in `amoeba --json family`, and all other newcomers stay with the first machine.
+- The first machine is the door. All packets of callers come in at her tap, and she has to live as long as the family.
+- All members are on one worker, 32 at most. What we measured between two servers is in [`two-servers.md`](two-servers.md).
+
+## virtax and the server
+
+- virtax 0.1.21 on x86-64. We have tried no other release ([what to repeat before an upgrade](virtax-notes.md#before-an-upgrade)). Only `oci` machines: the others run no guest service.
+- A terminal or a command that somebody runs in the mother with `vx machine exec` does not go on in the daughter: virtax 0.1.21 ends it there as she starts. SSH sessions do.
+- When the server's disk stops answering while a gate is shut, the callers behind it wait too. After 5 seconds the division is called off and the mother goes on with everyone. How often that happened, and how long callers then heard nothing, is in [`pause.md`](pause.md#what-is-left).
+- The daemon is needed to divide, not to run: connections go on without it, and it takes up its families when it is back. New callers are then spread by the last counts it wrote down.
+
+## Isolating a caller
+
+- `amoeba isolate` moves a connection and does not clean the mother: what that caller left running there still runs.
+- The fakes cover files and the memory of processes, not free pages of the kernel, and only secrets that lie there as they are, not encoded or encrypted. More in [`isolate.md`](isolate.md).
