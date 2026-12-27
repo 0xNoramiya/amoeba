@@ -3,7 +3,7 @@
 """Four Minecraft servers in one machine, each with a world of its own, unmodified. The machine divides while people play.
 The players are programs, so the servers do not ask Mojang who they are (offline mode): nobody else can reach them.
   I_ACCEPT_THE_MINECRAFT_EULA=yes bash e2e/minecraft.sh      once
-  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/minecraft.py WHAT [PLAYERS [ANIMALS]]     (6 in each world, 0)
+  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/minecraft.py WHAT [PLAYERS [ANIMALS]]     (6 in each world, 0. Cows are work for a server)
   ports    each world has a port of its own, and is a group by that
   door     all are behind port 25565, and the group is the address a player has dialed. mc-router passes them on in the machine
   join     MINECRAFT_NAME=... : a server in online mode for one person with their own client, and nobody else gets in. It
@@ -103,7 +103,7 @@ class Minecraft(Lab):
         for nth, (name, _) in enumerate(steps):
             if name in ends: end = began + sum(ms for _, ms in steps[:nth + 1]) / 1000; say(f'ticks a second {ends[name]}, {end - at:.1f} s: {", ".join(f"{it} {(age(it, end) - age(it, at)) / (end - at):.1f}" for it in WORLDS)}'); at = end
         by = [(row['at'] / 1000 - gate, max(it['silence'] for it in row['worlds'].values()), min(it['rate'] for it in row['worlds'].values())) for row in rows]
-        for when, its in ('before the gate', [it for it in by if it[0] <= 0]), ('from then on', [it for it in by if it[0] > 0]):
+        for when, its in ('before the gate', [it for it in by if it[0] <= 0]), ('from then on', [it for it in by if 0 < it[0] < 30]):
             say(f'{when}: the longest any player heard nothing {max(it[1] for it in its)} ms, the slowest world {min(it[2] for it in its)} ticks a second. Over 500 ms, by the second from the gate: {({round(it[0]): it[1] for it in its if it[1] > 500})}')
     def where(self):
         """Which machines have players of a world, by the machines' own word."""
@@ -127,7 +127,7 @@ def join(lab):
 with Minecraft('minecraft-' + what) as lab:
     if what == 'join': join(lab); sys.exit(lab.end())
     if ANIMALS:
-        for it in WORLDS: lab.order(lab.mother, it, *(f'summon minecraft:cow {nth % 9 - 4} -60 {nth // 9 % 9 - 4}' for nth in range(ANIMALS)))
+        for it in WORLDS: lab.order(lab.mother, it, *(f'summon minecraft:cow {26 + nth % 20} -60 {26 + nth // 20 % 20}' for nth in range(ANIMALS)))
     say(amoeba('adopt', lab.mother, '--net', 'eth0', *(['--port', str(DOOR), '--group-by', GROUP] if what == 'door' else [word for port in WORLDS.values() for word in ('--group', str(port))])))
     if what == 'door':
         # Who came before `adopt` has no group that anybody knows, and stays: so everybody comes once more.
@@ -136,8 +136,13 @@ with Minecraft('minecraft-' + what) as lab:
     alone = lab.play('one machine', 15); before = lab.build('one machine'); say(f'memory: {inside(lab.mother, "grep", "MemAvailable", "/proc/meminfo")}')
     left = {it: lab.left(lab.mother, it) for it in WORLDS}; since = lab.said()['second']; began = time.time(); d = amoeba('divide', lab.mother); lab.is_('two worlds go and two stay, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
     say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); time.sleep(3); rows = lab.said(since)
-    say(f"the longest any player heard nothing, ms: {', '.join(f'{it} {max(row['worlds'][it]['silence'] for row in rows)}' for it in WORLDS)}"); lab.silences(rows, began, d['steps'])
-    lab.owed(d['daughter'])
+    say(f"the longest any player heard nothing, ms: {', '.join(f'{it} {max(row['worlds'][it]['silence'] for row in rows)}' for it in WORLDS)}")
+    lab.owed(d['daughter']); lab.silences(lab.said(since), began, d['steps'])
+    if ANIMALS:
+        # The game itself stops a world that has had no players for a minute. Until then each half still has the work of all four.
+        both = lab.play('two machines, while the copies nobody is in still go on', 12); say(f'ticks a second: {both:.1f}'); t = time.monotonic()
+        while (stopped := sum(lab.log(m, it, 'pausing') is not None for m in lab.members() for it in WORLDS)) < len(WORLDS) and time.monotonic() - t < 120: time.sleep(2)
+        lab.is_('the game has stopped the worlds nobody is in', stopped == len(WORLDS), stopped); lab.caught_up(30)
     both = lab.play('two machines', 20); after = lab.build('two machines'); lab.is_('it is another place than before', all(before[it].get('at') != after[it].get('at') for it in WORLDS))
     where = lab.where(); lab.is_('each world has its players in one machine, and each machine some', all(len(it) == 1 for it in where.values()) and len({m for it in where.values() for m in it}) == 2, where)
     for it, (m,) in where.items():
