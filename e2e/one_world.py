@@ -30,7 +30,7 @@ with Arena('one-world-' + what, one_world=True) as lab:
     def rate(seconds=10):
         before, t = inside_all(), time.monotonic(); said = look(seconds); after, t = inside_all(), time.monotonic() - t
         sent = sum(after[m]['said'] - before[m]['said'] for m in before) / t; out = [it['half'] for it in after.values() if not it['linked']]; ticks = statistics.median(it['rate'] for it in said)
-        say(f"machines: {len(after)}, ticks a second: {ticks:.1f}, the longest silence: {max(it['silence'] for it in said)} ms, between the halves: {sent / 1e6:.2f} MB a second, players in each: {[it['mine'] for it in after.values()]}")
+        say(f"machines: {len(after)}, ticks a second: {ticks:.1f}, the longest silence: {max(it['silence'] for it in said)} ms, between the halves: {sent / 1e6:.2f} MB a second, players in each: {[it['mine'] for it in after.values()]}, clocks that stood still: {[it['gaps'] for it in after.values()]}")
         lab.is_('every half is in, and every tile has an owner who is there', not out and all(sorted(it['owners']) == sorted(x['half'] for x in after.values()) for it in after.values()), {it['half']: it['owners'] for it in after.values()}); return ticks
     alone = rate(); one('one machine, one world')
     while len(members := lab.members()) < MACHINES:

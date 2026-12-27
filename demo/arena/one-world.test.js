@@ -104,8 +104,8 @@ test('who wakes as a copy tells nobody of a world she went on with by herself', 
   const sleeps = async () => { machine.kill('SIGSTOP'); await sleep(50); const last = told.at(-1); await sleep(350); told.length = 0; machine.kill('SIGCONT'); return last; };
   try {
     await sleep(500);
-    const [before] = await sleeps(); await sleep(1500);
-    assert.ok(told.at(-1)[0] > before + 15, `one who only slept goes on: ${told.at(-1)[0] - before} ticks in 1.5 s`);
+    const [before] = await sleeps(); await sleep(2000);
+    assert.ok(told.at(-1)[0] > before + 15, `one who only slept goes on: ${told.at(-1)[0] - before} ticks in 2 s`);
     const last = await sleeps(); await sleep(150);
     writeFileSync(born, JSON.stringify({ family: '127.0.0.1', generation: 1 })); await sleep(100);
     writeFileSync(moved, JSON.stringify({ half: 'daughter', family: '127.0.0.1', generation: 1, callers: [] }));

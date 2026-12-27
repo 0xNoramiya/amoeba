@@ -24,7 +24,8 @@ const TICKS = 30, GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11', MOST_UNSENT = 1
 // without a tick a half calls the first machine again.
 const PATIENCE = 100, SILENT = 1000;
 // A copy has slept for longer than MISSED while she was made, and is told that she is one some time after she has woken.
-const MISSED = 150, DOUBT = 500;
+// The clock is looked at every BEAT, by itself: a tick can be late for other reasons.
+const BEAT = 20, MISSED = 100, DOUBT = 1000;
 const now = () => performance.now();
 
 const half = new Half();
@@ -218,19 +219,25 @@ class Caller {
   }
 }
 
-/** The last gap in this machine's time: how long it was, and when it ended. */
-let gap = [0, -Infinity];
+/** The last gap in this machine's time: how long it was, and when it ended. And how many there were. */
+let gap = [0, -Infinity], gaps = 0, beat = now();
+function feel() {
+  const missed = now() - beat;
+  beat = now();
+  if (missed > MISSED) { gap = [missed, beat]; gaps++; }
+}
+setInterval(feel, BEAT);
 /** How long a copy slept while she was made, and how long after that she learned what she is. */
 let copied = null;
 let due = now(), timer;
 /** The first machine makes a tick when it is time and all have answered to the last one, or did not for too long. A half who hears nothing plays by herself. */
 function pace() {
   clearTimeout(timer);
+  feel();
   const late = now() - due;
   if (late < 0) return void (timer = setTimeout(pace, -late));
-  // What she makes of the next tick may be another world than the first machine's. So the last one is said again.
-  if (late > MISSED) gap = [late, now()];
   listenToAmoeba();
+  // What a copy makes of the next tick may be another world than the first machine's. So the last one is said again.
   const unsure = first && now() - gap[1] < DOUBT;
   if (!unsure && first && first.waits && late < PATIENCE) return void (timer = setTimeout(pace, PATIENCE - late));
   // Late is late: a tick that took too long is not made up for.
@@ -256,7 +263,7 @@ const port = Number(process.argv[2] ?? 7000), linkAt = Number(process.argv[3] ??
 const server = createServer((request, response) => {
   if (request.url !== '/world') return response.writeHead(426, { Upgrade: 'websocket' }).end();
   const { tick, hash, many, score, tiles, owners, halves } = half.world;
-  response.end(JSON.stringify({ tick, hash, half: half.number, linked: Boolean(first) || linked, mine: half.mine.size, many, score, tiles: createHash('sha1').update(tiles).digest('hex'), owners: [...owners], waiting: (halves.get(NOBODY)?.length ?? 0) / 14, open: half.world.open.size, heard, said, wholes, copied }));
+  response.end(JSON.stringify({ tick, hash, half: half.number, linked: Boolean(first) || linked, mine: half.mine.size, many, score, tiles: createHash('sha1').update(tiles).digest('hex'), owners: [...owners], waiting: (halves.get(NOBODY)?.length ?? 0) / 14, open: half.world.open.size, heard, said, wholes, copied, gaps }));
 });
 server.on('upgrade', (request, socket) => {
   const key = request.headers['sec-websocket-key'], { remoteAddress: address, remotePort } = socket;
