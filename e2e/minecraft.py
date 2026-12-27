@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Four Minecraft servers in one machine, each with a world of its own, unmodified. The machine divides while people play.
+The players are programs, so the servers do not ask Mojang who they are (offline mode): nobody else can reach them.
+  I_ACCEPT_THE_MINECRAFT_EULA=yes bash e2e/minecraft.sh      once
+  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/minecraft.py WHAT [PLAYERS [ANIMALS]]     (6 in each world, 0)
+  ports    each world has a port of its own, and is a group by that
+  door     all are behind port 25565, and the group is the address a player has dialed. mc-router passes them on in the machine
+"""
+import statistics, sys
+from lab import *
+JAVA, FROM = 'public.ecr.aws/docker/library/eclipse-temurin:25-jre', os.environ.get('MINECRAFT', os.path.expanduser('~/minecraft'))
+WORLDS, DOOR = {'one': 25601, 'two': 25602, 'three': 25603, 'four': 25604}, 25565
+# A player's first packet: its length, its kind, a version, how long the address is, and the address. The group is its first name.
+GROUP = r'(?s).\x00[\x80-\xff]*[\x00-\x7f].([A-Za-z0-9-]+)\.'
+what, PLAYERS, ANIMALS = sys.argv[1], *(int(it) for it in (sys.argv[2:] + ['6', '0'][len(sys.argv) - 2:]))
+if what not in ('ports', 'door'): sys.exit(f'no such test: {what}')
+PROPERTIES = '''online-mode=false
+enforce-secure-profile=false
+level-type=minecraft\\:flat
+gamemode=creative
+difficulty=peaceful
+view-distance=4
+simulation-distance=4
+spawn-protection=0
+max-players=50
+'''
+
+class Minecraft(Lab):
+    def __init__(self, name):
+        self.name, self.label, self.bad = name, ['--label', f'amoeba.family={name}'], 0; self.clean(); version = open(f'{FROM}/version').read().strip()
+        self.network = self.made('network', 'create'); net = ['--net', f'eth0={self.network}']; disks = [self.made('disk', 'from-image', image) for image in (JAVA, NODE)]
+        for disk in disks: vx('disk', 'wait', disk)
+        servers = ' '.join(f'(cd /w/{it}; mkfifo in; sleep 86400 > in & exec java -Xms768M -Xmx768M -Xmn96M -jar /server.jar --nogui < in > out 2>&1) &' for it in WORLDS)
+        door = f'/mc-router --port {DOOR} --mapping {",".join(f"{it}.example=127.0.0.1:{port}" for it, port in WORLDS.items())} > /door 2>&1 &' if what == 'door' else ''
+        self.mother = self.made('machine', 'create', disks[0], '--name', 'minecraft', '--cpus', '2', '--memory', '6GiB', *net, '--service', 'amoeba', '--', 'sh', '-c', f'while [ ! -e /go ]; do sleep 0.1; done; {servers} {door} wait')
+        self.outside = self.made('machine', 'create', disks[1], '--name', 'players', '--cpus', '4', '--memory', '4GiB', *net, '--', 'sleep', '86400')
+        for m in (self.mother, self.outside): vx('machine', 'wait', m, 'running')
+        write(self.mother, f'{FROM}/server.jar', *([f'{FROM}/mc-router'] if door else [])); write(self.outside, f'{FROM}/bots.tgz', 'e2e/bots.mjs'); inside(self.outside, 'tar', 'xzf', '/bots.tgz', '-C', '/')
+        # Whoever fetched the server has accepted its licence.
+        for it, port in WORLDS.items(): inside(self.mother, 'sh', '-c', f'mkdir -p /w/{it}; cd /w/{it}; echo eula=true > eula.txt; printf "%s" "$0" > server.properties; echo server-port={port} >> server.properties', PROPERTIES)
+        self.address = address(self.mother); inside(self.mother, 'touch', '/go')
+        for it in WORLDS: self.log(self.mother, it, 'Done (', 180)
+        say(f'four Minecraft {version} in {self.mother}, at {self.address}')
+        where = [f'{it}:{DOOR if door else port}' for it, port in WORLDS.items()]
+        inside(self.outside, 'sh', '-c', f'BOTS=/bots/ setsid node /bots.mjs {self.address} {version} {PLAYERS} {" ".join(where)} > /said 2>&1 < /dev/null &')
+        while not (last := self.said()) or any(it['there'] < PLAYERS for it in last['worlds'].values()):
+            if last and any(it['ended'] for it in last['worlds'].values()) or time.monotonic() - T0 > 600: sys.exit(f'they do not come in: {last or inside(self.outside, "tail", "-n", "5", "/said")}')
+            time.sleep(1)
+    def log(self, m, world, line, wait=0):
+        """What a server says of itself, as soon as this is in it."""
+        t = time.monotonic()
+        while line not in (text := inside(m, 'cat', f'/w/{world}/out', check=False)):
+            if time.monotonic() - t > wait: return None
+            time.sleep(0.5)
+        return text
+    def order(self, m, world, *lines): inside(m, 'sh', '-c', f'cat > /w/{world}/in <<"."\n' + '\n'.join(lines) + '\n.')
+    def said(self, since=None):
+        rows = [json.loads(line) for line in inside(self.outside, 'cat', '/said', check=False).splitlines() if line.startswith('{')]
+        return [it for it in rows if it['second'] > since] if since is not None else rows and rows[-1]
+    def play(self, what, seconds=12):
+        time.sleep(seconds); s = self.said()['worlds']; self.is_(f'{what}: everybody plays on, and hears their own world and no other', all(it['there'] == PLAYERS and not it['ended'] and not it['wrong'] for it in s.values()), {k: [v['there'], *v['ended'][:2], *v['wrong'][:2]] for k, v in s.items()})
+        say(f"ticks a second: {', '.join(f'{k} {v['rate']}' for k, v in s.items())}"); return statistics.mean(it['rate'] for it in s.values())
+    def build(self, what):
+        built = json.loads(inside(self.outside, 'wget', '-qO-', 'http://127.0.0.1:8080/build')); self.is_(f'{what}: a new block is there for everybody in its world', all(it.get('seen') == PLAYERS for it in built.values()), built); return built
+    def where(self):
+        """Which machines have players of a world, by the machines' own word."""
+        found = {it: [] for it in WORLDS}; ports = {port: it for it, port in WORLDS.items()}
+        for m in self.members():
+            there = {ports.get(int(words[1].rsplit(':', 1)[1], 16)) for words in map(str.split, inside(m, 'cat', '/proc/net/tcp', '/proc/net/tcp6').splitlines()) if words[3] == '01'}
+            for it in there - {None}: found[it].append(m)
+        return found
+
+with Minecraft('minecraft-' + what) as lab:
+    if ANIMALS:
+        for it in WORLDS: lab.order(lab.mother, it, *(f'summon minecraft:cow {nth % 9 - 4} -60 {nth // 9 % 9 - 4}' for nth in range(ANIMALS)))
+    say(amoeba('adopt', lab.mother, '--net', 'eth0', *(['--port', str(DOOR), '--group-by', GROUP] if what == 'door' else [word for port in WORLDS.values() for word in ('--group', str(port))])))
+    if what == 'door':
+        # Who came before `adopt` has no group that anybody knows, and stays: so everybody comes once more.
+        inside(lab.outside, 'wget', '-qO-', 'http://127.0.0.1:8080/again'); time.sleep(5)
+    alone = lab.play('one machine', 15); before = lab.build('one machine'); say(f'memory: {inside(lab.mother, "grep", "MemAvailable", "/proc/meminfo")}')
+    since = lab.said()['second']; d = amoeba('divide', lab.mother); lab.is_('two worlds go and two stay, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
+    say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); time.sleep(3); rows = lab.said(since)
+    say(f"the longest any player heard nothing, ms: {', '.join(f'{it} {max(row['worlds'][it]['silence'] for row in rows)}' for it in WORLDS)}")
+    both = lab.play('two machines', 20); after = lab.build('two machines'); lab.is_('it is another place than before', all(before[it]['at'] != after[it]['at'] for it in WORLDS))
+    where = lab.where(); lab.is_('each world has its players in one machine, and each machine some', all(len(it) == 1 for it in where.values()) and len({m for it in where.values() for m in it}) == 2, where)
+    for it, (m,) in where.items():
+        other = next(x for x in lab.members() if x != m); empty = lab.log(other, it, f'{it}_0 left the game', 20) or ''
+        lab.is_(f'in the other machine the copy of {it} has lost all of them, and here nobody has left', all(f'{it}_{nth} left the game' in empty for nth in range(PLAYERS)) and 'left the game' not in (lab.log(m, it, 'Done (') or ''))
+    say(f'ticks a second: {alone:.1f} in one machine, {both:.1f} in two')
+    code = lab.end()
+sys.exit(code)

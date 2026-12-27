@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: Apache-2.0
+// Players of Minecraft who are programs, for e2e/minecraft.py. They come with mineflayer (MIT), which is not in this repository.
+//   node bots.mjs ADDRESS VERSION MANY WORLD:PORT...     so many in each world, who dial WORLD.example, whatever ADDRESS is
+// One in each world stands still and builds, the others walk around it. Every second one of them says a number that is one
+// higher than the last, and everybody in the same world has to hear all of them, in that order and from no other world.
+// Prints a line of JSON every second. On 127.0.0.1:8080, /build has each builder put a block somewhere new, waits until all in
+// that world see it, and says who does. /again has all of them come once more, and /end ends them.
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+const require = createRequire(process.env.BOTS ?? '/bots/'), { createBot } = require('mineflayer'), { Vec3 } = require('vec3');
+
+const [address, version, many, ...places] = process.argv.slice(2), worlds = [], now = () => performance.now(), AROUND = 12, HOLDS = 36;
+class World {
+  constructor(name, port) { Object.assign(this, { name, port, bots: [], said: 0, wrong: [], ended: [], built: 0 }); }
+  enter(nth) {
+    const bot = createBot({ host: address, port: this.port, fakeHost: `${this.name}.example`, username: `${this.name}_${nth}`, auth: 'offline', version, viewDistance: 'tiny', checkTimeoutInterval: 60_000 });
+    const it = { bot, nth, heard: null, last: now(), silence: 0, ages: [], there: false };
+    this.bots.push(it);
+    bot._client.on('packet', () => { const at = now(); it.silence = Math.max(it.silence, at - it.last); it.last = at; });
+    // Once a second by the world's clock the server says how old the world is.
+    bot._client.on('update_time', () => setImmediate(() => { it.ages.push([now(), Number(bot.time.bigAge)]); if (it.ages.length > 11) it.ages.shift(); }));
+    bot.on('spawn', () => { it.there = true; it.home ??= bot.entity.position.floored(); });
+    bot.on('messagestr', (text) => {
+      const [, world, number] = /(\w+) counts (\d+)/.exec(text) ?? [];
+      if (!world) return;
+      if (world !== this.name || (it.heard !== null && Number(number) !== it.heard + 1)) this.wrong.push(`${bot.username} heard ${world} ${number} after ${it.heard}`);
+      it.heard = Number(number);
+    });
+    const gone = (why) => { if (it.there !== null) this.ended.push(`${bot.username}: ${String(why?.message ?? JSON.stringify(why))}`); it.there = null; };
+    for (const end of ['kicked', 'error', 'end']) bot.on(end, gone);
+  }
+  /** All of them hang up and come once more. */
+  async again() {
+    const before = this.bots.splice(0);
+    this.counting = false;
+    for (const it of before) { it.there = null; it.bot.quit(); }
+    await new Promise((done) => setTimeout(done, 2000));
+    for (const { nth } of before) { this.enter(nth); await new Promise((done) => setTimeout(done, 1000)); }
+    while (!this.bots.every((it) => it.there) && !this.ended.length) await new Promise((done) => setTimeout(done, 100));
+  }
+  /** Ticks a second, as told to the players over the last ten. */
+  get rate() {
+    const all = this.bots.filter((it) => it.there && it.ages.length > 1).map(({ ages }) => (ages.at(-1)[1] - ages[0][1]) / (ages.at(-1)[0] - ages[0][0]) * 1000);
+    return all.sort((a, b) => a - b)[all.length >> 1] ?? 0;
+  }
+  walk() {
+    for (const { bot, there, nth, home } of this.bots) {
+      if (!there || !nth || !home) continue;
+      const { x, z } = bot.entity.position, far = Math.hypot(x - home.x, z - home.z) > AROUND;
+      bot.look(far ? Math.atan2(x - home.x, z - home.z) : Math.random() * 2 * Math.PI, 0, true);
+      bot.setControlState('forward', true);
+    }
+  }
+  async build() {
+    const { bot, home } = this.bots[0], nth = this.built++, at = home.offset(1 + nth % 3, 0, (nth / 3 | 0) % 7 - 3), Item = require('prismarine-item')(bot.registry), { id, name } = bot.registry.itemsByName[nth % 2 ? 'gold_block' : 'diamond_block'];
+    await bot.creative.setInventorySlot(HOLDS, new Item(id, 1));
+    bot.setQuickBarSlot(0);
+    await bot.placeBlock(bot.blockAt(at.offset(0, -1, 0)), new Vec3(0, 1, 0));
+    const see = () => this.bots.filter((it) => it.there && it.bot.blockAt(at)?.name === name).length, until = now() + 5000;
+    while (see() < this.bots.length && now() < until) await new Promise((done) => setTimeout(done, 20));
+    return { at: [at.x, at.y, at.z], block: name, seen: see() };
+  }
+}
+
+for (const place of places) { const [name, port] = place.split(':'); worlds.push(new World(name, Number(port))); }
+// Not all at once: a server lets in a few a second.
+for (let nth = 0; nth < Number(many); nth++) for (const world of worlds) { world.enter(nth); await new Promise((done) => setTimeout(done, 250)); }
+
+let second = 0;
+setInterval(() => {
+  second++;
+  for (const world of worlds) {
+    if (second % 2) world.walk();
+    const speaker = world.bots.filter((it) => it.there)[second % Math.max(1, world.bots.filter((it) => it.there).length)];
+    if (world.counting && speaker) speaker.bot.chat(`${world.name} counts ${++world.said}`);
+    // Whoever comes while others count would miss the first ones.
+    world.counting ||= world.bots.every((it) => it.there);
+  }
+  console.log(JSON.stringify({ second, worlds: Object.fromEntries(worlds.map((it) => {
+    const silence = Math.max(...it.bots.filter((one) => one.there).map((one) => { const longest = Math.max(one.silence, now() - one.last); one.silence = 0; return longest; }), 0);
+    return [it.name, { there: it.bots.filter((one) => one.there).length, ended: it.ended, wrong: it.wrong.slice(0, 5), rate: Number(it.rate.toFixed(1)), silence: Math.round(silence), said: it.said }];
+  })) }));
+}, 1000);
+
+createServer(async (request, response) => {
+  if (request.url === '/end') { response.end(); return process.exit(0); }
+  if (request.url === '/again') { await Promise.all(worlds.map((it) => it.again())); return response.end(); }
+  const all = await Promise.all(worlds.map((it) => it.build().catch((error) => ({ error: String(error) }))));
+  response.end(JSON.stringify(Object.fromEntries(worlds.map((it, at) => [it.name, all[at]]))));
+}).listen(8080, '127.0.0.1');
