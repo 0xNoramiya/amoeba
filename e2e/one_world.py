@@ -4,12 +4,13 @@
 demo/arena/one-world.js. The swarm notices when two players are told of different worlds in the same tick (`disagree`).
   . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/one_world.py WHAT
   grow [PLAYERS [MACHINES]]     (2000, 8) it divides until there are so many machines
+  late [PLAYERS [MACHINES]]     the same, but she who divides goes on only when the division is over, and not as soon as she is copied
   trouble                       the call between two halves breaks for some seconds, then a daughter dies, and one retires
 """
 import statistics, sys, time
 from lab import *
-what = sys.argv[1]; PLAYERS, MACHINES = (int(it) for it in (sys.argv[2:] + ['2000', '8'][len(sys.argv) - 2:])) if what == 'grow' else (400, 3)
-if what not in ('grow', 'trouble'): sys.exit(f'no such test: {what}')
+what = sys.argv[1]; PLAYERS, MACHINES = (int(it) for it in (sys.argv[2:] + ['2000', '8'][len(sys.argv) - 2:])) if what in ('grow', 'late') else (400, 3)
+if what not in ('grow', 'late', 'trouble'): sys.exit(f'no such test: {what}')
 def world(m): return json.loads(inside(m, 'wget', '-qO-', 'http://127.0.0.1:7000/world'))
 def until(what, sees, wait=15):
     t = time.monotonic()
@@ -18,7 +19,7 @@ def until(what, sees, wait=15):
         time.sleep(0.1)
     return it
 
-with Arena('one-world-' + what, one_world=True) as lab:
+with Arena('one-world-' + what, one_world=True, late=what == 'late') as lab:
     say(amoeba('adopt', lab.mother, '--net', 'eth0', '--port', '7000')); swarm = Swarm(lab, PLAYERS, '--world', '--ramp', 400); swarm.all_there(); time.sleep(3); inside_all = lambda: {m: world(m) for m in lab.members()}
     def look(seconds):
         now = len(swarm.said)
@@ -37,10 +38,13 @@ with Arena('one-world-' + what, one_world=True) as lab:
         for m in members[:MACHINES - len(members)]:
             first = len(swarm.said); d = amoeba('divide', m)
             joined = until('she is in', lambda: (it := world(d['daughter']))['linked'] and it); said = swarm.said[first:] + look(3)
-            say(f"{d['stayed']} stay and {d['moved']} go, gate {d['gate_shut_ms']:.0f} ms, the longest silence {max(it['silence'] for it in said)} ms, " + ('the whole world was sent' if world(lab.mother)['wholes'] else 'the changes were enough'))
+            # Each player's longest wait for a new tick, by who has them now.
+            waits, hers = {}, lab.hers(d['daughter']); [waits.update({port: max(ms, waits.get(port, 0))}) for it in said for port, ms in it.get('waited', [])]
+            longest = lambda ports: (lambda v: f'p50 {v[len(v) // 2]} ms, worst {v[-1]}')(sorted(waits.get(port, 0) for port in ports)); there = lab.hers(m)
+            say(f"{d['stayed']} stay ({longest(there)}) and {d['moved']} go ({longest(hers)}), gate {d['gate_shut_ms']:.0f} ms, " + ('the whole world was sent' if world(lab.mother)['wholes'] else 'the changes were enough'))
             lab.is_('she plays in the same world', bool(joined), joined and {k: joined[k] for k in ('half', 'mine', 'many', 'owners')})
         look(2); one(f'{len(lab.members())} machines, one world'); last = rate(); one('still')
-    if what == 'grow':
+    if what != 'trouble':
         lab.is_('the world is faster than in one machine', last > 1.2 * alone, f'{alone:.1f} and {last:.1f} ticks a second'); say(f'the longest any player heard nothing: {swarm.longest} ms'); swarm.leave()
     if what == 'trouble':
         her, other = lab.members()[1:]; there = inside(her, 'cat', '/run/amoeba/born'); there = json.loads(there)['first']; before = world(lab.mother)

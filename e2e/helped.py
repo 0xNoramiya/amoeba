@@ -3,6 +3,7 @@
 """What a program gets that wants to help with its own division.
   . ~/virtax-one/env; bash deploy/install.sh; bash rig/images.sh; cargo build --release --target x86_64-unknown-linux-musl -p swarm; python3 e2e/helped.py WHAT
   hooks     a command before each division and one after it, in the mother: when it divides, when the first command fails or takes too long, when it is called off, and when the daemon dies
+  captured  a command in the mother as soon as she is copied: never in a daughter, nor seen by one, in ten divisions; and when the division is called off after it, when it fails, takes too long, or the daemon dies
   slow      the family is looked after while a daughter takes long to settle; the first machine is let go of right after her last daughter, and hears that she is gone
   silent    the daemon dies during a division, and one member's guest service does not answer the next one: the new daughter settles all the same. It needs the guest service of e2e/unreachable.py
   pinned    a group that stays with the first machine however large it is, by its port and by its name
@@ -43,6 +44,27 @@ if what == 'hooks':
         killed(lab); it.communicate(); lab.is_('when it dies while the first command runs, the second one waits for its end', *second([f'{first} 1', 'slept', 'after called-off 1'])); clear()
         it = at_the_gate(lab.mother); sh('sudo', 'systemctl', 'stop', 'amoeba'); it.communicate(); lab.is_('when none comes, it runs all the same', *second([f'{first} 1', 'after unknown 1']))
         sh('sudo', 'systemctl', 'start', 'amoeba'); lab.is_('and once more when one comes after all', *second([f'{first} 1', 'after unknown 1', 'after called-off 1'])); lab.nothing_lost('no caller noticed any of it', callers)
+
+if what == 'captured':
+    # The program of each half stands still while /run/wait is there. A daughter who does not find it when she is born would go on by herself.
+    LOG = '/tmp/hooks'; hook = lambda script, seconds: {'command': ['/bin/sh', '-c', script], 'seconds': seconds}
+    config = {'before_division': hook(f'touch /run/wait; echo before >> {LOG}', 2), 'after_capture': hook(f'rm /run/wait; echo captured >> {LOG}; [ ! -e /tmp/refuse ] || exit 3; [ ! -e /tmp/stuck ] || sleep 77', 1),
+              'after_division': hook(f'rm -f /run/wait; echo after $AMOEBA_OUTCOME >> {LOG}', 5), 'on_born': ['/bin/sh', '-c', f'[ -e /run/wait ] && echo waits >> {LOG} || echo goes on >> {LOG}']}
+    with Lab('captured', given=['--config', f'amoeba={json.dumps(config)}']) as lab:
+        lab.adopt(); callers = lab.callers(200, 40, 100); said = lambda m=lab.mother: inside(m, 'cat', LOG, check=False).splitlines(); clear = lambda: inside(lab.mother, 'rm', '-f', LOG, '/tmp/refuse', '/tmp/stuck'); of_mother, of_daughters = [], []
+        for _ in range(10): d = amoeba('divide', lab.mother); of_mother.append(said()); of_daughters.append(said(d['daughter'])); lab.bad += d['strays_left'] > 0 or bool(d['remarks']); clear()
+        lab.is_('ten divisions: before, captured, after, each once, in the mother', of_mother == [['before', 'captured', 'after divided']] * 10, of_mother)
+        lab.is_('no daughter ran it, and each still found what it takes away', of_daughters == [['before', 'waits']] * 10, of_daughters)
+        made = lambda known: [m['id'] for m in json.loads(vx('machine', 'list', '--label', f'amoeba.family={lab.mother}', '--json'))['machines'] if m['id'] not in known]
+        known = lab.members(); it = at_the_gate(lab.mother)
+        while not made(known): pass
+        lab.gone(made(known)[0]); why = it.communicate()[0].strip(); time.sleep(1); lab.is_('called off after the capture: she has gone on, and hears that there is no daughter', 'called off' in why and said() == ['before', 'captured', 'after called-off'], [why[-200:], said()]); clear()
+        it = at_the_gate(lab.mother); killed(lab); it.communicate(); t = time.monotonic()
+        while not any(l.startswith('after') for l in said()) and time.monotonic() - t < 50: time.sleep(0.5)
+        lab.is_('the daemon dies at the gate: nothing out of order, and she goes on', said()[0] == 'before' and said()[-1].startswith('after ') and said()[1:-1] in ([], ['captured']) and 'wait' not in inside(lab.mother, 'ls', '/run'), said()); clear()
+        for file, says in (('/tmp/refuse', 'exit status: 3'), ('/tmp/stuck', 'still ran after 1 s')):
+            inside(lab.mother, 'touch', file); d = amoeba('divide', lab.mother); lab.is_(f'it fails ({says}): there is a daughter all the same, and a remark', any('after the capture' in r and says in r for r in d['remarks']) and said() == ['before', 'captured', 'after divided'], [d['remarks'], said()]); clear()
+        lab.nothing_lost('no caller noticed any of it', callers)
 
 if what == 'slow':
     LOG = '/tmp/hooks'; hook = lambda script, seconds: {'command': ['/bin/sh', '-c', script], 'seconds': seconds}
