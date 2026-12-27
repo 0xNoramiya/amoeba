@@ -1,0 +1,112 @@
+# Runs on amoeba (8 processors) while its host was busy. The first two went through, the others were stopped, the demo by hand and the last two
+# because 9% of the processors were missing over a minute, where 8 may be.
+
+# python3 e2e/pause.py 6 2000, at cf03133, 26 December 2026 23:47 UTC, on amoeba
+  4.195s  mother mch_c6a5e523f1d39fa729d6 at 10.64.0.2, callers mch_ef2f571f408d002a0d5b
+  4.268s  mch_c6a5e523f1d39fa729d6 is the first of a family at 10.64.0.2
+ 37.612s  pass: nothing divides, 3 times for 6.5 s: everybody tells: 6000
+ 43.886s  pass: run 0: nobody is lost: [1000, 1000, []]
+ 52.708s  pass: run 1: nobody is lost: [1000, 1000, []]
+ 62.178s  pass: run 2: nobody is lost: [1000, 1000, []]
+ 71.022s  pass: run 3: nobody is lost: [1000, 1000, []]
+ 79.798s  pass: run 4: nobody is lost: [1000, 1000, []]
+ 89.211s  pass: run 5: nobody is lost: [1000, 1000, []]
+  milliseconds                 p50     p99   worst   (of)
+  silence, moved               967    1271    1349   (6000)
+  silence, stayed              383     673     687   (6000)
+  silence, undivided           163     239     241   (6000)
+  wait, moved                  882    1143    1174   (6000)
+  wait, stayed                 325     551     578   (6000)
+  wait, undivided               85     190     191   (6000)
+  gate shut                    716     799     799   (6)
+  worst silence of each run: 1012 1015 1106 1213 1225 1349
+  steps, p50 and worst: searched 82.2 116.3, written ahead 153.5 176.9, listed 111.7 191.9, gate 2.2 2.8, capture 2.6 5.3, point ready 136.2 215.4, disks 3.2 4.5, placed 2.4 2.8, running 545.0 555.7, born 8.7 11.4, admit 0.1 0.1, open 62.1 105.9, told 148.6 233.1, reap 705.0 1332.5, release 25.6 289.7
+pass
+exit 0
+
+# python3 e2e/pause.py 20, at cf03133, 26 December 2026 23:49 UTC, on amoeba
+  3.641s  mother mch_db987313246e0f619a7f at 10.64.0.2, callers mch_53244bccb749acf4ebe1
+  3.700s  mch_db987313246e0f619a7f is the first of a family at 10.64.0.2
+ 74.525s  pass: nothing divides, 10 times for 5.1 s: everybody tells: 2000
+ 79.745s  pass: run 0: nobody is lost: [100, 100, []]
+ 87.735s  pass: run 1: nobody is lost: [100, 100, []]
+ 95.163s  pass: run 2: nobody is lost: [100, 100, []]
+103.246s  pass: run 3: nobody is lost: [100, 100, []]
+110.788s  pass: run 4: nobody is lost: [100, 100, []]
+118.855s  pass: run 5: nobody is lost: [100, 100, []]
+126.767s  pass: run 6: nobody is lost: [100, 100, []]
+135.086s  pass: run 7: nobody is lost: [100, 100, []]
+143.503s  pass: run 8: nobody is lost: [100, 100, []]
+152.002s  pass: run 9: nobody is lost: [100, 100, []]
+160.490s  pass: run 10: nobody is lost: [100, 100, []]
+169.313s  pass: run 11: nobody is lost: [100, 100, []]
+177.726s  pass: run 12: nobody is lost: [100, 100, []]
+186.065s  pass: run 13: nobody is lost: [100, 100, []]
+194.709s  pass: run 14: nobody is lost: [100, 100, []]
+202.895s  pass: run 15: nobody is lost: [100, 100, []]
+210.742s  pass: run 16: nobody is lost: [100, 100, []]
+219.108s  pass: run 17: nobody is lost: [100, 100, []]
+227.246s  pass: run 18: nobody is lost: [100, 100, []]
+236.071s  pass: run 19: nobody is lost: [100, 100, []]
+  milliseconds                 p50     p99   worst   (of)
+  silence, moved               491     675     676   (2000)
+  silence, stayed               71     153     155   (2000)
+  silence, undivided            19      52      53   (2000)
+  wait, moved                  442     656     674   (2000)
+  wait, stayed                  12      57      93   (2000)
+  wait, undivided               13      22      23   (2000)
+  gate shut                    469     648     648   (20)
+  worst silence of each run: 392 403 406 426 445 459 463 466 498 503 504 514 521 524 534 537 560 614 671 676
+  steps, p50 and worst: searched 103.2 137.5, written ahead 80.4 208.4, listed 78.0 115.8, gate 0.2 0.3, capture 3.2 12.0, point ready 95.0 238.5, disks 4.4 11.4, placed 2.7 14.6, running 337.3 422.5, born 7.6 16.6, admit 0.1 0.5, open 13.7 37.1, told 115.6 154.0, reap 632.8 648.8, release 27.3 55.6
+pass
+exit 0
+
+# make demo, at cf03133, 26 December 2026 23:53 UTC, on amoeba
+bash deploy/install.sh
+   Compiling amoebad v0.1.0 (/home/boxd/amoeba/crates/amoebad)
+    Finished `release` profile [optimized] target(s) in 25.36s
+cargo build --release --target x86_64-unknown-linux-musl -p swarm
+    Finished `release` profile [optimized] target(s) in 0.07s
+python3 demo/demo.py 2000 
+ 25.145s  the arena is mch_380639f93d96d6d20acd, at 10.64.0.2, rooms at ports 7000 to 7015
+ 25.158s  a player from outside dials port 30000 of this server
+ 36.223s  2000 players are there: {"second": 11, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 274, "rate": 23.096101518825186, "wants": 30, "silence": 173}
+ 46.232s  one machine makes 21.8 ticks a second, and should make 30
+ 46.419s  mch_380639f93d96d6d20acd is the first of a family at 10.64.0.2
+ 46.468s  the family of mch_380639f93d96d6d20acd divides above 50% and shrinks below 10%, after 5 s, up to 8 members
+ 60.965s  2 machines with [1000, 1000] players; {"second": 35, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 274, "rate": 0.24976578163873672, "wants": 30, "silence": 4549}
+ 78.560s  3 machines with [1000, 500, 500] players; {"second": 53, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 274, "rate": 11.632135455095836, "wants": 30, "silence": 3252}
+105.922s  4 machines with [500, 500, 500, 500] players; {"second": 80, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 274, "rate": 16.166043279658435, "wants": 30, "silence": 6534}
+make: *** [Makefile:38: demo] Hangup
+
+# python3 e2e/pause.py 20, daemon of b8eeff6, tests of cf03133, 27 December 2026 00:46 UTC, on amoeba
+  7.387s  mother mch_c8044927163178937c29 at 10.64.0.2, callers mch_e2879208c2603044f42e
+  7.442s  mch_c8044927163178937c29 is the first of a family at 10.64.0.2
+ 93.602s  pass: nothing divides, 10 times for 6.5 s: everybody tells: 2000
+ 99.098s  pass: run 0: nobody is lost: [100, 100, []]
+107.320s  pass: run 1: nobody is lost: [100, 100, []]
+116.190s  pass: run 2: nobody is lost: [100, 100, []]
+124.803s  pass: run 3: nobody is lost: [100, 100, []]
+133.609s  pass: run 4: nobody is lost: [100, 100, []]
+told to stop
+# stopped 00:48: 9% of the processors were missing for a minute
+
+# python3 e2e/pause.py 20, daemon of b8eeff6, tests of cf03133, 27 December 2026 01:40 UTC, on amoeba
+  6.519s  mother mch_006a946d1e10d4a7b716 at 10.64.0.2, callers mch_2d2b9eeef4fa2797b5f6
+  6.583s  mch_006a946d1e10d4a7b716 is the first of a family at 10.64.0.2
+ 81.379s  pass: nothing divides, 10 times for 5.6 s: everybody tells: 2000
+ 86.619s  pass: run 0: nobody is lost: [100, 100, []]
+ 94.474s  pass: run 1: nobody is lost: [100, 100, []]
+101.987s  pass: run 2: nobody is lost: [100, 100, []]
+109.945s  pass: run 3: nobody is lost: [100, 100, []]
+118.026s  pass: run 4: nobody is lost: [100, 100, []]
+125.474s  pass: run 5: nobody is lost: [100, 100, []]
+133.690s  pass: run 6: nobody is lost: [100, 100, []]
+142.498s  pass: run 7: nobody is lost: [100, 100, []]
+150.589s  pass: run 8: nobody is lost: [100, 100, []]
+158.853s  pass: run 9: nobody is lost: [100, 100, []]
+167.582s  pass: run 10: nobody is lost: [100, 100, []]
+175.344s  pass: run 11: nobody is lost: [100, 100, []]
+183.200s  pass: run 12: nobody is lost: [100, 100, []]
+told to stop
+# stopped 01:43: 9% of the processors were missing for a minute

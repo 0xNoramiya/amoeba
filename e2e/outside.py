@@ -1,19 +1,34 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Callers from another computer, by a public port of this server and whatever lies before it. Here:
-  . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/outside.py [CALLERS | rooms]
+  . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/outside.py [CALLERS | rooms [FIRST LATER]]
 It says when they can dial ports 30000 and 30002 of this server, divides the machine three times while they talk, and
 ends when they have hung up. What became of them only they can say. On the other computer:
   bash e2e/call.sh ADDRESS 30000 30002
 or with whatever public ports lead to these two. The workflow `outside` does it on a runner of GitHub's. Both ends print
 the first sequence numbers of the connections: where they are the same, nothing in between has ended TCP.
   rooms   sixteen rooms behind one port, divided three times in four minutes, with newcomers all the while. The callers
-          are those of  bash e2e/call.sh ADDRESS 30000 30002 rooms 370 30004 . Behind port 30004 is no machine, but the
-          same server as behind 30002 on this computer: what its callers meet too is not Amoeba's doing"""
+          are those of  bash e2e/call.sh ADDRESS 30000 30002 rooms 370 30004 [FIRST LATER] . FIRST players are there from
+          the start (320), LATER come one after the other (740). Behind port 30004 is no machine, but the same server as
+          behind 30002 on this computer: what its callers meet too is not Amoeba's doing. Each player is told 30 times a
+          second where they are, and what the server's way out passes has a limit, so its packets are counted too"""
 import sys, time
 from lab import *
-rooms = sys.argv[1:] == ['rooms']; many = int(sys.argv[1]) if len(sys.argv) > 1 and not rooms else 100
-FIRST, LATER, ROOMS, BY = 320, 740, 16, 'GET /room/([^ /?]+)'
+rooms = sys.argv[1:2] == ['rooms']; many = int(sys.argv[1]) if len(sys.argv) > 1 and not rooms else 100
+FIRST, LATER = map(int, sys.argv[2:4]) if rooms and len(sys.argv) > 2 else (320, 740); ROOMS, BY = 16, 'GET /room/([^ /?]+)'
+utc = lambda: time.strftime('%T', time.gmtime()) + ' UTC'
+
+class Packets:
+    """What the server's own way out passes each second, both ways, and what its queue drops."""
+    def __init__(self):
+        self.card = re.search(r' dev (\S+)', sh('ip', '-4', 'route', 'get', '1.1.1.1'))[1]; self.each, self.dropped = [], self.drops(); threading.Thread(target=self.count, daemon=True).start()
+    def drops(self): return sum(it.get('drops', 0) for it in json.loads(sh('tc', '-s', '-j', 'qdisc', 'show', 'dev', self.card)))
+    def count(self):
+        now = lambda: (time.monotonic(), *(int(open(f'/sys/class/net/{self.card}/statistics/{way}_packets').read()) for way in ('tx', 'rx'))); last = now()
+        while True: time.sleep(1); it = now(); self.each.append((it[0], *((b - a) / (it[0] - last[0]) for a, b in zip(last[1:], it[1:])))); last = it
+    def said(self, since, until):
+        out, back = (sorted(it[way] for it in self.each if since <= it[0] <= until) or [0] for way in (1, 2)); at = lambda all, q: round(all[min(len(all) - 1, int(q * len(all)))])
+        return f'packets a second out p50 {at(out, 0.5)}, most {at(out, 1)}; in p50 {at(back, 0.5)}, most {at(back, 1)}'
 
 if rooms:
     with Arena('outside-rooms', ROOMS, by_name=True) as lab:
@@ -31,11 +46,13 @@ if rooms:
         while count(players()) < FIRST:
             if time.monotonic() - t > 900: sys.exit(f'only {count(players())} came')
             time.sleep(1)
-        start = time.time(); say('the first are there'); print(first.communicate()[0], end='', flush=True)
+        start = time.time(); packets, began = Packets(), time.monotonic(); say(f'the first are there, {utc()}'); print(first.communicate()[0], end='', flush=True)
         for nth, due in ((0, 60), (0, 150), (1, 240)):
-            time.sleep(max(0, start + due - time.time())); d = amoeba('divide', lab.members()[nth]); lab.is_('a division in whole rooms, and no stray is left', d['moved'] > 0 and d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks', 'gate_shut_ms')}); places(FIRST)
+            time.sleep(max(0, start + due - time.time())); ordered, clock = time.monotonic(), utc(); d = amoeba('divide', lab.members()[nth]); over = time.monotonic(); lab.is_('a division in whole rooms, and no stray is left', d['moved'] > 0 and d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks', 'gate_shut_ms')}); places(FIRST)
+            time.sleep(5); say(f"ordered at {clock}. {packets.said(ordered - 10, ordered)} in the ten seconds before; {packets.said(over, over + 5)} in the five after")
         while count(players()) < FIRST + LATER and time.time() - start < 395: time.sleep(1)
         at = places(FIRST + LATER); lab.is_('each of the four has some', len({m for it in at.values() for m in it}) == 4)
+        say(f'since the first were there: {packets.said(began, time.monotonic())}; the queue before {packets.card} dropped {packets.drops() - packets.dropped}')
         say(f"{int(time.time() // 60) - int(start // 60)} changes of the minute by this server's clock"); say('they play on')
         while count(players()): time.sleep(2)
         say('they have hung up'); plain.kill(); time.sleep(2); lab.is_('nothing is left over', lab.left_over() == [], lab.left_over())

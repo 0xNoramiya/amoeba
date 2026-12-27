@@ -1,0 +1,121 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+# Numbers
+
+Everything the [README](../README.md#numbers) says in one line, with its command, its output and the runs that went badly.
+
+There are two servers, both boxd machines in Frankfurt with kernel 6.18.0-boxd6 and virtax 0.1.21. Both are virtual themselves, so virtax's machines are nested. **No table here mixes the two without saying so in its rows.**
+
+| | Processors | Memory | Pool |
+|---|---|---|---|
+| `amoeba` | 8 | 32 GiB | a file |
+| `amoeba-2` | 16 | 32 GiB | a file |
+
+The callers were machines on the same server, unless a line says that they came from outside.
+
+## The final code
+
+All on `amoeba-2`, 27 December 2026, since the host of `amoeba` was busy ([`pause.md`](pause.md#what-is-left)). What a quiet host is was [written down](../e2e/quiet.py) before the first of these runs, and every run is listed [below](#every-run-on-the-final-code), also those that were stopped.
+
+### The pause
+
+| | 200 callers connected, 100 moving, 20 divisions | 2,000 connected, 1,000 moving, 6 divisions |
+|---|---|---|
+| How long a caller who moves hears nothing | p50 417 ms, p99 488, worst 491 | p50 842 ms, p99 991, worst 1,021 |
+| How long one who stays hears nothing | p50 48 ms, p99 105, worst 106 | p50 351 ms, p99 513, worst 533 |
+| The same with nothing dividing | p50 17 ms, p99 51, worst 51 | p50 93 ms, p99 160, worst 162 |
+| How long the gate is shut | p50 399 ms, worst 459 | p50 593 ms, worst 614 |
+| | `e2e/pause.py 20`, the second of two runs, [`m21/pause-200.txt`](evidence/m21/pause-200.txt) | `e2e/pause.py 6 2000`, [`m21/pause-2000.txt`](evidence/m21/pause-2000.txt) |
+
+2,000 callers who ask without a pause are more than the machine's one processor keeps up with, so then those who stay wait long too. Both runs with 200 and the old code measured in turn are in [`pause.md`](pause.md#the-last-measurement).
+
+### The demo
+
+`make demo`: 2,000 players in 16 rooms, from 1 machine to 8 by itself ([`m21/demo.txt`](evidence/m21/demo.txt)). Ticks a second are the mean of ten seconds, as the players heard them.
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| One machine | 12.7 | 13.6 | 16.4 |
+| The eight it became | 30.5 | 30.1 | 30.0 |
+| The longest any player heard nothing | 1,638 ms | 1,756 ms | 1,629 ms |
+
+Nobody was cut off, and no room was split. The longest silence is longer than the 1,021 ms above, since those were measured with a small test server and not with the arena.
+
+### The rest
+
+| | |
+|---|---|
+| 1,000 divisions and retirements, four families at once | 800 connections and 727,019 short ones: none lost, none hanging, no wrong byte. Gate shut p50 565 ms, p99 920, worst 1,077, and the longest any caller heard nothing was 1.1 s. No division was called off. The server's disk stopped once, for 2.1 s, and no gate had to wait for all of it (`make soak`, [`m21/soak.txt`](evidence/m21/soak.txt)) |
+| Callers from outside: a runner of GitHub Actions, over the internet and raw TCP forwards | 100 connections, three divisions: none lost, none hanging, no wrong byte, longest silence 525 ms, gates shut for 356, 370 and 367 ms. All 100 begin with the same sequence numbers at both ends, both ways. So nothing in between ended TCP, and it was the callers' own connections that were divided (`e2e/outside.py`, the workflow `outside`, [`m21/outside.txt`](evidence/m21/outside.txt)) |
+| Sixteen rooms behind one port, with callers from outside the same way, who join while the machine divides three times | 240 players and at most 7,405 packets a second: longest silence 0.73 s. 320 and 9,844: 0.56 s. 1,060 and 14,667, which is more than the server lets out: 15.8 s. In all three no room was split, nobody was lost, and all short calls beside them were served. [`pause.md`](pause.md#rooms-with-callers-from-outside) has the table (`e2e/outside.py rooms`, [`m21/outside-rooms.txt`](evidence/m21/outside-rooms.txt)) |
+| Rooms behind one port, from 1 machine to 8 while 480 players join, three times in a row | no room was split, and nobody was lost. Newcomers waited for 1,034, 1,025 and 926 ms at most (`e2e/asked.py grow`, [`m21/asked-grow.txt`](evidence/m21/asked-grow.txt)). On a busy evening on `amoeba` it had failed once: they waited for 3,062 ms, and the test allows 2,000 |
+
+## Earlier, on `amoeba`
+
+26 December 2026, with the code of that day. The files are under `docs/evidence/`.
+
+### The pause
+
+| | 200 callers connected, 100 moving, 20 divisions | 2,000 connected, 1,000 moving, 6 divisions |
+|---|---|---|
+| How long a caller who moves hears nothing | p50 378 ms, p99 416, worst 418 | p50 851 ms, p99 990, worst 1,028 |
+| How long one who stays hears nothing | p50 49 ms, p99 65, worst 66 | p50 363 ms, p99 551, worst 568 |
+| The same with nothing dividing | p50 14 ms, p99 27, worst 27 | p50 107 ms, p99 151, worst 205 |
+| How long the gate is shut | p50 362 ms, worst 399 | p50 594 ms, worst 607 |
+| | `e2e/pause.py 20`, `m12/pause-200.txt` | `e2e/pause.py 6 2000`, `m12/pause-2000.txt` |
+
+Series differ, mostly in the tail. Three earlier ones had 433, 449 and 569 ms at worst for those who move with 200 connected, and 1,017, 1,029 and 1,075 with 2,000 (`m12/pause-with-open.txt`, `m10/pause.txt`, `m11/pause.txt`, `m12/pause-2000-earlier.txt`, `m7/2000-callers.txt`). The 569 are one of 20 divisions, in which virtax took 488 ms to start the machine instead of 276.
+
+### The rest
+
+| | |
+|---|---|
+| 1,000 divisions and retirements, four families at once | 800 connections and 749,000 short ones: none lost, none hanging, no wrong byte. Gate shut p50 687 ms, p99 1,359, worst 2,210. One division was called off after 5 s, while the server's disk stood still, and `make soak` counted that as a failure then. Since, up to 1 in 100 may be called off, and the number is always printed (`make soak`, `m12/soak.txt`) |
+| The arena, from 1 machine to 8 | 2,000 players, nobody cut off, in each of three runs with one room (`m8/demo.txt`) and three with 16, none of which was split (`make demo`, `m12/demo.txt`). The longest any player heard nothing in those three was 2,021, 1,702 and 1,731 ms. That is longer than the 1,028 above, which were measured with a small test server and not with the arena |
+| Eight rooms, from 1 machine to 8 while 480 players join | no tick in which a room was not whole. Gate shut 456 to 540 ms (`e2e/rooms.py grow`, `m12/e2e.txt`) |
+| Callers from outside: a runner of GitHub Actions, over the internet and raw TCP forwards | 100 connections, three divisions: none lost, none hanging, no wrong byte, longest silence 450 ms. All 100 begin with the same sequence numbers at both ends, both ways. So nothing in between ended TCP, and it was the callers' own connections that were divided (`e2e/outside.py`, the workflow `outside`, `m12/outside.txt`) |
+| Sixteen rooms behind one port, with callers from outside the same way | 1,060 players, 740 of whom joined while the machine divided three times, over 6 changes of the minute. No room was split, and nobody was lost. Of 3,701 short calls beside them all were served: p50 0.8 s, p99 4.0, slowest 47.6. The same calls to a program on the server itself, without a machine: 6 of 3,701 reset, p50 0.9 s, p99 3.0, slowest 5.2. The gates were shut for 0.6, 2.6 and 3.3 s, and the longest any player heard nothing was 27 s. The arena sends more than the server's way out passes, and [`docs/pause.md`](pause.md#what-is-left) says what that does (`e2e/outside.py rooms`, `m13/outside.txt`) |
+| The same with callers on the server itself | 37,001 of 37,001 short calls served, 100 a second: p50 6 ms, p99 18, slowest 1.4 s. The gates were shut for 771, 461 and 469 ms, and all 1,060 players played on (`e2e/asked.py minutes`, `m13/e2e.txt`) |
+| A Postgres with 8 writers and 40 readers, set up for it | 24 divisions, in each of which 20 readers moved: nobody lost, and the same rows in both halves afterwards. 2,512 reads a second in one half, 4,017 in two. The copy was 3 ms behind at p50 and 600 at worst (`e2e/postgres.py`, `m16/follow-1.txt`, `follow-2.txt`, `rates.txt`) |
+| One room with 50 players and 4,000 who watch, in a program that helps | 20.5 ticks a second in one machine, 30.0 in the four it became. Nobody lost. The longest a watcher heard nothing was 2.5 s, and a player 0.5 s (`e2e/watched.py 50 4000 3`, `m17/watched-4000.txt`) |
+| The model of the gate | 195,777 states, no broken connection (`make model`, `m12/model.txt`) |
+
+### The first demos
+
+The game wants to make 30 ticks a second. With 2,000 players one machine makes about 16, and the eight it becomes make about 30. Ticks a second that the players heard, in three runs (`make demo`, [`m8/demo.txt`](evidence/m8/demo.txt), 26 December 2026):
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| One machine | 16.58 | 15.30 | 16.25 |
+| The eight it became | 29.67 | 30.37 | 29.61 |
+
+Each of these is one second, and on one machine they go up and down. All players were in one room then, and it was split with the machine. The demo has 16 rooms now, none of them is split, and it takes the mean of ten seconds: 18.5, 16.3 and 15.1 on one machine in three runs, and 30.0, 30.0 and 30.2 on eight ([`m12/demo.txt`](evidence/m12/demo.txt)).
+
+### Rooms that are not split
+
+`e2e/rooms.py` shows it with the arena. In every tick a player is told how many are in the room, and the swarm counts the players from whose room somebody was missing. With eight rooms that are not named all 200 players are among them after one division. With the same rooms named it is nobody, from 1 machine to 8, while 480 players join ([`m14/apart.txt`](evidence/m14/apart.txt), [`m14/e2e.txt`](evidence/m14/e2e.txt)). The demo checks it too, with 16 rooms and 2,000 players.
+
+## Every run on the final code
+
+Of the measurements above, from the first one on. "Stopped" is by the [rule](../e2e/quiet.py): too much of the processors was missing. Those of 26 December came before the rule was written down.
+
+| When, UTC | Server | What | |
+|---|---|---|---|
+| 26 December, 23:47 | `amoeba` | `e2e/pause.py 6 2000` | went through. Slower than ever: those who moved 967 ms at p50, 1,349 at worst |
+| 23:49 | `amoeba` | `e2e/pause.py 20` | went through. Slower too: 491 and 676 |
+| 23:53 | `amoeba` | `make demo` | stopped by hand after three divisions: about half of the processors was missing. Nobody lost until then, longest silence 6.5 s |
+| 27 December, 00:46 | `amoeba` | `e2e/pause.py 20`, older code | stopped after 5 of 20 divisions |
+| 01:40 | `amoeba` | the same | stopped after 13 of 20 |
+| 02:31 to 02:51 | `amoeba-2` | `e2e/pause.py 20` four times and `6 2000` twice, older code and final code in turn | went through: [the last measurement](pause.md#the-last-measurement) |
+| 02:53, 02:55, 02:58 | `amoeba-2` | `make demo` | passed, three times |
+| 03:01, 03:02, 03:03 | `amoeba-2` | `e2e/asked.py grow` | passed, three times |
+| 03:05 | `amoeba-2` | `make soak` | passed |
+| 03:38 | `amoeba-2` | `e2e/outside.py 100`, callers from outside | passed |
+| 03:41 | `amoeba-2` | `e2e/outside.py rooms 80 160`, callers from outside | passed |
+| 03:50 | `amoeba-2` | the same with `96 224` | passed |
+| 04:00 | `amoeba-2` | the same with `320 740`, above what the server lets out | passed, with long silences |
+
+The runs on `amoeba` are in [`m21/busy.txt`](evidence/m21/busy.txt). The tests of the same code, `make check`, `make decide` and `e2e/all.sh`, are in [`m20`](evidence/README.md), with those that failed first. The soak failed on `amoeba` on the evening of 26 December, with the older code: [`pause.md`](pause.md#what-is-left) has that one.
+
+## Seeing the demo
+
+The page is at `http://127.0.0.1:8090` on the server. From your own computer: `ssh -L 8090:127.0.0.1:8090 -L 30000:ADDRESS:7000 SERVER`, with the address the demo prints, and open `http://127.0.0.1:8090/?player=30000`. Then you play too, and are the red grain. The connection that moves from machine to machine is then the one ssh opens on the server for you. To have your own moved, say `make demo DISH=ADDRESS:8090` with an address of the server that others reach, and open `http://ADDRESS:8090/?player=30000`. Whoever reaches that address then sees the page.

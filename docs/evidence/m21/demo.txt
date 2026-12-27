@@ -1,0 +1,82 @@
+# Three demos, one after the other: 2,000 players in 16 rooms, from 1 machine to 8. amoeba-2: 16 processors, 32 GiB, kernel 6.18.0-boxd6, virtax 0.1.21 with its pool in a file.
+
+# make demo, 27 December 2026 02:53 UTC, on amoeba-2, 16 processors, daemon of e6518f6, tests of e6518f6
+# 02:53:27 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+bash deploy/install.sh
+    Finished `release` profile [optimized] target(s) in 0.07s
+cargo build --release --target x86_64-unknown-linux-musl -p swarm
+    Finished `release` profile [optimized] target(s) in 0.05s
+python3 demo/demo.py 2000 
+ 12.107s  the arena is mch_ad18961708054c47e6f4, at 10.64.0.2, rooms at ports 7000 to 7015
+ 12.112s  a player from outside dials port 30000 of this server
+ 23.321s  2000 players are there: {"second": 11, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 304, "rate": 11.466009887899146, "wants": 30, "silence": 109}
+ 33.322s  one machine makes 12.7 ticks a second, and should make 30
+ 33.405s  mch_ad18961708054c47e6f4 is the first of a family at 10.64.0.2
+ 33.416s  the family of mch_ad18961708054c47e6f4 divides above 50% and shrinks below 10%, after 5 s, up to 8 members
+ 41.881s  2 machines with [1000, 1000] players; {"second": 29, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 304, "rate": 5.345042641356963, "wants": 30, "silence": 663}
+ 51.280s  3 machines with [1000, 500, 500] players; {"second": 39, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 304, "rate": 21.83313125806633, "wants": 30, "silence": 1357}
+ 59.631s  4 machines with [500, 500, 500, 500] players; {"second": 47, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 304, "rate": 16.244712109886994, "wants": 30, "silence": 1066}
+ 66.935s  5 machines with [500, 500, 500, 250, 250] players; {"second": 54, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 304, "rate": 26.040587842015498, "wants": 30, "silence": 425}
+ 75.241s  6 machines with [500, 500, 250, 250, 250, 250] players; {"second": 63, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 304, "rate": 24.679700196414743, "wants": 30, "silence": 1140}
+ 82.499s  7 machines with [500, 250, 250, 250, 250, 250, 250] players; {"second": 70, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 304, "rate": 24.510139275869324, "wants": 30, "silence": 887}
+ 89.662s  8 machines with [250, 250, 250, 250, 250, 250, 250, 250] players; {"second": 77, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 304, "rate": 27.286401196901362, "wants": 30, "silence": 453}
+130.430s  8 machines make 30.5 ticks a second; one made 12.7
+130.430s  the longest silence of any player since the first division: 1638 ms
+130.430s  pass: 8 machines, and nobody was cut off, nor a room split: {"second": 118, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 304, "rate": 30.898421556461297, "wants": 30, "silence": 160}
+130.782s  pass: each room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+# make demo, 27 December 2026 02:55 UTC, on amoeba-2, 16 processors, daemon of e6518f6, tests of e6518f6
+# 02:56:07 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+bash deploy/install.sh
+    Finished `release` profile [optimized] target(s) in 0.07s
+cargo build --release --target x86_64-unknown-linux-musl -p swarm
+    Finished `release` profile [optimized] target(s) in 0.06s
+python3 demo/demo.py 2000 
+ 13.033s  the arena is mch_5db397d2709d2d1c2839, at 10.64.0.2, rooms at ports 7000 to 7015
+ 13.038s  a player from outside dials port 30000 of this server
+ 24.247s  2000 players are there: {"second": 11, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 219, "rate": 16.06537086489743, "wants": 30, "silence": 90}
+ 34.249s  one machine makes 13.6 ticks a second, and should make 30
+ 34.328s  mch_5db397d2709d2d1c2839 is the first of a family at 10.64.0.2
+ 34.338s  the family of mch_5db397d2709d2d1c2839 divides above 50% and shrinks below 10%, after 5 s, up to 8 members
+ 42.736s  2 machines with [1000, 1000] players; {"second": 29, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 219, "rate": 4.989966588953305, "wants": 30, "silence": 695}
+ 51.141s  3 machines with [1000, 500, 500] players; {"second": 38, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 219, "rate": 17.92888934696611, "wants": 30, "silence": 1446}
+ 59.535s  4 machines with [500, 500, 500, 500] players; {"second": 46, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 219, "rate": 15.570440954027351, "wants": 30, "silence": 1077}
+ 67.920s  5 machines with [500, 500, 500, 250, 250] players; {"second": 54, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 219, "rate": 24.30048637509425, "wants": 30, "silence": 864}
+ 75.214s  6 machines with [500, 500, 250, 250, 250, 250] players; {"second": 62, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 219, "rate": 27.02308623998834, "wants": 30, "silence": 1122}
+ 82.529s  7 machines with [500, 250, 250, 250, 250, 250, 250] players; {"second": 69, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 219, "rate": 24.269910050566104, "wants": 30, "silence": 1078}
+ 89.819s  8 machines with [250, 250, 250, 250, 250, 250, 250, 250] players; {"second": 76, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 219, "rate": 24.57327322641044, "wants": 30, "silence": 915}
+130.605s  8 machines make 30.1 ticks a second; one made 13.6
+130.605s  the longest silence of any player since the first division: 1756 ms
+130.605s  pass: 8 machines, and nobody was cut off, nor a room split: {"second": 117, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 219, "rate": 30.275287757553425, "wants": 30, "silence": 104}
+130.994s  pass: each room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+# make demo, 27 December 2026 02:58 UTC, on amoeba-2, 16 processors, daemon of e6518f6, tests of e6518f6
+# 02:58:46 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+bash deploy/install.sh
+    Finished `release` profile [optimized] target(s) in 0.07s
+cargo build --release --target x86_64-unknown-linux-musl -p swarm
+    Finished `release` profile [optimized] target(s) in 0.06s
+python3 demo/demo.py 2000 
+ 15.686s  the arena is mch_0c306d9c49263a88fa4b, at 10.64.0.2, rooms at ports 7000 to 7015
+ 15.690s  a player from outside dials port 30000 of this server
+ 26.899s  2000 players are there: {"second": 11, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 189, "rate": 15.180694881933475, "wants": 30, "silence": 94}
+ 36.901s  one machine makes 16.4 ticks a second, and should make 30
+ 37.005s  mch_0c306d9c49263a88fa4b is the first of a family at 10.64.0.2
+ 37.013s  the family of mch_0c306d9c49263a88fa4b divides above 50% and shrinks below 10%, after 5 s, up to 8 members
+ 45.278s  2 machines with [1000, 1000] players; {"second": 29, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 189, "rate": 3.7588006916325316, "wants": 30, "silence": 836}
+ 53.641s  3 machines with [1000, 500, 500] players; {"second": 37, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 189, "rate": 22.056185978312737, "wants": 30, "silence": 556}
+ 62.028s  4 machines with [500, 500, 500, 500] players; {"second": 46, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 189, "rate": 17.969310386360426, "wants": 30, "silence": 1358}
+ 69.309s  5 machines with [500, 500, 500, 250, 250] players; {"second": 53, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 189, "rate": 25.302529943545437, "wants": 30, "silence": 724}
+ 77.625s  6 machines with [500, 500, 250, 250, 250, 250] players; {"second": 61, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 189, "rate": 24.669813582966132, "wants": 30, "silence": 859}
+ 84.926s  7 machines with [500, 250, 250, 250, 250, 250, 250] players; {"second": 69, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 189, "rate": 26.11572648365804, "wants": 30, "silence": 1284}
+ 92.243s  8 machines with [250, 250, 250, 250, 250, 250, 250, 250] players; {"second": 76, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 189, "rate": 24.667984153009712, "wants": 30, "silence": 976}
+133.096s  8 machines make 30.0 ticks a second; one made 16.4
+133.096s  the longest silence of any player since the first division: 1629 ms
+133.096s  pass: 8 machines, and nobody was cut off, nor a room split: {"second": 117, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 189, "rate": 29.533276905224, "wants": 30, "silence": 102}
+133.439s  pass: each room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be

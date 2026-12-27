@@ -52,6 +52,19 @@ A division goes through these steps. Each is there because of what happens witho
 
 Up to the opening a division can be called off: nothing reached either end of the moving connections since the gate was shut, so the mother carries on with all of them, and hears what the callers said meanwhile. From the opening on there is no way back, for each connection by itself.
 
+### Without a step
+
+Measured on virtax by leaving the step out, with 60 connections that talk and 20 that are silent, 40 of which move (`e2e/by-hand.py --skip STEP`, [`virtax-notes.md`](virtax-notes.md#the-steps-left-out-on-real-virtax)). *Open* was measured by itself, with a daemon that throws away what was held, over 20 divisions with 200 connected.
+
+| Step | Left out |
+|---|---|
+| **Gate.** Packets of the moving connections are stopped, both ways, and held. | 30 of 30 that talk heard nothing more until the test ended, 20 seconds later: they had heard answers the daughter does not know she gave |
+| **Capture** the mother, and start the daughter from the point. | |
+| **Address.** The daughter wakes up holding the family's address. | the same 30 hear nothing more, and the 10 silent ones get no answer |
+| **ARP rule.** She asks for hardware addresses in her own name. | the same: virtax refuses her questions as forged, and she never sends a packet |
+| **Open.** The moving connections are hers from here on, and what was held is passed on. | callers wait for their own retransmission timer: their answer comes after 415 ms at p50, not 367. Their longest silence hardly differs: 467 ms at worst, not 433 ([`docs/pause.md`](pause.md#opening-by-itself)) |
+| **Reap.** Each half's copies of the other's connections are made to speak, and reset. | callers notice nothing, and 10 dead connections stay in each half |
+
 ### What becomes of a packet
 
 Two programs decide this at each member's tap (`bpf/amoeba.bpf.c`; `make decide` tries every line of it). What a line leaves to virtax, virtax's own program judges next. Callers' packets all come in at the tap of the first machine, the *door*.
