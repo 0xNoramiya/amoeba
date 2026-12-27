@@ -11,6 +11,8 @@
   silent     a member's guest service does not answer while another divides, and newcomers do not wait for it, not even from a port she had a caller at. It needs the guest service of e2e/unreachable.py
   isolate    one caller is taken out of their group, and the others stay together
   before     1,700 callers have come and gone when the family is adopted, and come again from the same ports: some during a division, some after it, and all when the kernel, which remembers a closed connection for a minute, is about to forget them. A daughter does so later than her mother
+  turn       newcomers are answered by one who is not the one furthest behind, as when two clocks are too close to tell. Then the
+             minute turns for her, and not yet for those who have the groups: they refuse a cookie of a minute to come
   minutes    three divisions in six minutes, with newcomers all the while: a cookie holds the minute it was made in
 """
 import sys, time
@@ -27,7 +29,7 @@ def until(wait, sees):
 with Arena('asked-' + what, ROOMS, by_name=True) as lab:
     def words(*w): return [json.loads(l) for l in inside(lab.outside, 'node', '/words.mjs', lab.address, '8080', *map(str, w)).splitlines()]
     def going(*w): return subprocess.Popen(['vx', 'machine', 'exec', lab.outside, '--', 'node', '/words.mjs', lab.address, '8080', *map(str, w)], stdout=subprocess.PIPE, text=True)
-    def sums(it, slowest): it = json.loads(it.communicate()[0]); lab.is_('every call was served', it['served'] == it['calls'] > 0 and it['slowest'] < slowest, {k: it[k] for k in ('calls', 'served', 'p50', 'p99', 'slowest', 'failed')})
+    def sums(it, slowest): it = json.loads(it.communicate()[0]); lab.is_('every call was served', it['served'] == it['calls'] > 0 and it['slowest'] < slowest, {k: it[k] for k in ('calls', 'served', 'p50', 'p99', 'slowest', 'failed')}); return it['calls']
     def adopt(): say(amoeba('adopt', lab.mother, '--port', '7000', '--port', '8080', '--group-by', BY))
     def whole(swarm, more=''): time.sleep(2.5); lab.is_('every room is whole' + more, swarm.well(), swarm.last)
     def places(many=ROOMS, rooms=None):
@@ -113,11 +115,14 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         lab.is_('and of many at once hardly fewer than it does alone', them['at once']['served'] > 0.9 * alone['served'], {'alone': alone, 'now': them['at once']})
         lab.is_('no packet was damaged', count('damaged') == 0)
     if what == 'before':
-        gone = lambda: sum(l.split()[3] == '06' for l in inside(lab.mother, 'sh', '-c', 'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != asks ] || cat $p/net/tcp; done | sort -u').splitlines() if ':' in l)
-        come = lambda *w: sums(going('steady', *w), 1000); come(50, 2, 0, 12000); start = time.monotonic(); come(400, 4, 0, 14000); lab.is_('she remembers them', (many := gone()) >= 1700, many)
+        gone = lambda: len({tuple(l.split()[1:3]) for l in inside(lab.mother, 'sh', '-c', 'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != asks ] || cat $p/net/tcp; done | sort -u').splitlines() if ':' in l and l.split()[3] == '06'})
+        come = lambda *w: sums(going('steady', *w), 1000); made = come(50, 2, 0, 12000); start = time.monotonic(); made += come(400, 4, 0, 14000); lab.is_('she remembers every call that was made', (many := gone()) == made == 1700, f'{many} of {made}')
         # Some come while she is made to forget them. Whoever is not heard then dials again after a second.
-        adopt(); them = going('steady', 200, 5, 0, 14000); time.sleep(1); d = divided(lab.mother); sums(them, 2500); say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps'])); lab.is_('she remembers them no more', (many := gone()) == 0, many)
-        come(50, 2, 0, 12000); time.sleep(max(0, start + 58 - time.monotonic())); come(180, 8.5, 0, 14000)
+        # Their calls are over in a few milliseconds. If just one was open when she is looked at, she would have one group, and
+        # one is not divided. So somebody stays in each of two rooms.
+        adopt(); two = Swarm(lab, 2, '--rooms', '2'); two.all_there()
+        them = going('steady', 200, 5, 0, 14000); time.sleep(1); d = divided(lab.mother, 1); sums(them, 2500); say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps'])); lab.is_('she remembers them no more', (many := gone()) == 0, many)
+        come(50, 2, 0, 12000); time.sleep(max(0, start + 58 - time.monotonic())); come(180, 8.5, 0, 14000); whole(two)
     if what == 'silent':
         adopt(); d, _ = [divided(lab.mother)['daughter'] for _ in range(2)]; silence(d, True)
         steady = going('steady', 50, 8, 0, 12000); time.sleep(2); divided(lab.mother); sums(steady, 3500)
@@ -130,6 +135,21 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         lab.is_('one caller is moved', it['moved'] == 1 and it['strays_left'] == 0 and lab.hers(it['daughter']) == {port}, {k: it[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')}); time.sleep(2.5)
         lab.is_('they play on', one.well(), one.last); whole(first); more = Swarm(lab, 160, '--seats', str(SEATS + 10)); more.all_there(); whole(more, ', newcomers included'); lab.is_('nobody comes to the one who is isolated', lab.hers(it['daughter']) == {port})
         d = divided(lab.mother); whole(first); whole(more, ' after a division'); lab.is_('and still not', lab.hers(it['daughter']) == {port} and d['moved'] == 240)
+    if what == 'turn':
+        def turns(m):
+            """When the minute in her cookies turns next, by our clock. Her kernel counts it in jiffies, and there are 1,000 in a second."""
+            looks = []
+            for _ in range(5): t = time.monotonic(); it = inside(m, 'grep', '-m1', '^jiffies', '/proc/timer_list'); looks.append((time.monotonic() - t, t, int(it.split()[1])))
+            took, t, it = min(looks); return t + took / 2 + (60000 - it % 60000) / 1000
+        def refused(m): names, values = (l.split() for l in inside(m, 'grep', '^TcpExt', '/proc/net/netstat').splitlines()); return int(values[names.index('SyncookiesFailed')])
+        adopt(); hers = [divided(lab.mother)['daughter'] for _ in range(2)]; tap = {it['machine']: it['tap'] for it in lab.family()['family']['members']}
+        due = turns(lab.mother); due += 60 * (due - time.monotonic() < 5); time.sleep(due - time.monotonic() - 3); due = turns(lab.mother); behind = {m: turns(m) - due for m in hers}
+        lab.is_('the minute turns for her first', min(behind.values()) > 0.03, {m: f'{it * 1000:.0f} ms later' for m, it in behind.items()}); was = {m: refused(m) for m in hers}
+        # The daemon puts it right in its next round, so this is said again until the minute has turned for her.
+        octets = lambda taps: [str(b) for it in taps for b in it.to_bytes(4, 'little')]; order = octets(([tap[m] for m in [lab.mother, *hers]] + [0] * 32)[:32])
+        steady = going('steady', 400, 5); time.sleep(max(0, due - time.monotonic() - 0.15))
+        while time.monotonic() < due + min(behind.values()): sh('sudo', 'bpftool', 'map', 'update', 'pinned', '/sys/fs/bpf/amoeba/HEARING', 'key', *octets([tap[lab.mother]]), 'value', *order)
+        sums(steady, 3500); it = {m: refused(m) - was[m] for m in hers}; lab.is_('and they did refuse some at first', max(it.values()) > 0, it)
     if what == 'minutes':
         adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first); start, FOR = time.time(), 370
         # 740 players who come one after the other and stay, and 100 calls a second to a server at the other port.

@@ -1,0 +1,52 @@
+# `asked turn`, 27 December 2026, 15:44 to 15:47 UTC, on amoeba: 8 processors, virtax 0.1.23, rules 12. For the time around the minute the test has
+# a member answer newcomers whose clock is ahead of the others. It was written after `asked grow` lost one of 480 newcomers on a quiet server.
+
+== python3 e2e/asked.py turn, with the daemon of af3b4d0
+ 12.955s  the arena is mch_f1e5d18c5c437d17028d, at 10.64.0.2, rooms by their names at port 7000
+ 13.041s  mch_f1e5d18c5c437d17028d is the first of a family at 10.64.0.2
+ 14.665s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 599.9920450000001}
+ 16.323s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 484.9457589999999}
+ 20.804s  pass: the minute turns for her first: {'mch_5aaf223554545a713e54': '346 ms later', 'mch_035b80208557d82f7dfd': '164 ms later'}
+ 26.686s  FAIL: every call was served: {'calls': 2000, 'served': 1956, 'p50': 7, 'p99': 378, 'slowest': 709, 'failed': [{'way': 'steady', 'port': 34726, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 3, 'at': 1798386318855}, {'way': 'steady', 'port': 34724, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 7, 'at': 1798386318853}, {'way': 'steady', 'port': 34742, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 3, 'at': 1798386318861}, {'way': 'steady', 'port': 34752, 'first': '', 'bytes': 0, 'again'
+ 26.705s  pass: and they did refuse some at first: {'mch_5aaf223554545a713e54': 692, 'mch_035b80208557d82f7dfd': 685}
+1 failed
+
+== python3 e2e/asked.py turn, with the daemon of af3b4d0
+ 11.837s  the arena is mch_db411cd7a9e0ab6ba128, at 10.64.0.2, rooms by their names at port 7000
+ 11.949s  mch_db411cd7a9e0ab6ba128 is the first of a family at 10.64.0.2
+ 13.136s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 423.102108}
+ 14.260s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 409.24592}
+ 20.444s  pass: the minute turns for her first: {'mch_f9b228024775fd450f77': '162 ms later', 'mch_7995da76c4c404c3418e': '163 ms later'}
+ 25.956s  FAIL: every call was served: {'calls': 2000, 'served': 1972, 'p50': 7, 'p99': 378, 'slowest': 412, 'failed': [{'way': 'steady', 'port': 51746, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 5, 'at': 1798386345990}, {'way': 'steady', 'port': 51744, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 23, 'at': 1798386345987}, {'way': 'steady', 'port': 51760, 'first': '', 'bytes': 0, 'again': None, 'end': 'ECONNRESET', 'ms': 17, 'at': 1798386345998}, {'way': 'steady', 'port': 51796, 'first': '', 'bytes': 0, 'agai
+ 25.975s  pass: and they did refuse some at first: {'mch_f9b228024775fd450f77': 609, 'mch_7995da76c4c404c3418e': 693}
+1 failed
+
+== python3 e2e/asked.py turn, with the repair
+ 13.544s  the arena is mch_941ba3c4abd6c58491fb, at 10.64.0.2, rooms by their names at port 7000
+ 13.637s  mch_941ba3c4abd6c58491fb is the first of a family at 10.64.0.2
+ 14.862s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 431.55481}
+ 16.047s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 378.640518}
+ 21.703s  pass: the minute turns for her first: {'mch_53c7d48b5b299cde20dd': '164 ms later', 'mch_2e59c4c8e802e14230c2': '159 ms later'}
+ 27.450s  pass: every call was served: {'calls': 2000, 'served': 2000, 'p50': 6, 'p99': 371, 'slowest': 452, 'failed': []}
+ 27.468s  pass: and they did refuse some at first: {'mch_53c7d48b5b299cde20dd': 709, 'mch_2e59c4c8e802e14230c2': 756}
+pass
+
+== python3 e2e/asked.py turn, with the repair
+ 11.799s  the arena is mch_d5f2489302872a85e3a1, at 10.64.0.2, rooms by their names at port 7000
+ 11.883s  mch_d5f2489302872a85e3a1 is the first of a family at 10.64.0.2
+ 13.097s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 501.17736}
+ 14.106s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 373.256363}
+ 20.133s  pass: the minute turns for her first: {'mch_71f81984529c2512d88d': '179 ms later', 'mch_042b047a1d3a017f7aac': '148 ms later'}
+ 25.725s  pass: every call was served: {'calls': 2000, 'served': 2000, 'p50': 6, 'p99': 368, 'slowest': 443, 'failed': []}
+ 25.738s  pass: and they did refuse some at first: {'mch_71f81984529c2512d88d': 675, 'mch_042b047a1d3a017f7aac': 706}
+pass
+
+== python3 e2e/asked.py turn, with the repair
+ 11.810s  the arena is mch_cf509fb27c82ab0f979e, at 10.64.0.2, rooms by their names at port 7000
+ 11.930s  mch_cf509fb27c82ab0f979e is the first of a family at 10.64.0.2
+ 13.127s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 395.347094}
+ 14.209s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 406.430053}
+ 19.984s  pass: the minute turns for her first: {'mch_ec1b7c30c57c2d323ac5': '154 ms later', 'mch_ae7fa2edf1d31e6850e1': '147 ms later'}
+ 25.628s  pass: every call was served: {'calls': 2000, 'served': 2000, 'p50': 6, 'p99': 282, 'slowest': 393, 'failed': []}
+ 25.645s  pass: and they did refuse some at first: {'mch_ec1b7c30c57c2d323ac5': 753, 'mch_ae7fa2edf1d31e6850e1': 691}
+pass
