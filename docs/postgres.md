@@ -27,7 +27,8 @@ sudo amoeba adopt MACHINE --net eth0 --pin 6432 --group 6433 --group 6434 --grou
 |---|---|---|
 | `before` | the first machine | makes a logical slot for this division. Then `PAUSE` on the writers' PgBouncer: it waits until their transactions have ended, and holds back what they say next |
 | the cut | | as in every division. Half of the readers' groups go to the daughter |
-| `after` | the first machine | `RESUME`. Writers go on. If the division was called off, the slot is dropped |
+| `captured` | the first machine | `RESUME`. Writers go on while the daughter is started. She has their PgBouncer as it was, paused, until she ends it |
+| `after` | the first machine | `RESUME` once more, if the command before it did not run or failed. If the division was called off, the slot is dropped |
 | `settled` | the daughter | ends her copy of the writers' PgBouncer, refuses writes, finds the cut, drops her copies of the slots, and subscribes from the cut on, with `copy_data = false` and `create_slot = false` |
 | `gone` | the first machine | the daughter has retired or died: her slot is dropped, or the log would fill the disk |
 

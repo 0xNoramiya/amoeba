@@ -8,6 +8,7 @@ Everybody in one room, players bump into each other, and paint tiles in the colo
 ```sh
 vx machine create DISK --net eth0=NETWORK --net eth1=SECOND --service amoeba --config 'amoeba={
   "before_division": {"command": ["/bin/sh", "-c", "rm -f /run/stands; touch /run/still; until [ -e /run/stands ]; do sleep 0.01; done"], "seconds": 2},
+  "after_capture":   {"command": ["/bin/rm", "-f", "/run/still"]},
   "after_division":  {"command": ["/bin/rm", "-f", "/run/still"]}}' -- node /one-world.js 7000 7300
 sudo amoeba adopt MACHINE --net eth0 --port 7000
 sudo amoeba divide MACHINE
