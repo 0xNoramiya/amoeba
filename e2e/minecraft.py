@@ -23,6 +23,8 @@ if what not in ('ports', 'door', 'point', 'join'): sys.exit(f'no such test: {wha
 PERSON = os.environ.get('MINECRAFT_NAME', '')
 # What each server may have as its heap, in MiB. An eighth is for what is new, which Java goes through again and again.
 HEAP = int(os.environ.get('HEAP', '768'))
+# How many MB a second the server's disk writes at most, from the order to divide on. 0 for as many as it can.
+SLOW = int(os.environ.get('SLOW', '0'))
 if what == 'join':
     if not re.fullmatch(r'\w{3,16}', PERSON): sys.exit('MINECRAFT_NAME has to be the name of the one who may come in')
     WORLDS = {'yours': 25601, 'theirs': 25602}
@@ -160,14 +162,23 @@ with Minecraft('minecraft-' + what) as lab:
     if ANIMALS: lab.load()
     if what == 'point':
         lab.memory()
-        time.sleep(30); since = lab.said()['second'] - 25; began = time.time(); point = lab.made('machine', 'capture', lab.mother); vx('point', 'wait', point, timeout=600); ready = time.time(); time.sleep(43)
+        time.sleep(30); since = lab.said()['second'] - 25; 
+        with slow_disk(SLOW): began = time.time(); point = lab.made('machine', 'capture', lab.mother); vx('point', 'wait', point, timeout=600); ready = time.time(); time.sleep(43)
         rows = lab.said(since); lab.cut_off(rows, began, lab.mother); ended = {it: rows[-1]['worlds'][it]['ended'] for it in WORLDS}
         lab.pace(rows, ('before it', began - 10, began), ('while it is written down', began, ready), *lab.after(ready)); lab.is_('nobody was cut off', not any(ended.values()), ended); sys.exit(lab.end())
     alone = lab.play('one machine', 15); before = lab.build('one machine'); lab.memory()
-    left = {it: lab.left(lab.mother, it) for it in WORLDS}; since = lab.said()['second']; began = time.time(); d = amoeba('divide', lab.mother); lab.is_('two worlds go and two stay, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
-    say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); time.sleep(3); rows = lab.said(since)
-    say(f"the longest any player heard nothing, ms: {', '.join(f'{it} {max(row['worlds'][it]['silence'] for row in rows)}' for it in WORLDS)}")
-    lab.owed(d['daughter']); time.sleep(max(0, began + sum(ms for _, ms in d['steps']) / 1000 + 42 - time.time())); lab.divided(lab.said(since), began, d['steps'])
+    with slow_disk(SLOW):
+        left = {it: lab.left(lab.mother, it) for it in WORLDS}; since = lab.said()['second']; began = time.time(); d = amoeba('divide', lab.mother, check=False)
+        if isinstance(d, str):
+            # The disk was too slow for her. Then they have to go on as if nobody had asked.
+            say(f'after {time.time() - began:.1f} s: {d}'); lab.is_('it says why there is no division', 'MB' in d and '--written-within' in d); after = lab.play('one machine, after that', 40); rows = lab.said(since)
+            say(f'ticks a second: {alone:.1f} before, {after:.1f} after'); lab.is_('the worlds are as fast as before', after > 0.8 * alone); ended = {it: rows[-1]['worlds'][it]['ended'] for it in WORLDS}; lab.is_('nobody was cut off', not any(ended.values()), ended); sys.exit(lab.end())
+        lab.is_('two worlds go and two stay, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
+        say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); time.sleep(3); rows = lab.said(since)
+        say(f"the longest any player heard nothing, ms: {', '.join(f'{it} {max(row['worlds'][it]['silence'] for row in rows)}' for it in WORLDS)}")
+        lab.owed(d['daughter']); time.sleep(max(0, began + sum(ms for _, ms in d['steps']) / 1000 + 42 - time.time())); lab.divided(lab.said(since), began, d['steps'])
+    ended = {it: world['ended'] for it, world in lab.said()['worlds'].items()}; lab.is_('nobody was cut off', not any(ended.values()), {it: len(them) for it, them in ended.items()})
+    if any(ended.values()): sys.exit(lab.end())
     if ANIMALS:
         # The game itself stops a world that has had no players for a minute. Until then each half still has the work of all four.
         both = lab.play('two machines, while the copies nobody is in still go on', 12); say(f'ticks a second: {both:.1f}'); t = time.monotonic()

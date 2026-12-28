@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """What the tests against the virtax on this server share. All a test makes carries the label amoeba.family=NAME, so tests
 with different names can run side by side, and each cleans up after itself."""
-import itertools, json, os, re, socket, subprocess, sys, threading, time, signal
+import contextlib, itertools, json, os, re, socket, subprocess, sys, threading, time, signal
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 T0 = time.monotonic(); PUBLIC = os.environ['VIRTAX_API'].partition(':')[0]
 # Docker's own images where Docker publishes them a second time. Docker Hub gives 100 an hour to whoever has no account,
@@ -60,6 +60,16 @@ def at_the_gate(m, step='gate'):
         if re.match(rf' *({step}:|divided|called off)', line): break
     log.stdout.close(); return it
 
+@contextlib.contextmanager
+def slow_disk(much):
+    """The disk virtax's pool is on writes `much` MB a second at most, for virtax's storage server and for our daemon, as long as this lasts. None for no limit."""
+    def limit(to):
+        for unit in 'virtax-storage', 'amoeba': sh('sudo', 'systemctl', 'set-property', '--runtime', unit, f'IOWriteBandwidthMax={to}')
+    if not much: yield; return
+    limit(f'/var/lib/virtax {much}M')
+    try: say(f'from here on the disk writes {much} MB a second at most'); yield
+    finally: limit('')
+
 def silence(m, silent):
     """Has a machine's guest service answer nobody, or go on. For that it has to be the one of e2e/unreachable.sh."""
     inside(m, *(['touch', '/silence'] if silent else ['rm', '/silence'])); t = time.monotonic()
@@ -84,9 +94,9 @@ class Said:
 
 class Lab:
     """A mother with rig/server in her, and a machine with callers and what the mother calls herself. `holds` is how many
-    MiB of memory the server fills, `given` what else vx is told when it makes the mother, `two_nets`
+    MiB of memory the server fills, `limit` how many seconds it may take to go through it, `given` what else vx is told when it makes the mother, `two_nets`
     whether she has a second one."""
-    def __init__(self, name, memory=None, work=0, holds=0, given=(), two_nets=False):
+    def __init__(self, name, memory=None, work=0, holds=0, limit=0, given=(), two_nets=False):
         self.name, self.label, self.bad = name, ['--label', f'amoeba.family={name}'], 0; self.clean()
         self.network = self.made('network', 'create'); first = self.made('disk', 'from-image', BUSYBOX); vx('disk', 'wait', first)
         second = self.made('disk', 'copy', first); vx('disk', 'wait', second); net = ['--net', f'eth0={self.network}']
@@ -95,7 +105,7 @@ class Lab:
         self.outside = self.made('machine', 'create', second, '--name', 'callers', *net, '--', 'sleep', '86400')
         for m in (self.mother, self.outside): vx('machine', 'wait', m, 'running')
         write(self.mother, 'rig/server', 'rig/bulk'); write(self.outside, 'rig/callers', 'rig/upstream', 'rig/bulk', 'rig/toobig')
-        self.address = address(self.mother); self.up = Said(self.outside, '/upstream'); inside(self.mother, 'sh', '-c', f'echo {address(self.outside)} {work} {holds} > /go')
+        self.address = address(self.mother); self.up = Said(self.outside, '/upstream'); inside(self.mother, 'sh', '-c', f'echo {address(self.outside)} {work} {holds} {limit or ""} > /go')
         while ':1B58 ' not in inside(self.mother, 'cat', '/proc/net/tcp'): time.sleep(0.05)
         say(f'mother {self.mother} at {self.address}, callers {self.outside}')
     def __enter__(self): return self
