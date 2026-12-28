@@ -44,6 +44,8 @@ pub struct Tended {
     pub asked: HashMap<Flow, u64>,
     /// How far behind ours each member's clock is, by her tap.
     pub clocks: HashMap<u32, Clock>,
+    /// Whose clock is too far behind those of the others for newcomers to get to her.
+    pub left: BTreeSet<u32>,
     /// When it changed who answers newcomers, and who did until then, by her tap. The oldest first.
     answered: Vec<(Instant, u32)>,
     /// Who did not answer at the last look.
@@ -366,7 +368,8 @@ impl Daemon {
             programs.forget(flow)?;
         }
         let apart: BTreeSet<u32> = family.members.iter().filter(|it| it.isolated).map(|it| it.tap).collect();
-        let answered = looks.iter().filter(|it| !it.leaving && !apart.contains(&it.tap) && it.callers != usize::MAX);
+        let takes = |it: &&Look| !it.leaving && !apart.contains(&it.tap) && !tended.left.contains(&it.tap);
+        let answered = looks.iter().filter(takes).filter(|it| it.callers != usize::MAX);
         let mut homes: Vec<Home> =
             answered.map(|look| Home { tap: look.tap, callers: look.callers.try_into().unwrap_or(u32::MAX) }).collect();
         if homes.is_empty() {
