@@ -1,0 +1,63 @@
+# python3 e2e/asked.py hibernated, with the daemon of v0.4.0 (1c94634), on amoeba, 8 processors, virtax 0.1.24, 28 December 2026 UTC. The host was often busy, and it was not waited for a quiet one: this asks whether something works
+# The test at its first two stages: it asked for a second where it says two seconds now.
+
+== 11:31, exit 1
+# 11:30:25 UTC, 6 of 8 processors kept busy for 20 s: 0.4% of the time was missing, quiet
+ 13.724s  the arena is mch_69e107e220fc58ffda2a, at 10.64.0.2, rooms by their names at port 7000
+ 13.819s  mch_69e107e220fc58ffda2a is the first of a family at 10.64.0.2
+ 18.521s  pass: every room is whole: {'second': 4, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 67, 'rate': 30.005504479791313, 'wants': 30, 'silence': 42}
+ 20.533s  pass: a division in whole rooms, and no stray is left: {'moved': 160, 'stayed': 160, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 459.563191}
+ 23.033s  pass: every room is whole: {'second': 9, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 67, 'rate': 29.99235257735926, 'wants': 30, 'silence': 57}
+ 23.213s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+104.958s  she stood still for 70.5 s, and her clock is 70.4 s further behind than before
+144.250s  pass: all have dialed: 2400
+144.251s  FAIL: whoever wants a room of the others is served within a second, all the while: 1200, not served 0 {}, the last 38 ms after they should have been
+144.251s  pass: whoever wanted one of hers before is served: 90, not served 0 {}, the last -975 ms after they should have been
+144.251s  pass: whoever dialed for one of hers while she stood still is served within five seconds once she goes on: 715, not served 0 {}, the last -5009 ms after they should have been
+144.251s  pass: whoever does in the five seconds after it is served within five: 49, not served 0 {}, the last -4995 ms after they should have been
+144.252s  pass: and from then on within one: 346, not served 0 {}, the last -989 ms after they should have been
+146.752s  FAIL: every room is whole, and nobody was cut off: {'second': 132, 'players': 160, 'lost': 160, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 67, 'rate': 29.99731428045784, 'wants': 30, 'silence': 37}
+146.787s  FAIL: she is still a member: ['mch_69e107e220fc58ffda2a']
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_98b670b9fe789d4dbce0
+3 failed
+# exit 1. Of 8 processors 0.02 were missing on average, 0.02 over the worst minute. 0.96 may be
+
+== 12:19, exit 1
+# 12:12:53 UTC, 6 of 8 processors kept busy for 20 s: 9.8% of the time was missing, busy
+# 12:13:33 UTC, 6 of 8 processors kept busy for 20 s: 6.6% of the time was missing, busy
+# 12:14:13 UTC, 6 of 8 processors kept busy for 20 s: 2.2% of the time was missing, quiet
+ 17.604s  the arena is mch_9369c3da60d0aa7c54be, at 10.64.0.2, rooms by their names at port 7000
+ 17.728s  mch_9369c3da60d0aa7c54be is the first of a family at 10.64.0.2
+ 22.432s  pass: every room is whole: {'second': 4, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 47, 'rate': 30.357523116656324, 'wants': 30, 'silence': 46}
+ 25.506s  pass: a division in whole rooms, and no stray is left: {'moved': 160, 'stayed': 160, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 626.860525}
+ 28.006s  pass: every room is whole: {'second': 10, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 47, 'rate': 30.203591555881694, 'wants': 30, 'silence': 40}
+ 28.006s  a daughter hibernates
+ 28.198s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+110.410s  she stood still for 70.6 s, and her clock is 70.5 s further behind than before
+149.530s  pass: all have dialed: 2400
+149.531s  FAIL: whoever wants a room of the others is served within a second, all the while: 1200, not served 0 {}, the last 66 ms after they should have been, 4 too late
+149.531s    dialed 0.01 s after she stood still, answered 1033 ms and over 1035 ms later
+149.531s    dialed 0.17 s after she stood still, answered 1011 ms and over 1015 ms later
+149.531s    dialed 0.11 s after she stood still, answered 1062 ms and over 1066 ms later
+149.531s    dialed 0.26 s after she stood still, answered 1038 ms and over 1041 ms later
+149.531s  pass: whoever wanted one of hers before is served: 90, not served 0 {}, the last -971 ms after they should have been, 0 too late
+149.531s  pass: whoever dialed for one of hers while she stood still is served within five seconds once she goes on: 715, not served 0 {}, the last -5094 ms after they should have been, 0 too late
+149.532s  pass: whoever does in the five seconds after it is served within five: 50, not served 0 {}, the last -4985 ms after they should have been, 0 too late
+149.532s  pass: and from then on within one: 345, not served 0 {}, the last -981 ms after they should have been, 0 too late
+152.032s  FAIL: every room is whole, and nobody was cut off: {'second': 134, 'players': 160, 'lost': 160, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 47, 'rate': 29.9945085453865, 'wants': 30, 'silence': 38}
+152.061s  FAIL: she is still a member: ['mch_9369c3da60d0aa7c54be']
+152.061s  the first machine hibernates
+152.088s  FAIL: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1]
+234.747s  she stood still for 72.0 s, and her clock is 70.5 s further behind than before
+299.318s  pass: all have dialed: 2400
+299.319s  pass: whoever wanted one of hers before is served: 90, not served 0 {}, the last -992 ms after they should have been, 0 too late
+299.320s  FAIL: whoever dialed for one of hers while she stood still is served within five seconds once she goes on: 729, not served 24 {'ETIMEDOUT': 24}, the last -5077 ms after they should have been, 0 too late
+299.320s  pass: whoever does in the five seconds after it is served within five: 51, not served 0 {}, the last -4961 ms after they should have been, 0 too late
+299.320s  pass: and from then on within one: 330, not served 0 {}, the last -980 ms after they should have been, 0 too late
+301.821s  FAIL: every room is whole, and nobody was cut off: {'second': 284, 'players': 160, 'lost': 160, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 47, 'rate': 29.997533242846373, 'wants': 30, 'silence': 39}
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_2c4df0a6cdcfe3f95413
+amoeba family mch_9369c3da60d0aa7c54be: amoeba: mch_9369c3da60d0aa7c54be belongs to no family: amoeba adopt mch_9369c3da60d0aa7c54be --port PORT
+
+# exit 1. Of 8 processors 0.26 were missing on average, 0.53 over the worst minute. 0.96 may be
