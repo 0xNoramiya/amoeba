@@ -59,7 +59,7 @@ with Lab('disk-' + what, memory='1GiB', holds=HOLDS, limit=600, given=('--cpus',
         inside(lab.mother, 'sh', '-c', 'echo 600 > /limit'); time.sleep(1); since = sh('date', '+%F %T').strip()
         with slow_disk(25): d, members = ordered('--written-within', '120')
         lab.is_('it is given up, and it says why', isinstance(d, str) and 'changes so much' in d, d if isinstance(d, str) else d['moved']); lab.is_('no point of hers is left over', not lab.left_over(), lab.left_over())
-        said = sh('sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat', '--since', since); lab.is_('the gate was never shut', not re.search(r'^ *gate:', said, re.M)); rested(members)
+        steps = sh('sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat', '--since', since); lab.is_('the gate was never shut', not re.search(r'^ *gate:', steps, re.M)); rested(members)
     if what == 'watch':
         since = sh('date', '+%F %T').strip(); journal = lambda: re.findall(r'is left alone for (\w+): (.*)', sh('sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat', '--since', since))
         with slow_disk(20):
