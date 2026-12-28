@@ -243,6 +243,16 @@ With virtax 0.1.21:
 
 The runs on `amoeba` are in [`m21/busy.txt`](evidence/m21/busy.txt). The tests of the same code, `make check`, `make decide` and `e2e/all.sh`, are in [`m20`](evidence/README.md), with those that failed first. The soak failed on `amoeba` on the evening of 26 December, with the older code: [`pause.md`](pause.md#what-is-left) has that one.
 
+## A condition that was changed
+
+`e2e/one_world.py grow` wants the world to be more than 1.2 times as fast in several machines as in one. **Since 27 December 2026 (2593a81) it no longer asks for that when one machine alone makes 25 ticks a second or more.** Then it wants more than 28 in several.
+
+The game makes 30 ticks a second and no more. With 400 players one machine makes all 30, so there is nothing to gain and the old condition cannot be met: the first run with so few **failed** by it, with 30.0 ticks in one machine and 30.0 in four. We wanted those runs all the same, to see [how long the world stands still](one-world.md#what-it-was-measured-to-do) while it divides.
+
+- With 400 players the new condition judged all 22 runs that came after: 29.9 to 30.1 ticks in one machine, and 30.0 in four. They show that a division leaves the world as fast as it was, and nothing about a gain.
+- With 2,000 players nothing has changed. One machine made 9.5 to 23.6 ticks in the 26 runs since, so the old condition judged each of them, and all passed.
+- `make e2e` has only `one_world.py trouble`, which never had that condition.
+
 ## Seeing the demo
 
 The page is at `http://127.0.0.1:8090` on the server. From your own computer: `ssh -L 8090:127.0.0.1:8090 -L 30000:ADDRESS:7000 SERVER`, with the address the demo prints, and open `http://127.0.0.1:8090/?player=30000`. Then you play too, and are the red grain. The connection that moves from machine to machine is then the one ssh opens on the server for you. To have your own moved, say `make demo DISH=ADDRESS:8090` with an address of the server that others reach, and open `http://ADDRESS:8090/?player=30000`. Whoever reaches that address then sees the page.
