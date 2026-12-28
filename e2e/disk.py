@@ -54,10 +54,12 @@ with Lab('disk-' + what, memory='1GiB', holds=HOLDS, limit=600, given=('--cpus',
         # A division that was given up stands in the way of no other. Whether she lives through that one on time is what `fast` asks.
         inside(lab.mother, 'sh', '-c', 'echo 600 > /limit'); time.sleep(1); d, members = ordered('--written-within', '60'); lab.is_('when the disk is fast again she divides', isinstance(d, dict)); rested(members)
     if what == 'changes':
-        # All of her memory changes while a point is written, so each point is the whole of it: 8 s and more.
-        inside(lab.mother, 'sh', '-c', 'echo 600 > /limit'); time.sleep(1); shut = lab.family()['counts']['gated_in']
-        with slow_disk(60): d, members = ordered('--written-within', '120'); lab.is_('it is given up, and it says why', isinstance(d, str) and 'changes so much' in d, d if isinstance(d, str) else d['moved']); lab.is_('no point of hers is left over', not lab.left_over(), lab.left_over())
-        lab.is_('the gate was never shut', lab.family()['counts']['gated_in'] == shut); rested(members)
+        # A page that a point holds takes her about 0.15 ms to write again, so she goes through all of her memory in 20 s. The disk
+        # is so slow that a point takes as long as that. Then the next one is all of her memory again.
+        inside(lab.mother, 'sh', '-c', 'echo 600 > /limit'); time.sleep(1); since = sh('date', '+%F %T').strip()
+        with slow_disk(25): d, members = ordered('--written-within', '120')
+        lab.is_('it is given up, and it says why', isinstance(d, str) and 'changes so much' in d, d if isinstance(d, str) else d['moved']); lab.is_('no point of hers is left over', not lab.left_over(), lab.left_over())
+        steps = sh('sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat', '--since', since); lab.is_('the gate was never shut', not re.search(r'^ *gate:', steps, re.M)); rested(members)
     if what == 'watch':
         since = sh('date', '+%F %T').strip(); journal = lambda: re.findall(r'is left alone for (\w+): (.*)', sh('sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat', '--since', since))
         with slow_disk(20):
