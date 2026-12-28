@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 : "${VIRTAX_API:?}" "${VIRTAX_API_KEY:?}"
 # Not from the host module, which stays the one of an older release when a new one brings none.
 version=$(head -n 1 /var/lib/virtax/installed-server-version-worker 2> /dev/null || echo unknown)
-[ "$version" = 0.1.24 ] || { echo "The worker's virtax here is $version. This Amoeba is tested with 0.1.24 only. For 0.1.23 take v0.3.0, for 0.1.21 v0.2.1" >&2; exit 1; }
+[ "$version" = 0.1.25 ] || { echo "The worker's virtax here is $version. This Amoeba is tested with 0.1.25 only. For 0.1.24 take v0.4.0, for 0.1.23 take v0.3.0, for 0.1.21 v0.2.1" >&2; exit 1; }
 cargo build --release -p amoebad
 sudo install -d -m 700 /etc/amoeba
 printf 'VIRTAX_API=%s\nVIRTAX_API_KEY=%s\n%s' "$VIRTAX_API" "$VIRTAX_API_KEY" "${AMOEBA_DISH:+AMOEBA_DISH=$AMOEBA_DISH$'\n'}" | sudo install -m 600 /dev/stdin /etc/amoeba/env
