@@ -9,11 +9,12 @@ a division that do not depend on the disk take 2.6 s. What is left is how long t
   fast    the disk as it is: whatever comes of the order, nobody is hurt
   slow    the disk is slow from before the order on: there is no division, and nothing of hers is worse than before
   sudden  the disk becomes slow when virtax has begun to write: the division is given up early, and her program gets over it
+  changes the disk is slow, but not too slow for her, and what she changes while a point is written takes as long as the point: the division is given up
   watch   the disk is slow, and it is the watch that wants to divide her: it does not try again and again
 """
 from lab import *
 what = sys.argv[1]; HOLDS = 512
-if what not in ('fast', 'slow', 'sudden', 'watch'): sys.exit(f'no such test: {what}')
+if what not in ('fast', 'slow', 'sudden', 'changes', 'watch'): sys.exit(f'no such test: {what}')
 with Lab('disk-' + what, memory='1GiB', holds=HOLDS, limit=600, given=('--cpus', '2')) as lab:
     said = lambda m: vx('machine', 'logs', m, check=False)
     def turns(m): return [int(ms) for ms in re.findall(r'a turn of (\d+) ms', said(m))]
@@ -52,6 +53,11 @@ with Lab('disk-' + what, memory='1GiB', holds=HOLDS, limit=600, given=('--cpus',
         lab.is_('it is given up early, and it says why', 'has become slow' in said_so and took < 9, f'{took:.1f} s'); lab.is_('no point of hers is left over', not lab.left_over(), lab.left_over()); rested([lab.mother])
         # A division that was given up stands in the way of no other. Whether she lives through that one on time is what `fast` asks.
         inside(lab.mother, 'sh', '-c', 'echo 600 > /limit'); time.sleep(1); d, members = ordered('--written-within', '60'); lab.is_('when the disk is fast again she divides', isinstance(d, dict)); rested(members)
+    if what == 'changes':
+        # All of her memory changes while a point is written, so each point is the whole of it: 8 s and more.
+        inside(lab.mother, 'sh', '-c', 'echo 600 > /limit'); time.sleep(1); shut = lab.family()['counts']['gated_in']
+        with slow_disk(60): d, members = ordered('--written-within', '120'); lab.is_('it is given up, and it says why', isinstance(d, str) and 'changes so much' in d, d if isinstance(d, str) else d['moved']); lab.is_('no point of hers is left over', not lab.left_over(), lab.left_over())
+        lab.is_('the gate was never shut', lab.family()['counts']['gated_in'] == shut); rested(members)
     if what == 'watch':
         since = sh('date', '+%F %T').strip(); journal = lambda: re.findall(r'is left alone for (\w+): (.*)', sh('sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat', '--since', since))
         with slow_disk(20):
