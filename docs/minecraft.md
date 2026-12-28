@@ -95,7 +95,7 @@ One copy makes the worlds slow for about 15 seconds. A division takes two, one a
 | in two machines, two to three minutes after it | 20.5, 16.4, 18.3 | 16.5, 19.1, 17.8 |
 | The longest that any player heard nothing | 5.9, 4.5, 6.9 s | 8.7, 5.9, 3.9 s |
 
-A seventh run, with 0.1.24, was called off: the disk had been fast a few minutes before and wrote her second point at 72 MB a second, so she was not ready within 5 seconds. Nobody lost a connection, and the worlds stayed in one machine.
+A seventh run, with 0.1.24, was called off: the disk had been fast a few minutes before, and then wrote at 64 to 127 MB a second. The three points ahead of the gate took 25.7, 9.7 and 5.4 s, and the one behind it 4.6 s for 296 MB. So she was not ready within 5 seconds. Nobody lost a connection, and the worlds stayed in one machine.
 
 
 ## What to know
