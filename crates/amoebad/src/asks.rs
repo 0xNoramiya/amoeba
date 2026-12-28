@@ -315,6 +315,15 @@ fn early(answered: Clock, hers: Clock) -> Duration {
     u64::try_from(behind).ok().filter(|it| *it > 0).map_or(Duration::ZERO, |it| Duration::from_micros(it) + MARGIN)
 }
 
+/// Which measure of a member's clock holds, what is `known` of it or what was `seen` at this look: the better one. But when
+/// the two cannot both be true, her clock has stood still since, and the new one holds. From virtax 0.1.25 on it does so
+/// while she is paused, and that is whenever somebody pauses her or takes a point of her.
+fn better(known: Clock, seen: Clock) -> Clock {
+    let known = Clock { unsure: known.unsure + DRIFT, ..known };
+    let has_jumped = seen.behind.abs_diff(known.behind) > (seen.unsure + known.unsure) as u64;
+    if has_jumped || seen.unsure <= known.unsure { seen } else { known }
+}
+
 /// How long it is until a member's clock has passed the moment when a caller was answered by another, so long `ago`. What
 /// she says before that is older than what they were told, and their kernel throws it away. After that it is also the
 /// caller's minute for her.
@@ -984,17 +993,14 @@ impl Daemon {
         self.attend(family, &silent)
     }
 
-    /// Remembers how far behind each member's clock is: the best measure so far.
+    /// Remembers how far behind each member's clock is: the best measure since it last stood still.
     pub fn keep_time(&self, family: &Family, seen: &BTreeMap<u32, Result<Seen>>) {
         let mut tended = self.tended();
         let clocks = &mut tended.entry(family.id().to_owned()).or_default().clocks;
         clocks.retain(|tap, _| family.members.iter().any(|member| member.tap == *tap));
         for (tap, clock) in seen.iter().filter_map(|(tap, seen)| Some((*tap, seen.as_ref().ok()?.clock?))) {
             let known = clocks.entry(tap).or_insert(clock);
-            known.unsure += DRIFT;
-            if clock.unsure <= known.unsure {
-                *known = clock;
-            }
+            *known = better(*known, clock);
         }
     }
 
@@ -1273,6 +1279,18 @@ mod tests {
         assert_eq!(too_early(mother, daughter, ms(400)), Duration::ZERO);
         assert_eq!(too_early(daughter, mother, ms(0)), Duration::ZERO, "her clock is ahead");
         assert_eq!(too_early(SAME, SAME, ms(0)), Duration::ZERO, "it was her");
+    }
+
+    #[test]
+    fn a_clock_that_stood_still_is_measured_anew() {
+        let clock = |behind, unsure| Clock { behind, unsure };
+        assert_eq!(better(clock(1_000, 200), clock(1_100, 400)), clock(1_000, 250), "the better one so far");
+        assert_eq!(better(clock(1_000, 380), clock(1_100, 400)), clock(1_100, 400), "clocks drift");
+        // Her machine was paused for 70 seconds, and virtax 0.1.25 leaves that out of her clock.
+        assert_eq!(better(clock(1_000, 200), clock(70_001_000, 900)), clock(70_001_000, 900));
+        // Or she was copied, which takes some milliseconds.
+        assert_eq!(better(clock(1_000, 200), clock(9_000, 900)), clock(9_000, 900));
+        assert_eq!(better(clock(9_000, 200), clock(1_000, 900)), clock(1_000, 900), "or it was set forward");
     }
 
     #[test]
