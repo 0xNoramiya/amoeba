@@ -113,7 +113,7 @@ class Lab:
     def made(self, kind, verb, *w): return json.loads(vx(kind, verb, *self.label, '--json', *w))['id']
     def callers(self, talking, quiet, seconds, life=0, away=0):
         c = Said(self.outside, '/callers', str(talking), str(quiet), str(seconds), self.address, '7000', str(life), str(away)); c.until('connected '); return c
-    def adopt(self): say(amoeba('adopt', self.mother, '--net', 'eth0', '--port', '7000', '--port', '7002', '--port', '7003'))
+    def adopt(self, *how): say(amoeba('adopt', self.mother, '--net', 'eth0', '--port', '7000', '--port', '7002', '--port', '7003', *how))
     def family(self): return amoeba('family', self.mother)[0]
     def members(self): return [m['machine'] for m in self.family()['family']['members']]
     def spread(self): f = self.family(); return dict(zip([m['machine'] for m in f['family']['members']], f['connections']))
