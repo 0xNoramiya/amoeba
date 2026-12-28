@@ -213,6 +213,7 @@ python3 e2e/by-hand.py --public --bulk 100    # callers through the ingress node
 python3 e2e/by-hand.py --twice --bulk 100
 python3 e2e/by-hand.py --restart-worker
 python3 e2e/family.py layers
+python3 e2e/disk.py slow                      # does virtax's module still say how much a machine has to write?
 python3 e2e/twins.py && python3 e2e/twins.py --service
 python3 e2e/unreachable.py                    # with a guest service of its own, see there
 python3 e2e/pause.py 20                       # and correct docs/pause.md and the README

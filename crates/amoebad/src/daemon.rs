@@ -86,9 +86,20 @@ pub enum Order {
         #[arg(long)]
         #[serde(default)]
         stateful: bool,
+        /// No member is divided when virtax would take longer than this to write her memory down, at the speed the disk
+        /// has right then. Her program can stand nearly still for that long, and about half a minute more
+        #[arg(long, value_name = "SECONDS", value_parser = a_while, default_value = "10s")]
+        #[serde(default = "family::ten")]
+        written_within: u64,
     },
     /// Divides a member in two
-    Divide { machine: String },
+    Divide {
+        machine: String,
+        /// Only this time, in place of what the family was adopted with
+        #[arg(long, value_name = "SECONDS", value_parser = a_while)]
+        #[serde(default)]
+        written_within: Option<u64>,
+    },
     /// Moves one caller to a daughter of their own, who can reach nobody else, and records what is said there
     Isolate {
         machine: String,
@@ -133,6 +144,10 @@ pub enum Order {
         /// The most members there may be
         #[arg(long, default_value_t = 8)]
         at_most: usize,
+        /// From now on, in place of what the family was adopted with
+        #[arg(long, value_name = "SECONDS", value_parser = a_while)]
+        #[serde(default)]
+        written_within: Option<u64>,
         /// Stop watching
         #[arg(long)]
         off: bool,
@@ -181,6 +196,10 @@ fn seconds(text: &str) -> Result<u64, String> {
     text.strip_suffix('s').unwrap_or(text).parse().map_err(|_| "whole seconds, like 5s".into())
 }
 
+fn a_while(text: &str) -> Result<u64, String> {
+    seconds(text).and_then(|seconds| if seconds > 0 { Ok(seconds) } else { Err("at least 1s".into()) })
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Answer {
@@ -214,6 +233,7 @@ struct Together {
     by: Option<Pattern>,
     pin_names: Vec<String>,
     stateful: bool,
+    written_within: u64,
 }
 
 /// The programs have room for four such families.
@@ -653,7 +673,7 @@ impl Daemon {
     async fn adopt(
         self: &Arc<Self>,
         machine: &str,
-        Together { ports, groups, pins, by, pin_names, stateful }: Together,
+        Together { ports, groups, pins, by, pin_names, stateful, written_within }: Together,
         net: Option<&str>,
     ) -> Result<Answer> {
         let mut all = BTreeSet::new();
@@ -704,6 +724,7 @@ impl Daemon {
             divisions: 0,
             gone: vec![],
             stateful,
+            written_within,
         };
         self.bring_in(&family, family.first())?;
         self.replace(|families| families.push(family.clone()))?;
@@ -821,7 +842,7 @@ impl Daemon {
         if leaving { self.programs().turn_away(member.tap) } else { Ok(()) }
     }
 
-    fn watch(&self, machine: &str, watch: Option<Watch>) -> Result<Answer> {
+    fn watch(&self, machine: &str, watch: Option<Watch>, within: Option<u64>) -> Result<Answer> {
         let id = self.family_of(machine)?.id().to_owned();
         if let Some(watch) = &watch {
             ensure!(watch.at_most <= MOST_HOMES, "a family has at most {MOST_HOMES} members");
@@ -837,7 +858,12 @@ impl Daemon {
             ),
             None => format!("the family of {id} is not watched"),
         };
-        self.change(&id, |family| family.watch = watch)?;
+        self.change(&id, |family| {
+            family.watch = watch;
+            family.written_within = within.unwrap_or(family.written_within);
+        })?;
+        // Whoever says it anew does not wait for what went wrong before.
+        self.tended().entry(id).or_default().begin_anew();
         Ok(Answer::Said(said))
     }
 
@@ -878,12 +904,15 @@ impl Daemon {
 
     async fn obey(self: &Arc<Self>, order: Order) -> Answer {
         let done = match order {
-            Order::Adopt { machine, ports, groups, pins, by, pin_names, net, stateful } => {
-                self.adopt(&machine, Together { ports, groups, pins, by, pin_names, stateful }, net.as_deref()).await
+            Order::Adopt { machine, ports, groups, pins, by, pin_names, net, stateful, written_within } => {
+                let how = Together { ports, groups, pins, by, pin_names, stateful, written_within };
+                self.adopt(&machine, how, net.as_deref()).await
             }
-            Order::Divide { machine } => self.divide(&machine, &Who::Half).await.map(Answer::Divided),
+            Order::Divide { machine, written_within } => {
+                self.divide(&machine, &Who::Half, written_within).await.map(Answer::Divided)
+            }
             Order::Isolate { machine, caller, pairs, .. } => {
-                self.divide(&machine, &Who::One(caller, pairs)).await.map(Answer::Divided)
+                self.divide(&machine, &Who::One(caller, pairs), None).await.map(Answer::Divided)
             }
             Order::Family { machine } => self.show(machine.as_deref()).await,
             Order::Retire { machine, drain, lose_state } => self.retire(&machine, drain, lose_state).await,
@@ -891,9 +920,9 @@ impl Daemon {
                 self.dish.hear(said);
                 Answer::Said("shown".into())
             }),
-            Order::Watch { machine, off: true, .. } => self.watch(&machine, None),
-            Order::Watch { machine, above, below, seconds, at_most, .. } => {
-                self.watch(&machine, Some(Watch { above, below, seconds, at_most }))
+            Order::Watch { machine, off: true, .. } => self.watch(&machine, None, None),
+            Order::Watch { machine, above, below, seconds, at_most, written_within, .. } => {
+                self.watch(&machine, Some(Watch { above, below, seconds, at_most }), written_within)
             }
         };
         done.unwrap_or_else(|error| Answer::Failed(format!("{error:#}")))

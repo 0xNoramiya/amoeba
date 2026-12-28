@@ -72,6 +72,14 @@ pub struct Family {
     /// so she goes only when somebody orders it who has been told so, and no group is forgotten.
     #[serde(default)]
     pub stateful: bool,
+    /// How many seconds virtax may take to write a member's memory down before a division of hers.
+    #[serde(default = "ten")]
+    pub written_within: u64,
+}
+
+/// The worlds in `docs/minecraft.md` got over 4 to 6 seconds, and with 17 to 20 their servers ended themselves.
+pub fn ten() -> u64 {
+    10
 }
 
 /// What a connection belongs to.
@@ -252,6 +260,7 @@ pub mod tests {
             divisions: 1,
             gone: vec![],
             stateful: false,
+            written_within: 10,
         }
     }
     fn socket(here: u8, port: u16) -> Socket {
@@ -335,6 +344,7 @@ pub mod tests {
         text.as_object_mut().unwrap().remove("divisions");
         text.as_object_mut().unwrap().remove("gone");
         text.as_object_mut().unwrap().remove("stateful");
+        text.as_object_mut().unwrap().remove("written_within");
         text["members"][0].as_object_mut().unwrap().remove("division");
         assert_eq!(serde_json::from_value::<Family>(text).unwrap(), Family { divisions: 0, ..family() });
     }

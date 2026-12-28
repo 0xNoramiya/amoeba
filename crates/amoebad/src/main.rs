@@ -5,6 +5,7 @@ mod asks;
 mod cluster;
 mod daemon;
 mod dish;
+mod disk;
 mod divide;
 mod family;
 mod groups;
@@ -135,6 +136,7 @@ fn show_family(it: &Shown) {
     if it.family.stateful {
         println!("  it keeps something that has to last: a daughter goes only with --lose-state");
     }
+    println!("  divides only when virtax can write a member's memory down within {} s", it.family.written_within);
     if let Some(watch) = &it.family.watch {
         let Watch { above, below, seconds, at_most } = watch;
         let shrinks = if it.family.stateful { "never shrinks" } else { &format!("shrinks below {below}%") };

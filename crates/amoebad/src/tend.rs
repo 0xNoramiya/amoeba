@@ -18,8 +18,11 @@ use crate::divide::Who;
 use crate::family::{Family, Member, Watch, can_part};
 use crate::programs::{ASKS, Flow, Home, Owner, name_of};
 
-/// How long a watched family is left alone after a division of it was called off.
+/// How long a watched family is left alone after a division of it was called off. After each that fails again it is twice
+/// as long, up to the longest: what was wrong is often still wrong, as with a slow disk, and a try can cost the family
+/// something.
 const AFTER_A_FAILURE: Duration = Duration::from_secs(30);
+const LONGEST: Duration = Duration::from_secs(16 * 60);
 
 /// How long a machine must not have known a connection before its entry is forgotten. A busy machine hears of a new one
 /// late: a SYN was seen to wait 150 ms, and forgetting it right then cuts the connection off as it is born.
@@ -41,8 +44,24 @@ pub struct Tended {
     /// Who did not answer at the last look.
     pub silent: BTreeSet<u32>,
     judge: Judge,
+    /// How many divisions in a row have failed that nobody but the watch had asked for.
+    failures: u32,
     /// Said once, not at every look.
     said: String,
+}
+
+impl Tended {
+    /// Has the watch leave the family alone, and returns for how long.
+    fn failed(&mut self, now: Instant) -> Duration {
+        let pause = (AFTER_A_FAILURE * 2u32.pow(self.failures.min(10))).min(LONGEST);
+        self.failures += 1;
+        self.judge.not_before = Some(now + pause);
+        pause
+    }
+
+    pub fn begin_anew(&mut self) {
+        (self.failures, self.judge.not_before) = (0, None);
+    }
 }
 
 /// Entries their machine did not know at the last look, and since when. An entry says when its caller dialed: another
@@ -380,12 +399,13 @@ impl Daemon {
                         None
                     }
                 };
-                if let Some(wish) = wish
-                    && let Err(error) = daemon.fulfil(&id, wish).await
-                {
-                    println!("{id} is left alone for {AFTER_A_FAILURE:?}: {error:#}");
-                    let mut tended = daemon.tended();
-                    tended.entry(id).or_default().judge.not_before = Some(Instant::now() + AFTER_A_FAILURE);
+                let Some(wish) = wish else { return };
+                let done = daemon.fulfil(&id, wish).await;
+                let mut tended = daemon.tended();
+                let tended = tended.entry(id.clone()).or_default();
+                match done {
+                    Ok(()) => tended.failures = 0,
+                    Err(error) => println!("{id} is left alone for {:?}: {error:#}", tended.failed(Instant::now())),
                 }
             });
         }
@@ -411,7 +431,7 @@ impl Daemon {
         match wish {
             Wish::Divide(tap) => {
                 println!("{} is busy", machine(tap)?);
-                self.divide(machine(tap)?, &Who::Half).await.map(drop)
+                self.divide(machine(tap)?, &Who::Half, None).await.map(drop)
             }
             Wish::Retire(tap) => {
                 println!(
@@ -464,6 +484,18 @@ mod tests {
             wish(&mut judge, now + Duration::from_secs(6), 9, &[look(DOOR, 100, 90.0)]),
             Some((5, Wish::Divide(DOOR)))
         );
+    }
+
+    #[test]
+    fn after_each_failure_it_waits_twice_as_long() {
+        let (mut tended, now) = (Tended::default(), Instant::now());
+        let pauses: Vec<u64> = (0..8).map(|_| tended.failed(now).as_secs()).collect();
+        assert_eq!(pauses, [30, 60, 120, 240, 480, 960, 960, 960]);
+        let busy = [look(DOOR, 100, 90.0)];
+        assert_eq!(wish(&mut tended.judge, now, 900, &busy), None, "it is left alone");
+        assert_eq!(wish(&mut tended.judge, now + Duration::from_secs(960), 20, &busy), Some((5, Wish::Divide(DOOR))));
+        tended.begin_anew();
+        assert_eq!(tended.failed(now).as_secs(), 30, "and starts all over after a division");
     }
 
     #[test]

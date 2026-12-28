@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use newborn::proto::amoeba::ReportAnswer;
 use newborn::sockets::{Seen, Socket};
 use newborn::swap::{Pair, Swapped};
@@ -18,6 +18,7 @@ use virtax::{Machine, Point};
 
 use crate::cluster::{self, Which};
 use crate::daemon::Daemon;
+use crate::disk;
 use crate::family::{Belongs, Family, Member, half};
 use crate::groups::share;
 use crate::programs::{self, Flow, MOST_HOMES, Owner, name_of, tap_of};
@@ -25,8 +26,8 @@ use crate::programs::{self, Flow, MOST_HOMES, Owner, name_of, tap_of};
 /// How long the gate may stay shut. Four families that divide at once take 1.5 seconds at p99: what takes longer than
 /// this is stuck, and the callers are better off with the mother.
 const PATIENCE: Duration = Duration::from_secs(5);
-/// How long the mother's memory may take to be written before the gate shuts. Nobody waits for it.
-const WRITING: Duration = Duration::from_secs(120);
+/// While virtax writes the mother's memory we look this often how far it is.
+const LOOKS: Duration = Duration::from_millis(250);
 /// A point that took longer than this had much to write, and meanwhile much may have changed again.
 const QUICK: Duration = Duration::from_millis(500);
 const WRITTEN_AT_MOST: u32 = 3;
@@ -170,6 +171,15 @@ fn said_by(tap: u32) -> Result<u64> {
     Ok(said.trim().parse()?)
 }
 
+const MB: u64 = 1_000_000;
+
+/// How long all of `much` is going to take when `so_far` took that long, if that is clearly longer than it may. The
+/// storage server writes in pieces and also for others, so we don't judge by the first moments, nor by a little.
+fn whole(took: Duration, so_far: u64, much: u64, within: Duration) -> Option<Duration> {
+    let whole = took.mul_f64(much as f64 / so_far.max(1) as f64).max(took);
+    (took > within / 5 && whole > within * 3 / 2).then_some(whole)
+}
+
 struct Steps(Instant, Vec<(String, f64)>);
 
 impl Steps {
@@ -213,7 +223,8 @@ struct Gated<'a> {
 
 impl Daemon {
     /// Divides `mother`. One division of a family at a time.
-    pub async fn divide(self: &Arc<Self>, mother: &str, who: &Who) -> Result<Division> {
+    /// `within` is how many seconds virtax may take to write her memory down, in place of the family's.
+    pub async fn divide(self: &Arc<Self>, mother: &str, who: &Who, within: Option<u64>) -> Result<Division> {
         let turn = self.turn_of(mother)?;
         let _turn = turn.lock().await;
         let family = self.family_of(mother)?;
@@ -236,17 +247,21 @@ impl Daemon {
         let machine = self.cluster.machine(&mother.machine).await?;
         let nets = machine.shape.nets().count();
         ensure!(!who.is_one() || nets == 1, "{} has {nets} nets, and we watch only the family's", mother.machine);
+        // Before anything is done to her: when it says no she is as she was.
+        let within = Duration::from_secs(within.unwrap_or(family.written_within));
+        let much = self.fits(&mother.machine, within).await?;
+        steps.done("estimated");
         // Written down before anybody is told, so that no other division ever has this number.
         let number = family.divisions + 1;
         self.change(family.id(), |family| family.divisions = number)?;
         let which = Which { family: family.address, generation: mother.generation + 1, division: number };
         // The search of her memory first: after a capture it is many times slower.
-        let good_for = 2 * (WRITING + PATIENCE);
+        let good_for = 2 * (within + PATIENCE);
         self.cluster.prepare(&mother.machine, which, good_for).await?;
         steps.done("searched");
         let remembered = self.forget_closed(&family, &mother).await?;
         steps.done("forgotten");
-        let earlier = self.write_ahead(&mother.machine, family.id()).await?;
+        let earlier = self.write_ahead(&mother.machine, family.id(), much, within).await?;
         steps.done("written ahead");
         let patience = PATIENCE + if who.is_one() { cluster::SWAP } else { Duration::ZERO };
         let prepared = match self.cluster.before(&mother.machine, which, 6 * PATIENCE + patience).await {
@@ -419,26 +434,111 @@ impl Daemon {
         Ok(division)
     }
 
-    /// Has virtax write the mother's memory while her callers still talk to her. Of the next point it writes only what
-    /// has changed since this one. If the division ends early, the point goes with the next one's sweep.
-    async fn write_ahead(&self, mother: &str, family: &str) -> Result<Point> {
-        let written = async {
-            let mut earlier: Option<Point> = None;
-            for time in 1.. {
-                let start = Instant::now();
-                let point = self.cluster.capture(mother, family).await?;
-                let point = self.cluster.ready(&point).await?;
-                if let Some(earlier) = earlier.replace(point) {
-                    self.cluster.remove_point(&earlier).await?;
-                }
-                if start.elapsed() < QUICK || time == WRITTEN_AT_MOST {
-                    break;
-                }
+    /// Whether virtax would have her memory written within this time, by how much that is and how fast the disk takes it
+    /// right now. Returns how many bytes there are to write, if anybody knows.
+    async fn fits(&self, mother: &str, within: Duration) -> Result<Option<u64>> {
+        let machine = mother.to_owned();
+        let asked = tokio::task::spawn_blocking(move || {
+            let much = disk::to_write(&machine)?;
+            anyhow::Ok((much, disk::speed(much)?))
+        });
+        match asked.await? {
+            Ok((much, speed)) => {
+                let takes = Duration::from_secs_f64(much as f64 / speed);
+                println!(
+                    "  to write: {} MB, about {:.1} s at {:.0} MB a second",
+                    much / MB,
+                    takes.as_secs_f64(),
+                    speed / 1e6
+                );
+                ensure!(
+                    takes <= within,
+                    "the disk is too slow for her now: it takes {:.0} MB a second, so her {} MB would take about {:.0} s, and \
+                     {} s is the most it may (--written-within). Nothing was done to her",
+                    speed / 1e6,
+                    much / MB,
+                    takes.as_secs_f64(),
+                    within.as_secs()
+                );
+                Ok(Some(much))
             }
-            earlier.context("no point")
-        };
-        let late = || anyhow::anyhow!("not written within {WRITING:?}");
-        tokio::time::timeout(WRITING, written).await.unwrap_or_else(|_| Err(late())).context("a first point of her")
+            // Then we have to find out while it writes.
+            Err(error) => {
+                println!("  nobody knows how long her memory takes to write: {error:#}");
+                Ok(None)
+            }
+        }
+    }
+
+    /// Has virtax write the mother's memory while her callers still talk to her. Of the next point it writes only what
+    /// has changed since this one. All of it has to be done `within` this time, and as soon as it is clear that it will
+    /// not be there is no division: every point makes her memory slow to touch once more.
+    async fn write_ahead(&self, mother: &str, family: &str, much: Option<u64>, within: Duration) -> Result<Point> {
+        let (start, before) = (Instant::now(), disk::written());
+        let mut earlier: Option<Point> = None;
+        for time in 1.. {
+            let began = Instant::now();
+            let point = self.cluster.capture(mother, family).await.context("a first point of her")?;
+            // Only of the first we know how much it is.
+            let progress = much.zip(before).filter(|_| time == 1);
+            let written = self.written(&point, start, progress, within).await;
+            if let Some(earlier) = earlier.replace(point.clone()) {
+                self.cluster.remove_point(&earlier).await?;
+            }
+            if let Err(error) = written {
+                // What virtax has written of it is not lost: the next try has less to write.
+                if let Err(error) = self.cluster.remove_point(&point).await {
+                    println!("  {} stays until the next division: {error:#}", point.id);
+                }
+                return Err(error.context("the division was given up before anybody had to wait"));
+            }
+            let took = began.elapsed();
+            if took < QUICK || time == WRITTEN_AT_MOST {
+                // The gate would be shut for as long.
+                ensure!(
+                    took < PATIENCE,
+                    "she changes so much that the last point of her took {:.1} s",
+                    took.as_secs_f64()
+                );
+                break;
+            }
+        }
+        earlier.context("no point")
+    }
+
+    /// Waits until a point is written, but not when that is going to take longer than it may: `progress` is how many
+    /// bytes there are to write, and how many virtax's storage server had written before.
+    async fn written(
+        &self,
+        point: &Point,
+        start: Instant,
+        progress: Option<(u64, u64)>,
+        within: Duration,
+    ) -> Result<()> {
+        let ready = self.cluster.ready(point);
+        tokio::pin!(ready);
+        loop {
+            tokio::select! {
+                done = &mut ready => return done.map(drop),
+                () = tokio::time::sleep(LOOKS) => {}
+            }
+            let took = start.elapsed();
+            let limit = format!("{} s is the most it may (--written-within)", within.as_secs());
+            ensure!(took < within, "her memory was not written after {:.1} s, and {limit}", took.as_secs_f64());
+            if let Some((much, before)) = progress
+                && let Some(now) = disk::written()
+                && let Some(whole) = whole(took, now.saturating_sub(before), much, within)
+            {
+                bail!(
+                    "the disk has become slow: {} of her {} MB were written after {:.1} s, so all of them would take about \
+                     {:.0} s, and {limit}",
+                    (now - before) / MB,
+                    much / MB,
+                    took.as_secs_f64(),
+                    whole.as_secs_f64()
+                );
+            }
+        }
     }
 
     /// From the capture until the daughter is born and says so herself.
@@ -715,6 +815,17 @@ mod tests {
     use crate::asks::Asks;
     use crate::groups::Group;
 
+    #[test]
+    fn a_slow_disk_is_known_early_but_not_at_once() {
+        let (second, limit) = (Duration::from_secs(1), Duration::from_secs(10));
+        let judged = |seconds, so_far| whole(second * seconds, so_far, 3000, limit).map(|whole| whole.as_secs());
+        assert_eq!(judged(1, 0), None, "it has only begun");
+        assert_eq!(judged(3, 600), None, "15 s may still turn out less");
+        assert_eq!(judged(3, 300), Some(30));
+        assert!(judged(3, 0).is_some(), "nothing at all was written");
+        assert_eq!(judged(8, 9000), None, "somebody else's bytes are among them");
+    }
+
     const DOOR: u32 = 3;
     const HERE: Ipv4Addr = Ipv4Addr::new(10, 64, 0, 3);
 
@@ -740,6 +851,7 @@ mod tests {
             divisions: 0,
             gone: vec![],
             stateful: false,
+            written_within: 10,
         }
     }
     fn socket(port: u16, there_port: u16) -> Socket {

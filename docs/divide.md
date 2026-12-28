@@ -11,8 +11,8 @@ divide: make two machines of one that runs, and give each half of its callers
 
     amoeba adopt MACHINE --port PORT... --group PORTS... --pin PORTS...
     amoeba adopt MACHINE --port PORT... --group-by PATTERN --pin-name NAME...
-    amoeba adopt MACHINE ... --stateful
-    amoeba divide MACHINE
+    amoeba adopt MACHINE ... --stateful --written-within SECONDS
+    amoeba divide MACHINE [--written-within SECONDS]
     amoeba retire MACHINE [--drain] [--lose-state]
     amoeba isolate MACHINE --caller ADDRESS:PORT [--swap FILE]
 
@@ -42,7 +42,7 @@ A division goes through these steps. Each is there because of what happens witho
 | | Step | Without it |
 |---|---|---|
 | 1 | *Prepare.* The mother notes the family address, so that the daughter wakes up knowing it, and where in her memory the generators are that the daughter has to seed anew. At ports that ask, her kernel is made to forget the connections her programs have closed. | The daughter has another address than her connections, and none of them lives on. What closed connections do is [below](#groups-that-are-asked-for). |
-| 2 | *Write ahead.* Her memory goes to the pool once, as a point nobody uses. | Nothing breaks. The gate stays shut for as long as all of her memory takes to write, not only what changed since: `docs/pause.md`. |
+| 2 | *Write ahead.* Her memory goes to the pool once, as a point nobody uses, if the disk is [fast enough for it](#when-the-disk-is-slow). | Nothing breaks. The gate stays shut for as long as all of her memory takes to write, not only what changed since: `docs/pause.md`. |
 | 3 | *Halt.* If the mother has groups, the first packets of newcomers to them are held from here on. Then she is asked who is connected. | Who dials between the question and the gate would be with the mother, and the rest of the group with the daughter. |
 | 4 | *Gate.* Newcomers to the groups that stay are let in again. No packet of a moving connection passes, in either direction. What is said meanwhile is held. | Callers hear answers the daughter does not know she gave, and then nothing more, or they are cut off. |
 | 5 | *Capture.* The mother's memory and disks at one instant, as a virtax point. She is stopped for it, [at most 31 ms](virtax-notes.md#what-a-division-rests-on) by what her callers heard. | |
@@ -136,6 +136,7 @@ A program drew from each of Java's generators every millisecond while its machin
 
 - the machine belongs to no family, is leaving hers, or is isolated;
 - the family has 32 members;
+- the disk is too slow for her: see [When the disk is slow](#when-the-disk-is-slow);
 - all her callers are in one group, which is never split. A family that is watched does not try;
 - virtax refuses the capture, a disk or the start, for instance because the worker has no memory left;
 - a program in her has gigabytes of memory and marks some of it with `MADV_WIPEONFORK`, as BoringSSL does. The daughter has to look for those marks before she may go on, the kernel goes through all of the program's memory for that, and in a new copy it is slow. With four programs of 2 GiB each it took more than the 5 seconds a division may take ([`much.txt`](evidence/m30/much.txt));
@@ -154,6 +155,19 @@ A connection's pause is the time its gate is shut, and a few milliseconds. How l
 Up to 16 MiB are held behind a gate, for all divisions at once. What does not fit is dropped, as everything was before, and said again by whoever said it when their retransmission timer runs out.
 
 The mother's program is not asked, and needs no change. It does need to survive that half its callers vanish at once, and two copies of it have to make sense. Divide a database and you have two databases, unless it is [set up for it](postgres.md).
+
+### When the disk is slow
+
+virtax writes a machine's memory to its pool before a daughter can start from it. After each point every page of that memory is [slow to touch once more](virtax-notes.md#memory-after-a-point), so a program that works on gigabytes all the time stands nearly still for a while. The slower the disk, the longer it lasts, and some programs end themselves then: [four Minecraft servers did](minecraft.md#worlds-that-are-too-much-for-one-machine). So `divide` looks first:
+
+- **Before anything is done to her** it asks virtax's host module how much memory she has that no point has yet, and writes up to 64 MiB to the disk virtax's pool is on, for half a second at most, to see how fast it is at that moment. If her memory would take longer than the limit, there is no division, and the answer says how much it is, how fast the disk is and how long it would take. Nothing was done to her, and her callers notice nothing.
+- **While the memory is written** it looks four times a second how far virtax is. When the disk has become slow, and all of it would take more than one and a half times the limit, the division is given up at once, and at the limit in any case. The gate was not shut yet. But she was copied once, so her memory is slow to touch once. What virtax has written it does not write again: the next try has only the rest to write.
+
+The limit is 10 seconds. `adopt --written-within SECONDS` sets another for the family, `watch --written-within` changes it, and `divide --written-within` is for one time. A program that does not mind standing still can have a longer one. How long is too long nobody can tell but the owner: we only know that the worlds got over 4 to 6 seconds.
+
+A division that `watch` wanted and that failed, for whatever reason, is tried again after 30 seconds, then after 1, 2, 4 and 8 minutes, and from then on every 16. A division that succeeds, or another `amoeba watch`, starts that anew.
+
+Two things it cannot know. If virtax's pool is not a file on this server, or its module does not answer, there is no estimate, and only the limit while it is written is left. And a program may write to her memory faster than the disk takes it. Then no point ahead of the gate helps, and there is no division either.
 
 ### Groups
 
