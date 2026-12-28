@@ -87,7 +87,8 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         whole(swarm, ', and nobody was cut off')
         # What a kernel says in vain it says again at ever longer intervals, of two minutes at most.
         until(max(1, 125 + (on - now()) / 1000), lambda: swarm.last['silence'] < 1000); lab.is_('and all of them play again', swarm.last['silence'] < 1000, f'{(now() - on) / 1000:.0f} s after she went on')
-    def counted(m, what): return sum(int(it) for name, it in zip(*(l.split() for l in inside(m, 'grep', '^TcpExt', '/proc/net/netstat').splitlines())) if what in name)
+    def counters(m, what): return Counter({name: int(it) for name, it in zip(*(l.split() for l in inside(m, 'grep', '^TcpExt', '/proc/net/netstat').splitlines())) if what in name})
+    def counted(m, what): return counters(m, what).total()
     def refused(m): return counted(m, 'SyncookiesFailed')
     before = [inside(lab.mother, 'cat', f) for f in COOKIES]
     if what == 'words':
@@ -190,18 +191,18 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
     if what == 'late':
         def late(at=None):
             """Divides while they come, so that the minute turns for her so long after the beginning, or else not meanwhile. When it turned for the daughter, counted from the opening."""
-            looks, old = [], counted(lab.outside, 'PAWS')
+            looks, old = [], counters(lab.outside, 'PAWS')
             for _ in range(5): t = time.time(); it = inside(lab.outside, 'node', '-p', 'Date.now()'); looks.append((time.time() - t, int(it) / 1000 - (t + time.time()) / 2))
             left = turns(lab.mother) - time.monotonic(); time.sleep((left - at - 1) % 60 if at else left + 1 if left < 10 else 0)
             steady = going('steady', 200, 8); time.sleep(1); d = divided(lab.mother); opened = time.time() - sum(ms for step, ms in d['steps'] if step in ('told', 'reap', 'release')) / 1000; turned = (turns(d['daughter']) - time.monotonic() + time.time() - opened) % 60
             it = json.loads(steady.communicate()[0]); lab.is_('every call was served', it['served'] == it['calls'] == 1600, {k: it[k] for k in ('calls', 'served', 'p50', 'p99', 'slowest', 'failed')}); gate = d['gate_shut_ms']
             # What a daughter says before her clock has passed what a caller was told is older than that, and thrown away: they hear nothing until she says it again.
-            old = counted(lab.outside, 'PAWS') - old; behind = ((turns(d['daughter']) - turns(lab.mother) + 30) % 60 - 30) * 1000; opened = (opened + min(looks)[1]) * 1000
+            old = counters(lab.outside, 'PAWS') - old; behind = ((turns(d['daughter']) - turns(lab.mother) + 30) % 60 - 30) * 1000; opened = (opened + min(looks)[1]) * 1000
             # A SYN whose answer comes when the mother is no longer the one who answers has to be said again, after a second.
             again = [answered - dialed for dialed, answered, _ in it['late'] if answered - dialed > 900]; once = [it for it in it['late'] if it[1] - it[0] <= 900]
             after, over = sorted(round(served - opened) for *_, served in once), sorted(round(served - max(opened, answered + behind)) for _, answered, served in once)
             say(f"{len(once)} calls took over 150 ms, the gate was shut for {gate:.0f}, and her clock is {behind:.0f} behind. They were served so long after the opening: {after[::max(1, len(after) // 10)]} ms, and so long after they could be: {over[::max(1, len(over) // 10)]}. {len(again)} more had to dial again. Their program was {it['behind']} ms behind itself at most")
-            lab.is_('there were some who had to wait', len(once) > 20); lab.is_('nobody was told anything older than what they had heard', old == 0, f'{old} packets'); lab.is_('whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered', over[-1] < gate / 2, f'the last {over[-1]} ms after it')
+            lab.is_('there were some who had to wait', len(once) > 20); lab.is_('nobody was told anything older than what they had heard', not old, f'{old.total()} packets {dict(old) or ""}'.strip()); lab.is_('whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered', over[-1] < gate / 2, f'the last {over[-1]} ms after it')
             return d, turned * 1000, behind
         used_once(lab.outside)
         adopt(); two = Swarm(lab, 4, '--rooms', '4'); two.all_there(); d, *_ = late(); whole(two)
