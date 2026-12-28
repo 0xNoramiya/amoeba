@@ -35,7 +35,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
     def words(*w): return [json.loads(l) for l in inside(lab.outside, 'node', '/words.mjs', lab.address, '8080', *map(str, w)).splitlines()]
     def going(*w): return subprocess.Popen(['vx', 'machine', 'exec', lab.outside, '--', 'node', '/words.mjs', lab.address, '8080', *map(str, w)], stdout=subprocess.PIPE, text=True)
     def sums(it, slowest): it = json.loads(it.communicate()[0]); lab.is_('every call was served', it['served'] == it['calls'] > 0 and it['slowest'] < slowest, {k: it[k] for k in ('calls', 'served', 'p50', 'p99', 'slowest', 'failed')}); return it['calls']
-    def adopt(): say(amoeba('adopt', lab.mother, '--port', '7000', '--port', '8080', '--group-by', BY))
+    def adopt(*more): say(amoeba('adopt', lab.mother, '--port', '7000', '--port', '8080', '--group-by', BY, *more))
     def whole(swarm, more=''): time.sleep(2.5); lab.is_('every room is whole' + more, swarm.well(), swarm.last)
     def places(many=ROOMS, rooms=None):
         """Who has the players of each room. Each room has to be with one member."""
@@ -218,12 +218,14 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         def goes_on(): vx('machine', 'wake', d); vx('machine', 'wait', d, 'running')
         through(first, d, stops, goes_on); lab.is_('she is still a member', d in lab.members(), lab.members())
     if what == 'often':
-        adopt(); stay = Swarm(lab, ROOMS * SEATS); stay.all_there(); whole(stay); old = divided(lab.mother)['daughter']; whole(stay); gates = []
+        # The first machine keeps 15 rooms for good, and the older daughter gets the one that is left.
+        adopt(*(w for room in range(15) for w in ('--pin-name', str(room)))); stay = Swarm(lab, 15 * SEATS, '--rooms', '15'); stay.all_there(); elder = Swarm(lab, SEATS, '--rooms', '1', '--first', '50'); elder.all_there()
+        old = divided(lab.mother, moved=SEATS)['daughter']; whole(stay); whole(elder); gates = []
         for n in range(50):
-            # They are in rooms of their own, and leave with her daughter.
-            some = Swarm(lab, 16, '--rooms', '16', '--first', str(100 + 16 * n)); some.all_there(); calls = going('steady', 100, 6); time.sleep(1)
+            # They are in rooms of their own. Some go with her daughter, and she is gone when they have left.
+            some = Swarm(lab, 16, '--rooms', '16', '--first', str(100 + 16 * n)); some.all_there(); calls = going('steady', 100, 4); time.sleep(1)
             d = divided(lab.mother); gates.append(d['gate_shut_ms']); sums(calls, 3000); whole(some); some.leave(); sh('sudo', 'amoeba', 'retire', d['daughter'], '--drain')
-        whole(stay); lab.is_('the older daughter has stayed', set(lab.members()) == {lab.mother, old}, lab.members()); say(f'50 divisions, gate p50 {sorted(gates)[25]:.0f} ms, worst {max(gates):.0f}')
+        whole(stay); whole(elder); lab.is_('the older daughter has stayed', set(lab.members()) == {lab.mother, old}, lab.members()); say(f'50 divisions, gate p50 {sorted(gates)[25]:.0f} ms, worst {max(gates):.0f}')
     if what == 'minutes':
         adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first); start, FOR = time.time(), 370
         # 740 players who come one after the other and stay, and 100 calls a second to a server at the other port.
