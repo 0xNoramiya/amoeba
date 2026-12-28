@@ -18,7 +18,7 @@
   hibernated [SECONDS]
              a daughter is hibernated for 70 seconds or so many and woken, the same way, and nobody new gets to her then. Then the first
              machine for as long, so that their clocks are together again: nobody can reach any of them meanwhile
-  often      the first machine divides 50 times while an older daughter stays, and newcomers dial all the while
+  often      the first machine divides 50 times while an older daughter stays, and newcomers dial during each. When the disk is too slow just then, it is asked again
   minutes    three divisions in six minutes, with newcomers all the while: a cookie holds the minute it was made in
 """
 import sys, time
@@ -42,8 +42,8 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
     def places(many=ROOMS, rooms=None):
         """Who has the players of each room. Each room has to be with one member."""
         at = {r: it for r, it in lab.where().items() if rooms is None or r in rooms}; lab.is_('every room is in one machine', len(at) == many and all(len(it) == 1 for it in at.values()), sorted(len(it) for it in at.values())); return {r: next(iter(it)) for r, it in at.items()}
-    def divided(m, moved=None):
-        d = amoeba('divide', m); lab.is_('a division in whole rooms, and no stray is left', d['strays_left'] == 0 and not d['remarks'] and (moved is None or d['moved'] == moved), {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks', 'gate_shut_ms')}); return d
+    def divided(m, moved=None, d=None):
+        d = d or amoeba('divide', m); lab.is_('a division in whole rooms, and no stray is left', d['strays_left'] == 0 and not d['remarks'] and (moved is None or d['moved'] == moved), {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks', 'gate_shut_ms')}); return d
     def clock(m):
         """The clock her cookies go by, and when that was by ours. Her kernel counts it in jiffies, and there are 1,000 in a second."""
         looks = []
@@ -242,12 +242,20 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         # The first machine keeps four rooms for good, and the older daughter gets the one that is left. It is a large one, because new rooms go to
         # whoever has the fewest players, and these have to come to the first machine.
         adopt(*(w for room in range(4) for w in ('--pin-name', str(room)))); stay = Swarm(lab, 4 * SEATS, '--rooms', '4'); stay.all_there(); elder = Swarm(lab, 100, '--rooms', '1', '--first', '50'); elder.all_there()
-        old = divided(lab.mother, moved=100)['daughter']; whole(stay); whole(elder); gates = []
+        gates, refused_ = [], 0; behind = lambda: say(f"the first machine's clock is {apart(lab.mother, old) * 1000:.0f} ms behind the older daughter's")
+        def disk_is_slow(d):
+            """This is about clocks. A division that is refused because the disk is slow just now is asked for again."""
+            global refused_
+            if not isinstance(d, str): return False
+            refused_ += 1; say(d.strip()[-300:]); time.sleep(10); return refused_ <= 30 and 'the disk is too slow' in d or sys.exit(d)
+        while disk_is_slow(d := amoeba('divide', lab.mother, check=False)): pass
+        old = divided(lab.mother, 100, d)['daughter']; whole(stay); whole(elder); behind()
         for n in range(50):
             # They are in rooms of their own. Some go with her daughter, and she is gone when they have left.
-            some = Swarm(lab, 16, '--rooms', '16', '--first', str(100 + 16 * n)); some.all_there(); calls = going('steady', 100, 4); time.sleep(1)
-            d = divided(lab.mother); gates.append(d['gate_shut_ms']); sums(calls, 3000); whole(some); some.leave(); sh('sudo', 'amoeba', 'retire', d['daughter'], '--drain')
-        whole(stay); whole(elder); lab.is_('the older daughter has stayed', set(lab.members()) == {lab.mother, old}, lab.members()); say(f'50 divisions, gate p50 {sorted(gates)[25]:.0f} ms, worst {max(gates):.0f}')
+            some = Swarm(lab, 16, '--rooms', '16', '--first', str(100 + 16 * n)); some.all_there()
+            while (calls := going('steady', 100, 4)) and time.sleep(1) or disk_is_slow(d := amoeba('divide', lab.mother, check=False)): sums(calls, 3000)
+            divided(lab.mother, d=d); gates.append(d['gate_shut_ms']); sums(calls, 3000); whole(some); some.leave(); sh('sudo', 'amoeba', 'retire', d['daughter'], '--drain')
+        whole(stay); whole(elder); lab.is_('the older daughter has stayed', set(lab.members()) == {lab.mother, old}, lab.members()); behind(); say(f'50 divisions, and {refused_} refused because of the disk, gate p50 {sorted(gates)[25]:.0f} ms, worst {max(gates):.0f}')
     if what == 'minutes':
         adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first); start, FOR = time.time(), 370
         # 740 players who come one after the other and stay, and 100 calls a second to a server at the other port.
