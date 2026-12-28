@@ -10,9 +10,9 @@
 //                                                       `late` is when those who took over 150 ms dialed, were answered and were served
 //                                                       `behind` is how late this program itself was with a call at most: when it
 //                                                       stands still, whoever is served meanwhile looks late too
-//   node words.mjs ADDRESS PORT through A-SECOND SECONDS ROOMS  the same through something that may take longer than a minute,
+//   node words.mjs ADDRESS PORT through A-SECOND SECONDS ROOMS [PATIENCE]  the same through something that may take longer than a minute,
 //                                                       with a line for each call: the room, when it dialed, was answered
-//                                                       and was over, and whether it was served. It has 150 s
+//                                                       and was over, and whether it was served. It has 150 s, or PATIENCE
 //   node words.mjs ADDRESS PORT never MANY SECONDS      so many callers with a name of 7,900 letters that does not end
 //   node words.mjs ADDRESS PORT busy MANY               so many callers at once, and one who says it slowly after them
 import { connect } from 'node:net';
@@ -81,11 +81,11 @@ if (what === 'each') {
   }));
   await Promise.all(all); say(sum);
 } else if (what === 'through') {
-  const [rate, seconds, rooms] = more.map(Number), start = Date.now(), open = [];
+  const [rate, seconds, rooms, patience = 150] = more.map(Number), start = Date.now(), open = [];
   for (let n = 0; n < rate * seconds; n++) {
     const wait = start + n * 1000 / rate - Date.now(); if (wait > 0) await pause(wait);
     const room = n % rooms;
-    open.push(call('through', [ask(room)], { patience: 150000 }).then((it) => say({ room, at: it.at, answered: it.answered, over: it.at + it.ms, served: served(it, room), end: it.end })));
+    open.push(call('through', [ask(room)], { patience: patience * 1000 }).then((it) => say({ room, at: it.at, answered: it.answered, over: it.at + it.ms, served: served(it, room), end: it.end })));
   }
   await Promise.all(open);
 } else if (what === 'busy') {

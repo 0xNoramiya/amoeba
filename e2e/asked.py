@@ -62,7 +62,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         shut = {r for r, m in at.items() if m == other} if apart(other, she) > 55 else set()
         for _ in range(5): t = time.time(); it = inside(lab.outside, 'node', '-p', 'Date.now()'); looks.append((time.time() - t, int(it) - (t + time.time()) * 500))
         ours = min(looks)[1]; now = lambda: time.time() * 1000 + ours  # by the callers' clock
-        calls = going('through', 20, seconds + 50, ROOMS); time.sleep(10); still = now(); stops(); away = now(); time.sleep(seconds); goes_on(); on = now()
+        calls = going('through', 20, seconds + 50, ROOMS, max(150, 2 * seconds + 20)); time.sleep(10); still = now(); stops(); away = now(); time.sleep(seconds); goes_on(); on = now()
         behind = apart(she, other); say(f'she stood still for {(on - still) / 1000:.1f} s, was away {away - still:.0f} ms after the beginning of it, and her clock is {behind:.1f} s behind the other\'s')
         said = [json.loads(l) for l in calls.communicate()[0].splitlines()]; lab.is_('all have dialed', len(said) == 20 * (seconds + 50), len(said))
         def fared(what, some, by, may_end=()):
