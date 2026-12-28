@@ -572,6 +572,11 @@ impl Daemon {
         // Until here all of it is done again when it fails.
         self.change(family.id(), |family| family.wake(&member.machine, tap))?;
         println!("{} was woken, and has her callers back", member.machine);
+        if let Some(tended) = self.tended().get_mut(family.id())
+            && let Some(callers) = tended.callers.remove(&member.tap)
+        {
+            tended.callers.insert(tap, callers);
+        }
         let family = self.family_of(family.id())?;
         if member.isolated {
             self.record(&Member { tap, ..member.clone() })?;

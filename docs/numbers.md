@@ -46,7 +46,9 @@ With virtax 0.1.24 on 28 December, three runs in the morning and three before no
 | The eight it became | 30.1 | 30.0 | 30.0 | 30.0 | 30.1 | 30.2 |
 | The longest any player heard nothing | 1,701 ms | 1,716 ms | 2,134 ms | 2,332 ms | 2,325 ms | 2,236 ms |
 
-The last three are the ones in the README. They have the longest silences of all nine, and we do not know why. In them the gate was shut for 563 to 752 ms in the 21 divisions, about as long as with 2,000 callers in the table above, so most of the silence is an overloaded game that catches up. The host was quiet by our measure in all six ([`m36`](evidence/m36)).
+One more from the tag v0.4.0, at 11:16: 12.1 ticks a second in one machine and 30.1 in eight, and nobody heard nothing for longer than 2,034 ms ([`m37/demo.txt`](evidence/m37/demo.txt)).
+
+Runs 4 to 6 are the ones in the README. They have the longest silences of all, and we do not know why. In them the gate was shut for 563 to 752 ms in the 21 divisions, about as long as with 2,000 callers in the table above, so most of the silence is an overloaded game that catches up. The host was quiet by our measure in all of them ([`m36`](evidence/m36)).
 
 Nobody was cut off, and no room was split. The longest silence is longer than 1,258 ms above, since those were measured with a small test server and not with the arena.
 
