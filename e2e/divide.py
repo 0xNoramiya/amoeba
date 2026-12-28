@@ -8,6 +8,7 @@
   gone       a daughter is removed behind the daemon's back, then the first machine; another takes her address
   removed    somebody removes the daughter while she is being started, then a mother whose point has just been taken
   stalled    virtax stops answering before the gate is shut, then while it is
+  waits      virtax leaves the mother alone for five seconds because something of hers has failed, and a division is ordered then
   frozen     the disk below /var/lib/amoeba stands still for 12 s, and meanwhile a division and an isolation are ordered
 """
 import re, subprocess, sys, threading, time
@@ -44,7 +45,7 @@ with Lab('divide-' + what, memory='17GiB' if what == 'no-room' else None) as lab
     if what == 'no-room':  # before anybody calls: on a slow server it takes longer than they stay
         # virtax also wants as much really free as a machine asks for, and its storage server alone can have 5 GiB: so two of them.
         for _ in range(2): ballast = lab.made('disk', 'from-image', BUSYBOX); vx('disk', 'wait', ballast); vx('machine', 'wait', lab.made('machine', 'create', ballast, '--memory', '16GiB', '--', 'sleep', '86400'), 'running')
-    lab.adopt(); callers = lab.callers(TALKING, QUIET, {'plain': 14, 'no-room': 8, 'killed': 26, 'stalled': 45, 'frozen': 60, 'gone': 8, 'removed': 20}[what]); time.sleep(1.5)
+    lab.adopt(); callers = lab.callers(TALKING, QUIET, {'plain': 14, 'no-room': 8, 'killed': 26, 'stalled': 45, 'waits': 30, 'frozen': 60, 'gone': 8, 'removed': 20}[what]); time.sleep(1.5)
     if what == 'plain':
         d = judged(lab, amoeba('divide', lab.mother)); e = judged(lab, amoeba('divide', d), 50); say('callers:', spread(lab))
         lab.is_('everyone is somewhere', sorted(spread(lab).values()) == [50, 50, 100], spread(lab))
@@ -97,6 +98,17 @@ with Lab('divide-' + what, memory='17GiB' if what == 'no-room' else None) as lab
         with Stalled(): time.sleep(13)
         why = it.communicate()[0].strip(); lab.is_('behind it, it is called off', 'called off' in why, why)
         time.sleep(2); amoeba('divide', lab.mother); s = spread(lab); lab.is_('the next one works, and nothing is left over', sorted(s.values()) == [50, 50, 100] and left_over(lab) == [], (s, left_over(lab)))
+        lab.nothing_lost('nothing is lost', callers)
+    if what == 'waits':
+        # virtax asks her vmm every five seconds, and does nothing with her for as long when that has not answered in two.
+        tap, since = lab.family()['family']['members'][0]['tap'], sh('date', '+%F %T').strip(); name = next(it for it in os.listdir('/sys/class/net') if int(open(f'/sys/class/net/{it}/ifindex').read()) == tap)
+        vmm = sh('sudo', 'sh', '-c', f"grep -ls 'iff:.{name}$' /proc/[0-9]*/fdinfo/* | cut -d/ -f3 | sort -u").split(); lab.is_('one process holds her tap', len(vmm) == 1, vmm); sh('sudo', 'kill', '-STOP', vmm[0]); t = time.monotonic()
+        try:
+            # virtax writes its log in colours.
+            while not (left := re.search(rf'tried again later id={lab.mother} .*', re.sub(r'\x1b\[[0-9;]*m', '', sh('sudo', 'journalctl', '-u', 'virtax-worker', '-o', 'cat', '--since', since)))) and time.monotonic() - t < 15: time.sleep(0.1)
+        finally: sh('sudo', 'kill', '-CONT', vmm[0])
+        lab.is_('virtax leaves her alone for a while', left, left and left[0]); d = amoeba('divide', lab.mother, check=False); lab.is_('a division waits for that, and is no less one', isinstance(d, dict), d if isinstance(d, str) else {step: round(ms) for step, ms in d['steps']})
+        if isinstance(d, dict): judged(lab, d)
         lab.nothing_lost('nothing is lost', callers)
     if what == 'frozen':
         with Disk() as disk:
