@@ -162,6 +162,12 @@ A program notices when it subtracts one time of day from another. PgBouncer 1.26
 
 The same can happen without Amoeba, at any point that is taken of a busy machine. We have not told virtax.
 
+### A clock that stands still
+
+While virtax has hibernated a machine, the clock her kernel counts by stands still, and nothing puts it forward when she is woken: after 70 seconds she was 70.5 seconds behind her daughter (0.1.24, `e2e/asked.py hibernated`). TCP goes by that clock, for the minute in a SYN cookie and for the time in every packet. A pause did not do that up to 0.1.24. From 0.1.25 on the clock leaves out every pause too, also the short ones in which a point is taken (virtax's pull request 2463).
+
+To a machine by herself it does not matter. In a family that asks newcomers for their group one member answers for all, so their clocks have to be close. What we do about it, and what does not work after more than 55 seconds, is in [`divide.md`](divide.md#groups-that-are-asked-for) and in the [limits](limits.md).
+
 ## What virtax's issues and pull requests say
 
 Read on 26 December 2026, all 82 issues and the pull requests that touch points, starts, moves, hooks, the network or the storage server, when 0.1.21 was the newest release. On 27 December 0.1.22 and 0.1.23 were out, and we read their release notes in full and the source of what we use. Everything in the main branch that we were waiting for is released in 0.1.22. So is a fix for every issue here that was open, but not for 2109, which is meant to be so.
