@@ -30,6 +30,9 @@ pub struct Member {
     /// The number of the division she came by. The first machine came by none.
     #[serde(default)]
     pub division: u64,
+    /// She hibernates. She has no tap then, and gets another one when she is woken.
+    #[serde(default)]
+    pub asleep: bool,
 }
 
 /// When a family divides and shrinks by itself. Loads are percent of a machine's processors.
@@ -109,6 +112,9 @@ impl Family {
     pub fn member(&self, machine: &str) -> Option<&Member> {
         self.members.iter().find(|member| member.machine == machine)
     }
+    pub fn member_mut(&mut self, machine: &str) -> Option<&mut Member> {
+        self.members.iter_mut().find(|member| member.machine == machine)
+    }
     pub fn machines(&self) -> BTreeSet<String> {
         self.members.iter().map(|member| member.machine.clone()).collect()
     }
@@ -120,6 +126,14 @@ impl Family {
         let (she, door) = (self.members.remove(at), self.door());
         self.groups.iter_mut().filter(|it| it.home == she.tap).for_each(|it| it.home = door);
         self.gone.push(she);
+    }
+
+    /// She is awake, with everything she had, and virtax has given her another tap.
+    pub fn wake(&mut self, machine: &str, tap: u32) {
+        let Some(she) = self.member_mut(machine) else { return };
+        let before = std::mem::replace(&mut she.tap, tap);
+        she.asleep = false;
+        self.groups.iter_mut().filter(|it| it.home == before).for_each(|it| it.home = tap);
     }
 
     /// Whoever came by the last division, if anybody did. She may be gone again.
@@ -244,6 +258,7 @@ pub mod tests {
             leaving: false,
             isolated: false,
             division: generation.into(),
+            asleep: false,
         }
     }
     pub fn family() -> Family {
@@ -363,6 +378,19 @@ pub mod tests {
         assert_eq!(family.mother_of(&family.gone[1]), "mch_c");
         family.take_out("mch_x");
         assert_eq!(family.gone.len(), 2);
+    }
+
+    #[test]
+    fn who_is_woken_has_her_groups_at_another_tap() {
+        let mut family = family();
+        let group = |port, home| Group { ports: [port].into(), home, pinned: false };
+        family.groups = vec![group(7000, DAUGHTER), group(7001, DOOR)];
+        family.members[1].asleep = true;
+        family.wake("mch_b", 99);
+        assert_eq!((family.members[1].tap, family.members[1].asleep), (99, false));
+        assert_eq!(family.groups.iter().map(|it| it.home).collect::<Vec<_>>(), [99, DOOR]);
+        family.wake("mch_a", 98);
+        assert_eq!((family.door(), family.groups[1].home), (98, 98));
     }
 
     #[test]
