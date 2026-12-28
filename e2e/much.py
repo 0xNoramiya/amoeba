@@ -30,6 +30,6 @@ with Much() as lab:
         mothers, hers = lab.drawn(lab.mother, nth), lab.drawn(d['daughter'], nth); both = sorted(mothers.keys() & hers.keys())
         # What both drew at the same millisecond is of before the copy. From the first round on that is not the same in both, each has drawn by herself.
         cut = next(it for it in both if mothers[it] != hers[it]); since = [it for it in both if it >= cut]; same = [it - cut for it in since if mothers[it][1] == hers[it][1]]
-        lab.is_(f'process {nth + 1}: before the copy they are one, and at most the first numbers since are the same', cut > both[0] and len(since) > 1000 and same == list(range(len(same))) and len(same) < 200, f'{len(same)} of {len(since)}, in {hers[min(cut + len(same), both[-1])][0] - hers[cut][0]} ms')
+        lab.is_(f'process {nth + 1}: before the copy they are one, and at most the first numbers since are the same', cut > both[0] and len(since) > 1000 and same == list(range(len(same))) and len(same) < 200, f'{len(same)} of {len(since)}, after {len(both) - len(since)} from before it, in {hers[min(cut + len(same), both[-1])][0] - hers[cut][0]} ms')
     code = lab.end()
 sys.exit(code)

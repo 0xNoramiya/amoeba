@@ -18,7 +18,8 @@
 #include <time.h>
 #include <unistd.h>
 
-#define KEPT 8192
+// About 40 seconds of them. The moment of the copy has to be among them when the test asks, however long the division took.
+#define KEPT 32768
 #define YOUNG (96L << 20)
 static char *memory;
 static long size;
