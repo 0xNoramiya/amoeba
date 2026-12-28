@@ -85,6 +85,8 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         else: fared('whoever does in the five seconds after it is served within five', [it for it in mine if on <= it['at'] < on + 5000], lambda it: it['at'] + 5000); fared('and from then on within one', [it for it in mine if it['at'] >= on + 5000], lambda it: it['at'] + 1000)
         if behind > 55: calls = {it['room']: it['served'] for it in words('many', 50)}; lab.is_('rooms that are new go to the other, and hers still have their players', {r for r, it in calls.items() if not it} - {None} == {int(r) for r in hers}, calls)
         whole(swarm, ', and nobody was cut off')
+        # What a kernel says in vain it says again at ever longer intervals, of two minutes at most.
+        until(max(1, 125 + (on - now()) / 1000), lambda: swarm.last['silence'] < 1000); lab.is_('and all of them play again', swarm.last['silence'] < 1000, f'{(now() - on) / 1000:.0f} s after she went on')
     def counted(m, what): return sum(int(it) for name, it in zip(*(l.split() for l in inside(m, 'grep', '^TcpExt', '/proc/net/netstat').splitlines())) if what in name)
     def refused(m): return counted(m, 'SyncookiesFailed')
     before = [inside(lab.mother, 'cat', f) for f in COOKIES]
