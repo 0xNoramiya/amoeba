@@ -356,6 +356,8 @@ pub struct Coming {
     given_up: Vec<(Flow, Caller)>,
     /// By the door.
     halted: HashMap<u32, Halt>,
+    /// The members who are paused. Nobody new gets to them.
+    paused: BTreeSet<u32>,
     /// Callers who dial from a port that has an entry, by the member who has it: she has to say whether that connection
     /// is over. There is a list while she is being asked, and one answer is for all who are on it when she is asked.
     asked_about: HashMap<u32, BTreeMap<Flow, (Owner, Vec<u8>)>>,
@@ -464,11 +466,26 @@ impl Coming {
     /// Whether newcomers to a group that is with `home` have to wait.
     fn waits(&self, door: u32, group: u64, home: u32) -> bool {
         match self.halted.get(&door) {
+            _ if self.paused.contains(&home) => true,
             Some(Halt::All) => true,
             Some(Halt::Hers(mother)) => home == *mother,
             Some(Halt::These(groups)) => groups.contains(&group),
             Some(Halt::Over) | None => false,
         }
+    }
+
+    pub fn is_paused(&self, tap: u32) -> bool {
+        self.paused.contains(&tap)
+    }
+
+    pub fn pauses(&mut self, tap: u32) {
+        // One may have been removed or hibernated in the meantime.
+        self.paused.retain(|tap| mtu_of(*tap).is_some());
+        self.paused.insert(tap);
+    }
+
+    pub fn goes_on(&mut self, tap: u32) {
+        self.paused.remove(&tap);
     }
 
     fn is_over(&self, door: u32) -> bool {
@@ -1476,6 +1493,13 @@ mod tests {
         coming.halted.insert(DOOR, Halt::All);
         assert!(coming.waits(DOOR, 5, DAUGHTER) && coming.waits(DOOR, 6, DOOR));
         coming.halted.clear();
+        assert!(!coming.waits(DOOR, 5, DAUGHTER));
+        coming.pauses(DAUGHTER);
+        coming.halted.insert(DOOR, Halt::Hers(DOOR));
+        assert!(coming.waits(DOOR, 5, DAUGHTER) && coming.waits(DOOR, 6, DOOR), "one is paused while another divides");
+        coming.halted.clear();
+        assert!(coming.is_paused(DAUGHTER) && coming.waits(DOOR, 5, DAUGHTER) && !coming.waits(DOOR, 6, DOOR));
+        coming.goes_on(DAUGHTER);
         assert!(!coming.waits(DOOR, 5, DAUGHTER));
     }
 }
