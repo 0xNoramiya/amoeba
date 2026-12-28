@@ -29,9 +29,10 @@ use crate::programs::{self, Flow, MOST_HOMES, Owner, name_of, tap_of};
 const PATIENCE: Duration = Duration::from_secs(5);
 /// While virtax writes the mother's memory we look this often how far it is.
 const LOOKS: Duration = Duration::from_millis(250);
-/// virtax may have to wait before it works on her: when something of hers has failed, 5 seconds at first and then longer.
-/// Nothing of hers is slow meanwhile, and nobody waits.
-const BEGINS_WITHIN: Duration = Duration::from_secs(20);
+/// virtax may leave her alone for a while before it works on her: for 5 seconds after something of hers has failed, for
+/// 30 after the second time, and for 30 when a point of hers was removed while it was being taken. Nothing of hers is
+/// slow meanwhile, and nobody waits.
+const BEGINS_WITHIN: Duration = Duration::from_secs(120);
 /// A point that took longer than this had much to write, and meanwhile much may have changed again.
 const QUICK: Duration = Duration::from_millis(500);
 const WRITTEN_AT_MOST: u32 = 3;
@@ -886,7 +887,7 @@ mod tests {
         assert!(ahead.look(at(250), true, Some(0)).is_ok());
         assert!(ahead.look(at(3000), true, Some(300 * MB)).unwrap_err().to_string().contains("300 of her 3000 MB"));
         let mut ahead = Ahead::new(limit, None, start, None);
-        assert!(ahead.look(at(19_000), false, None).is_ok() && ahead.look(at(21_000), false, None).is_err());
+        assert!(ahead.look(at(119_000), false, None).is_ok() && ahead.look(at(121_000), false, None).is_err());
     }
 
     const DOOR: u32 = 3;
