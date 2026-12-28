@@ -363,6 +363,44 @@ impl Programs {
         })
     }
 
+    /// Her machine was woken and has another tap: all that was hers at `before` is at `tap` from here on, and with the
+    /// first machine the door. As with `admit`, the programs are attached by whoever calls what this returns.
+    #[must_use = "she is no member before the programs are attached"]
+    pub fn wake(&mut self, before: u32, tap: u32, she: Member) -> Result<impl FnOnce() -> Result<()> + Send + use<>> {
+        let now = |it: u32| if it == before { tap } else { it };
+        for (other, member) in self.members.iter().collect::<Result<Vec<_>, _>>()? {
+            if member.door == before && other != before {
+                self.members.insert(&other, &Member { door: tap, ..member }, 0)?;
+            }
+        }
+        for (port, to) in self.ports.iter().collect::<Result<Vec<_>, _>>()? {
+            if port.door == before || to == before {
+                self.ports.insert(&Port { door: now(port.door), ..port }, &now(to), 0)?;
+            }
+        }
+        for (door, homes) in self.homes.iter().collect::<Result<Vec<_>, _>>()? {
+            if door == before || homes.iter().any(|home| home.tap == before) {
+                self.homes.insert(&now(door), &homes.map(|home| Home { tap: now(home.tap), ..home }), 0)?;
+            }
+        }
+        for (door, hearing) in self.hearing.iter().collect::<Result<Vec<_>, _>>()? {
+            if door == before || hearing.contains(&before) {
+                self.hearing.insert(&now(door), &hearing.map(now), 0)?;
+            }
+        }
+        for (group, home) in self.known.clone() {
+            if group.door == before || home == before {
+                self.give_group(now(group.door), group.group, now(home))?;
+            }
+        }
+        for (flow, owner) in self.owned()?.into_iter().filter(|(_, owner)| owner.member == before) {
+            self.owners.insert(&flow, &Owner { member: tap, ..owner }, 0)?;
+        }
+        // What is left there is nobody's.
+        self.dismiss(before)?;
+        self.admit(tap, she)
+    }
+
     pub fn member(&self, tap: u32) -> Option<Member> {
         self.members.get(&tap, 0).ok()
     }

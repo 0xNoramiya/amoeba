@@ -251,7 +251,7 @@ impl Daemon {
     /// What cannot wait: who is gone, whose connections are closed and who gets the next newcomer. `None` when the family
     /// is no more.
     async fn look(self: &Arc<Self>, id: &str) -> Result<Option<Looked>> {
-        self.look_after(&self.family_of(id)?)?;
+        self.look_after(&self.family_of(id)?).await?;
         // She may have been the first.
         let Ok(family) = self.family_of(id) else { return Ok(None) };
         self.tell_of_the_gone(&family);
@@ -359,7 +359,7 @@ impl Daemon {
     async fn loads(&self, family: &Family) -> Result<HashMap<u32, f64>> {
         let mut before = std::mem::take(&mut self.tended().entry(family.id().to_owned()).or_default().processors);
         let (mut now, mut loads) = (HashMap::new(), HashMap::new());
-        for member in &family.members {
+        for member in family.members.iter().filter(|member| !member.asleep) {
             let mut it = match before.remove(&member.tap) {
                 Some(it) => it,
                 None => {
@@ -428,7 +428,7 @@ impl Daemon {
         }
     }
 
-    fn say_once(&self, id: &str, what: String) {
+    pub fn say_once(&self, id: &str, what: String) {
         let mut tended = self.tended();
         let said = &mut tended.entry(id.to_owned()).or_default().said;
         if *said != what {
