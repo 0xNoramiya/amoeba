@@ -1,0 +1,189 @@
+# Why two of the 53 failed, 28 December 2026 UTC, on amoeba, virtax 0.1.24
+#
+# divide removed: 48 of the 50 callers of a removed daughter were reset, and 2 waited for ever. It was run again beside two other tests, as in the list,
+# five times each with the daemon of v0.4.0 and that of 0ea3600 in turn, and passed all ten times (first below).
+# Before that it was started three times at once, which is a mistake: the three clean up after each other, and all failed. But there two callers of a removed
+# daughter were not reset either before the recording ended, with the daemon of v0.4.0, and what they heard is second below. The last packet each got came 0.7 ms after the question
+# and acknowledges it, and cannot be the reply: whoever has a reply asks again after some milliseconds, and these two said nothing but an acknowledgement 41 ms later. Then she was gone. Such a caller has nothing to repeat, and nobody tells them.
+
+16:54:16 v040-1 exit 0, beside it 0 0: lost=50 hung=0 recorded as hung: 0
+16:55:24 asleep-1 exit 0, beside it 0 0: lost=50 hung=0 recorded as hung: 0
+16:56:31 v040-2 exit 0, beside it 0 0: lost=50 hung=0 recorded as hung: 0
+16:57:40 asleep-2 exit 0, beside it 0 0: lost=50 hung=0 recorded as hung: 0
+16:58:52 v040-3 exit 0, beside it 0 0: lost=50 hung=0 recorded as hung: 0
+17:00:01 asleep-3 exit 0, beside it 0 0: lost=50 hung=0 recorded as hung: 0
+17:01:10 v040-4 exit 0, beside it 0 0: lost=50 hung=0 recorded as hung: 0
+17:02:21 asleep-4 exit 0, beside it 0 0: lost=50 hung=0 recorded as hung: 0
+17:03:27 v040-5 exit 0, beside it 0 0: lost=50 hung=0 recorded as hung: 0
+17:04:38 asleep-5 exit 0, beside it 0 0: lost=50 hung=0 recorded as hung: 0
+hung28 done
+
+== what the two heard, with the daemon of v0.4.0
+HUNG caller port 46222: last asked at 7.2888, that was acknowledged at 7.2896 with 64 bytes
+      7.2637 tap 17690  out from them AP  seq 274976184 ack 4198747059 64 bytes
+      7.2643 tap 17690  in  to them   AP  seq 4198747059 ack 274976248 64 bytes
+      7.2643 tap 17683  in  to them   AP  seq 4198747059 ack 274976248 64 bytes
+      7.2643 tap 17685* out to them   AP  seq 4198747059 ack 274976248 64 bytes
+      7.2682 tap 17685* in  from them AP  seq 274976248 ack 4198747123 64 bytes
+      7.2682 tap 17690  out from them AP  seq 274976248 ack 4198747123 64 bytes
+      7.2682 tap 17690  in  to them   AP  seq 4198747123 ack 274976312 64 bytes
+      7.2682 tap 17683  in  to them   AP  seq 4198747123 ack 274976312 64 bytes
+      7.2682 tap 17685* out to them   AP  seq 4198747123 ack 274976312 64 bytes
+      7.2732 tap 17685* in  from them AP  seq 274976312 ack 4198747187 64 bytes
+      7.2732 tap 17690  out from them AP  seq 274976312 ack 4198747187 64 bytes
+      7.2733 tap 17690  in  to them   AP  seq 4198747187 ack 274976376 64 bytes
+      7.2733 tap 17683  in  to them   AP  seq 4198747187 ack 274976376 64 bytes
+      7.2733 tap 17685* out to them   AP  seq 4198747187 ack 274976376 64 bytes
+      7.2888 tap 17685* in  from them AP  seq 274976376 ack 4198747251 64 bytes
+      7.2888 tap 17690  out from them AP  seq 274976376 ack 4198747251 64 bytes
+      7.2895 tap 17690  in  to them   AP  seq 4198747251 ack 274976440 64 bytes
+      7.2895 tap 17683  in  to them   AP  seq 4198747251 ack 274976440 64 bytes
+      7.2896 tap 17685* out to them   AP  seq 4198747251 ack 274976440 64 bytes
+      7.3306 tap 17685* in  from them A   seq 274976440 ack 4198747315 0 bytes
+      7.3306 tap 17690  out from them A   seq 274976440 ack 4198747315 0 bytes
+      7.4281 tap 17691  out from them A   seq 287454020 ack 0 0 bytes
+      7.4292 tap 17691  in  to them   A   seq 4198744307 ack 274973432 0 bytes
+      7.4293 tap 17691  out from them R   seq 274973432 ack 0 0 bytes
+HUNG caller port 46278: last asked at 7.2889, that was acknowledged at 7.2896 with 64 bytes
+      7.2639 tap 17690  out from them AP  seq 3756768127 ack 1662962851 64 bytes
+      7.2643 tap 17690  in  to them   AP  seq 1662962851 ack 3756768191 64 bytes
+      7.2643 tap 17683  in  to them   AP  seq 1662962851 ack 3756768191 64 bytes
+      7.2643 tap 17685* out to them   AP  seq 1662962851 ack 3756768191 64 bytes
+      7.2682 tap 17685* in  from them AP  seq 3756768191 ack 1662962915 64 bytes
+      7.2682 tap 17690  out from them AP  seq 3756768191 ack 1662962915 64 bytes
+      7.2684 tap 17690  in  to them   AP  seq 1662962915 ack 3756768255 64 bytes
+      7.2684 tap 17683  in  to them   AP  seq 1662962915 ack 3756768255 64 bytes
+      7.2684 tap 17685* out to them   AP  seq 1662962915 ack 3756768255 64 bytes
+      7.2733 tap 17685* in  from them AP  seq 3756768255 ack 1662962979 64 bytes
+      7.2733 tap 17690  out from them AP  seq 3756768255 ack 1662962979 64 bytes
+      7.2734 tap 17690  in  to them   AP  seq 1662962979 ack 3756768319 64 bytes
+      7.2734 tap 17683  in  to them   AP  seq 1662962979 ack 3756768319 64 bytes
+      7.2734 tap 17685* out to them   AP  seq 1662962979 ack 3756768319 64 bytes
+      7.2889 tap 17685* in  from them AP  seq 3756768319 ack 1662963043 64 bytes
+      7.2889 tap 17690  out from them AP  seq 3756768319 ack 1662963043 64 bytes
+      7.2895 tap 17690  in  to them   AP  seq 1662963043 ack 3756768383 64 bytes
+      7.2895 tap 17683  in  to them   AP  seq 1662963043 ack 3756768383 64 bytes
+      7.2896 tap 17685* out to them   AP  seq 1662963043 ack 3756768383 64 bytes
+      7.3306 tap 17685* in  from them A   seq 3756768383 ack 1662963107 0 bytes
+      7.3306 tap 17690  out from them A   seq 3756768383 ack 1662963107 0 bytes
+      7.4281 tap 17691  out from them A   seq 287454020 ack 0 0 bytes
+      7.4292 tap 17691  in  to them   A   seq 1662960099 ack 3756765375 0 bytes
+      7.4293 tap 17691  out from them R   seq 3756765375 ack 0 0 bytes
+148 connections ended, 152 were open at the end of the recording
+
+# much: of process 4 the test found no number the same after the copy, and one before it that was not. It was started again twice with as much memory, with a disk that
+# wrote about 70 MB a second, and both were called off:
+
+== 17:04, 4 processes of 2048 MiB
+128.607s  mch_1e951507fbc33de59a2e holds 4 times 2048 MiB
+128.746s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+128.819s  mch_1e951507fbc33de59a2e is the first of a family at 10.64.0.2
+amoeba divide mch_1e951507fbc33de59a2e: amoeba: the division was called off, and nobody lost a connection: not ready after 5s
+
+== 17:08, the same
+107.693s  mch_b92e906f77f83e720094 holds 4 times 2048 MiB
+107.816s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+107.954s  mch_b92e906f77f83e720094 is the first of a family at 10.64.0.2
+amoeba divide mch_b92e906f77f83e720094: amoeba: the division was given up before anybody had to wait: her memory was not written after 120.1 s, and 120 s is the most it may (--written-within)
+
+# With 512 MiB each, six times, it was seen again once, in the fourth, and there the test was wrong. It took the longest gap in her clock for the copy. But that is where her
+# clock is put right, and she draws a number or two before it. In process 3 the first of them, round 4774, had the new seed already. Below are the rounds around it, as
+# (round, ms of the mother, ms of the daughter, whether the number is the same). The test now takes for the copy the first round that is not the same in both, time and number.
+# With it all 24 processes pass, and what must not pass does not: a daughter who draws the same for ever, and one who draws a single number again later on.
+[(4770, 0, 0, True), (4771, 1, 1, True), (4772, 3, 3, True), (4773, 20, 39, True), (4774, 32, 48, False), (4775, 36, 527, False), (4776, 38, 533, False), (4777, 40, 540, False), (4778, 42, 543, False), (4779, 43, 545, False), (4780, 44, 547, False), (4781, 45, 549, False)]
+
+== 4 processes of 512 MiB, 1
+ 39.297s  mch_79c677ae1009dc9dc177 holds 4 times 512 MiB
+ 39.384s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+ 39.481s  mch_79c677ae1009dc9dc177 is the first of a family at 10.64.0.2
+ 53.632s  ms: estimated 234, searched 981, forgotten 0, written ahead 8896, listed 218, gate 0, capture 8, point ready 129, disks 7, placed 8, running 1167, born 12, admit 1, open 1, told 325, reap 43, release 103 | gate shut 1331
+ 53.632s  pass: she is ready in time, and all of it is fresh: []
+ 55.468s  process 1: rounds 6155 to 13185, the first that differs 9686, all after it differ: True; the longest gaps of hers (ms, round) [(612, 9683), (119, 8632), (42, 9374), (34, 9682)], of the mother [(119, 8632), (42, 9374), (24, 9682)]
+ 55.471s  pass: process 1: before the copy they are one, and at most the first numbers since are the same: 3 of 3503, in 8 ms
+ 55.900s  process 2: rounds 6904 to 13716, the first that differs 9388, all after it differ: True; the longest gaps of hers (ms, round) [(609, 9385), (127, 8327), (40, 9075), (36, 9384)], of the mother [(127, 8327), (40, 9075), (25, 9384)]
+ 55.903s  pass: process 2: before the copy they are one, and at most the first numbers since are the same: 3 of 4332, in 9 ms
+ 56.288s  process 3: rounds 7156 to 13870, the first that differs 9283, all after it differ: True; the longest gaps of hers (ms, round) [(607, 9280), (134, 8232), (41, 8972), (32, 9278)], of the mother [(134, 8232), (41, 8972), (27, 9278)]
+ 56.291s  pass: process 3: before the copy they are one, and at most the first numbers since are the same: 3 of 4591, in 8 ms
+ 56.530s  process 4: rounds 7719 to 14268, the first that differs 9545, all after it differ: True; the longest gaps of hers (ms, round) [(615, 9544), (127, 8548), (41, 9253), (38, 9543)], of the mother [(127, 8548), (41, 9253), (18, 9543)]
+ 56.532s  pass: process 4: before the copy they are one, and at most the first numbers since are the same: 1 of 4725, in 5 ms
+pass
+
+== 4 processes of 512 MiB, 2
+ 34.473s  mch_e3aa71730987b09aea7e holds 4 times 512 MiB
+ 34.544s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+ 34.609s  mch_e3aa71730987b09aea7e is the first of a family at 10.64.0.2
+ 43.083s  ms: estimated 90, searched 777, forgotten 0, written ahead 3798, listed 154, gate 0, capture 4, point ready 120, disks 4, placed 3, running 1050, born 30, admit 0, open 0, told 309, reap 33, release 87 | gate shut 1214
+ 43.083s  pass: she is ready in time, and all of it is fresh: []
+ 44.560s  process 1: rounds 1215 to 8255, the first that differs 4887, all after it differ: True; the longest gaps of hers (ms, round) [(513, 4884), (138, 1687), (104, 4424), (29, 4882)], of the mother [(138, 1687), (104, 4424), (27, 4882)]
+ 44.562s  pass: process 1: before the copy they are one, and at most the first numbers since are the same: 3 of 3372, in 8 ms
+ 45.103s  process 2: rounds 2010 to 8844, the first that differs 4787, all after it differ: True; the longest gaps of hers (ms, round) [(516, 4785), (100, 4325), (33, 4784), (10, 5260)], of the mother [(100, 4325), (30, 4784), (7, 4326)]
+ 45.106s  pass: process 2: before the copy they are one, and at most the first numbers since are the same: 2 of 4060, in 8 ms
+ 45.375s  process 3: rounds 2220 to 8911, the first that differs 4651, all after it differ: True; the longest gaps of hers (ms, round) [(513, 4648), (102, 4187), (32, 4646), (10, 5123)], of the mother [(102, 4187), (26, 4646), (8, 8017)]
+ 45.378s  pass: process 3: before the copy they are one, and at most the first numbers since are the same: 3 of 4264, in 8 ms
+ 45.594s  process 4: rounds 2436 to 9101, the first that differs 4602, all after it differ: True; the longest gaps of hers (ms, round) [(516, 4600), (109, 4141), (33, 4599), (10, 5076)], of the mother [(109, 4141), (24, 4599), (6, 4144)]
+ 45.597s  pass: process 4: before the copy they are one, and at most the first numbers since are the same: 2 of 4502, in 6 ms
+pass
+
+== 4 processes of 512 MiB, 3
+ 35.004s  mch_f29703a34eb473c666fc holds 4 times 512 MiB
+ 35.066s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+ 35.118s  mch_f29703a34eb473c666fc is the first of a family at 10.64.0.2
+ 43.390s  ms: estimated 86, searched 753, forgotten 0, written ahead 3737, listed 189, gate 0, capture 5, point ready 93, disks 4, placed 3, running 959, born 21, admit 0, open 0, told 259, reap 28, release 120 | gate shut 1085
+ 43.390s  pass: she is ready in time, and all of it is fresh: []
+ 44.946s  process 1: rounds 684 to 7655, the first that differs 4464, all after it differ: True; the longest gaps of hers (ms, round) [(473, 4461), (154, 1330), (133, 4072), (12, 7501)], of the mother [(154, 1330), (133, 4072), (29, 4461)]
+ 44.949s  pass: process 1: before the copy they are one, and at most the first numbers since are the same: 3 of 3195, in 10 ms
+ 45.433s  process 2: rounds 1586 to 8442, the first that differs 4464, all after it differ: True; the longest gaps of hers (ms, round) [(475, 4461), (130, 4072), (8, 4902), (8, 4099)], of the mother [(130, 4072), (31, 4461), (9, 7658)]
+ 45.435s  pass: process 2: before the copy they are one, and at most the first numbers since are the same: 3 of 3982, in 8 ms
+ 45.698s  process 3: rounds 2044 to 8850, the first that differs 4519, all after it differ: True; the longest gaps of hers (ms, round) [(439, 4509), (98, 4083), (29, 4082), (20, 4506)], of the mother [(98, 4083), (30, 4506), (29, 4082)]
+ 45.701s  pass: process 3: before the copy they are one, and at most the first numbers since are the same: 10 of 4342, in 17 ms
+ 45.900s  process 4: rounds 2086 to 8853, the first that differs 4388, all after it differ: True; the longest gaps of hers (ms, round) [(439, 4378), (126, 3954), (18, 4376), (9, 4458)], of the mother [(126, 3954), (27, 4376), (8, 7557)]
+ 45.903s  pass: process 4: before the copy they are one, and at most the first numbers since are the same: 10 of 4476, in 17 ms
+pass
+
+== 4 processes of 512 MiB, 4
+ 38.197s  mch_0b41539158b55a6f2f87 holds 4 times 512 MiB
+ 38.279s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+ 38.363s  mch_0b41539158b55a6f2f87 is the first of a family at 10.64.0.2
+ 46.834s  ms: estimated 97, searched 963, forgotten 0, written ahead 3710, listed 130, gate 0, capture 6, point ready 104, disks 6, placed 4, running 1004, born 16, admit 0, open 0, told 248, reap 69, release 89 | gate shut 1141
+ 46.834s  pass: she is ready in time, and all of it is fresh: []
+ 48.726s  process 1: rounds 1458 to 8415, the first that differs 5017, all after it differ: True; the longest gaps of hers (ms, round) [(486, 5017), (161, 1892), (125, 4580), (49, 5016)], of the mother [(161, 1892), (125, 4580), (24, 5016)]
+ 48.728s  pass: process 1: before the copy they are one, and at most the first numbers since are the same: 0 of 3399, in 0 ms
+ 49.072s  process 2: rounds 2475 to 9263, the first that differs 5052, all after it differ: True; the longest gaps of hers (ms, round) [(479, 5051), (131, 4615), (50, 5050), (8, 5053)], of the mother [(131, 4615), (18, 5050), (9, 5051)]
+ 49.075s  pass: process 2: before the copy they are one, and at most the first numbers since are the same: 1 of 4213, in 6 ms
+ 49.347s  process 3: rounds 2433 to 9153, the first that differs 4774, all after it differ: True; the longest gaps of hers (ms, round) [(479, 4775), (128, 4368), (36, 4773), (9, 4902)], of the mother [(128, 4368), (17, 4773), (12, 4774)]
+ 49.349s  FAIL: process 3: before the copy they are one, and at most the first numbers since are the same: 0 of 4379, in 0 ms
+ 49.580s  process 4: rounds 2628 to 9328, the first that differs 4714, all after it differ: True; the longest gaps of hers (ms, round) [(479, 4713), (130, 4278), (51, 4712), (12, 7180)], of the mother [(130, 4278), (19, 4712), (8, 5928)]
+ 49.583s  pass: process 4: before the copy they are one, and at most the first numbers since are the same: 1 of 4616, in 8 ms
+1 failed
+
+== 4 processes of 512 MiB, 5
+ 34.392s  mch_7712e5ba226beef50007 holds 4 times 512 MiB
+ 34.457s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+ 34.527s  mch_7712e5ba226beef50007 is the first of a family at 10.64.0.2
+ 42.985s  ms: estimated 89, searched 940, forgotten 0, written ahead 3883, listed 173, gate 0, capture 3, point ready 72, disks 3, placed 5, running 881, born 10, admit 0, open 0, told 298, reap 26, release 62 | gate shut 975
+ 42.985s  pass: she is ready in time, and all of it is fresh: []
+ 44.611s  process 1: rounds 1202 to 8392, the first that differs 5181, all after it differ: True; the longest gaps of hers (ms, round) [(485, 5180), (130, 1827), (70, 4739), (26, 4738)], of the mother [(130, 1827), (70, 4739), (31, 5180)]
+ 44.613s  pass: process 1: before the copy they are one, and at most the first numbers since are the same: 1 of 3213, in 7 ms
+ 45.120s  process 2: rounds 2051 to 9056, the first that differs 4974, all after it differ: True; the longest gaps of hers (ms, round) [(489, 4972), (71, 4535), (27, 4534), (7, 5087)], of the mother [(71, 4535), (33, 4972), (27, 4534)]
+ 45.123s  pass: process 2: before the copy they are one, and at most the first numbers since are the same: 2 of 4085, in 3 ms
+ 45.294s  process 3: rounds 2345 to 9153, the first that differs 4892, all after it differ: True; the longest gaps of hers (ms, round) [(488, 4891), (69, 4455), (29, 4454), (12, 5264)], of the mother [(69, 4455), (32, 4891), (29, 4454)]
+ 45.297s  pass: process 3: before the copy they are one, and at most the first numbers since are the same: 1 of 4263, in 4 ms
+ 45.451s  process 4: rounds 2588 to 9400, the first that differs 4992, all after it differ: True; the longest gaps of hers (ms, round) [(490, 4991), (68, 4546), (28, 4545), (9, 5365)], of the mother [(68, 4546), (33, 4991), (28, 4545)]
+ 45.454s  pass: process 4: before the copy they are one, and at most the first numbers since are the same: 1 of 4410, in 6 ms
+pass
+
+== 4 processes of 512 MiB, 6
+ 33.975s  mch_06690d684ee7af66fddc holds 4 times 512 MiB
+ 34.044s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+ 34.123s  mch_06690d684ee7af66fddc is the first of a family at 10.64.0.2
+ 42.529s  ms: estimated 100, searched 851, forgotten 0, written ahead 3626, listed 195, gate 0, capture 5, point ready 117, disks 5, placed 8, running 977, born 23, admit 0, open 0, told 367, reap 36, release 81 | gate shut 1136
+ 42.529s  pass: she is ready in time, and all of it is fresh: []
+ 44.065s  process 1: rounds 560 to 7618, the first that differs 4218, all after it differ: True; the longest gaps of hers (ms, round) [(512, 4205), (129, 1126), (58, 3758), (35, 3750)], of the mother [(129, 1126), (58, 3758), (48, 4204)]
+ 44.067s  pass: process 1: before the copy they are one, and at most the first numbers since are the same: 13 of 3414, in 15 ms
+ 44.394s  process 2: rounds 1447 to 8231, the first that differs 4271, all after it differ: True; the longest gaps of hers (ms, round) [(513, 4264), (74, 3835), (37, 3833), (26, 4263)], of the mother [(74, 3835), (44, 4263), (37, 3833)]
+ 44.397s  pass: process 2: before the copy they are one, and at most the first numbers since are the same: 7 of 3968, in 13 ms
+ 44.718s  process 3: rounds 1636 to 8443, the first that differs 4152, all after it differ: True; the longest gaps of hers (ms, round) [(513, 4138), (58, 3680), (40, 3672), (22, 4137)], of the mother [(58, 3680), (44, 4137), (40, 3672)]
+ 44.720s  pass: process 3: before the copy they are one, and at most the first numbers since are the same: 14 of 4306, in 17 ms
+ 44.965s  process 4: rounds 1989 to 8753, the first that differs 4268, all after it differ: True; the longest gaps of hers (ms, round) [(509, 4254), (58, 3800), (34, 3791), (26, 4253)], of the mother [(58, 3800), (45, 4253), (34, 3791)]
+ 44.968s  pass: process 4: before the copy they are one, and at most the first numbers since are the same: 14 of 4500, in 17 ms
+pass

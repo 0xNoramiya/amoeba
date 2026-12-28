@@ -216,6 +216,7 @@ Both halves have every group's memory and files as they were at the division. Th
 - No group of such a family is forgotten when nobody is in it, also when the server hardly has room for more groups. Its next caller would be led to whoever has the fewest callers, and that may be a member with an old copy.
 - `adopt` names the ports whose connections belong to no group. Whoever dials there again may get to the other half.
 - A daughter who dies takes along what she alone had, `--stateful` or not. The first machine is the door, and with her the whole family ends. Whatever must not be lost has to be saved outside, as with one machine.
+- The callers of a daughter who dies are cut off, and hear of it as soon as they say or repeat something: the first machine's kernel does not know them and resets them. Whoever has nothing to repeat is not told. That is so for one who only listens, and for one whose question she had acknowledged, with something else she said, but not answered yet. They wait until they say something new or their keepalive does, as with any server that dies.
 - Amoeba does not move a group back, and does not copy its files: it does not know which of them are the group's. The program can: `on_gone` runs in the mother when it is too late, so save before the order to retire.
 
 `e2e/state.py` shows both, with rooms that remember a number in memory and in a file.

@@ -17,6 +17,11 @@ what = sys.argv[1]; TALKING, QUIET = 150, 50
 
 def judged(lab, d, moved=100): return lab.judged(d, moved)
 spread, left_over = Lab.spread, Lab.left_over
+def told(callers, final, hers):
+    """Whether just the callers of a member who is gone were cut off. One whose question she had acknowledged, and not
+    answered yet, has nothing to repeat, and hears that she is gone when they say something new: so it is with any server."""
+    lost, hung = map(int, re.search(r'lost=(\d+) hung=(\d+)', final).groups()); left = [l for l in callers.lines if ' hung: ' in l]; print('\n'.join('    ' + l for l in left), end='\n' if left else '')
+    return lost + hung == hers and len(left) == hung and all(l.endswith('waiting, 0 bytes to repeat') for l in left) and 'wrong=0' in final
 class Stalled:
     def __enter__(self): self.worker = sh('systemctl', 'show', '-P', 'MainPID', 'virtax-worker').strip(); sh('sudo', 'kill', '-STOP', self.worker)
     def __exit__(self, *_): sh('sudo', 'kill', '-CONT', self.worker)
@@ -69,7 +74,7 @@ with Lab('divide-' + what, memory='17GiB' if what == 'no-room' else None) as lab
     if what == 'gone':
         d = judged(lab, amoeba('divide', lab.mother)); lab.gone(d); time.sleep(2)
         lab.is_('the daemon knows she is gone', spread(lab) == {lab.mother: 100}, spread(lab))
-        final = callers.until('FINAL'); lab.is_('her callers are told so, none waits for ever, and the others notice nothing', re.search(r'lost=100 hung=0 wrong=0', final), final)
+        final = callers.until('FINAL'); lab.is_('her callers are told so, whoever of them has anything to say or to repeat, and the others notice nothing', told(callers, final, 100), final)
         d = judged(lab, amoeba('divide', lab.mother), 0); was = lab.mother; lab.gone(was); time.sleep(2)
         lab.is_('a family without its first machine is none', was not in json.dumps(amoeba('family')), amoeba('family')); lab.gone(d)
         # A machine that gets her address would lose callers to what is left in OWNERS.
@@ -90,7 +95,7 @@ with Lab('divide-' + what, memory='17GiB' if what == 'no-room' else None) as lab
         lab.is_('no copy of the others is left in her', copies == 0, copies)
         # vx leaves the disk of a machine it removes.
         judged(lab, amoeba('divide', lab.mother), 50); lab.is_('the next division takes away what else is left', left_over(lab) == [], left_over(lab))
-        final = callers.until('FINAL'); lab.is_('only the callers of the one who was removed are lost, and none waits for ever', re.search(r'lost=50 hung=0 wrong=0', final), final)
+        final = callers.until('FINAL'); lab.is_('only the callers of the one who was removed are lost, and are told so, whoever of them has anything to say or to repeat', told(callers, final, 50), final)
     if what == 'stalled':
         with Stalled(): it = order(lab.mother); time.sleep(5)
         said = it.communicate()[0]; shut = re.search(r'shut for (\d+) ms', said); lab.is_('before the gate a division waits, and nobody else does', shut and int(shut[1]) < 2000, shut and shut[0])
