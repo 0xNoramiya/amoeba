@@ -15,7 +15,7 @@
              minute turns for her, and not yet for those who have the groups: they refuse a cookie of a minute to come
   late       newcomers wait for the gate, and after it only until the daughter's clock has passed the moment when they were answered
   paused     a member is paused for 70 seconds and goes on, a daughter and then the first machine, while newcomers dial all the while
-  hibernated a daughter is hibernated for 70 seconds and woken, the same way
+  hibernated a daughter is hibernated for 70 seconds and woken, the same way. Then the first machine: nobody can reach any of them meanwhile
   often      the first machine divides 50 times while an older daughter stays, and newcomers dial all the while
   minutes    three divisions in six minutes, with newcomers all the while: a cookie holds the minute it was made in
 """
@@ -50,9 +50,9 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
     def turns(m):
         """When the minute in her cookies turns next, by our clock."""
         it, t = clock(m); return t + (60000 - it % 60000) / 1000
-    def through(swarm, she, stops, goes_on):
+    def through(swarm, she, stops, goes_on, all_wait=False):
         """Has a member stand still for 70 seconds while newcomers dial, 20 a second. What her rooms' newcomers and those of the others came to."""
-        hers = {r for r, m in places().items() if m == she}; it, t = clock(she); before = t - it / 1000; looks = []
+        hers = {r for r, m in places().items() if m == she or all_wait}; it, t = clock(she); before = t - it / 1000; looks = []
         for _ in range(5): t = time.time(); it = inside(lab.outside, 'node', '-p', 'Date.now()'); looks.append((time.time() - t, int(it) - (t + time.time()) * 500))
         ours = min(looks)[1]; now = lambda: time.time() * 1000 + ours  # by the callers' clock
         calls = going('through', 20, 120, ROOMS); time.sleep(10); still = now(); stops(); time.sleep(70); goes_on(); on = now()
@@ -61,10 +61,13 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         def fared(what, some, by):
             """Each of them has to be served, and be done by then."""
             late = sorted(round(it['over'] - by(it)) for it in some); not_ = [it for it in some if not it['served']]
-            lab.is_(what, some and not not_ and late[-1] <= 0, f"{len(some)}, not served {len(not_)} {dict(Counter(it['end'] for it in not_))}, the last {late[-1] if late else None} ms after they should have been")
-        fared('whoever wants a room of the others is served within a second, all the while', [it for it in said if it['room'] not in hers], lambda it: it['at'] + 1000)
+            lab.is_(what, some and not not_ and late[-1] <= 0, f"{len(some)}, not served {len(not_)} {dict(Counter(it['end'] for it in not_))}, the last {late[-1] if late else None} ms after they should have been, {sum(it > 0 for it in late)} too late")
+            for it in [it for it in some if it['over'] > by(it)][:4]: say(f"  dialed {(it['at'] - still) / 1000:.2f} s after she stood still, answered {it['answered'] and it['answered'] - it['at']} ms and over {it['over'] - it['at']} ms later")
+        if not all_wait: fared('whoever wants a room of the others is served within a second, all the while', [it for it in said if it['room'] not in hers], lambda it: it['at'] + 1000)
         fared('whoever wanted one of hers before is served', [it for it in said if it['room'] in hers and it['at'] < still - 1000], lambda it: it['at'] + 1000)
-        fared('whoever dialed for one of hers while she stood still is served within five seconds once she goes on', [it for it in said if it['room'] in hers and still - 1000 <= it['at'] < on], lambda it: on + 5000)
+        # Who dials for a machine that is not there hears nothing, and their kernel tries again after 1, 3, 7, 15, 31 and 63 seconds.
+        slow = 65000 if all_wait else 0
+        fared('whoever dialed for one of hers while she stood still is served within five seconds once she goes on', [it for it in said if it['room'] in hers and still - 1000 <= it['at'] < on], lambda it: on + 5000 + slow)
         fared('whoever does in the five seconds after it is served within five', [it for it in said if it['room'] in hers and on <= it['at'] < on + 5000], lambda it: it['at'] + 5000)
         fared('and from then on within one', [it for it in said if it['room'] in hers and it['at'] >= on + 5000], lambda it: it['at'] + 1000)
         whole(swarm, ', and nobody was cut off')
@@ -214,9 +217,10 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
             say(f'{who} stands still'); through(first, she, stops, goes_on)
     if what == 'hibernated':
         adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first); d = divided(lab.mother)['daughter']; whole(first)
-        def stops(): vx('machine', 'hibernate', d); vx('machine', 'wait', d, 'hibernated')
-        def goes_on(): vx('machine', 'wake', d); vx('machine', 'wait', d, 'running')
-        through(first, d, stops, goes_on); lab.is_('she is still a member', d in lab.members(), lab.members())
+        for who, she in ('a daughter', d), ('the first machine', lab.mother):
+            def stops(): vx('machine', 'hibernate', she); vx('machine', 'wait', she, 'hibernated')
+            def goes_on(): vx('machine', 'wake', she); vx('machine', 'wait', she, 'running')
+            say(f'{who} hibernates'); through(first, she, stops, goes_on, all_wait=she == lab.mother); lab.is_('she is still a member', set(lab.members()) == {lab.mother, d}, lab.members())
     if what == 'often':
         # The first machine keeps 15 rooms for good, and the older daughter gets the one that is left.
         adopt(*(w for room in range(15) for w in ('--pin-name', str(room)))); stay = Swarm(lab, 15 * SEATS, '--rooms', '15'); stay.all_there(); elder = Swarm(lab, SEATS, '--rooms', '1', '--first', '50'); elder.all_there()
