@@ -23,6 +23,8 @@ if what not in ('ports', 'door', 'point', 'join'): sys.exit(f'no such test: {wha
 PERSON = os.environ.get('MINECRAFT_NAME', '')
 # What each server may have as its heap, in MiB. An eighth is for what is new, which Java goes through again and again.
 HEAP = int(os.environ.get('HEAP', '768'))
+# How many MB a second the server's disk writes at most, from the order to divide on. 0 for as many as it can.
+SLOW = int(os.environ.get('SLOW', '0'))
 if what == 'join':
     if not re.fullmatch(r'\w{3,16}', PERSON): sys.exit('MINECRAFT_NAME has to be the name of the one who may come in')
     WORLDS = {'yours': 25601, 'theirs': 25602}
@@ -160,7 +162,8 @@ with Minecraft('minecraft-' + what) as lab:
     if ANIMALS: lab.load()
     if what == 'point':
         lab.memory()
-        time.sleep(30); since = lab.said()['second'] - 25; began = time.time(); point = lab.made('machine', 'capture', lab.mother); vx('point', 'wait', point, timeout=600); ready = time.time(); time.sleep(43)
+        time.sleep(30); since = lab.said()['second'] - 25; 
+        with slow_disk(SLOW): began = time.time(); point = lab.made('machine', 'capture', lab.mother); vx('point', 'wait', point, timeout=600); ready = time.time(); time.sleep(43)
         rows = lab.said(since); lab.cut_off(rows, began, lab.mother); ended = {it: rows[-1]['worlds'][it]['ended'] for it in WORLDS}
         lab.pace(rows, ('before it', began - 10, began), ('while it is written down', began, ready), *lab.after(ready)); lab.is_('nobody was cut off', not any(ended.values()), ended); sys.exit(lab.end())
     alone = lab.play('one machine', 15); before = lab.build('one machine'); lab.memory()
