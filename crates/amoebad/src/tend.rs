@@ -7,7 +7,7 @@ use std::fs;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, anyhow};
 use newborn::sockets::{Clock, Seen, processes};
 use serde_json::Value;
 use tokio::task::JoinSet;
@@ -16,7 +16,7 @@ use crate::asks::silent;
 use crate::daemon::{Daemon, UPKEEP};
 use crate::divide::Who;
 use crate::family::{Family, Member, Watch, can_part};
-use crate::programs::{ASKS, Flow, Home, Owner, name_of};
+use crate::programs::{ASKS, Flow, Home, Owner, name_of, tap_of};
 
 /// How long a watched family is left alone after a division of it was called off. After each that fails again it is twice
 /// as long, up to the longest: what was wrong is often still wrong, as with a slow disk, and a try can cost the family
@@ -211,6 +211,16 @@ fn used(vmm: i32) -> Option<Duration> {
     Some(Duration::from_secs_f64(ticks as f64 / a_second))
 }
 
+/// How often somebody looks whether a tap has come or gone.
+const STIRS: Duration = Duration::from_millis(5);
+
+fn stirs(member: &Member, door: u32) -> bool {
+    if member.asleep {
+        return tap_of(member.address).is_ok_and(|tap| tap != member.tap);
+    }
+    member.tap == door && name_of(door).is_none()
+}
+
 impl Daemon {
     /// Looks after a family once. Whoever calls has its turn.
     pub async fn tend(self: &Arc<Self>, id: &str) -> Result<Option<Wish>> {
@@ -286,7 +296,19 @@ impl Daemon {
         let mut asked = JoinSet::new();
         for member in members {
             let (cluster, machine, tap) = (self.cluster.clone(), member.machine.clone(), member.tap);
-            asked.spawn(async move { (tap, cluster.seen(&machine).await) });
+            // One who hibernates does not answer, and whoever waits for her has the family's turn.
+            let gone = async move {
+                while name_of(tap).is_some() {
+                    tokio::time::sleep(STIRS).await;
+                }
+            };
+            asked.spawn(async move {
+                let seen = tokio::select! {
+                    seen = cluster.seen(&machine) => seen,
+                    () = gone => Err(anyhow!("{machine} has no tap")),
+                };
+                (tap, seen)
+            });
         }
         asked.join_all().await.into_iter().collect()
     }
@@ -425,6 +447,28 @@ impl Daemon {
                     Err(error) => println!("{id} is left alone for {:?}: {error:#}", tended.failed(Instant::now())),
                 }
             });
+        }
+    }
+
+    /// Waits for the first machine to go, and for whoever hibernates to be woken, and has them looked after at once. The
+    /// upkeep would do it too, but the callers of all members come in at the first machine's tap: until our programs
+    /// are at her new one, she hears those of her daughters and refuses them.
+    pub async fn wait_for_the_woken(self: Arc<Self>) {
+        loop {
+            tokio::time::sleep(STIRS).await;
+            for family in self.families() {
+                let door = family.door();
+                if !family.members.iter().any(|member| stirs(member, door)) {
+                    continue;
+                }
+                let Ok(turn) = self.turn_of(family.id()) else { continue };
+                let _turn = turn.lock().await;
+                let Ok(family) = self.family_of(family.id()) else { continue };
+                if let Err(error) = self.look_after(&family).await {
+                    self.say_once(family.id(), format!("looking after {}: {error:#}", family.id()));
+                    tokio::time::sleep(UPKEEP).await;
+                }
+            }
         }
     }
 

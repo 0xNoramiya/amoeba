@@ -1021,6 +1021,7 @@ pub async fn serve(places: Places, socket: PathBuf) -> Result<()> {
             behind.tend_all();
         }
     });
+    tokio::spawn(daemon.clone().wait_for_the_woken());
     if let Some(address) = places.dish {
         let serving = daemon.clone().serve_dish(address);
         tokio::spawn(async move {
