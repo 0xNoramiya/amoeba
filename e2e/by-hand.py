@@ -130,7 +130,12 @@ try:
     d = divide(p, 'daughter'); youngest = d
     if a.restart_worker:
         show = lambda: [re.search(r'tc:\n(.*?)\n\n', sh('sudo', 'bpftool', 'net', 'show', 'dev', t), re.S)[1] for t in (door, tap(address(d)))]
-        was = show(); sh('sudo', 'systemctl', 'restart', 'virtax-worker'); say('the worker is restarted'); time.sleep(4); now = show()
+        was = show(); sh('sudo', 'systemctl', 'restart', 'virtax-worker'); say('the worker is restarted'); t = time.monotonic(); time.sleep(4)
+        # How long it takes until it answers for its machines again differs a lot: 2 to 9 seconds were seen.
+        while subprocess.run(['vx', 'machine', 'exec', c, '--', 'true'], capture_output=True).returncode:
+            if time.monotonic() - t > 60: sys.exit('the worker does not answer a minute after its restart')
+            time.sleep(0.2)
+        say(f'it answers for its machines, {time.monotonic() - t:.1f} s after the restart'); now = show()
         for x, y in zip(was, now): print('before:\n' + x + '\nafter:\n' + y)
         say('machines:', {m['name']: m['phase'] for m in json.loads(vx('machine', 'list', *LABEL, '--json'))['machines']})
     if a.twice: youngest = divide(d, 'granddaughter')
