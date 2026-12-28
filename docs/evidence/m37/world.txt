@@ -1,0 +1,28 @@
+# python3 e2e/one_world.py grow 2000 4, 11:21 UTC, 28 December 2026, on amoeba-2, 16 processors, virtax 0.1.24, v0.4.0 (1c94634)
+# 11:21:57 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 11.799s  the arena is mch_70be96dc0ef89b4fe095, at 10.64.0.2, rooms at ports 7000 to 7000
+ 11.872s  mch_70be96dc0ef89b4fe095 is the first of a family at 10.64.0.2
+ 44.094s  machines: 1, ticks a second: 16.7, the longest silence: 129 ms, between the halves: 0.00 MB a second, players in each: [2000]
+ 44.094s  pass: every half is in, and every tile has an owner who is there: {0: [0]}
+ 44.094s  pass: one machine, one world: {'players': 2000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 51.153s  1000 stay (p50 1020 ms, worst 1027) and 1000 go (p50 2680 ms, worst 2785), the others (nobody), gate 726 ms, the changes were enough
+ 51.153s  ms: estimated 114, searched 1160, forgotten 0, written ahead 391, prepared 370, listed 54, gate 2, capture 2, point ready 55, disks 3, placed 2, running 642, born 17, admit 0, open 49, told 112, reap 741, release 35
+ 51.153s  pass: she plays in the same world: {'half': 1, 'mine': 1000, 'many': 2000, 'owners': [0, 1]}
+ 52.927s  pass: 2 machines, one world: {'players': 2000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 63.179s  machines: 2, ticks a second: 24.3, the longest silence: 201 ms, between the halves: 1.06 MB a second, players in each: [1000, 1000]
+ 63.179s  pass: every half is in, and every tile has an owner who is there: {0: [0, 1], 1: [0, 1]}
+ 63.179s  pass: still: {'players': 2000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 71.138s  500 stay (p50 820 ms, worst 1021) and 500 go (p50 2038 ms, worst 2226), the others (p50 1096 ms, worst 1100), gate 686 ms, the changes were enough
+ 71.138s  ms: estimated 103, searched 2452, forgotten 0, written ahead 138, prepared 408, listed 40, gate 1, capture 3, point ready 57, disks 2, placed 2, running 605, born 14, admit 0, open 43, told 137, reap 668, release 25
+ 71.138s  pass: she plays in the same world: {'half': 2, 'mine': 500, 'many': 2000, 'owners': [0, 1, 2]}
+ 77.174s  500 stay (p50 609 ms, worst 684) and 500 go (p50 1160 ms, worst 1254), the others (p50 0 ms, worst 0), gate 805 ms, the changes were enough
+ 77.174s  ms: estimated 97, searched 888, forgotten 0, written ahead 104, prepared 681, listed 38, gate 1, capture 3, point ready 85, disks 3, placed 2, running 697, born 12, admit 0, open 36, told 98, reap 643, release 21
+ 77.174s  pass: she plays in the same world: {'half': 3, 'mine': 500, 'many': 2000, 'owners': [0, 1, 2]}
+ 78.944s  pass: 4 machines, one world: {'players': 2000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 89.010s  machines: 4, ticks a second: 30.0, the longest silence: 114 ms, between the halves: 3.20 MB a second, players in each: [500, 500, 500, 500]
+ 89.010s  pass: every half is in, and every tile has an owner who is there: {0: [0, 1, 2, 3], 1: [0, 1, 2, 3], 2: [0, 1, 2, 3], 3: [0, 1, 2, 3]}
+ 89.010s  pass: still: {'players': 2000, 'lost': 0, 'wrong': 0, 'disagree': 0, 'gone': 0}
+ 89.032s  pass: the world is faster than in one machine: 16.7 and 30.0 ticks a second
+ 89.032s  the longest any player heard nothing: 2785 ms
+pass
+# exit 0. Of 16 processors 0.01 were missing on average, 0.01 over the worst minute. 0.96 may be
