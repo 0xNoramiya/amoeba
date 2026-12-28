@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use newborn::proto::amoeba::ReportAnswer;
 use newborn::sockets::{Seen, Socket};
 use newborn::swap::{Pair, Swapped};
@@ -305,7 +305,9 @@ impl Daemon {
         // Before anything is done to her: when it says no she is as she was.
         let within = Duration::from_secs(within.unwrap_or(family.written_within));
         let much = self.fits(&mother.machine, within).await?;
-        self.cluster.has_room(&machine, much).await?;
+        // Of a small mother one point is taken ahead of the gate, and one behind it.
+        let room = self.cluster.has_room(&machine, much, 2).await;
+        room.map_err(|error| anyhow!("{error:#}. Nothing was done to her mother"))?;
         steps.done("estimated");
         // Written down before anybody is told, so that no other division ever has this number.
         let number = family.divisions + 1;
@@ -318,6 +320,12 @@ impl Daemon {
         let remembered = self.forget_closed(&family, &mother).await?;
         steps.done("forgotten");
         let earlier = self.write_ahead(&mother.machine, family.id(), much, within).await?;
+        // That can have taken a minute. What she has written in it is under her now, and so is a layer for each point.
+        let since = disk::unwritten(&mother.machine).map(|it| it.bytes).ok();
+        if let Err(error) = self.cluster.has_room(&machine, since, 1).await {
+            self.cluster.remove_point(&earlier).await?;
+            return Err(error.context("the division was given up before anybody had to wait"));
+        }
         steps.done("written ahead");
         let patience = PATIENCE + if who.is_one() { cluster::SWAP } else { Duration::ZERO };
         let prepared = match self.cluster.before(&mother.machine, which, 6 * PATIENCE + patience).await {

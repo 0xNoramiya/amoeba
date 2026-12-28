@@ -90,9 +90,9 @@ pub fn unwritten(machine: &str) -> Result<Unwritten> {
     hers(machine, &listed(&module()?)?).with_context(|| format!("virtax's module has no memory of {machine}"))
 }
 
-/// How much memory virtax will count as being under all machines here once two more points have been taken of one of them,
-/// which has written `unwritten` bytes since the last: what points have left there, each layer once. A division takes two.
-pub fn under_machines(unwritten: u64) -> Result<u64> {
+/// How much memory virtax will count as being under all machines here once so many more points have been taken of one of
+/// them, which has written `unwritten` bytes since the last: what points have left there, each layer once.
+pub fn under_machines(unwritten: u64, points: u64) -> Result<u64> {
     let (module, mut held) = (module()?, Held::default());
     // SAFETY: the module writes a `Held`, and it lives until it is done.
     let done = unsafe { libc::ioctl(module.as_raw_fd(), HELD, &raw mut held) };
@@ -100,7 +100,7 @@ pub fn under_machines(unwritten: u64) -> Result<u64> {
     let own = listed(&module)?;
     let bytes: u64 = own.iter().map(|it| (it.held + it.away) * PAGE).sum();
     let under = (held.in_memory + held.put_away).saturating_sub(bytes);
-    Ok(in_places(under + unwritten, held.layers.saturating_sub(own.len() as u64) + 2))
+    Ok(in_places(under + unwritten, held.layers.saturating_sub(own.len() as u64) + points))
 }
 
 /// The most that so many bytes in so many layers count for. virtax counts the places of its pool that a layer has, and a

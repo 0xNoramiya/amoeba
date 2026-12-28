@@ -58,10 +58,9 @@ struct Room {
 impl Room {
     fn takes(&self, daughter: u64) -> Result<()> {
         let gib = |bytes: u64| bytes as f64 / f64::from(1 << 30);
-        let nothing = "Nothing was done to her mother";
         ensure!(
             daughter <= self.free,
-            "the server has no room for a daughter: she needs {:.1} GiB, and {:.1} of its {:.1} GiB are free. {nothing}",
+            "the server has no room for a daughter: she needs {:.1} GiB, and {:.1} of its {:.1} GiB are free",
             gib(daughter),
             gib(self.free),
             gib(self.total)
@@ -70,7 +69,7 @@ impl Room {
         ensure!(
             promised + daughter <= self.may,
             "the server has no room for a daughter: virtax may promise {:.1} GiB there and has promised {:.1}, {:.1} of them \
-             for memory that points have left under its machines, and she needs {:.1}. {nothing}",
+             for memory that points have left under its machines, and she needs {:.1}",
             gib(self.may),
             gib(promised),
             gib(self.under),
@@ -94,15 +93,15 @@ impl Cluster {
 
     /// Whether virtax would take one more machine as large as this one where she runs, as it reckons itself: by what is
     /// free there, and by what it has promised. Asked before anybody has to wait, since it only says so when the daughter
-    /// is to start. When it does not say enough to reckon with, we find out then.
-    pub async fn has_room(&self, mother: &Machine, unwritten: Option<u64>) -> Result<()> {
+    /// is to start. When it does not say enough to reckon with, we find out then. `points` are still to be taken of her.
+    pub async fn has_room(&self, mother: &Machine, unwritten: Option<u64>, points: u64) -> Result<()> {
         let Some(at) = &mother.on else { return Ok(()) };
         let Node::Member(Server::Worker(worker)) = self.0.node(at.clone()).get().await? else { return Ok(()) };
         let (Some(total), Some(given)) = (worker.memory_total, worker.memory_given) else { return Ok(()) };
         let rules = self.0.version().await?.rules;
         // From these rules on it counts the memory under its machines too, unless it can put some away.
         let under = if rules >= COUNTS_UNDER && worker.put_away_room.is_none() {
-            disk::under_machines(unwritten.unwrap_or(0)).unwrap_or(0)
+            disk::under_machines(unwritten.unwrap_or(0), points).unwrap_or(0)
         } else {
             0
         };
