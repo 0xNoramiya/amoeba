@@ -86,7 +86,7 @@ We put eleven faults into the program, one at a time, and those tests noticed ea
 
 ## Limits
 
-- **If a daughter dies, her callers are lost, and what they did since she last spoke to the first machine**, which is a tick or two. What others asked of her tiles in the 10 seconds until she is given up waits, and is then done by the new owner.
+- **If a daughter dies, her callers are lost, and what they did since she last spoke to the first machine**, which is a tick or two. What others asked of her tiles in the 10 seconds until she is given up waits, and is then done by the new owner. The same happens when a new daughter has to call twice, because the first machine took more than a second to let her in: she then counts as two, and the tiles of the one who never was wait for as long. We saw that on a laptop with far too much to do, and in no division.
 - **If the first machine dies, the world falls apart**: the others play on, each by herself. She is also the one with the family's address, so new callers find nobody either.
 - **In a division the world stands still** for everybody while the first machine is copied: for 1.7 seconds at worst with 2,000 players, and 0.4 with 400, when nothing else holds virtax up. Whoever moves waits longer, 2.9 and 1.6 seconds. When a point took virtax longer it was up to 1.9 and 3.4 seconds with 2,000, and 1.5 and 2.8 with 400. A program that does not answer the first command within 2 seconds is not divided.
 - **The slowest half sets the pace.** All wait up to 100 ms for one who does not answer. After that her players stand still for the others until she has caught up.
