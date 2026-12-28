@@ -1,0 +1,14 @@
+# python3 e2e/postgres.py follow 2, 11:23 UTC, 28 December 2026, on amoeba-2, 16 processors, virtax 0.1.24, v0.4.0 (1c94634)
+# 11:23:48 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 25.219s  Postgres is in mch_bceeec0ce3f14e5b82dc, at 10.64.0.2
+ 25.302s  mch_bceeec0ce3f14e5b82dc is the first of a family at 10.64.0.2
+ 40.190s  well 1: moved 20, stayed 28, gate 612 ms, 3596 writes and 93879 reads, a writer waited 1279 ms at most and a reader 708, rows 3596 and 3596
+ 74.203s  well 2: moved 20, stayed 28, gate 741 ms, 9623 writes and 209550 reads, a writer waited 1459 ms at most and a reader 752, rows 13219 and 13219
+ 74.987s  gate shut, ms: p50 741, worst 741
+ 74.987s  longest wait of a writer, ms: p50 1459, worst 1459
+ 74.987s  longest wait of a reader, ms: p50 752, worst 752
+ 74.987s  pass: no copy of a connection is left: [0, 0]
+ 74.987s  pass: no connection was lost, and no reader saw half a transaction or an older state: 0 runs of 2
+ 74.987s  pass: each time both halves had the same rows, and the daughter refused to write: 2 of 2
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
