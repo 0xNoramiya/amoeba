@@ -51,7 +51,42 @@ Then they make up for it, faster than 20 a second, and 21 to 25 seconds after th
 
 ## Worlds that are too much for one machine
 
-This is what a division is for. Each world gets 400 more cows at a time, until one machine no longer keeps up. With 1,200 in each it made 9.5 to 10.2 ticks a second, and not 20. Then it is divided. `python3 e2e/minecraft.py ports 6 400`, three times on `amoeba-2`, 27 December 2026, the server quiet each time ([`m30/load.txt`](evidence/m30/load.txt)). Ticks a second of each world, in the three runs:
+This is what a division is for. Each world gets more and more cows, until one machine no longer keeps up. With 1,200 in each it made 8 to 10 ticks a second, and not 20. Then it is divided. **It went well in every run with a fast disk. With a slow one the servers ended themselves, and everybody was cut off.** All of it on `amoeba-2`, its processors quiet each time:
+
+| | The disk was fast | The disk was slow |
+|---|---|---|
+| virtax wrote the machine's memory at | 868, 716 and 915 MB a second | 192, 155, 155 and 156 MB a second |
+| Writing it down took | 4.3, 5.7 and 3.9 s | 21.6, 25.7, 36.3 and 25.1 s |
+| Players who were cut off | nobody | **all 24**, 25 to 42 seconds after the gate was open |
+| The four worlds, two to three minutes later | 20.0, 17.7 and 18.9 ticks a second | **ended**: "A single server tick took 60.00 seconds", "server will forcibly shutdown" |
+| What `divide` does there now | it divides | it says that the disk is too slow for her, and does nothing to her |
+| Runs | 27 December 2026, `ports 6 400` ([`m30/load.txt`](evidence/m30/load.txt)). Six more in the night after it went as well, see below | 27 December, `ports 6 1200` ([`m30/watchdog.txt`](evidence/m30/watchdog.txt)), and 28 December with virtax 0.1.24, `ports 6 400` ([`m35/ended.txt`](evidence/m35/ended.txt)) |
+
+Minecraft ends a server whose one tick takes a minute (`max-tick-time`). The division did what it should: 12 players moved, 12 stayed, no stray. But the worlds had stood nearly still for so long that Minecraft's own watchdog ended them, in both machines. In the first of the four runs the test broke off before it could count, since nobody was left to ask.
+
+**Amoeba looks at the disk now, and nobody was cut off since.** The same worlds with the daemon that does ([`m35/minecraft.txt`](evidence/m35/minecraft.txt)), one run each, 28 December 2026:
+
+| | Slowed to 150 MB a second before the order | Slowed right after the look | As it is |
+|---|---|---|---|
+| `divide` said no after | 0.5 s: "it takes 158 MB a second, so her 3161 MB would take about 20 s, and 10 s is the most it may" | 2 s of writing: "290 of her 3153 MB were written after 2.0 s, so all of them would take about 22 s" | it divided. virtax wrote at 820 MB a second, and the gate was shut for 1.4 s |
+| Ticks a second before, and in the 40 seconds after | 7.3 and 8.4 | 9.7. For 10 s after it 1.3, then 6.7, and 9.5 again from the 20th second on | 8.4. For 10 s after it 0.9, then 2.3, 6.6 and 10.4. Two minutes later **20.0**, in two machines |
+| Players who were cut off | nobody | nobody | nobody |
+
+The second case is what is left of the harm: the memory was copied once for nothing.
+
+**Why a slow disk makes it so much longer: it is both, and neither alone.** What makes the worlds stand still is virtax's copy: after each point every page of the machine's memory is slow to touch once more. That takes just as long with a slow disk. With virtax alone, a program needed 30.4 s to go through 1 GiB after a point with the fast disk, and 30.5 s with one that was slowed to 100 MB a second ([`m35/cause.txt`](evidence/m35/cause.txt)). But Amoeba takes a point ahead of the gate, waits until it is written, and takes another. The second one makes everything slow again that was just over. One point alone, with no division and the disk slowed to 150 MB a second, was over for the worlds as soon as it was written: 3 ticks a second for 21 seconds, and 8 at once after that, as before. In a division the worlds stand still from the first point on until they have gone through their memory once more after the last. In between is the time the disk needs: 4 to 6 seconds when it is fast, and 22 to 36 when it is not.
+
+**One copy in place of two** does not repair it. We tried a daemon that takes one point ahead of the gate at most, and one that takes none, with the same worlds and once with a disk slowed to 150 MB a second. Amoeba as it is takes up to three, until there is hardly anything left to write:
+
+| Points ahead of the gate | The disk was fast | The disk was slowed to 150 MB a second |
+|---|---|---|
+| Up to three | gate shut for 1.1 s. 20 to 30 s after it 7 ticks a second, and 14 after that | gate shut for 3.3 s. **World three ended itself**, and its 6 players were cut off |
+| One | gate shut for 2.2 s. 20 to 30 s after it 11 ticks a second, and 21 after that | **called off**: while the 3.3 GB were written for 24 s, 0.7 GB changed again, and those took 5.4 s with the gate shut. Nobody was cut off |
+| None | gate shut for 5.4 s, and a player heard nothing for up to 9. 20 to 30 s after it 10 ticks a second, and 17 after that | gate shut for **22 s**, and a player heard nothing for up to 24. No server ended itself, and nobody was cut off. That daemon may wait so long. Amoeba calls off after 5 s |
+
+Each of these is one run. So fewer points make the worlds stand still for a few seconds less, and everybody waits at the gate for longer. With a slow disk it is no way out either: 22 seconds without a word is more than many clients wait. What helps is not to divide then.
+
+**With a fast disk**, ticks a second of each world, in the three runs:
 
 | | For how long | World one | World two | World three | World four |
 |---|---|---|---|---|---|
@@ -68,8 +103,6 @@ This is what a division is for. Each world gets 400 more cows at a time, until o
 **From about 10 ticks a second to 20.0, 17.7 and 18.9, and nobody had to come in again.** "After" is two to three minutes after the division, when the game had stopped the copies nobody is in. Two such worlds are just about what two processors can do, so in two of the three runs not every world reached 20.
 
 **The way there is hard on the players.** For 16 to 18 seconds the worlds almost stand still, and for about 10 more they are slower than before. Nobody is disconnected, but the longest that any player heard nothing was 3.9, 4.8 and 4.5 s. The gate itself was shut for 1.1, 1.6 and 1.4 s of that. A server says how old its world is every 20 ticks, so at one tick a second one answer covers 20 seconds: "the same" means that these phases cannot be told apart.
-
-**When the disk is slow, everybody is out.** Minecraft ends a server whose one tick takes a minute (`max-tick-time`). In three more runs that evening virtax wrote the first point at 155 to 192 MB a second. In the three runs above it was 716 to 915. The other difference: here all 1,200 cows came at once (`ports 6 1200`), which is the same load in the end. Writing down took 22, 26 and 36 s, and not 4 to 6. The division did what it should: 12 players moved, 12 stayed, no stray. But the worlds had stood nearly still for so long that Minecraft's own watchdog ended them, in both machines, 25 to 42 seconds after the gate was open: "A single server tick took 60.00 seconds", "server will forcibly shutdown". No connection was lost on the way, and to the players that makes no difference ([`m30/watchdog.txt`](evidence/m30/watchdog.txt)). The processors were quiet in all of these runs. So look at the disk too before you divide something that is overloaded.
 
 **Nearly all of it is the cost of copying memory, and not of dividing.** With `point` in place of `ports` nothing is divided and Amoeba has no part at all. virtax takes one point of the same machine, as it would for a backup:
 
