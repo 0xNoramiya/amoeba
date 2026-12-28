@@ -296,6 +296,9 @@ impl Caller {
 /// Half the circle of a TCP clock. What a caller was told so far from now is no time a kernel measures by.
 const NO_TIME: u32 = 1 << 31;
 const SAME: Clock = Clock { behind: 0, unsure: 0 };
+/// How far apart, in microseconds, the clocks of those may be who take newcomers from one and the same. A kernel believes a
+/// cookie of its own minute and of the one before. What is missing here to a minute is for callers who take their time.
+const TOGETHER: i64 = 55_000_000;
 
 /// How much later, in milliseconds, a caller has to have been told the time by the clock of the one who `answered`, for the
 /// member who gets them now. Her kernel takes what went by since then for the way there and back, and waits three times
@@ -478,13 +481,25 @@ impl Coming {
     }
 }
 
-/// Who hears newcomers, the one who answers first: whoever is furthest behind, but for one who does `not_answer` us either.
-/// The one who answers now stays while it is not certain that another is further behind.
+/// Whose clock is so far behind that no answer to a newcomer is good for her and for the others: somebody had hibernated
+/// her, or from virtax 0.1.25 on paused her. She keeps the callers she has, and nobody new gets to her. Whoever does
+/// `not_answer` us does not count.
+fn left_behind(family: &Family, clocks: &HashMap<u32, Clock>, not_answer: &BTreeSet<u32>) -> BTreeSet<u32> {
+    let taps = family.members.iter().filter(|it| !it.isolated && !not_answer.contains(&it.tap)).map(|it| it.tap);
+    let behind: Vec<(u32, i64)> = taps.filter_map(|tap| Some((tap, clocks.get(&tap)?.behind))).collect();
+    let ahead = behind.iter().map(|(_, behind)| *behind).min().unwrap_or_default();
+    behind.into_iter().filter(|(_, behind)| behind - ahead > TOGETHER).map(|(tap, _)| tap).collect()
+}
+
+/// Who hears newcomers, the one who answers first: whoever is furthest behind, but for those left behind and for one who
+/// does `not_answer` us either. The one who answers now stays while it is not certain that another is further behind.
 fn in_order(family: &Family, clocks: &HashMap<u32, Clock>, not_answer: &BTreeSet<u32>, now: Option<u32>) -> Vec<u32> {
     let clock = |tap: &u32| clocks.get(tap).copied().unwrap_or(Clock { behind: i64::MIN / 2, unsure: 0 });
+    let left = left_behind(family, clocks, not_answer);
     let mut taps: Vec<u32> = family.members.iter().filter(|it| !it.isolated).map(|it| it.tap).collect();
-    taps.sort_by_key(|tap| (not_answer.contains(tap), Reverse(clock(tap).behind), *tap));
-    if let Some(at) = taps.iter().position(|tap| Some(*tap) == now && !not_answer.contains(tap)) {
+    taps.sort_by_key(|tap| (not_answer.contains(tap), left.contains(tap), Reverse(clock(tap).behind), *tap));
+    let stays = |tap: &u32| Some(*tap) == now && !not_answer.contains(tap) && !left.contains(tap);
+    if let Some(at) = taps.iter().position(stays) {
         let (first, she) = (clock(&taps[0]), clock(&taps[at]));
         if first.behind - she.behind <= first.unsure + she.unsure {
             taps[..=at].rotate_right(1);
@@ -582,6 +597,12 @@ impl Daemon {
             let ago = programs.dialed_ago(flow).map(|(ago, way)| Duration::from_micros((ago - way).max(0) as u64));
             let (now, wait) =
                 (Instant::now(), too_early(answered, hers, ago.unwrap_or_else(|| caller.since.elapsed())));
+            // She was left behind. Nobody is kept waiting for what does not come.
+            if wait > PATIENCE {
+                self.turned_away.fetch_add(1, Ordering::Relaxed);
+                self.refuse(programs, coming, flow);
+                return false;
+            }
             if !wait.is_zero() {
                 let caller = coming.callers.get_mut(flow).expect("still there");
                 if caller.due.is_none_or(|due| due <= now) {
@@ -959,7 +980,16 @@ impl Daemon {
     pub fn attend(self: &Arc<Self>, family: &Family, not_answer: &BTreeSet<u32>) -> Result<()> {
         let Some(asks) = &family.asks else { return Ok(()) };
         let door = family.door();
-        let clocks = self.tended().entry(family.id().to_owned()).or_default().clocks.clone();
+        let clocks = {
+            let mut tended = self.tended();
+            let tended = tended.entry(family.id().to_owned()).or_default();
+            let left = left_behind(family, &tended.clocks, not_answer);
+            for member in family.members.iter().filter(|it| left.contains(&it.tap) && !tended.left.contains(&it.tap)) {
+                println!("{}'s clock is too far behind the others': nobody new gets to her", member.machine);
+            }
+            tended.left = left;
+            tended.clocks.clone()
+        };
         let mut programs = self.programs();
         let before = programs.hearing(door);
         let order = in_order(family, &clocks, not_answer, before.first().copied());
@@ -1369,6 +1399,26 @@ mod tests {
         assert_eq!(in_order(&family, &clocks(300_000, 0), &nobody, None), [DOOR, DAUGHTER]);
         assert_eq!(in_order(&family, &clocks(150, 0), &nobody, Some(DAUGHTER)), [DAUGHTER, DOOR], "not certain");
         assert_eq!(in_order(&family, &clocks(0, 300_000), &[DAUGHTER].into(), Some(DAUGHTER)), [DOOR, DAUGHTER]);
+    }
+
+    #[test]
+    fn who_hibernated_for_long_does_not_answer_for_the_others() {
+        let clocks = |mother, daughter| {
+            HashMap::from(
+                [(DOOR, mother), (DAUGHTER, daughter)].map(|(tap, behind)| (tap, Clock { behind, unsure: 100 })),
+            )
+        };
+        let (family, nobody) = (family(), BTreeSet::new());
+        // Her minute is up to two behind theirs, and they would refuse whoever she answered.
+        assert_eq!(in_order(&family, &clocks(0, 70_000_000), &nobody, Some(DAUGHTER)), [DOOR, DAUGHTER]);
+        assert_eq!(left_behind(&family, &clocks(0, 70_000_000), &nobody), [DAUGHTER].into());
+        assert_eq!(in_order(&family, &clocks(70_000_000, 0), &nobody, Some(DOOR)), [DAUGHTER, DOOR]);
+        assert_eq!(left_behind(&family, &clocks(70_000_000, 0), &nobody), [DOOR].into(), "the first machine too");
+        assert_eq!(left_behind(&family, &clocks(70_000_000, 70_300_000), &nobody), nobody, "both did");
+        assert_eq!(left_behind(&family, &clocks(0, 40_000_000), &nobody), nobody, "it is the minute before at most");
+        assert_eq!(in_order(&family, &clocks(0, 40_000_000), &nobody, Some(DOOR)), [DAUGHTER, DOOR]);
+        assert_eq!(left_behind(&family, &clocks(0, 70_000_000), &[DOOR].into()), nobody, "she is all there is");
+        assert_eq!(in_order(&family, &clocks(0, 70_000_000), &[DOOR].into(), Some(DOOR)), [DAUGHTER, DOOR]);
     }
 
     #[test]
