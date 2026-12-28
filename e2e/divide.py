@@ -3,7 +3,7 @@
 """The daemon divides machines on real virtax, with 200 connections on them.
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/divide.py WHAT
   plain      a division, then one of the daughter, then the rules of retiring
-  no-room    the daughter does not fit on the worker, which gives out twice its 31 GiB
+  no-room    somebody else fills the server after the daemon's last look at how much room there is, and the daughter no longer fits. e2e/room.py is about that look
   killed     the daemon is killed under load, then while the gate is shut, and divides again after each
   gone       a daughter is removed behind the daemon's back, then the first machine; another takes her address
   removed    somebody removes the daughter while she is being started, then a mother whose point has just been taken
@@ -46,11 +46,14 @@ class Disk:
         threading.Timer(seconds, lambda: self.there(f'fsfreeze -u {self.AT}')).start()
     def thawed(self): time.sleep(max(0, self.until - time.monotonic()) + 1)
 
-with Lab('divide-' + what, memory='17GiB' if what == 'no-room' else None) as lab:
-    if what == 'no-room':  # before anybody calls: on a slow server it takes longer than they stay
-        # virtax also wants as much really free as a machine asks for, and its storage server alone can have 5 GiB: so two of them.
-        for _ in range(2): ballast = lab.made('disk', 'from-image', BUSYBOX); vx('disk', 'wait', ballast); vx('machine', 'wait', lab.made('machine', 'create', ballast, '--memory', '16GiB', '--', 'sleep', '86400'), 'running')
-    lab.adopt(); callers = lab.callers(TALKING, QUIET, {'plain': 14, 'no-room': 8, 'killed': 26, 'stalled': 45, 'waits': 75, 'frozen': 60, 'gone': 8, 'removed': 20}[what]); time.sleep(1.5)
+# The command of her owner runs between the last look and the gate.
+WAITS = {'before_division': {'command': ['/bin/sh', '-c', 'touch /run/looked; until [ -e /run/full ]; do sleep 0.05; done'], 'seconds': 60}}
+with Lab('divide-' + what, **({'memory': '8GiB', 'given': ['--config', f'amoeba={json.dumps(WAITS)}']} if what == 'no-room' else {})) as lab:
+    if what == 'no-room':
+        # Beside her and the callers, 9 GiB, others take all but 4, and a daughter needs 8. None of them more than 16: virtax wants as much really free.
+        worker = next(m for m in json.loads(vx('node', 'list', '--json'))['members'] if m['kind'] == 'worker'); others = int((worker['memoryTotal'] >> 20) * worker.get('overcommit', 2.0)) - 13 * 1024
+        pieces = -(-others // (16 * 1024)); ballast = [lab.made('disk', 'from-image', BUSYBOX) for _ in range(pieces)]; [vx('disk', 'wait', it) for it in ballast]
+    lab.adopt(); callers = lab.callers(TALKING, QUIET, {'plain': 14, 'no-room': 40, 'killed': 26, 'stalled': 45, 'waits': 75, 'frozen': 60, 'gone': 8, 'removed': 20}[what]); time.sleep(1.5)
     if what == 'plain':
         d = judged(lab, amoeba('divide', lab.mother)); e = judged(lab, amoeba('divide', d), 50); say('callers:', spread(lab))
         lab.is_('everyone is somewhere', sorted(spread(lab).values()) == [50, 50, 100], spread(lab))
@@ -59,7 +62,12 @@ with Lab('divide-' + what, memory='17GiB' if what == 'no-room' else None) as lab
         lab.nothing_lost('nothing is lost over two generations', callers)
         say(amoeba('retire', e, '--drain')); say(amoeba('retire', d, '--drain')); lab.is_('nothing is left over', left_over(lab) == [], left_over(lab)); say(amoeba('retire', lab.mother))
     if what == 'no-room':
-        why = amoeba('divide', lab.mother, check=False); lab.is_('the division is called off', 'called off' in str(why), why)
+        it, t = order(lab.mother), time.monotonic()
+        while not inside(lab.mother, 'sh', '-c', 'ls /run/looked 2> /dev/null || true'):
+            if it.poll() is not None or time.monotonic() - t > 30: sys.exit(f'she does not get as far as the gate: {it.poll() is not None and it.communicate()[0].strip()}')
+            time.sleep(0.05)
+        for disk in ballast: vx('machine', 'wait', lab.made('machine', 'create', disk, '--memory', f'{others // pieces}MiB', '--', 'sleep', '86400'), 'running')
+        inside(lab.mother, 'touch', '/run/full'); why = it.communicate()[0].strip(); lab.is_('the division is called off, because virtax has no room for her', 'called off' in why and 'no worker has room' in why, why)
         lab.is_('the mother has everyone', spread(lab) == {lab.mother: 200}, spread(lab)); lab.is_('nothing is left over', left_over(lab) == [], left_over(lab))
         lab.nothing_lost('nothing is lost', callers)
     if what == 'killed':
