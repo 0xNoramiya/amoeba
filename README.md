@@ -11,14 +11,16 @@ Amoeba does this with machines of [virtax](https://github.com/boxd-sh/virtax), w
 
 The demo's page at twice its speed. A cell is a machine, a grain a player's connection, a cluster a room of the game. The red grain is the browser that was filmed.
 
-The game wants to make 30 ticks a second. With 2,000 players in 16 rooms one machine does not keep up, and the eight it becomes do. Three runs on `amoeba-2`, a server with 16 processors (`make demo`, [`m25/demo.txt`](docs/evidence/m25/demo.txt), 27 December 2026):
+The game wants to make 30 ticks a second. With 2,000 players in 16 rooms one machine does not keep up, and the eight it becomes do. Three runs on `amoeba-2`, a server with 16 processors (`make demo`, 28 December 2026, with virtax 0.1.24, output [1](docs/evidence/m36/demo-1.txt), [2](docs/evidence/m36/demo-2.txt), [3](docs/evidence/m36/demo-3.txt)):
 
 | | Run 1 | Run 2 | Run 3 |
 |---|---|---|---|
-| Ticks a second, one machine | 12.3 | 12.6 | 15.5 |
-| Ticks a second, the eight it became | 30.0 | 30.1 | 30.1 |
+| Ticks a second, one machine | 12.5 | 11.7 | 12.5 |
+| Ticks a second, the eight it became | 30.0 | 30.1 | 30.2 |
 | Players cut off, and rooms split | 0 and 0 | 0 and 0 | 0 and 0 |
-| The longest any player heard nothing | 1.9 s | 1.7 s | 1.7 s |
+| The longest any player heard nothing | 2.3 s | 2.3 s | 2.2 s |
+
+Six [other runs](docs/numbers.md#the-demo) of these two days had 1.7 to 2.1 s there, and 12.3 to 17.5 ticks in one machine.
 
 virtax can fork a running machine, but whoever is connected stays with the original, however busy it is. With Amoeba half of the callers go along with the copy.
 
