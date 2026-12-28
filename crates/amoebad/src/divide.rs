@@ -29,6 +29,9 @@ use crate::programs::{self, Flow, MOST_HOMES, Owner, name_of, tap_of};
 const PATIENCE: Duration = Duration::from_secs(5);
 /// While virtax writes the mother's memory we look this often how far it is.
 const LOOKS: Duration = Duration::from_millis(250);
+/// virtax may have to wait before it works on her: when something of hers has failed, 5 seconds at first and then longer.
+/// Nothing of hers is slow meanwhile, and nobody waits.
+const BEGINS_WITHIN: Duration = Duration::from_secs(20);
 /// A point that took longer than this had much to write, and meanwhile much may have changed again.
 const QUICK: Duration = Duration::from_millis(500);
 const WRITTEN_AT_MOST: u32 = 3;
@@ -181,6 +184,53 @@ fn whole(took: Duration, so_far: u64, much: u64, within: Duration) -> Option<Dur
     (took > within / 5 && whole > within * 3 / 2).then_some(whole)
 }
 
+/// How far virtax is with the points ahead of the gate.
+struct Ahead {
+    /// How long all of it may take, from when her memory is frozen: that is when it becomes slow to touch.
+    within: Duration,
+    /// How many bytes the first point has, if anybody knows.
+    much: Option<u64>,
+    ordered: Instant,
+    /// The last look at which virtax had not frozen her memory yet, and how many bytes it had written then, for whomever.
+    began: Instant,
+    before: Option<u64>,
+    begun: bool,
+}
+
+impl Ahead {
+    fn new(within: Duration, much: Option<u64>, now: Instant, written: Option<u64>) -> Ahead {
+        Ahead { within, much, ordered: now, began: now, before: written, begun: false }
+    }
+
+    /// Fails as soon as it is clear that this takes too long. `begun` is whether her memory is frozen by now.
+    fn look(&mut self, now: Instant, begun: bool, written: Option<u64>) -> Result<()> {
+        self.begun |= begun;
+        if !self.begun {
+            let waited = now - self.ordered;
+            ensure!(waited < BEGINS_WITHIN, "virtax has not begun with a point of her after {} s", waited.as_secs());
+            (self.began, self.before) = (now, written);
+            return Ok(());
+        }
+        let (took, within) = (now - self.began, self.within);
+        let limit = format!("{} s is the most it may (--written-within)", within.as_secs());
+        ensure!(took < within, "her memory was not written after {:.1} s, and {limit}", took.as_secs_f64());
+        if let Some((much, so_far)) =
+            self.much.zip(written.zip(self.before).map(|(now, then)| now.saturating_sub(then)))
+            && let Some(whole) = whole(took, so_far, much, within)
+        {
+            bail!(
+                "the disk has become slow: {} of her {} MB were written after {:.1} s, so all of them would take about \
+                 {:.0} s, and {limit}",
+                so_far / MB,
+                much / MB,
+                took.as_secs_f64(),
+                whole.as_secs_f64()
+            );
+        }
+        Ok(())
+    }
+}
+
 struct Steps(Instant, Vec<(String, f64)>);
 
 impl Steps {
@@ -259,7 +309,7 @@ impl Daemon {
         self.change(family.id(), |family| family.divisions = number)?;
         let which = Which { family: family.address, generation: mother.generation + 1, division: number };
         // The search of her memory first: after a capture it is many times slower.
-        let good_for = 2 * (within + PATIENCE);
+        let good_for = 2 * (within + PATIENCE) + BEGINS_WITHIN;
         self.cluster.prepare(&mother.machine, which, good_for).await?;
         steps.done("searched");
         let remembered = self.forget_closed(&family, &mother).await?;
@@ -443,7 +493,7 @@ impl Daemon {
     async fn fits(&self, mother: &str, within: Duration) -> Result<Option<u64>> {
         let machine = mother.to_owned();
         let asked = tokio::task::spawn_blocking(move || {
-            let much = disk::to_write(&machine)?;
+            let much = disk::unwritten(&machine)?.bytes;
             anyhow::Ok((much, disk::speed(much)?))
         });
         match asked.await? {
@@ -478,14 +528,17 @@ impl Daemon {
     /// has changed since this one. All of it has to be done `within` this time, and as soon as it is clear that it will
     /// not be there is no division: every point makes her memory slow to touch once more.
     async fn write_ahead(&self, mother: &str, family: &str, much: Option<u64>, within: Duration) -> Result<Point> {
-        let (start, before) = (Instant::now(), disk::written());
+        let layers = || disk::unwritten(mother).map(|it| it.layers).ok();
+        let (hers, mut ahead) = (layers(), Ahead::new(within, much, Instant::now(), disk::written()));
+        // When nobody can tell, virtax begins at once.
+        let begun = || hers.is_none() || layers() != hers;
         let mut earlier: Option<Point> = None;
         for time in 1.. {
             let began = Instant::now();
             let point = self.cluster.capture(mother, family).await.context("a first point of her")?;
-            // Only of the first we know how much it is.
-            let progress = much.zip(before).filter(|_| time == 1);
-            let written = self.written(&point, start, progress, within).await;
+            let written = self.written(&point, &mut ahead, begun).await;
+            // Only of the first we know how much it is, and it has begun.
+            (ahead.much, ahead.begun) = (None, true);
             if let Some(earlier) = earlier.replace(point.clone()) {
                 self.cluster.remove_point(&earlier).await?;
             }
@@ -510,15 +563,8 @@ impl Daemon {
         earlier.context("no point")
     }
 
-    /// Waits until a point is written, but not when that is going to take longer than it may: `progress` is how many
-    /// bytes there are to write, and how many virtax's storage server had written before.
-    async fn written(
-        &self,
-        point: &Point,
-        start: Instant,
-        progress: Option<(u64, u64)>,
-        within: Duration,
-    ) -> Result<()> {
+    /// Waits until a point is written, but not when that is going to take longer than it may.
+    async fn written(&self, point: &Point, ahead: &mut Ahead, begun: impl Fn() -> bool) -> Result<()> {
         let ready = self.cluster.ready(point);
         tokio::pin!(ready);
         loop {
@@ -526,22 +572,8 @@ impl Daemon {
                 done = &mut ready => return done.map(drop),
                 () = tokio::time::sleep(LOOKS) => {}
             }
-            let took = start.elapsed();
-            let limit = format!("{} s is the most it may (--written-within)", within.as_secs());
-            ensure!(took < within, "her memory was not written after {:.1} s, and {limit}", took.as_secs_f64());
-            if let Some((much, before)) = progress
-                && let Some(now) = disk::written()
-                && let Some(whole) = whole(took, now.saturating_sub(before), much, within)
-            {
-                bail!(
-                    "the disk has become slow: {} of her {} MB were written after {:.1} s, so all of them would take about \
-                     {:.0} s, and {limit}",
-                    (now - before) / MB,
-                    much / MB,
-                    took.as_secs_f64(),
-                    whole.as_secs_f64()
-                );
-            }
+            let begun = ahead.begun || begun();
+            ahead.look(Instant::now(), begun, disk::written())?;
         }
     }
 
@@ -834,6 +866,27 @@ mod tests {
         assert_eq!(judged(3, 300), Some(30));
         assert!(judged(3, 0).is_some(), "nothing at all was written");
         assert_eq!(judged(8, 9000), None, "somebody else's bytes are among them");
+    }
+
+    #[test]
+    fn the_disk_is_not_judged_before_virtax_has_begun() {
+        let (start, limit) = (Instant::now(), Duration::from_secs(10));
+        let at = |ms| start + Duration::from_millis(ms);
+        let mut ahead = Ahead::new(limit, Some(5 * MB), start, Some(0));
+        for ms in (250..2800).step_by(250) {
+            assert!(
+                ahead.look(at(ms), false, Some(700 * MB)).is_ok(),
+                "it waits, and what it writes is somebody else's"
+            );
+        }
+        assert!(ahead.look(at(3000), true, Some(700 * MB)).is_ok(), "it has only begun");
+        assert!(ahead.look(at(5000), true, Some(705 * MB)).is_ok());
+        assert!(ahead.look(at(13000), true, Some(705 * MB)).is_err(), "10 s after it began at the latest");
+        let mut ahead = Ahead::new(limit, Some(3000 * MB), start, Some(0));
+        assert!(ahead.look(at(250), true, Some(0)).is_ok());
+        assert!(ahead.look(at(3000), true, Some(300 * MB)).unwrap_err().to_string().contains("300 of her 3000 MB"));
+        let mut ahead = Ahead::new(limit, None, start, None);
+        assert!(ahead.look(at(19_000), false, None).is_ok() && ahead.look(at(21_000), false, None).is_err());
     }
 
     const DOOR: u32 = 3;

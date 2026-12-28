@@ -6,6 +6,7 @@
 //! What a point has to write is what the machine has touched since the last one. virtax's host module says how much that
 //! is. How fast the disk is nobody knows before something is written, so we write a little to it.
 
+use std::collections::BTreeSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::os::fd::AsRawFd;
@@ -59,8 +60,16 @@ struct Regions {
 const REGIONS: libc::c_ulong =
     (3 << 30) | ((size_of::<Regions>() as libc::c_ulong) << 16) | ((b'x' as libc::c_ulong) << 8) | 16;
 
-/// How many bytes virtax would write if a point were taken of this machine now.
-pub fn to_write(machine: &str) -> Result<u64> {
+/// What of a machine's memory no point has yet.
+pub struct Unwritten {
+    /// How many bytes virtax would write if a point were taken of her now.
+    pub bytes: u64,
+    /// The layers that take what she writes. She has others as soon as virtax has frozen her memory for a point.
+    pub layers: BTreeSet<Vec<u8>>,
+}
+
+/// What virtax's module says of a machine's memory at this moment.
+pub fn unwritten(machine: &str) -> Result<Unwritten> {
     let module = OpenOptions::new().read(true).write(true).open(MODULE).context(MODULE)?;
     let nothing =
         Listed { region: [0; 64], own: [0; 64], memory: [0; 64], size: 0, held: 0, away: 0, taken: 0, mapped: 0 };
@@ -86,11 +95,14 @@ pub fn to_write(machine: &str) -> Result<u64> {
     hers(machine, &all).with_context(|| format!("virtax's module has no memory of {machine}"))
 }
 
-/// The bytes in the own layers of a machine, if she has any. A layer is named after her: `MACHINE.NUMBER`.
-fn hers(machine: &str, all: &[Listed]) -> Option<u64> {
+/// The own layers of a machine and what is in them, if she has any. A layer is named after her: `MACHINE.NUMBER`.
+fn hers(machine: &str, all: &[Listed]) -> Option<Unwritten> {
     let of_her = |it: &&Listed| it.own.strip_prefix(machine.as_bytes()).is_some_and(|rest| rest[0] == b'.');
-    let hers: Vec<_> = all.iter().filter(of_her).map(|it| (it.held + it.away) * PAGE).collect();
-    (!hers.is_empty()).then(|| hers.iter().sum())
+    let hers: Vec<_> = all.iter().filter(of_her).collect();
+    (!hers.is_empty()).then(|| Unwritten {
+        bytes: hers.iter().map(|it| (it.held + it.away) * PAGE).sum(),
+        layers: hers.iter().map(|it| it.own.to_vec()).collect(),
+    })
 }
 
 /// How many bytes virtax's storage server has written since it started, for whomever.
@@ -165,9 +177,13 @@ mod tests {
     #[test]
     fn only_her_own_layers_count() {
         let all = [listed("mch_a.18f5", 10, 2), listed("mch_ab.18f5", 100, 0), listed("mch_a.18f6", 1, 0)];
-        assert_eq!(hers("mch_a", &all), Some(13 * PAGE));
-        assert_eq!(hers("mch_ab", &all), Some(100 * PAGE));
-        assert_eq!(hers("mch_b", &all), None);
+        let bytes = |machine| hers(machine, &all).map(|it| it.bytes);
+        assert_eq!(bytes("mch_a"), Some(13 * PAGE));
+        assert_eq!(bytes("mch_ab"), Some(100 * PAGE));
+        assert_eq!(bytes("mch_b"), None);
+        let layers = |all: &[Listed]| hers("mch_a", all).unwrap().layers;
+        assert_eq!(layers(&all).len(), 2);
+        assert_ne!(layers(&all), layers(&[listed("mch_a.18f7", 0, 0)]), "after a point she has another");
         assert_eq!((size_of::<Listed>(), REGIONS), (224, 0xC028_7810), "as virtax 0.1.24 has them");
     }
 
