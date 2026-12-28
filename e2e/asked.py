@@ -18,7 +18,7 @@
   hibernated [SECONDS]
              a daughter is hibernated for 70 seconds or so many and woken, the same way, and nobody new gets to her then. Then the first
              machine for as long, so that their clocks are together again: nobody can reach any of them meanwhile
-  often      the first machine divides 50 times while an older daughter stays, and newcomers dial all the while
+  often      the first machine divides 50 times while an older daughter stays, and newcomers dial during each. When the disk is too slow just then, it is asked again
   minutes    three divisions in six minutes, with newcomers all the while: a cookie holds the minute it was made in
 """
 import sys, time
@@ -42,8 +42,8 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
     def places(many=ROOMS, rooms=None):
         """Who has the players of each room. Each room has to be with one member."""
         at = {r: it for r, it in lab.where().items() if rooms is None or r in rooms}; lab.is_('every room is in one machine', len(at) == many and all(len(it) == 1 for it in at.values()), sorted(len(it) for it in at.values())); return {r: next(iter(it)) for r, it in at.items()}
-    def divided(m, moved=None):
-        d = amoeba('divide', m); lab.is_('a division in whole rooms, and no stray is left', d['strays_left'] == 0 and not d['remarks'] and (moved is None or d['moved'] == moved), {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks', 'gate_shut_ms')}); return d
+    def divided(m, moved=None, d=None):
+        d = d or amoeba('divide', m); lab.is_('a division in whole rooms, and no stray is left', d['strays_left'] == 0 and not d['remarks'] and (moved is None or d['moved'] == moved), {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks', 'gate_shut_ms')}); return d
     def clock(m):
         """The clock her cookies go by, and when that was by ours. Her kernel counts it in jiffies, and there are 1,000 in a second."""
         looks = []
@@ -62,30 +62,35 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         shut = {r for r, m in at.items() if m == other} if apart(other, she) > 55 else set()
         for _ in range(5): t = time.time(); it = inside(lab.outside, 'node', '-p', 'Date.now()'); looks.append((time.time() - t, int(it) - (t + time.time()) * 500))
         ours = min(looks)[1]; now = lambda: time.time() * 1000 + ours  # by the callers' clock
-        calls = going('through', 20, seconds + 50, ROOMS); time.sleep(10); still = now(); stops(); time.sleep(seconds); goes_on(); on = now()
-        behind = apart(she, other); say(f'she stood still for {(on - still) / 1000:.1f} s, and her clock is {behind:.1f} s behind the other\'s')
+        calls = going('through', 20, seconds + 50, ROOMS); time.sleep(10); still = now(); stops(); away = now(); time.sleep(seconds); goes_on(); on = now()
+        behind = apart(she, other); say(f'she stood still for {(on - still) / 1000:.1f} s, was away {away - still:.0f} ms after the beginning of it, and her clock is {behind:.1f} s behind the other\'s')
         said = [json.loads(l) for l in calls.communicate()[0].splitlines()]; lab.is_('all have dialed', len(said) == 20 * (seconds + 50), len(said))
         def fared(what, some, by, may_end=()):
             """Each of them has to be served, or to end otherwise where that may be, and be done by then."""
             late = sorted(round(it['over'] - by(it)) for it in some); not_ = [it for it in some if not it['served']]
             lab.is_(what, some and all(it['end'] in may_end for it in not_) and late[-1] <= 0, f"{len(some)}, not served {len(not_)} {dict(Counter(it['end'] for it in not_))}, the last {late[-1] if late else None} ms after they should have been, {sum(it > 0 for it in late)} too late")
             for it in [it for it in some if it['over'] > by(it)][:4] + not_[:2] + not_[-2:]: say(f"  dialed {(it['at'] - still) / 1000:.2f} s after she stood still, answered {it['answered'] - it['at'] if it.get('answered') else None} ms and over {it['over'] - it['at']} ms later: {it['end']}")
-        # If it was she who answered newcomers, whose SYN she got last hears nothing and dials again after a second.
-        if not all_wait: fared('whoever wants a room of the others is served within two seconds, all the while', [it for it in said if it['room'] not in hers], lambda it: it['at'] + 2000)
+        # If it was she who answered newcomers, whose SYN she got last hears nothing and dials again after a second. She is still there while
+        # virtax writes her memory down, and that takes as long as the disk needs.
+        if not all_wait: fared('whoever wants a room of the others is served within two seconds, all the while, or after she is away', [it for it in said if it['room'] not in hers], lambda it: (max(it['at'], away) if it['at'] >= still else it['at']) + 2000)
         mine = [it for it in said if it['room'] in hers]; fared('whoever wanted one of hers before is served', [it for it in mine if it['at'] < still - 1000 and it['room'] not in shut], lambda it: it['at'] + 1000)
         if shut: fared('and refused at once if it was one of the other, who had been left behind', [it for it in mine if it['at'] < still - 1000 and it['room'] in shut], lambda it: it['at'] + 1000, ['ECONNRESET'])
         # The others answer them, and she cannot. After 30 seconds they are refused, or their kernel says their first words again at ever longer
         # intervals, of a minute at most. With the first machine gone nobody answers, and it is their SYN that is said again: for the last time
-        # after 67 seconds, and after 136 their kernel gives up.
+        # after 67 seconds, and after 136 their kernel gives up. Who had been answered says their words again at intervals that double: the next
+        # time after she goes on is at the latest when it has been as long again as since they dialed.
         gives_up = lambda it: all_wait and it['at'] + 67000 < on + 1000
         fared('whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest', [it for it in mine if still - 1000 <= it['at'] < on and not gives_up(it)], lambda it: on + 65000, ['ECONNRESET'])
-        if any(map(gives_up, mine)): fared('or their kernel had given up', [it for it in mine if it['at'] >= still - 1000 and gives_up(it)], lambda it: max(it['at'] + 140000, on + 65000), ['ETIMEDOUT', 'ECONNRESET'])
+        if any(map(gives_up, mine)): fared('or their kernel had given up', [it for it in mine if it['at'] >= still - 1000 and gives_up(it)], lambda it: max(it['at'] + 140000, on + 65000, 2 * on - it['at'] + 1000), ['ETIMEDOUT', 'ECONNRESET'])
         # Kernels count cookies by the minute. When hers is too far behind, no answer is good for her and for the others.
         if behind > 55: fared('her clock is too far behind, so whoever does after it is refused at once', after := [it for it in mine if it['at'] >= on], lambda it: it['at'] + (1000 if it['at'] > on + 1000 else 5000), ['ECONNRESET']); lab.is_('and none of them got to her', not any(it['served'] for it in after))
         else: fared('whoever does in the five seconds after it is served within five', [it for it in mine if on <= it['at'] < on + 5000], lambda it: it['at'] + 5000); fared('and from then on within one', [it for it in mine if it['at'] >= on + 5000], lambda it: it['at'] + 1000)
         if behind > 55: calls = {it['room']: it['served'] for it in words('many', 50)}; lab.is_('rooms that are new go to the other, and hers still have their players', {r for r, it in calls.items() if not it} - {None} == {int(r) for r in hers}, calls)
         whole(swarm, ', and nobody was cut off')
-    def counted(m, what): return sum(int(it) for name, it in zip(*(l.split() for l in inside(m, 'grep', '^TcpExt', '/proc/net/netstat').splitlines())) if what in name)
+        # What a kernel says in vain it says again at ever longer intervals, of two minutes at most.
+        until(max(1, 125 + (on - now()) / 1000), lambda: swarm.last['silence'] < 1000); lab.is_('and all of them play again', swarm.last['silence'] < 1000, f'{(now() - on) / 1000:.0f} s after she went on')
+    def counters(m, what): return Counter({name: int(it) for name, it in zip(*(l.split() for l in inside(m, 'grep', '^TcpExt', '/proc/net/netstat').splitlines())) if what in name})
+    def counted(m, what): return counters(m, what).total()
     def refused(m): return counted(m, 'SyncookiesFailed')
     before = [inside(lab.mother, 'cat', f) for f in COOKIES]
     if what == 'words':
@@ -188,18 +193,18 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
     if what == 'late':
         def late(at=None):
             """Divides while they come, so that the minute turns for her so long after the beginning, or else not meanwhile. When it turned for the daughter, counted from the opening."""
-            looks, old = [], counted(lab.outside, 'PAWS')
+            looks, old = [], counters(lab.outside, 'PAWS')
             for _ in range(5): t = time.time(); it = inside(lab.outside, 'node', '-p', 'Date.now()'); looks.append((time.time() - t, int(it) / 1000 - (t + time.time()) / 2))
             left = turns(lab.mother) - time.monotonic(); time.sleep((left - at - 1) % 60 if at else left + 1 if left < 10 else 0)
             steady = going('steady', 200, 8); time.sleep(1); d = divided(lab.mother); opened = time.time() - sum(ms for step, ms in d['steps'] if step in ('told', 'reap', 'release')) / 1000; turned = (turns(d['daughter']) - time.monotonic() + time.time() - opened) % 60
             it = json.loads(steady.communicate()[0]); lab.is_('every call was served', it['served'] == it['calls'] == 1600, {k: it[k] for k in ('calls', 'served', 'p50', 'p99', 'slowest', 'failed')}); gate = d['gate_shut_ms']
             # What a daughter says before her clock has passed what a caller was told is older than that, and thrown away: they hear nothing until she says it again.
-            old = counted(lab.outside, 'PAWS') - old; behind = ((turns(d['daughter']) - turns(lab.mother) + 30) % 60 - 30) * 1000; opened = (opened + min(looks)[1]) * 1000
+            old = counters(lab.outside, 'PAWS') - old; behind = ((turns(d['daughter']) - turns(lab.mother) + 30) % 60 - 30) * 1000; opened = (opened + min(looks)[1]) * 1000
             # A SYN whose answer comes when the mother is no longer the one who answers has to be said again, after a second.
             again = [answered - dialed for dialed, answered, _ in it['late'] if answered - dialed > 900]; once = [it for it in it['late'] if it[1] - it[0] <= 900]
             after, over = sorted(round(served - opened) for *_, served in once), sorted(round(served - max(opened, answered + behind)) for _, answered, served in once)
             say(f"{len(once)} calls took over 150 ms, the gate was shut for {gate:.0f}, and her clock is {behind:.0f} behind. They were served so long after the opening: {after[::max(1, len(after) // 10)]} ms, and so long after they could be: {over[::max(1, len(over) // 10)]}. {len(again)} more had to dial again. Their program was {it['behind']} ms behind itself at most")
-            lab.is_('there were some who had to wait', len(once) > 20); lab.is_('nobody was told anything older than what they had heard', old == 0, f'{old} packets'); lab.is_('whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered', over[-1] < gate / 2, f'the last {over[-1]} ms after it')
+            lab.is_('there were some who had to wait', len(once) > 20); lab.is_('nobody was told anything older than what they had heard', not old, f'{old.total()} packets {dict(old) or ""}'.strip()); lab.is_('whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered', over[-1] < gate / 2, f'the last {over[-1]} ms after it')
             return d, turned * 1000, behind
         used_once(lab.outside)
         adopt(); two = Swarm(lab, 4, '--rooms', '4'); two.all_there(); d, *_ = late(); whole(two)
@@ -239,12 +244,20 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         # The first machine keeps four rooms for good, and the older daughter gets the one that is left. It is a large one, because new rooms go to
         # whoever has the fewest players, and these have to come to the first machine.
         adopt(*(w for room in range(4) for w in ('--pin-name', str(room)))); stay = Swarm(lab, 4 * SEATS, '--rooms', '4'); stay.all_there(); elder = Swarm(lab, 100, '--rooms', '1', '--first', '50'); elder.all_there()
-        old = divided(lab.mother, moved=100)['daughter']; whole(stay); whole(elder); gates = []
+        gates, refused_ = [], 0; behind = lambda: say(f"the first machine's clock is {apart(lab.mother, old) * 1000:.0f} ms behind the older daughter's")
+        def disk_is_slow(d):
+            """This is about clocks. A division that is refused because the disk is slow just now is asked for again."""
+            global refused_
+            if not isinstance(d, str): return False
+            refused_ += 1; say(d.strip()[-300:]); time.sleep(10); return refused_ <= 30 and 'the disk is too slow' in d or sys.exit(d)
+        while disk_is_slow(d := amoeba('divide', lab.mother, check=False)): pass
+        old = divided(lab.mother, 100, d)['daughter']; whole(stay); whole(elder); behind()
         for n in range(50):
             # They are in rooms of their own. Some go with her daughter, and she is gone when they have left.
-            some = Swarm(lab, 16, '--rooms', '16', '--first', str(100 + 16 * n)); some.all_there(); calls = going('steady', 100, 4); time.sleep(1)
-            d = divided(lab.mother); gates.append(d['gate_shut_ms']); sums(calls, 3000); whole(some); some.leave(); sh('sudo', 'amoeba', 'retire', d['daughter'], '--drain')
-        whole(stay); whole(elder); lab.is_('the older daughter has stayed', set(lab.members()) == {lab.mother, old}, lab.members()); say(f'50 divisions, gate p50 {sorted(gates)[25]:.0f} ms, worst {max(gates):.0f}')
+            some = Swarm(lab, 16, '--rooms', '16', '--first', str(100 + 16 * n)); some.all_there()
+            while (calls := going('steady', 100, 4)) and time.sleep(1) or disk_is_slow(d := amoeba('divide', lab.mother, check=False)): sums(calls, 3000)
+            divided(lab.mother, d=d); gates.append(d['gate_shut_ms']); sums(calls, 3000); whole(some); some.leave(); sh('sudo', 'amoeba', 'retire', d['daughter'], '--drain')
+        whole(stay); whole(elder); lab.is_('the older daughter has stayed', set(lab.members()) == {lab.mother, old}, lab.members()); behind(); say(f'50 divisions, and {refused_} refused because of the disk, gate p50 {sorted(gates)[25]:.0f} ms, worst {max(gates):.0f}')
     if what == 'minutes':
         adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first); start, FOR = time.time(), 370
         # 740 players who come one after the other and stay, and 100 calls a second to a server at the other port.

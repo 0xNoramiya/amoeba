@@ -334,8 +334,10 @@ fn too_early(answered: Clock, hers: Clock, ago: Duration) -> Duration {
     early(answered, hers).saturating_sub(ago)
 }
 
-/// Newcomers of which groups have to wait, while a member divides.
+/// Newcomers of which groups have to wait, while a member divides, or was woken and nobody has looked at her clock yet.
 enum Halt {
+    /// It is the first machine who was woken.
+    All,
     /// All she has: it is not decided yet which go.
     Hers(u32),
     These(BTreeSet<u64>),
@@ -360,9 +362,16 @@ pub struct Coming {
 }
 
 impl Coming {
-    /// The door of a family is another tap now.
+    /// The door of a family is another tap now. Until here nobody could serve its callers, or tell them anything: their
+    /// patience begins anew.
     pub fn moves(&mut self, door: u32, tap: u32) {
-        self.callers.values_mut().filter(|it| it.door == door).for_each(|it| it.door = tap);
+        let now = Instant::now();
+        for (flow, caller) in self.callers.iter_mut().filter(|(_, it)| it.door == door) {
+            if self.unclear.remove(&(caller.since, *flow)) {
+                self.unclear.insert((now, *flow));
+            }
+            (caller.door, caller.since) = (tap, now);
+        }
         if let Some(halt) = self.halted.remove(&door) {
             self.halted.insert(tap, halt);
         }
@@ -455,6 +464,7 @@ impl Coming {
     /// Whether newcomers to a group that is with `home` have to wait.
     fn waits(&self, door: u32, group: u64, home: u32) -> bool {
         match self.halted.get(&door) {
+            Some(Halt::All) => true,
             Some(Halt::Hers(mother)) => home == *mother,
             Some(Halt::These(groups)) => groups.contains(&group),
             Some(Halt::Over) | None => false,
@@ -871,7 +881,8 @@ impl Daemon {
     pub fn tidy_up(&self) {
         let (mut programs, mut coming, now) = (self.programs(), self.coming(), Instant::now());
         self.make_way(&programs, &mut coming);
-        let old = |caller: &Caller| now.duration_since(caller.since) > PATIENCE;
+        // While the first machine hibernates there is no door, and nobody would hear that we refuse them.
+        let old = |caller: &Caller| now.duration_since(caller.since) > PATIENCE && mtu_of(caller.door).is_some();
         let passed_on: Vec<Flow> =
             coming.callers.iter().filter(|(_, it)| it.passed_on).map(|(flow, _)| *flow).collect();
         for flow in passed_on {
@@ -906,6 +917,14 @@ impl Daemon {
     pub fn halt_hers(&self, family: &Family, mother: u32) {
         if family.asks.is_some() {
             self.coming().halted.insert(family.door(), Halt::Hers(mother));
+        }
+    }
+
+    /// A member was woken, and nobody knows her clock yet. What is not good for her would be lost with her, and by her old
+    /// clock others would be refused who need not be. Without the first machine nobody is served anyway.
+    pub fn halt_for_the_woken(&self, family: &Family, tap: u32, door: u32) {
+        if family.asks.is_some() {
+            self.coming().halted.insert(door, if tap == door { Halt::All } else { Halt::Hers(tap) });
         }
     }
 
@@ -1215,6 +1234,17 @@ mod tests {
     }
 
     #[test]
+    fn whoever_waited_while_the_first_machine_slept_has_time_again() {
+        let (mut coming, long_ago) = (Coming::default(), Instant::now() - 3 * PATIENCE);
+        coming.keep(DOOR, FLOW, &packet(1, 7, b"GET /ro"), Some(1), long_ago);
+        coming.moves(DOOR, 99);
+        let caller = &coming.callers[&FLOW];
+        assert!(caller.door == 99 && caller.since.elapsed() < PATIENCE);
+        coming.forget(&FLOW);
+        assert_eq!((coming.bytes, coming.unclear.len()), (0, 0));
+    }
+
+    #[test]
     fn a_lost_beginning_is_no_refusal_however_many_frames_follow_it() {
         let (mut coming, now) = (Coming::default(), Instant::now());
         let caller = coming.keep(DOOR, FLOW, &packet(1, 7, b"GET /room/one "), Some(1), now).unwrap();
@@ -1429,6 +1459,8 @@ mod tests {
         assert!(coming.waits(DOOR, 5, DOOR) && !coming.waits(DOOR, 6, DAUGHTER));
         coming.halted.insert(DOOR, Halt::These([5].into()));
         assert!(coming.waits(DOOR, 5, DAUGHTER) && !coming.waits(DOOR, 6, DOOR));
+        coming.halted.insert(DOOR, Halt::All);
+        assert!(coming.waits(DOOR, 5, DAUGHTER) && coming.waits(DOOR, 6, DOOR));
         coming.halted.clear();
         assert!(!coming.waits(DOOR, 5, DAUGHTER));
     }
