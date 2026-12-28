@@ -4,10 +4,11 @@
 # cut, takes no writes of anybody's, and follows her from there.
 #   half.sh start     the machine's program: Postgres, and in front of it one PgBouncer for writers, four for readers
 #   half.sh before    before a division: a slot that keeps what the daughter will want, and no writer in the middle of anything
-#   half.sh after     when it is over: the writers go on
+#   half.sh captured  as soon as she is copied: the writers go on. In the daughter they stay paused
+#   half.sh after     when it is over: the writers go on if they do not yet, and her place is kept or dropped
 #   half.sh settled   in the daughter: find the cut, and follow from it
 #   half.sh gone      in the first machine when a daughter is gone: nothing is kept for her any more
-# The last four are told by the guest service which division it is. From the environment, at the first start:
+# The last five are told by the guest service which division it is. From the environment, at the first start:
 # WRITER_PASSWORD, READER_PASSWORD, and POOL, how many connections to Postgres each PgBouncer has at most (4).
 set -eu
 WRITERS=6432 READERS='6433 6434 6435 6436'; home=/amoeba run=/run/half; export PGDATA=/var/lib/postgresql/data PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin
@@ -95,8 +96,10 @@ start() {
 }
 
 slot() { echo "half_$1"; }
+# Twice in a division that goes well, and also when the command before it failed: they may not be paused at all.
+resume() { [ -e $home/no-pause ] || said=$(pool $WRITERS RESUME 2>&1) || case $said in *'not paused'*) ;; *) say "the writers do not go on: $said"; return 1 ;; esac; }
 # What a command says goes to log.half, since the daemon only says how it ended.
-case $1 in before | after | settled | gone) exec >> $home/log.half 2>&1; echo "$(date -u +%T) $1 ${AMOEBA_DIVISION-} ${AMOEBA_OUTCOME-}" ;; esac
+case $1 in before | captured | after | settled | gone) exec >> $home/log.half 2>&1; echo "$(date -u +%T) $1 ${AMOEBA_DIVISION-} ${AMOEBA_OUTCOME-}" ;; esac
 drop() { ours -c "select pg_terminate_backend(active_pid, 3000) from pg_replication_slots where slot_name = '$1' and active" > /dev/null
 	ours -c "select pg_drop_replication_slot(slot_name) from pg_replication_slots where slot_name = '$1'" > /dev/null; }
 
@@ -112,10 +115,9 @@ before)
 	ours -c "select pg_create_logical_replication_slot('$(slot "$AMOEBA_DIVISION")', 'pgoutput')" > /dev/null
 	# Waits for theirs once more, and holds back what they say from then on. So it comes last: they wait for the cut only.
 	[ -e $home/no-pause ] || pool $WRITERS PAUSE ;;
+captured) resume ;;
 after)
-	code=0
-	# When the command before failed they may not be paused at all.
-	[ -e $home/no-pause ] || said=$(pool $WRITERS RESUME 2>&1) || case $said in *'not paused'*) ;; *) say "the writers do not go on: $said"; code=1 ;; esac
+	code=0; resume || code=1
 	case $AMOEBA_OUTCOME in
 	divided) mkdir -p $home/has; echo "$AMOEBA_DAUGHTER" > "$home/has/$(slot "$AMOEBA_DIVISION")" ;;
 	called-off) drop "$(slot "$AMOEBA_DIVISION")" ;;
@@ -149,5 +151,5 @@ settled)
 		alter subscription half enable;
 	Q
 	echo "$cut" > $home/cut; say "follows $AMOEBA_FIRST from $cut, $since was the slot's" ;;
-*) sed -n '3,12s/^# //p' "$0"; exit 2 ;;
+*) sed -n '3,13s/^# //p' "$0"; exit 2 ;;
 esac

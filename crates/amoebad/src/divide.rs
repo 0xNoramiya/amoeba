@@ -14,6 +14,7 @@ use newborn::sockets::{Seen, Socket};
 use newborn::swap::{Pair, Swapped};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use tokio::task::JoinHandle;
 use virtax::{Machine, Point};
 
 use crate::cluster::{self, Which};
@@ -197,6 +198,8 @@ struct Born {
     point: Point,
     member: Member,
     borrowed: BTreeSet<Ipv4Addr>,
+    /// The owner's command for after the capture, which may still run.
+    captured: Option<JoinHandle<Result<()>>>,
     remarks: Vec<String>,
     swapped: Option<Swapped>,
     recording: Option<PathBuf>,
@@ -311,7 +314,7 @@ impl Daemon {
 
         let (shut, mut tap) = (Instant::now(), None);
         let mut unheard = Vec::new();
-        let born = {
+        let mut born = {
             let gated = self.programs().gate(&moving, mother.tap);
             steps.done("gate");
             self.dish.tell("gate", &mother.machine, json!(self.dish.numbers(&callers)));
@@ -411,14 +414,15 @@ impl Daemon {
         // The owner's commands may take a minute.
         let commands = async {
             let settled = self.settled(&family, &born.member).await;
-            let after = match after {
-                Some(after) => after.await.map_err(Into::into).flatten(),
+            let ended = async |command: Option<JoinHandle<Result<()>>>| match command {
+                Some(command) => command.await.map_err(Into::into).flatten(),
                 None => Ok(()),
             };
-            (settled, after)
+            (settled, ended(born.captured.take()).await, ended(after).await)
         };
-        let (settled, after) = self.beside(family.id(), commands).await;
+        let (settled, captured, after) = self.beside(family.id(), commands).await;
         remark("the owner's command for a daughter who has settled", settled);
+        remark("the owner's command for after the capture", captured);
         remark("the owner's command for after a division", after);
         steps.done("release");
         match left {
@@ -556,6 +560,12 @@ impl Daemon {
         steps.done("capture");
         let point = self.cluster.ready(&point).await.context("the point")?;
         steps.done("point ready");
+        // She is copied, and need not wait for her daughter. If there is to be none after all, the command for after the
+        // division comes later than this one all the same: her guest service sees to that.
+        let captured = prepared.then(|| {
+            let (cluster, mother) = (self.cluster.clone(), mother.machine.clone());
+            tokio::spawn(async move { cluster.captured(&mother, number).await })
+        });
         let disks = self.cluster.copy_disks(&point, family.id()).await.context("her disks")?;
         steps.done("disks");
         let daughter = self.cluster.birth(machine, &point, disks, family.id(), isolated).await.context("her start")?;
@@ -601,7 +611,7 @@ impl Daemon {
         may_have_callers(&report, family.address, member.generation, prepared)?;
         let borrowed = report.borrowed.iter().filter_map(|address| address.parse().ok()).collect();
         let remarks = report.failed;
-        Ok(Born { machine: daughter, point, member, borrowed, remarks, swapped: None, recording: None })
+        Ok(Born { machine: daughter, point, member, borrowed, captured, remarks, swapped: None, recording: None })
     }
 
     /// What has to be done before the caller of an isolated daughter hears from her. Whatever of it fails calls the

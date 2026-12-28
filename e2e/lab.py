@@ -186,15 +186,19 @@ class Arena(Lab):
     `by_name`: all of them are at port 7000, where players ask for them by name, and rig/asks is at 8080 in the same machine.
     `watched`: whoever calls at port 7100 watches the first room, and the machine has a second net for her daughters to call her.
     Half of the server's processors are the watchers' then: with 4 of 16 it was they who could not follow, and not the arena.
-    `one_world`: demo/arena/one-world.js, whose halves call the first machine at port 7300 of the second net. The swarm has as many processors."""
-    def __init__(self, name, rooms=1, by_name=False, watched=False, one_world=False):
+    `one_world`: demo/arena/one-world.js, whose halves call the first machine at port 7300 of the second net. The swarm has as many processors.
+    `late`: she goes on when the division is over, and not as soon as she is copied."""
+    def __init__(self, name, rooms=1, by_name=False, watched=False, one_world=False, late=False):
         self.name, self.rooms, self.by_name, self.label, self.bad = name, rooms, by_name, ['--label', f'amoeba.family={name}'], 0; self.clean()
         self.network = self.made('network', 'create'); net = ['--net', f'eth0={self.network}']; second = ['--net', f"eth1={self.made('network', 'create')}"] if watched or one_world else []
         disks = [self.made('disk', 'from-image', image) for image in (NODE, NODE if by_name else BUSYBOX)]
         for disk in disks: vx('disk', 'wait', disk)
-        # The world stands still from before the gate shuts until it is open, and the program says so.
-        still = {'before_division': {'command': ['/bin/sh', '-c', 'rm -f /run/stands; touch /run/still; until [ -e /run/stands ]; do sleep 0.01; done'], 'seconds': 2}, 'after_division': {'command': ['/bin/rm', '-f', '/run/still']}}
-        self.mother = self.made('machine', 'create', disks[0], '--name', 'arena', '--cpus', '1', '--memory', '512MiB', *net, *second, '--service', 'amoeba', *(['--config', f'amoeba={json.dumps(still)}'] if one_world else []), '--', 'sh', '-c', f'while [ ! -e /go ]; do sleep 0.1; done; {"/asks 8080 & " if by_name else ""}exec node {"/one-world.js 7000 7300" if one_world else f"/arena.js 7000 {1 if by_name else rooms} {7100 if watched else ''}"}')
+        # The world stands still from before the gate shuts until she is copied, and the program says so. Her copy finds it still standing.
+        go_on = {'command': ['/bin/rm', '-f', '/run/still']}
+        still = {**({} if late else {'after_capture': go_on}), 'before_division': {'command': ['/bin/sh', '-c', 'rm -f /run/stands; touch /run/still; until [ -e /run/stands ]; do sleep 0.01; done'], 'seconds': 2}, 'after_division': go_on}
+        # COMMANDS is for trying what the owner's commands cost a program that needs none.
+        asks = still if one_world else json.loads(os.environ.get('COMMANDS', '{}'))
+        self.mother = self.made('machine', 'create', disks[0], '--name', 'arena', '--cpus', '1', '--memory', '512MiB', *net, *second, '--service', 'amoeba', *(['--config', f'amoeba={json.dumps(asks)}'] if asks else []), '--', 'sh', '-c', f'while [ ! -e /go ]; do sleep 0.1; done; {"/asks 8080 & " if by_name else ""}exec node {"/one-world.js 7000 7300" if one_world else f"/arena.js 7000 {1 if by_name else rooms} {7100 if watched else ''}"}')
         self.outside = self.made('machine', 'create', disks[1], '--name', 'swarm', *(['--cpus', str(os.cpu_count() // 2), '--memory', '1GiB'] if watched or one_world else []), *net, '--', 'sleep', '86400')
         for m in (self.mother, self.outside): vx('machine', 'wait', m, 'running')
         write(self.mother, *(['demo/arena/one-world.js', 'demo/arena/world.js'] if one_world else ['demo/arena/arena.js']), *(['rig/asks'] if by_name else [])); write(self.outside, 'target/x86_64-unknown-linux-musl/release/swarm', *(['e2e/words.mjs'] if by_name else []))
