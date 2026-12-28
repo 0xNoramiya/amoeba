@@ -30,6 +30,10 @@ const WRITING: Duration = Duration::from_secs(120);
 /// A point that took longer than this had much to write, and meanwhile much may have changed again.
 const QUICK: Duration = Duration::from_millis(500);
 const WRITTEN_AT_MOST: u32 = 3;
+/// Scratch: how many points ahead of the gate, from a file, so that a run can change it without a new daemon.
+fn ahead() -> u32 {
+    std::fs::read_to_string("/run/amoeba/ahead").ok().and_then(|it| it.trim().parse().ok()).unwrap_or(WRITTEN_AT_MOST)
+}
 /// A socket answers a provocation at most every half second.
 const BETWEEN_ROUNDS: Duration = Duration::from_millis(600);
 const ROUNDS: u32 = 20;
@@ -246,9 +250,9 @@ impl Daemon {
         steps.done("searched");
         let remembered = self.forget_closed(&family, &mother).await?;
         steps.done("forgotten");
-        let earlier = self.write_ahead(&mother.machine, family.id()).await?;
+        let earlier = if ahead() == 0 { None } else { Some(self.write_ahead(&mother.machine, family.id()).await?) };
         steps.done("written ahead");
-        let patience = PATIENCE + if who.is_one() { cluster::SWAP } else { Duration::ZERO };
+        let patience = if ahead() == 0 { WRITING } else { PATIENCE } + if who.is_one() { cluster::SWAP } else { Duration::ZERO };
         let prepared = match self.cluster.before(&mother.machine, which, 6 * PATIENCE + patience).await {
             Ok(false) => false,
             Ok(true) => {
@@ -392,7 +396,9 @@ impl Daemon {
         remark("the daughter's release", self.cluster.release(&born.member.machine).await.map(drop));
         remark("the mother's release", self.cluster.release(&mother.machine).await.map(drop));
         remark("removing the point", self.cluster.remove_point(&born.point).await);
-        remark("removing the point before it", self.cluster.remove_point(&earlier).await);
+        if let Some(earlier) = &earlier {
+            remark("removing the point before it", self.cluster.remove_point(earlier).await);
+        }
         // The owner's commands may take a minute.
         let commands = async {
             let settled = self.settled(&family, &born.member).await;
@@ -431,7 +437,8 @@ impl Daemon {
                 if let Some(earlier) = earlier.replace(point) {
                     self.cluster.remove_point(&earlier).await?;
                 }
-                if start.elapsed() < QUICK || time == WRITTEN_AT_MOST {
+                println!("  ahead, {time}: {:.0} ms", start.elapsed().as_secs_f64() * 1e3);
+                if start.elapsed() < QUICK || time >= ahead() {
                     break;
                 }
             }
