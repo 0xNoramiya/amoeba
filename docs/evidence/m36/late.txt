@@ -1,0 +1,209 @@
+# Why the last newcomer behind a gate was served late in a first division. On amoeba-2, 16 processors, 32 GiB, virtax 0.1.24, 28 December 2026, 06:41 to 08:45 UTC, quiet.
+# `e2e/asked.py late`: 200 calls a second while a machine divides. Whoever dialed behind the gate waits until it is open and the daughter's clock has passed the moment
+# when the mother answered them ("could be"). The last may be served half a gate after that. In the list of 06:07 it was 199 ms with a gate of 389, see list-failed.txt.
+
+== 1. The packets of two divisions with a late one, times in ms after the gate opened. For each call: when it was dialed, when the end of the daughter's answer
+   reached the callers' machine, and when the program there took it and hung up. The answers came in time. The program dialed nobody between 178 and 254 ms, though it
+   does so every 5 ms, and at 334 it took all that had come since 188. Then it goes on in heaps.
+
+-- the last 202 ms after it could be, gate 476, her clock 217 behind
+    dialed   her last   taken
+     155.2      161.5   161.7
+     161.0      162.5   162.6
+    -101.7      170.2   170.4
+     171.7      172.9   174.4
+     167.0      173.1   174.5
+     -93.1      177.8   178.5
+     -82.9      187.7   334.2
+     -74.8      196.0   334.3
+     -59.0      212.1   334.4
+     -49.5      221.2   334.5
+     -39.5      232.5   334.5
+     -29.8      241.0   334.6
+     -19.8      251.3   334.7
+     -14.5      255.5   336.9
+     254.1      284.5   343.1
+     267.4      311.4   347.3
+     267.4      311.6   343.7
+     267.5      311.9   347.3
+     267.4      312.2   343.2
+     267.4      312.2   347.3
+     267.5      312.3   347.3
+     175.8      313.9   347.4
+     261.3      316.6   343.2
+     270.8      334.9   351.4
+     267.5      338.1   353.2
+     267.5      338.2   353.2
+     267.4      338.4   353.3
+     267.4      338.7   353.3
+     267.4      339.0   353.4
+     267.4      339.4   353.5
+     323.1      340.5   353.0
+     323.1      341.0   352.9
+     323.2      341.5   353.0
+     323.2      343.7   353.1
+     323.2      343.7   353.1
+     323.2      343.8   353.2
+     323.2      343.8   353.2
+
+-- the last 136 ms, gate 475, her clock 202 behind
+    dialed   her last   taken
+     182.8      188.2   190.1
+     187.5      188.3   190.1
+     -67.9      188.7   195.0
+     -58.0      199.3   199.7
+     196.7      199.4   199.7
+     194.9      202.6   202.8
+     -48.2      207.7   208.1
+     202.2      208.3   208.6
+     207.1      208.4   208.7
+     217.9      219.3   219.6
+     213.2      219.5   219.7
+     222.1      228.2   229.7
+     227.0      228.6   230.1
+     -11.6      244.9   330.0
+     -11.4      245.0   330.1
+     -11.5      245.2   330.2
+     264.1      284.6   337.8
+     233.5      318.5   337.9
+     271.3      318.8   337.9
+     277.8      327.5   370.1
+     277.6      327.7   370.0
+     321.2      330.8   370.2
+     321.2      330.9   370.1
+     321.2      330.9   370.2
+     323.5      339.0   380.3
+     323.5      339.7   380.2
+     323.5      340.3   379.8
+
+== 2. What the program does meanwhile. In the same kind of division it said itself when its loop had not turned for more than 15 ms: when that ended, how long it was, ms of its own
+   work, ms of the kernel's work for it, and how many pages it got that it did not have before. 80 to 90 % is the kernel, 50 to 90 µs a page. "never": the memory of the callers' machine was
+   used by nobody before. "once": 256 MiB of it were used once and given back before the first call. In turn, a fresh family each time.
+
+   1-never  gate 466, the last  73 ms after it could be, the slowest call 609 ms. Stood still 4 times, 172 ms in all: at 74 for 20 ms, 3 of its own and 16 of the kernel, 176 pages; at 468 for 102 ms, 11 of its own and 89 of the kernel, 1433 pages; at 497 for 29 ms, 5 of its own and 23 of the kernel, 268 pages; at 518 for 21 ms, 9 of its own and 11 of the kernel, 273 pages
+   1-once   gate 397, the last  56 ms after it could be, the slowest call 488 ms. Stood still 0 times, 0 ms in all: never
+   2-never  gate 471, the last  62 ms after it could be, the slowest call 566 ms. Stood still 6 times, 224 ms in all: at -893 for 25 ms, 0 of its own and 24 of the kernel, 340 pages; at 416 for 44 ms, 8 of its own and 36 of the kernel, 659 pages; at 455 for 39 ms, 2 of its own and 36 of the kernel, 524 pages; at 541 for 76 ms, 9 of its own and 66 of the kernel, 953 pages; at 564 for 23 ms, 3 of its own and 19 of the kernel, 242 pages; at 775 for 17 ms, 1 of its own and 15 of the kernel, 300 pages
+   2-once   gate 426, the last  51 ms after it could be, the slowest call 491 ms. Stood still 0 times, 0 ms in all: never
+   3-never  gate 446, the last 103 ms after it could be, the slowest call 596 ms. Stood still 8 times, 251 ms in all: at 28 for 16 ms, 0 of its own and 15 of the kernel, 96 pages; at 47 for 19 ms, 1 of its own and 17 of the kernel, 207 pages; at 83 for 36 ms, 6 of its own and 28 of the kernel, 322 pages; at 100 for 17 ms, 9 of its own and 7 of the kernel, 68 pages; at 419 for 63 ms, 6 of its own and 53 of the kernel, 940 pages; at 458 for 39 ms, 2 of its own and 37 of the kernel, 509 pages; at 474 for 16 ms, 1 of its own and 15 of the kernel, 157 pages; at 519 for 45 ms, 9 of its own and 35 of the kernel, 707 pages
+   3-once   gate 435, the last  77 ms after it could be, the slowest call 553 ms. Stood still 0 times, 0 ms in all: never
+   4-never  gate 502, the last 105 ms after it could be, the slowest call 693 ms. Stood still 7 times, 285 ms in all: at -899 for 23 ms, 4 of its own and 18 of the kernel, 375 pages; at 26 for 17 ms, 3 of its own and 13 of the kernel, 73 pages; at 69 for 43 ms, 0 of its own and 40 of the kernel, 387 pages; at 101 for 32 ms, 4 of its own and 27 of the kernel, 302 pages; at 244 for 22 ms, 1 of its own and 19 of the kernel, 220 pages; at 444 for 107 ms, 11 of its own and 93 of the kernel, 1463 pages; at 500 for 41 ms, 10 of its own and 31 of the kernel, 561 pages
+   4-once   gate 412, the last  47 ms after it could be, the slowest call 502 ms. Stood still 1 times, 18 ms in all: at 584 for 18 ms, 0 of its own and 16 of the kernel, 269 pages
+   5-never  gate 465, the last  54 ms after it could be, the slowest call 546 ms. Stood still 4 times, 185 ms in all: at 402 for 46 ms, 3 of its own and 42 of the kernel, 685 pages; at 437 for 35 ms, 5 of its own and 30 of the kernel, 493 pages; at 518 for 74 ms, 7 of its own and 66 of the kernel, 966 pages; at 548 for 30 ms, 8 of its own and 21 of the kernel, 252 pages
+   5-once   gate 467, the last  50 ms after it could be, the slowest call 550 ms. Stood still 0 times, 0 ms in all: never
+   6-never  gate 406, the last  73 ms after it could be, the slowest call 485 ms. Stood still 4 times, 216 ms in all: at 362 for 89 ms, 5 of its own and 83 of the kernel, 1307 pages; at 453 for 78 ms, 11 of its own and 65 of the kernel, 1013 pages; at 481 for 28 ms, 6 of its own and 22 of the kernel, 259 pages; at 514 for 21 ms, 3 of its own and 17 of the kernel, 435 pages
+   6-once   gate 470, the last  53 ms after it could be, the slowest call 571 ms. Stood still 1 times, 16 ms in all: at 513 for 16 ms, 0 of its own and 15 of the kernel, 285 pages
+   7-never  gate 449, the last  53 ms after it could be, the slowest call 538 ms. Stood still 5 times, 196 ms in all: at -458 for 18 ms, 1 of its own and 17 of the kernel, 180 pages; at 395 for 48 ms, 3 of its own and 44 of the kernel, 698 pages; at 432 for 37 ms, 2 of its own and 35 of the kernel, 528 pages; at 509 for 70 ms, 4 of its own and 64 of the kernel, 937 pages; at 532 for 23 ms, 5 of its own and 18 of the kernel, 211 pages
+   7-once   gate 434, the last  81 ms after it could be, the slowest call 562 ms. Stood still 0 times, 0 ms in all: never
+   8-never  gate 485, the last 114 ms after it could be, the slowest call 684 ms. Stood still 6 times, 265 ms in all: at 36 for 18 ms, 0 of its own and 15 of the kernel, 97 pages; at 60 for 24 ms, 0 of its own and 23 of the kernel, 255 pages; at 102 for 42 ms, 2 of its own and 39 of the kernel, 332 pages; at 419 for 87 ms, 13 of its own and 72 of the kernel, 1304 pages; at 440 for 21 ms, 1 of its own and 20 of the kernel, 211 pages; at 513 for 73 ms, 6 of its own and 66 of the kernel, 963 pages
+   8-once   gate 429, the last  53 ms after it could be, the slowest call 517 ms. Stood still 1 times, 28 ms in all: at 528 for 28 ms, 1 of its own and 26 of the kernel, 315 pages
+
+== 3. `e2e/asked.py late` as it is now, with 256 MiB of the callers' machine used once before (63ca08c), and the daemon whose newcomers wait too long (before b25a20d): it still finds that fault
+-- run 1
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 539, 'slowest': 683, 'failed': []}
+   56 calls took over 150 ms, the gate was shut for 358, and her clock is 154 behind. They were served so long after the opening: [218, 228, 235, 248, 248, 254, 254, 254, 254, 254, 257, 257] ms, and so long after they could be: [-3, 38, 94, 129, 182, 218, 228, 248, 254, 254, 257, 257]. 0 more had to dial again. Their program was 11 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   FAIL: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 257 ms after it
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 506, 'slowest': 671, 'failed': []}
+   53 calls took over 150 ms, the gate was shut for 371, and her clock is 168 behind. They were served so long after the opening: [211, 214, 218, 220, 223, 226, 227, 230, 230, 231, 231] ms, and so long after they could be: [-13, 23, 74, 126, 177, 214, 220, 227, 230, 230, 231]. 0 more had to dial again. Their program was 3 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   FAIL: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 231 ms after it
+   pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 64 ms after it
+   # exit 1. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+-- run 2
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 601, 'slowest': 742, 'failed': []}
+   60 calls took over 150 ms, the gate was shut for 424, and her clock is 174 behind. They were served so long after the opening: [220, 226, 241, 268, 268, 268, 268, 268, 269, 269] ms, and so long after they could be: [-12, 44, 108, 158, 215, 241, 268, 268, 268, 269]. 0 more had to dial again. Their program was 18 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   FAIL: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 269 ms after it
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 5, 'p99': 614, 'slowest': 775, 'failed': []}
+   63 calls took over 150 ms, the gate was shut for 383, and her clock is 178 behind. They were served so long after the opening: [292, 300, 300, 300, 300, 300, 300, 300, 300, 300, 302] ms, and so long after they could be: [-19, 39, 94, 162, 215, 272, 300, 300, 300, 300, 302]. 0 more had to dial again. Their program was 17 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   FAIL: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 302 ms after it
+   pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 57 ms after it
+   # exit 1. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+== 4. The same test with the daemon as it is (63ca08c)
+-- run 1
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 5, 'p99': 277, 'slowest': 437, 'failed': []}
+   42 calls took over 150 ms, the gate was shut for 352, and her clock is 137 behind. They were served so long after the opening: [3, 7, 8, 10, 13, 14, 15, 38, 80, 117, 160] ms, and so long after they could be: [3, 7, 8, 10, 13, 14, 15, 38, 48, 48, 48]. 0 more had to dial again. Their program was 10 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 49 ms after it
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 5, 'p99': 328, 'slowest': 488, 'failed': []}
+   47 calls took over 150 ms, the gate was shut for 408, and her clock is 178 behind. They were served so long after the opening: [5, 8, 10, 12, 14, 15, 17, 21, 60, 105, 139, 178] ms, and so long after they could be: [5, 8, 10, 12, 14, 15, 17, 21, 40, 41, 42, 43]. 0 more had to dial again. Their program was 4 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 44 ms after it
+   FAIL: the minute turned for the mother while the gate was shut, and for the daughter after it: 59955 ms after it
+   # exit 1. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+-- run 2
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 335, 'slowest': 489, 'failed': []}
+   47 calls took over 150 ms, the gate was shut for 407, and her clock is 172 behind. They were served so long after the opening: [5, 6, 9, 12, 12, 18, 18, 19, 65, 104, 138, 178] ms, and so long after they could be: [5, 6, 9, 12, 12, 18, 18, 19, 43, 43, 44, 44]. 0 more had to dial again. Their program was 8 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 45 ms after it
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 321, 'slowest': 488, 'failed': []}
+   46 calls took over 150 ms, the gate was shut for 386, and her clock is 153 behind. They were served so long after the opening: [-2, 0, 1, 5, 7, 8, 11, 28, 69, 103, 143, 188] ms, and so long after they could be: [-2, 0, 1, 5, 7, 8, 11, 28, 69, 70, 70, 72]. 0 more had to dial again. Their program was 4 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 72 ms after it
+   pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 120 ms after it
+   # exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+-- run 3
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 5, 'p99': 256, 'slowest': 428, 'failed': []}
+   40 calls took over 150 ms, the gate was shut for 346, and her clock is 145 behind. They were served so long after the opening: [0, 4, 9, 11, 19, 19, 19, 60, 95, 141] ms, and so long after they could be: [0, 4, 9, 11, 19, 19, 19, 42, 43, 43]. 0 more had to dial again. Their program was 12 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 44 ms after it
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 296, 'slowest': 452, 'failed': []}
+   41 calls took over 150 ms, the gate was shut for 361, and her clock is 156 behind. They were served so long after the opening: [25, 32, 32, 32, 32, 35, 35, 61, 95, 135, 181] ms, and so long after they could be: [25, 32, 32, 32, 32, 35, 35, 44, 45, 45, 46]. 0 more had to dial again. Their program was 23 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 46 ms after it
+   pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 63 ms after it
+   # exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+-- run 4
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 297, 'slowest': 457, 'failed': []}
+   45 calls took over 150 ms, the gate was shut for 384, and her clock is 186 behind. They were served so long after the opening: [-1, 5, 7, 17, 17, 17, 20, 65, 98, 139, 183, 218] ms, and so long after they could be: [-1, 5, 7, 17, 17, 17, 20, 45, 46, 46, 46, 47]. 0 more had to dial again. Their program was 12 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 47 ms after it
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 292, 'slowest': 461, 'failed': []}
+   44 calls took over 150 ms, the gate was shut for 379, and her clock is 179 behind. They were served so long after the opening: [1, 4, 9, 12, 12, 14, 19, 54, 95, 140, 174] ms, and so long after they could be: [1, 4, 9, 12, 12, 14, 19, 41, 41, 42, 42]. 0 more had to dial again. Their program was 30 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 42 ms after it
+   pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 34 ms after it
+   # exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+== 5. In run 1 of these the newcomers were in time and the test failed all the same: the minute was to turn for the mother while her gate is shut, and for the daughter after it, and it
+   turned 45 ms too early. The daughter's clock is only 136 to 202 ms behind, and when a gate shuts cannot be told better than that. In 18 runs of 27 and 28 December it turned for the
+   daughter -45, 26, 34, 57, 63, 64, 72, 78, 87, 90, 93, 94, 120, 124, 159, 184, 204 and 428 ms after the opening. The last two are too late, and that line had passed all the same: the test looked
+   at too little. One of them is the list of 06:07. Now it looks at both, and makes a division again that misses the minute (8330936).
+-- run 1
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 324, 'slowest': 487, 'failed': []}
+   45 calls took over 150 ms, the gate was shut for 392, and her clock is 172 behind. They were served so long after the opening: [5, 12, 17, 21, 25, 28, 32, 43, 83, 119, 159, 201] ms, and so long after they could be: [5, 12, 17, 21, 25, 28, 32, 43, 47, 48, 48, 50]. 0 more had to dial again. Their program was 10 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 50 ms after it
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 279, 'slowest': 442, 'failed': []}
+   43 calls took over 150 ms, the gate was shut for 376, and her clock is 176 behind. They were served so long after the opening: [-3, 6, 9, 12, 13, 13, 24, 60, 99, 139, 184] ms, and so long after they could be: [-3, 6, 9, 12, 13, 13, 24, 39, 39, 40, 40]. 0 more had to dial again. Their program was 4 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 42 ms after it
+   the minute turned for the daughter 166 ms after the opening, and for the mother 176 before that
+   pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 166 ms after it
+   # exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+-- run 2
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 5, 'p99': 306, 'slowest': 453, 'failed': []}
+   44 calls took over 150 ms, the gate was shut for 381, and her clock is 175 behind. They were served so long after the opening: [-1, 4, 6, 9, 11, 15, 16, 54, 87, 135, 168] ms, and so long after they could be: [-1, 4, 6, 9, 11, 15, 16, 43, 43, 44, 45]. 0 more had to dial again. Their program was 11 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 46 ms after it
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 307, 'slowest': 460, 'failed': []}
+   45 calls took over 150 ms, the gate was shut for 395, and her clock is 168 behind. They were served so long after the opening: [0, 3, 8, 10, 12, 13, 14, 33, 73, 117, 152, 192] ms, and so long after they could be: [0, 3, 8, 10, 12, 13, 14, 33, 41, 42, 42, 42]. 0 more had to dial again. Their program was 8 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 42 ms after it
+   the minute turned for the daughter 38 ms after the opening, and for the mother 168 before that
+   pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 38 ms after it
+   # exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+-- run 3
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 305, 'slowest': 464, 'failed': []}
+   45 calls took over 150 ms, the gate was shut for 382, and her clock is 174 behind. They were served so long after the opening: [0, 4, 8, 11, 15, 16, 17, 50, 95, 129, 168, 209] ms, and so long after they could be: [0, 4, 8, 11, 15, 16, 17, 47, 48, 48, 49, 49]. 0 more had to dial again. Their program was 9 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 49 ms after it
+   pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 5, 'p99': 344, 'slowest': 496, 'failed': []}
+   49 calls took over 150 ms, the gate was shut for 406, and her clock is 199 behind. They were served so long after the opening: [0, 8, 9, 11, 13, 16, 19, 52, 85, 127, 171, 210, 246] ms, and so long after they could be: [0, 8, 9, 11, 13, 16, 19, 52, 65, 66, 66, 67, 67]. 0 more had to dial again. Their program was 4 ms behind itself at most
+   pass: nobody was told anything older than what they had heard: 0 packets
+   pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 67 ms after it
+   the minute turned for the daughter 111 ms after the opening, and for the mother 199 before that
+   pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 111 ms after it
+   # exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
