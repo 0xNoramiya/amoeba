@@ -28,8 +28,8 @@ with Much() as lab:
     say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); lab.is_('she is ready in time, and all of it is fresh', not d['remarks'], d['remarks'])
     for nth in range(MANY):
         mothers, hers = lab.drawn(lab.mother, nth), lab.drawn(d['daughter'], nth); both = sorted(mothers.keys() & hers.keys())
-        # Her clock jumps by as long as it took to make her: the first round after that is the first she drew by herself.
-        cut = max(both[1:], key=lambda it: hers[it][0] - hers[it - 1][0] if it - 1 in hers else 0); since = [it for it in both if it >= cut]; same = [it - cut for it in since if mothers[it][1] == hers[it][1]]
-        lab.is_(f'process {nth + 1}: before the copy they are one, and at most the first numbers since are the same', len(since) > 1000 and same == list(range(len(same))) and len(same) < 200 and all(mothers[it][1] == hers[it][1] for it in both if it < cut), f'{len(same)} of {len(since)}, in {hers[cut + len(same)][0] - hers[cut][0]} ms')
+        # What both drew at the same millisecond is of before the copy. From the first round on that is not the same in both, each has drawn by herself.
+        cut = next(it for it in both if mothers[it] != hers[it]); since = [it for it in both if it >= cut]; same = [it - cut for it in since if mothers[it][1] == hers[it][1]]
+        lab.is_(f'process {nth + 1}: before the copy they are one, and at most the first numbers since are the same', cut > both[0] and len(since) > 1000 and same == list(range(len(same))) and len(same) < 200, f'{len(same)} of {len(since)}, in {hers[min(cut + len(same), both[-1])][0] - hers[cut][0]} ms')
     code = lab.end()
 sys.exit(code)

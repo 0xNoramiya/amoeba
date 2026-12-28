@@ -11,6 +11,7 @@
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <errno.h>
+#include <linux/sockios.h>
 #include <netinet/tcp.h>
 #include <signal.h>
 #include <stdint.h>
@@ -18,6 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/epoll.h>
+#include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
@@ -84,6 +86,13 @@ static void hear(struct conn *c, double t, int measure)
 	else if (m->kind == 1) { replies++; c->waiting = 0; if (t - c->asked > c->wait) c->wait = t - c->asked; if (m->n != c->n || m->hash != c->hash) wrong_answer(c, m, t); }
 	else { ticks++; if (m->n != c->push + 1) { wrong++; printf("connection %d: tick %lu after %lu\n", c->id, m->n, c->push); } c->push = m->n; }
 }
+// Whoever has something to repeat hears from anybody that the server is gone. Whoever has not, because the question was
+// acknowledged and the reply never came, waits until they say something new.
+static void hangs(struct conn *c)
+{
+	int left = -1; ioctl(c->fd, SIOCOUTQ, &left);
+	printf("connection %d hung: port %d, %s, asked %lu, %s, %d bytes to repeat\n", c->id, c->near, c->quiet ? "quiet" : "talking", c->n, c->waiting ? "waiting" : "answered", left);
+}
 static int step(double wait, double t0, double secs)
 {
 	struct epoll_event es[256]; int n = epoll_wait(e, es, 256, wait * 1000); double t = now();
@@ -123,6 +132,6 @@ int main(int count, char **v)
 		step(0.008, t0, secs);
 	}
 	int hung = 0, unanswered = 0; double worst = 0;
-	for (int i = 0; i < all; i++) { struct conn *c = &cs[i]; if (c->state == DEAD || c->state == AWAY) continue; if (c->quiet && c->state == TALKING) unanswered += c->waiting; else { hung += now() - c->heard > 3; if (c->silence > worst) worst = c->silence; } }
+	for (int i = 0; i < all; i++) { struct conn *c = &cs[i]; if (c->state == DEAD || c->state == AWAY) continue; if (c->quiet && c->state == TALKING) unanswered += c->waiting; else { if (now() - c->heard > 3) { hung++; hangs(c); } if (c->silence > worst) worst = c->silence; } }
 	printf("FINAL connections=%d lost=%ld hung=%d wrong=%ld quiet_unanswered=%d replies=%lu ticks=%lu longest_silence=%.3fs dialed=%ld longest_dial=%.3fs\n", all, dropped, hung, wrong, unanswered, replies, ticks, worst, dialed, longest_dial);
 }
