@@ -564,6 +564,7 @@ impl Daemon {
     async fn wake(self: &Arc<Self>, family: &Family, member: &Member, tap: u32) -> Result<()> {
         let door = if member.tap == family.door() { tap } else { family.door() };
         let she = programs::Member::new(door, family.address, member.address, member.isolated);
+        self.halt_for_the_woken(family, tap, door);
         let attach = self.programs().wake(member.tap, tap, she)?;
         attach()?;
         if member.tap == family.door() {
@@ -578,13 +579,13 @@ impl Daemon {
             tended.callers.insert(tap, callers);
         }
         let family = self.family_of(family.id())?;
+        // Her clock has stood still.
+        let taken = self.take_newcomers(&family, [tap; 2]).await;
+        self.halt_nobody(&family);
         if member.isolated {
             self.record(&Member { tap, ..member.clone() })?;
         }
-        // Her clock has stood still.
-        self.take_newcomers(&family, [tap; 2]).await?;
-        self.let_all_in(&family);
-        Ok(())
+        taken
     }
 
     /// Attaches the programs to a member's tap. From here she can answer in the family's name.

@@ -50,6 +50,6 @@ with One() as lab:
                 since, them, ready = lab.points(many); m = lab.copy(them[-1]) if copied else None; runs = time.time() - since
                 hers = lab.slow(m, since) if m else []; mothers = lab.slow(lab.mother, since); found.setdefault((many, copied), []).append((sum(mothers), sum(hers)))
                 say(f'points: {many}, written after {ready:.1f} s. ' + (f'A copy runs after {runs:.1f} s. ' if m else '') + f'The program stood still for {mothers} s' + (f', and in the copy for {hers}' if m else ''))
-                if m: vx('machine', 'stop', m); vx('machine', 'remove', m)
+                if m: vx('machine', 'stop', '--wait', m); vx('machine', 'remove', m)
                 time.sleep(2)
         for (many, copied), them in sorted(found.items()): say(f'points: {many}, {"with a copy" if copied else "no copy"}: {statistics.median(a for a, _ in them):.1f} s in the middle' + (f', and {statistics.median(b for _, b in them):.1f} in the copy' if copied else ''))
