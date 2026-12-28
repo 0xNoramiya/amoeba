@@ -553,6 +553,7 @@ impl Daemon {
                     she.asleep = true;
                 }
             })?;
+            self.take_back(member.tap);
         }
         if let Some(tap) = tap_of(member.address).ok().filter(|tap| *tap != member.tap) {
             self.wake(family, member, tap).await?;

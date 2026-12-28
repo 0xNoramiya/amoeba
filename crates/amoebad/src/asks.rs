@@ -994,6 +994,20 @@ impl Daemon {
         Ok(())
     }
 
+    /// She is away. Whoever was passed on to her in her last moments and got no answer waits from here on, like those who
+    /// come after them. If she has the connection after all, she says so to nobody, and is told that it is over.
+    pub fn take_back(&self, member: u32) {
+        let (mut programs, mut coming) = (self.programs(), self.coming());
+        for (flow, caller) in coming.callers.iter_mut().filter(|(_, it)| it.passed_on) {
+            if programs.owner(flow).is_some_and(|owner| owner.is_coming_to(member)) {
+                match programs.forget(flow) {
+                    Ok(()) => caller.passed_on = false,
+                    Err(error) => println!("a caller waits for a member who is away: {error:#}"),
+                }
+            }
+        }
+    }
+
     /// Says who hears newcomers and who answers them. Of whoever is further behind than the one who answered so far, the
     /// newcomers wait until her clock is where that one's is now.
     pub fn attend(self: &Arc<Self>, family: &Family, not_answer: &BTreeSet<u32>) -> Result<()> {
