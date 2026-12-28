@@ -34,7 +34,7 @@ with Lab('isolate', given=['--file', f'/run/secrets/key={store}/KEY:0400', '--fi
     lab.is_('and reaches another machine', '0% packet loss' in shell.ran(f'ping -c 1 -W 2 {here}').replace('100% packet loss', ''))
     shell.type('i=0; while :; do i=$((i+1)); echo tick $i; sleep 0.1; done\\n'); time.sleep(2)
     with tempfile.NamedTemporaryFile('w') as pairs:
-        pairs.write(f'{SECRET} {FAKE}\n'); pairs.flush(); why = amoeba('isolate', lab.mother, '--caller', f'{here}:{shell.port + 1}', check=False); lab.is_('a caller who is none is refused', 'is no caller' in str(why), why)
+        pairs.write(f'{SECRET} {FAKE}\n'); pairs.flush(); why = amoeba('isolate', lab.mother, '--caller', f'{here}:{shell.port + 1}', check=False); lab.is_('a caller who is none is refused', 'is no caller' in str(why), why); lab.is_('and nothing is left over of that', lab.left_over() == [], lab.left_over())
         it = amoeba('isolate', lab.mother, '--caller', f'{here}:{shell.port}', '--swap', pairs.name)
     d = it['daughter']; say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in it['steps']), f'| gate shut {it["gate_shut_ms"]:.0f}')
     lab.is_('one connection moved', (it['moved'], it['stayed'], it['strays_left'], it['remarks']) == (1, 100, 0, []), {k: it[k] for k in ('moved', 'stayed', 'strays_left', 'remarks', 'swapped')})

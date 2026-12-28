@@ -29,7 +29,7 @@ if what == 'hooks':
         lab.is_('and the second one ran', said() == [f'{first} 1', 'after called-off 1'], said()); clear()
         inside(lab.mother, 'touch', '/tmp/stuck'); t = time.monotonic(); why = str(amoeba('divide', lab.mother, check=False)); lab.is_('nor when it takes longer than it may', 'still ran after 2 s' in why and time.monotonic() - t < 12, why)
         lab.is_('it is killed with what it started, and the second one ran', 'sleep 77' not in inside(lab.mother, 'ps') and said() == [f'{first} 1', 'after called-off 1'], said()); clear()
-        lab.is_('in both cases the gate was never shut', lab.family()['counts']['gated_in'] == shut)
+        lab.is_('in both cases the gate was never shut', lab.family()['counts']['gated_in'] == shut); lab.is_('and no point of hers is left over', not lab.left_over(), lab.left_over())
         made = lambda: [m['id'] for m in json.loads(vx('machine', 'list', '--label', f'amoeba.family={lab.mother}', '--json'))['machines'] if m['id'] != daughter]
         it = at_the_gate(lab.mother)
         while not made(): pass
