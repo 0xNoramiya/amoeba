@@ -1,0 +1,14 @@
+# e2e/disk.py slow, with the daemon as it was (10bf584) and the test of a51bb6f. On amoeba, virtax 0.1.24, 28 December 2026, 04:07 UTC.
+# The program ended itself: a turn took more than 36 s. That ended the machine, and with it all 40 connections. The last line is the test's own: the family is gone, so it cannot ask for it.
+ 16.148s  mother mch_2053d8f77c9b025e5f8c at 10.64.0.2, callers mch_de89e8ac17175ccba6a4
+ 18.303s  pass: before it no turn is slow: []
+ 35.909s  pass: one point alone makes her slow, and she gets over it: 16.4 s
+ 36.004s  her program ends itself after 36 s
+ 36.141s  mch_2053d8f77c9b025e5f8c is the first of a family at 10.64.0.2
+ 36.182s  from here on the disk writes 46 MB a second at most
+ 69.077s  the order took 32.9 s: amoeba: the division was called off, and nobody lost a connection: not ready after 5s
+ 76.275s  FAIL: the program in mch_2053d8f77c9b025e5f8c has not ended itself: []
+ 76.329s  FAIL: there is no division, and it says why: amoeba: the division was called off, and nobody lost a connection: not ready after 5s
+ 76.376s  FAIL: no turn of hers was slow: []
+amoeba family mch_2053d8f77c9b025e5f8c: amoeba: mch_2053d8f77c9b025e5f8c belongs to no family: amoeba adopt mch_2053d8f77c9b025e5f8c --port PORT
+
