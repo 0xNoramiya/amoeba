@@ -208,7 +208,10 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         # An owner may do that. virtax 0.1.25 leaves the pause out of a machine's own clock, and before that it was left in.
         adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first); d = divided(lab.mother)['daughter']; whole(first)
         for who, she in ('a daughter', d), ('the first machine', lab.mother):
-            say(f'{who} stands still'); through(first, she, lambda: vx('machine', 'pause', she), lambda: vx('machine', 'resume', she))
+            # Both commands return before it is done.
+            def stops(): vx('machine', 'pause', she); vx('machine', 'wait', she, 'paused')
+            def goes_on(): vx('machine', 'resume', she); vx('machine', 'wait', she, 'running')
+            say(f'{who} stands still'); through(first, she, stops, goes_on)
     if what == 'hibernated':
         adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first); d = divided(lab.mother)['daughter']; whole(first)
         def stops(): vx('machine', 'hibernate', d); vx('machine', 'wait', d, 'hibernated')
