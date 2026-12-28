@@ -1,0 +1,330 @@
+# python3 e2e/asked.py late, with the daemon of v0.4.0 and that of the branch in turn, on amoeba, 8 processors, virtax 0.1.24, 28 December 2026 UTC. The host was often busy, and it was not waited for a quiet one: this asks whether something works
+# One test divides until the minute turned behind a gate, at most five times more. v040-1 and v040-3 never hit it and failed by that alone. asleep-2, asleep-3 and the run with c2bbb1e failed because a caller was sent a packet older than what they had heard.
+
+== c2bbb1e, 13:12, exit 1
+ 20.928s  the arena is mch_6de2057b091f10942650, at 10.64.0.2, rooms by their names at port 7000
+ 26.462s  mch_6de2057b091f10942650 is the first of a family at 10.64.0.2
+ 36.669s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 750.189899}
+ 40.107s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 14, 'p99': 901, 'slowest': 1047, 'failed': []}
+ 40.328s  140 calls took over 150 ms, the gate was shut for 750, and her clock is 263 behind. They were served so long after the opening: [-1816, -1814, -1022, -965, 40, 87, 118, 127, 141, 193] ms, and so long after they could be: [-1816, -1814, -1022, -965, 40, 85, 107, 118, 127, 141]. 0 more had to dial again. Their program was 57 ms behind itself at most
+ 40.328s  pass: there were some who had to wait
+ 40.328s  pass: nobody was told anything older than what they had heard: 0 packets
+ 40.328s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 172 ms after it
+ 42.828s  pass: every room is whole: {'second': 16, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 74, 'rate': 29.987144750942427, 'wants': 30, 'silence': 54}
+ 46.156s  mch_9542bde48740b1e8b9ac is retired
+ 92.257s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 837.922214}
+ 95.860s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 19, 'p99': 1062, 'slowest': 1221, 'failed': []}
+ 96.333s  140 calls took over 150 ms, the gate was shut for 838, and her clock is 255 behind. They were served so long after the opening: [-1120, -1092, -1086, 72, 123, 130, 142, 170, 170, 191] ms, and so long after they could be: [-1120, -1092, -1086, 68, 100, 126, 132, 142, 170, 170]. 0 more had to dial again. Their program was 43 ms behind itself at most
+ 96.333s  pass: there were some who had to wait
+ 96.334s  pass: nobody was told anything older than what they had heard: 0 packets
+ 96.334s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 189 ms after it
+ 98.834s  pass: every room is whole: {'second': 52, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 67, 'rate': 29.97909464795005, 'wants': 30, 'silence': 39}
+ 98.834s  the minute turned for the daughter 59903 ms after the opening, and for the mother 255 before that
+101.850s  mch_7216e7fbf1f0c2d4756c is retired
+153.060s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 1350.051996}
+156.056s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 31, 'p99': 1523, 'slowest': 1723, 'failed': []}
+156.421s  247 calls took over 150 ms, the gate was shut for 1350, and her clock is 854 behind. They were served so long after the opening: [-1990, -1807, -1189, 16, 83, 105, 232, 252, 417, 682, 912] ms, and so long after they could be: [-1990, -1807, -1189, -711, 21, 83, 105, 141, 151, 161, 200]. 0 more had to dial again. Their program was 65 ms behind itself at most
+156.421s  pass: there were some who had to wait
+156.422s  pass: nobody was told anything older than what they had heard: 0 packets
+156.422s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 249 ms after it
+158.922s  pass: every room is whole: {'second': 57, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 31, 'rate': 30.493758781402693, 'wants': 30, 'silence': 43}
+158.922s  the minute turned for the daughter 59932 ms after the opening, and for the mother 854 before that
+162.077s  mch_9ae447d6fcb110ee4c35 is retired
+212.511s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 920.317251}
+216.061s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 18, 'p99': 1003, 'slowest': 1147, 'failed': []}
+216.510s  125 calls took over 150 ms, the gate was shut for 920, and her clock is 445 behind. They were served so long after the opening: [-1278, -881, -11, 10, 24, 24, 38, 149, 264, 375, 503] ms, and so long after they could be: [-1278, -881, -11, 10, 24, 24, 38, 138, 141, 145, 161]. 0 more had to dial again. Their program was 60 ms behind itself at most
+216.510s  pass: there were some who had to wait
+216.510s  pass: nobody was told anything older than what they had heard: 0 packets
+216.510s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 173 ms after it
+219.010s  pass: every room is whole: {'second': 56, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 38, 'rate': 30.01302021841813, 'wants': 30, 'silence': 38}
+219.010s  the minute turned for the daughter 59846 ms after the opening, and for the mother 445 before that
+222.303s  mch_217523d31ed3bacb2fa5 is retired
+272.256s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 1168.150638}
+276.165s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 16, 'p99': 1383, 'slowest': 1559, 'failed': []}
+276.649s  138 calls took over 150 ms, the gate was shut for 1168, and her clock is 439 behind. They were served so long after the opening: [73, 123, 133, 134, 168, 168, 170, 204, 227, 368, 480] ms, and so long after they could be: [-296, 123, 133, 134, 155, 159, 165, 168, 168, 170, 204]. 1 more had to dial again. Their program was 50 ms behind itself at most
+276.649s  pass: there were some who had to wait
+276.649s  FAIL: nobody was told anything older than what they had heard: 3 packets
+276.649s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 205 ms after it
+279.150s  pass: every room is whole: {'second': 56, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 112, 'rate': 29.997624158169053, 'wants': 30, 'silence': 42}
+279.150s  the minute turned for the daughter 42 ms after the opening, and for the mother 439 before that
+279.150s  pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 42 ms after it
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_eb0597fb21fe676ef68b
+1 failed
+# exit 1. Of 8 processors 0.91 were missing on average, and it was not waited for a quiet host
+
+== v0.4.0-1
+ 13.437s  the arena is mch_8f44458270b066684377, at 10.64.0.2, rooms by their names at port 7000
+ 18.043s  mch_8f44458270b066684377 is the first of a family at 10.64.0.2
+ 28.056s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 475.972348}
+ 33.191s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 412, 'slowest': 597, 'failed': []}
+ 33.360s  54 calls took over 150 ms, the gate was shut for 476, and her clock is 195 behind. They were served so long after the opening: [-2, 5, 12, 30, 30, 30, 30, 36, 81, 138, 184] ms, and so long after they could be: [-2, 5, 12, 30, 30, 30, 30, 36, 53, 55, 56]. 0 more had to dial again. Their program was 13 ms behind itself at most
+ 33.360s  pass: there were some who had to wait
+ 33.360s  pass: nobody was told anything older than what they had heard: 0 packets
+ 33.360s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 57 ms after it
+ 35.860s  pass: every room is whole: {'second': 17, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 24, 'rate': 29.981907657679233, 'wants': 30, 'silence': 35}
+ 38.804s  mch_1568fff81e9e4ca9ed42 is retired
+ 85.959s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 1337.126688}
+ 90.214s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 8, 'p99': 1282, 'slowest': 1448, 'failed': []}
+ 90.468s  142 calls took over 150 ms, the gate was shut for 1337, and her clock is 1034 behind. They were served so long after the opening: [10, 20, 30, 101, 239, 375, 511, 652, 792, 929, 1074] ms, and so long after they could be: [10, 20, 30, 65, 66, 66, 67, 68, 69, 71, 77]. 0 more had to dial again. Their program was 9 ms behind itself at most
+ 90.468s  pass: there were some who had to wait
+ 90.468s  pass: nobody was told anything older than what they had heard: 0 packets
+ 90.468s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 84 ms after it
+ 92.969s  pass: every room is whole: {'second': 54, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 25, 'rate': 29.99872442423876, 'wants': 30, 'silence': 35}
+ 92.969s  the minute turned for the daughter 59889 ms after the opening, and for the mother 1034 before that
+ 95.963s  mch_8fb8be3880b9894f56df is retired
+144.479s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 433.990182}
+149.823s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 387, 'slowest': 543, 'failed': []}
+149.982s  51 calls took over 150 ms, the gate was shut for 434, and her clock is 190 behind. They were served so long after the opening: [7, 13, 16, 20, 21, 26, 30, 85, 130, 185, 229] ms, and so long after they could be: [7, 13, 16, 20, 21, 26, 30, 60, 61, 62, 63]. 0 more had to dial again. Their program was 6 ms behind itself at most
+149.982s  pass: there were some who had to wait
+149.982s  pass: nobody was told anything older than what they had heard: 0 packets
+149.982s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 63 ms after it
+152.483s  pass: every room is whole: {'second': 56, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 21, 'rate': 29.99650747663799, 'wants': 30, 'silence': 34}
+152.483s  the minute turned for the daughter 496 ms after the opening, and for the mother 190 before that
+155.573s  mch_946832776a494eead529 is retired
+205.400s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 487.737338}
+210.425s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 8, 'p99': 457, 'slowest': 606, 'failed': []}
+210.633s  58 calls took over 150 ms, the gate was shut for 488, and her clock is 213 behind. They were served so long after the opening: [-2, 5, 16, 16, 34, 36, 36, 54, 87, 141, 189, 242] ms, and so long after they could be: [-2, 5, 16, 16, 34, 36, 36, 54, 62, 63, 64, 67]. 0 more had to dial again. Their program was 15 ms behind itself at most
+210.633s  pass: there were some who had to wait
+210.633s  pass: nobody was told anything older than what they had heard: 0 packets
+210.633s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 71 ms after it
+213.133s  pass: every room is whole: {'second': 57, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 16, 'rate': 30.005573175150406, 'wants': 30, 'silence': 35}
+213.133s  the minute turned for the daughter 59596 ms after the opening, and for the mother 213 before that
+216.302s  mch_eb54dc6287e3cda1ad0c is retired
+265.029s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 491.499562}
+270.137s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 7, 'p99': 451, 'slowest': 612, 'failed': []}
+270.322s  57 calls took over 150 ms, the gate was shut for 491, and her clock is 182 behind. They were served so long after the opening: [7, 10, 22, 27, 37, 38, 41, 44, 60, 113, 162, 214] ms, and so long after they could be: [7, 10, 22, 27, 37, 38, 41, 44, 56, 59, 60, 63]. 0 more had to dial again. Their program was 6 ms behind itself at most
+270.322s  pass: there were some who had to wait
+270.322s  pass: nobody was told anything older than what they had heard: 0 packets
+270.322s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 75 ms after it
+272.822s  pass: every room is whole: {'second': 56, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 28, 'rate': 30.030177896341414, 'wants': 30, 'silence': 37}
+272.822s  the minute turned for the daughter 59959 ms after the opening, and for the mother 182 before that
+275.825s  mch_1eb059a0398a48c6531e is retired
+324.961s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 422.80346}
+330.230s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 352, 'slowest': 509, 'failed': []}
+330.378s  49 calls took over 150 ms, the gate was shut for 423, and her clock is 166 behind. They were served so long after the opening: [-13, -8, -5, 7, 10, 10, 12, 16, 34, 77, 110, 150, 195] ms, and so long after they could be: [-13, -8, -5, 7, 10, 10, 12, 16, 34, 55, 55, 56, 57]. 0 more had to dial again. Their program was 5 ms behind itself at most
+330.378s  pass: there were some who had to wait
+330.378s  pass: nobody was told anything older than what they had heard: 0 packets
+330.378s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 57 ms after it
+332.878s  pass: every room is whole: {'second': 57, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 22, 'rate': 29.996127170024955, 'wants': 30, 'silence': 35}
+332.878s  the minute turned for the daughter 59977 ms after the opening, and for the mother 166 before that
+332.879s  FAIL: the minute turned for the mother while the gate was shut, and for the daughter after it: 59977 ms after it
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_3e2cd4aaaf9ed747b730
+1 failed
+
+== 889471b-1
+ 11.849s  the arena is mch_76c51106a1f3f4353600, at 10.64.0.2, rooms by their names at port 7000
+ 16.233s  mch_76c51106a1f3f4353600 is the first of a family at 10.64.0.2
+ 27.057s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 427.174237}
+ 31.937s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 8, 'p99': 417, 'slowest': 573, 'failed': []}
+ 32.130s  55 calls took over 150 ms, the gate was shut for 427, and her clock is 180 behind. They were served so long after the opening: [1, 2, 12, 12, 22, 22, 27, 76, 125, 179, 227] ms, and so long after they could be: [1, 2, 12, 12, 22, 22, 27, 76, 104, 106, 108]. 0 more had to dial again. Their program was 11 ms behind itself at most
+ 32.130s  pass: there were some who had to wait
+ 32.130s  pass: nobody was told anything older than what they had heard: 0 packets
+ 32.130s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 116 ms after it
+ 34.630s  pass: every room is whole: {'second': 18, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 23, 'rate': 30.00726289789728, 'wants': 30, 'silence': 38}
+ 37.953s  mch_f911a610bd9f4981ede2 is retired
+ 83.910s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 512.355896}
+ 88.837s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 9, 'p99': 486, 'slowest': 1028, 'failed': []}
+ 89.096s  58 calls took over 150 ms, the gate was shut for 512, and her clock is 199 behind. They were served so long after the opening: [7, 32, 32, 48, 49, 51, 51, 65, 65, 100, 146, 205] ms, and so long after they could be: [7, 32, 32, 48, 49, 51, 51, 51, 53, 54, 65, 65]. 1 more had to dial again. Their program was 39 ms behind itself at most
+ 89.096s  pass: there were some who had to wait
+ 89.096s  pass: nobody was told anything older than what they had heard: 0 packets
+ 89.096s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 79 ms after it
+ 91.596s  pass: every room is whole: {'second': 53, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 32, 'rate': 30.001887958805472, 'wants': 30, 'silence': 38}
+ 91.596s  the minute turned for the daughter 59896 ms after the opening, and for the mother 199 before that
+ 94.632s  mch_2cb9d4367c552c11fdcf is retired
+143.618s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 459.011204}
+148.841s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 7, 'p99': 429, 'slowest': 594, 'failed': []}
+149.032s  55 calls took over 150 ms, the gate was shut for 459, and her clock is 199 behind. They were served so long after the opening: [2, 8, 8, 27, 27, 27, 27, 62, 123, 162, 209] ms, and so long after they could be: [2, 8, 8, 27, 27, 27, 27, 62, 82, 83, 86]. 0 more had to dial again. Their program was 10 ms behind itself at most
+149.032s  pass: there were some who had to wait
+149.032s  pass: nobody was told anything older than what they had heard: 0 packets
+149.032s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 91 ms after it
+151.532s  pass: every room is whole: {'second': 56, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 42, 'rate': 30.008924624174306, 'wants': 30, 'silence': 35}
+151.532s  the minute turned for the daughter 137 ms after the opening, and for the mother 199 before that
+151.532s  pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 137 ms after it
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_4318a81eea57242aefc3
+pass
+
+== v0.4.0-2
+ 23.442s  the arena is mch_ee61e68d9f8659731bd2, at 10.64.0.2, rooms by their names at port 7000
+ 27.608s  mch_ee61e68d9f8659731bd2 is the first of a family at 10.64.0.2
+ 38.440s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 408.632305}
+ 43.514s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 355, 'slowest': 515, 'failed': []}
+ 43.674s  48 calls took over 150 ms, the gate was shut for 409, and her clock is 178 behind. They were served so long after the opening: [15, 20, 20, 20, 20, 22, 22, 26, 59, 105, 143, 179] ms, and so long after they could be: [15, 20, 20, 20, 20, 22, 22, 26, 54, 54, 55, 55]. 0 more had to dial again. Their program was 14 ms behind itself at most
+ 43.675s  pass: there were some who had to wait
+ 43.675s  pass: nobody was told anything older than what they had heard: 0 packets
+ 43.675s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 59 ms after it
+ 46.175s  pass: every room is whole: {'second': 18, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 22, 'rate': 30.0010007733838, 'wants': 30, 'silence': 35}
+ 48.809s  mch_6374903dd31361ac41bf is retired
+ 94.934s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 349.564599}
+100.449s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 279, 'slowest': 441, 'failed': []}
+100.609s  41 calls took over 150 ms, the gate was shut for 350, and her clock is 153 behind. They were served so long after the opening: [6, 12, 17, 23, 27, 33, 38, 61, 101, 147, 181] ms, and so long after they could be: [6, 12, 17, 23, 27, 33, 38, 43, 44, 44, 48]. 0 more had to dial again. Their program was 8 ms behind itself at most
+100.609s  pass: there were some who had to wait
+100.609s  pass: nobody was told anything older than what they had heard: 0 packets
+100.609s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 48 ms after it
+103.109s  pass: every room is whole: {'second': 54, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 28, 'rate': 29.974184972985494, 'wants': 30, 'silence': 35}
+103.109s  the minute turned for the daughter 317 ms after the opening, and for the mother 153 before that
+106.005s  mch_9055ef5963e4d5096671 is retired
+155.767s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 500.725312}
+160.858s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 8, 'p99': 477, 'slowest': 626, 'failed': []}
+160.997s  61 calls took over 150 ms, the gate was shut for 501, and her clock is 198 behind. They were served so long after the opening: [5, 7, 7, 11, 24, 26, 27, 85, 153, 205, 267] ms, and so long after they could be: [5, 7, 7, 11, 24, 26, 27, 84, 87, 92, 100]. 0 more had to dial again. Their program was 6 ms behind itself at most
+160.997s  pass: there were some who had to wait
+160.997s  pass: nobody was told anything older than what they had heard: 0 packets
+160.997s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 100 ms after it
+163.498s  pass: every room is whole: {'second': 57, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 29, 'rate': 29.971233250671204, 'wants': 30, 'silence': 35}
+163.498s  the minute turned for the daughter 59587 ms after the opening, and for the mother 198 before that
+amoeba retire mch_b2ba68c42d28a82dcfaa: amoeba: mch_b2ba68c42d28a82dcfaa has 1 callers: wait for them with --drain
+
+== 889471b-2
+ 18.004s  the arena is mch_1e019703732bb9d3eca3, at 10.64.0.2, rooms by their names at port 7000
+ 22.738s  mch_1e019703732bb9d3eca3 is the first of a family at 10.64.0.2
+ 33.049s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 549.312483}
+ 37.743s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 7, 'p99': 532, 'slowest': 669, 'failed': []}
+ 37.926s  64 calls took over 150 ms, the gate was shut for 549, and her clock is 272 behind. They were served so long after the opening: [7, 10, 41, 41, 44, 46, 57, 120, 182, 263, 287] ms, and so long after they could be: [7, 10, 41, 41, 44, 46, 57, 68, 69, 73, 82]. 0 more had to dial again. Their program was 16 ms behind itself at most
+ 37.926s  pass: there were some who had to wait
+ 37.926s  pass: nobody was told anything older than what they had heard: 0 packets
+ 37.926s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 94 ms after it
+ 40.426s  pass: every room is whole: {'second': 17, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 22, 'rate': 30.023747252865906, 'wants': 30, 'silence': 35}
+ 43.379s  mch_1935fa6cd4dea0aed28d is retired
+ 89.297s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 478.970098}
+ 94.506s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 7, 'p99': 418, 'slowest': 567, 'failed': []}
+ 94.671s  56 calls took over 150 ms, the gate was shut for 479, and her clock is 223 behind. They were served so long after the opening: [-6, 2, 5, 15, 18, 18, 25, 78, 120, 174, 224, 272] ms, and so long after they could be: [-6, 2, 5, 15, 18, 18, 25, 62, 64, 65, 66, 71]. 0 more had to dial again. Their program was 16 ms behind itself at most
+ 94.671s  pass: there were some who had to wait
+ 94.671s  pass: nobody was told anything older than what they had heard: 0 packets
+ 94.671s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 71 ms after it
+ 97.171s  pass: every room is whole: {'second': 53, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 25, 'rate': 30.031663854753596, 'wants': 30, 'silence': 35}
+ 97.171s  the minute turned for the daughter 288 ms after the opening, and for the mother 223 before that
+100.019s  mch_7e1823d82997981b1f83 is retired
+149.554s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 415.638541}
+154.876s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 357, 'slowest': 522, 'failed': []}
+155.037s  49 calls took over 150 ms, the gate was shut for 416, and her clock is 171 behind. They were served so long after the opening: [13, 14, 19, 19, 19, 23, 27, 27, 50, 88, 130, 165, 205] ms, and so long after they could be: [13, 14, 19, 19, 19, 23, 27, 27, 50, 55, 56, 57, 61]. 0 more had to dial again. Their program was 5 ms behind itself at most
+155.037s  pass: there were some who had to wait
+155.037s  FAIL: nobody was told anything older than what they had heard: 1 packets {'PAWSEstab': 1}
+155.037s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 61 ms after it
+157.537s  pass: every room is whole: {'second': 57, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 20, 'rate': 30.018098451882413, 'wants': 30, 'silence': 34}
+157.537s  the minute turned for the daughter 59971 ms after the opening, and for the mother 171 before that
+160.131s  mch_3563e8b64f16e8bd12ed is retired
+210.282s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 511.4241219999999}
+215.030s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 14, 'p99': 558, 'slowest': 1127, 'failed': []}
+215.326s  73 calls took over 150 ms, the gate was shut for 511, and her clock is 193 behind. They were served so long after the opening: [-711, -701, -655, 32, 32, 41, 42, 42, 48, 103, 189] ms, and so long after they could be: [-711, -701, -655, 32, 32, 36, 41, 42, 42, 46, 50]. 7 more had to dial again. Their program was 20 ms behind itself at most
+215.326s  pass: there were some who had to wait
+215.326s  pass: nobody was told anything older than what they had heard: 0 packets
+215.326s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 59 ms after it
+217.827s  pass: every room is whole: {'second': 57, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 26, 'rate': 30.00356436343925, 'wants': 30, 'silence': 39}
+217.827s  the minute turned for the daughter 59399 ms after the opening, and for the mother 193 before that
+220.902s  mch_ec753abaacd27868ff23 is retired
+270.360s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 809.96128}
+274.528s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 14, 'p99': 976, 'slowest': 1141, 'failed': []}
+274.761s  103 calls took over 150 ms, the gate was shut for 810, and her clock is 366 behind. They were served so long after the opening: [73, 75, 93, 93, 93, 93, 124, 177, 302, 421, 490] ms, and so long after they could be: [73, 75, 93, 93, 93, 93, 124, 155, 162, 174, 192]. 0 more had to dial again. Their program was 56 ms behind itself at most
+274.761s  pass: there were some who had to wait
+274.761s  pass: nobody was told anything older than what they had heard: 0 packets
+274.761s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 196 ms after it
+277.261s  pass: every room is whole: {'second': 56, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 34, 'rate': 29.98362498292083, 'wants': 30, 'silence': 42}
+277.261s  the minute turned for the daughter 59496 ms after the opening, and for the mother 366 before that
+280.570s  mch_c835d6c2fb73a1b6717f is retired
+329.546s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 615.237385}
+334.239s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 11, 'p99': 692, 'slowest': 855, 'failed': []}
+334.517s  78 calls took over 150 ms, the gate was shut for 615, and her clock is 268 behind. They were served so long after the opening: [19, 33, 38, 46, 46, 57, 57, 93, 159, 231, 288, 377] ms, and so long after they could be: [19, 33, 38, 46, 46, 57, 57, 93, 130, 134, 138, 158]. 0 more had to dial again. Their program was 25 ms behind itself at most
+334.517s  pass: there were some who had to wait
+334.517s  pass: nobody was told anything older than what they had heard: 0 packets
+334.517s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 158 ms after it
+337.017s  pass: every room is whole: {'second': 56, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 26, 'rate': 30.019244106607736, 'wants': 30, 'silence': 36}
+337.017s  the minute turned for the daughter 156 ms after the opening, and for the mother 268 before that
+337.017s  pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 156 ms after it
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_a705796684e17b4c34c3
+1 failed
+
+== v0.4.0-3
+ 19.671s  the arena is mch_892dd3e3727af45cf947, at 10.64.0.2, rooms by their names at port 7000
+ 24.625s  mch_892dd3e3727af45cf947 is the first of a family at 10.64.0.2
+ 34.654s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 467.898566}
+ 39.430s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 8, 'p99': 489, 'slowest': 652, 'failed': []}
+ 39.663s  62 calls took over 150 ms, the gate was shut for 468, and her clock is 161 behind. They were served so long after the opening: [-3, 8, 8, 21, 21, 29, 41, 77, 144, 203, 296] ms, and so long after they could be: [-3, 8, 8, 21, 21, 29, 41, 77, 122, 126, 175]. 0 more had to dial again. Their program was 37 ms behind itself at most
+ 39.663s  pass: there were some who had to wait
+ 39.663s  pass: nobody was told anything older than what they had heard: 0 packets
+ 39.663s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 182 ms after it
+ 42.164s  pass: every room is whole: {'second': 17, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 28, 'rate': 29.983199453883604, 'wants': 30, 'silence': 38}
+ 45.365s  mch_5e4323096dc2d4214caf is retired
+ 91.875s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 629.552731}
+ 96.298s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 10, 'p99': 648, 'slowest': 804, 'failed': []}
+ 96.487s  78 calls took over 150 ms, the gate was shut for 630, and her clock is 245 behind. They were served so long after the opening: [-918, 17, 22, 35, 59, 59, 59, 63, 100, 174, 245, 312] ms, and so long after they could be: [-918, 17, 22, 35, 59, 59, 59, 63, 86, 87, 88, 95]. 0 more had to dial again. Their program was 20 ms behind itself at most
+ 96.487s  pass: there were some who had to wait
+ 96.487s  pass: nobody was told anything older than what they had heard: 0 packets
+ 96.487s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 95 ms after it
+ 98.987s  pass: every room is whole: {'second': 53, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 42, 'rate': 31.841837567991515, 'wants': 30, 'silence': 91}
+ 98.987s  the minute turned for the daughter 59506 ms after the opening, and for the mother 245 before that
+102.001s  mch_add0f110fb9e3f69798f is retired
+152.174s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 857.022288}
+155.987s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 19, 'p99': 1055, 'slowest': 1229, 'failed': []}
+156.261s  151 calls took over 150 ms, the gate was shut for 857, and her clock is 361 behind. They were served so long after the opening: [-1119, -1118, -1091, 82, 84, 116, 116, 156, 249, 445, 2768] ms, and so long after they could be: [-1119, -1118, -1091, 55, 84, 113, 116, 131, 153, 168, 197]. 0 more had to dial again. Their program was 54 ms behind itself at most
+156.261s  pass: there were some who had to wait
+156.261s  pass: nobody was told anything older than what they had heard: 0 packets
+156.261s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 197 ms after it
+158.761s  pass: every room is whole: {'second': 56, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 25, 'rate': 30.006036254301208, 'wants': 30, 'silence': 47}
+158.761s  the minute turned for the daughter 59476 ms after the opening, and for the mother 361 before that
+161.863s  mch_daef1c0516b1a9b19976 is retired
+210.807s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 475.120756}
+215.699s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 9, 'p99': 504, 'slowest': 676, 'failed': []}
+215.923s  63 calls took over 150 ms, the gate was shut for 475, and her clock is 221 behind. They were served so long after the opening: [-11, -3, 16, 16, 17, 22, 49, 103, 168, 218, 285] ms, and so long after they could be: [-11, -3, 16, 16, 17, 22, 49, 103, 116, 120, 125]. 0 more had to dial again. Their program was 28 ms behind itself at most
+215.923s  pass: there were some who had to wait
+215.923s  pass: nobody was told anything older than what they had heard: 0 packets
+215.923s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 160 ms after it
+218.423s  pass: every room is whole: {'second': 56, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 27, 'rate': 29.99651017600961, 'wants': 30, 'silence': 37}
+218.424s  the minute turned for the daughter 542 ms after the opening, and for the mother 221 before that
+221.427s  mch_159d1741dba8087b6cf1 is retired
+272.743s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 1049.033904}
+276.453s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 17, 'p99': 1242, 'slowest': 1412, 'failed': []}
+276.751s  152 calls took over 150 ms, the gate was shut for 1049, and her clock is 365 behind. They were served so long after the opening: [-1558, -1438, 11, 76, 99, 130, 130, 130, 144, 305, 435] ms, and so long after they could be: [-1558, -1438, 11, 76, 99, 127, 130, 130, 130, 134, 163]. 0 more had to dial again. Their program was 62 ms behind itself at most
+276.751s  pass: there were some who had to wait
+276.751s  pass: nobody was told anything older than what they had heard: 0 packets
+276.751s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 163 ms after it
+279.252s  pass: every room is whole: {'second': 57, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 32, 'rate': 30.022562526167103, 'wants': 30, 'silence': 56}
+279.252s  the minute turned for the daughter 58938 ms after the opening, and for the mother 365 before that
+282.757s  mch_ac38daa537a7aed8a0e9 is retired
+333.328s  pass: a division in whole rooms, and no stray is left: {'moved': 22, 'stayed': 22, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 1111.859285}
+335.751s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 28, 'p99': 1563, 'slowest': 1681, 'failed': []}
+336.025s  413 calls took over 150 ms, the gate was shut for 1112, and her clock is 536 behind. They were served so long after the opening: [-3495, -1904, -1506, -1349, -1336, -803, -160, 73, 116, 368, 684] ms, and so long after they could be: [-3495, -1904, -1506, -1349, -1336, -803, -340, 20, 115, 168, 266]. 2 more had to dial again. Their program was 135 ms behind itself at most
+336.025s  pass: there were some who had to wait
+336.026s  pass: nobody was told anything older than what they had heard: 0 packets
+336.026s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 281 ms after it
+338.526s  pass: every room is whole: {'second': 55, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 30, 'rate': 30.25022775396476, 'wants': 30, 'silence': 42}
+338.527s  the minute turned for the daughter 58583 ms after the opening, and for the mother 536 before that
+338.527s  FAIL: the minute turned for the mother while the gate was shut, and for the daughter after it: 58583 ms after it
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_ab12532207077a4c1f87
+1 failed
+
+== 889471b-3
+ 25.895s  the arena is mch_29b1b26ae2ebe08ccc46, at 10.64.0.2, rooms by their names at port 7000
+ 31.958s  mch_29b1b26ae2ebe08ccc46 is the first of a family at 10.64.0.2
+ 42.338s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 813.629908}
+ 45.016s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 20, 'p99': 1067, 'slowest': 1221, 'failed': []}
+ 45.495s  265 calls took over 150 ms, the gate was shut for 814, and her clock is 408 behind. They were served so long after the opening: [-2396, -1377, -1103, -1053, -1039, -1026, 14, 49, 57, 264, 531] ms, and so long after they could be: [-2396, -1377, -1103, -1053, -1039, -1026, 14, 49, 57, 181, 191]. 1 more had to dial again. Their program was 47 ms behind itself at most
+ 45.495s  pass: there were some who had to wait
+ 45.495s  pass: nobody was told anything older than what they had heard: 0 packets
+ 45.495s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 202 ms after it
+ 47.995s  pass: every room is whole: {'second': 15, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 40, 'rate': 30.027295081474715, 'wants': 30, 'silence': 38}
+ 50.605s  mch_5c0e6eba7c22b210419c is retired
+ 95.532s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 623.0717810000001}
+ 99.984s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 13, 'p99': 644, 'slowest': 1042, 'failed': []}
+100.264s  73 calls took over 150 ms, the gate was shut for 623, and her clock is 190 behind. They were served so long after the opening: [20, 20, 35, 35, 59, 91, 92, 92, 128, 155, 220] ms, and so long after they could be: [20, 20, 35, 35, 59, 77, 82, 91, 92, 92, 124]. 1 more had to dial again. Their program was 29 ms behind itself at most
+100.264s  pass: there were some who had to wait
+100.264s  pass: nobody was told anything older than what they had heard: 0 packets
+100.264s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 128 ms after it
+102.764s  pass: every room is whole: {'second': 52, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 30, 'rate': 30.503893791538594, 'wants': 30, 'silence': 36}
+102.764s  the minute turned for the daughter 1420 ms after the opening, and for the mother 190 before that
+106.111s  mch_afa18ad51dc1a35d7425 is retired
+156.694s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 577.143098}
+161.633s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 10, 'p99': 614, 'slowest': 769, 'failed': []}
+161.962s  70 calls took over 150 ms, the gate was shut for 577, and her clock is 233 behind. They were served so long after the opening: [17, 28, 46, 52, 52, 52, 53, 113, 171, 237] ms, and so long after they could be: [17, 28, 46, 52, 52, 52, 53, 90, 93, 97]. 0 more had to dial again. Their program was 19 ms behind itself at most
+161.963s  pass: there were some who had to wait
+161.964s  FAIL: nobody was told anything older than what they had heard: 2 packets {'PAWSEstab': 2}
+161.964s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 106 ms after it
+164.464s  pass: every room is whole: {'second': 58, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 31, 'rate': 30.006292559600087, 'wants': 30, 'silence': 36}
+164.464s  the minute turned for the daughter 179 ms after the opening, and for the mother 233 before that
+164.464s  pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 179 ms after it
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_66a09f64eb6c83fa9bf8
+1 failed

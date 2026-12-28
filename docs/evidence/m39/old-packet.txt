@@ -1,0 +1,118 @@
+# Six more divisions each time at the turn of the minute, with every packet recorded, the daemon of v0.4.0 and that of 0ea3600 (which also logged each look at a clock) in turn, twice, on amoeba, 8 processors, virtax 0.1.24, 28 December 2026 UTC. The host was often busy, and it was not waited for a quiet one: this asks whether something works
+# In 28 divisions there was one packet older than what its caller had heard, with v0.4.0. It is packet 223 below, to one of the four who play, and not to a newcomer.
+# Behind the gate the daughter said 409, 410 and 411 (packets 204, 205 and 208), and the player said something too (207). At the opening the daemon passes on first the word of the player (209) and then hers (210, 213, 221). She answers his at once, with 412 (218), and that gets ahead of 411.
+# The player throws 411 away (PAWS), and she says the same bytes again 1.5 ms later (231).
+
+== the connection around it. Times in seconds, "b" is bytes, "time" the two timestamps, "id" the number of the IP packet
+ 190  1755.1296 tap 17394 in  from them A   seq 1829379706 ack 1391916028    0 b time (2933418084, 2154040528) id 8250 mac 02000a400003
+ 191  1755.1296 tap 17393 out from them A   seq 1829379706 ack 1391916028    0 b time (2933418084, 2154040528) id 8250 mac 02000a400001
+ 192  1755.1602 tap 17393 in  to them   AP  seq 1391916028 ack 1829379706   16 b time (2154040561, 2933418084) id 408 mac 02000a400002
+ 193  1755.2287 tap 17393 in  to them   AP  seq 1391916044 ack 1829379706   16 b time (2154040629, 2933418084) id 409 mac 02000a400002
+ 194  1755.2308 tap 17393 in  to them   AP  seq 1391916060 ack 1829379706   16 b time (2154040631, 2933418084) id 410 mac 02000a400002
+ 195  1755.2643 tap 17393 in  to them   AP  seq 1391916076 ack 1829379706   16 b time (2154040665, 2933418084) id 411 mac 02000a400002
+ 196  1755.3025 tap 17393 in  to them   AP  seq 1391916092 ack 1829379706   16 b time (2154040703, 2933418084) id 412 mac 02000a400002
+ 197  1755.3292 tap 17393 in  to them   AP  seq 1391916108 ack 1829379706   16 b time (2154040729, 2933418084) id 413 mac 02000a400002
+ 198  1755.3491 tap 17394 in  from them AP  seq 1829379706 ack 1391916028    8 b time (2933418304, 2154040528) id 8251 mac 02000a400003
+ 199  1755.3699 tap 17393 in  to them   AP  seq 1391916108 ack 1829379706   16 b time (2154040771, 2933418084) id 414 mac 02000a400002
+ 200  1755.3862 tap 17393 in  to them   AP  seq 1391916124 ack 1829379706   16 b time (2154040787, 2933418084) id 415 mac 02000a400002
+ 201  1755.3972 tap 17393 in  to them   AP  seq 1391916140 ack 1829379706   16 b time (2154040797, 2933418084) id 416 mac 02000a400002
+ 202  1755.4346 tap 17393 in  to them   AP  seq 1391916156 ack 1829379706   16 b time (2154040835, 2933418084) id 417 mac 02000a400002
+ 203  1755.4632 tap 17393 in  to them   AP  seq 1391916172 ack 1829379706   16 b time (2154040864, 2933418084) id 418 mac 02000a400002
+ 204  1755.4684 tap 17396 in  to them   AP  seq 1391916044 ack 1829379706   16 b time (2154040686, 2933418084) id 409 mac 02000a400002
+ 205  1755.4781 tap 17396 in  to them   AP  seq 1391916060 ack 1829379706   16 b time (2154040696, 2933418084) id 410 mac 02000a400002
+ 206  1755.5068 tap 17393 in  to them   AP  seq 1391916028 ack 1829379706  160 b time (2154040908, 2933418084) id 419 mac 02000a400002
+ 207  1755.5749 tap 17394 in  from them AP  seq 1829379706 ack 1391916028    8 b time (2933418530, 2154040528) id 8252 mac 02000a400003
+ 208  1755.6039 tap 17396 in  to them   A   seq 1391916076 ack 1829379706   36 b time (2154040822, 2933418084) id 411 mac 02000a400004
+ 209  1755.6525 tap 17396 out from them AP  seq 1829379706 ack 1391916028    8 b time (2933418530, 2154040528) id 8252 mac 02000a400001
+ 210  1755.6528 tap 17396 in  to them   AP  seq 1391916044 ack 1829379706   16 b time (2154040686, 2933418084) id 409 mac 02000a400002
+ 211  1755.6528 tap 17393 in  to them   AP  seq 1391916044 ack 1829379706   16 b time (2154040686, 2933418084) id 409 mac 02000a400002
+ 212  1755.6530 tap 17394 out to them   AP  seq 1391916044 ack 1829379706   16 b time (2154040686, 2933418084) id 409 mac 02000a400001
+ 213  1755.6535 tap 17396 in  to them   AP  seq 1391916060 ack 1829379706   16 b time (2154040696, 2933418084) id 410 mac 02000a400002
+ 214  1755.6535 tap 17393 in  to them   AP  seq 1391916060 ack 1829379706   16 b time (2154040696, 2933418084) id 410 mac 02000a400002
+ 215  1755.6535 tap 17394 out to them   AP  seq 1391916060 ack 1829379706   16 b time (2154040696, 2933418084) id 410 mac 02000a400001
+ 216  1755.6536 tap 17394 in  from them A   seq 1829379714 ack 1391916028    0 b time (2933418608, 2154040528) id 8253 mac 02000a400003
+ 217  1755.6536 tap 17396 out from them A   seq 1829379714 ack 1391916028    0 b time (2933418608, 2154040528) id 8253 mac 02000a400001
+ 218  1755.6539 tap 17396 in  to them   AP  seq 1391916028 ack 1829379714   16 b time (2154040872, 2933418530) id 412 mac 02000a400004
+ 219  1755.6539 tap 17393 in  to them   AP  seq 1391916028 ack 1829379714   16 b time (2154040872, 2933418530) id 412 mac 02000a400002
+ 220  1755.6539 tap 17394 out to them   AP  seq 1391916028 ack 1829379714   16 b time (2154040872, 2933418530) id 412 mac 02000a400001
+ 221  1755.6540 tap 17396 in  to them   A   seq 1391916076 ack 1829379706   36 b time (2154040822, 2933418084) id 411 mac 02000a400004
+ 222  1755.6540 tap 17393 in  to them   A   seq 1391916076 ack 1829379706   36 b time (2154040822, 2933418084) id 411 mac 02000a400002
+ 223  1755.6540 tap 17394 out to them   A   seq 1391916076 ack 1829379706   36 b time (2154040822, 2933418084) id 411 mac 02000a400001
+ 224  1755.6553 tap 17394 in  from them A   seq 1829379714 ack 1391916028    0 b time (2933418609, 2154040528) id 8254 mac 02000a400003
+ 225  1755.6553 tap 17396 out from them A   seq 1829379714 ack 1391916028    0 b time (2933418609, 2154040528) id 8254 mac 02000a400001
+ 226  1755.6553 tap 17394 in  from them A   seq 1829379714 ack 1391916076    0 b time (2933418609, 2154040872) id 8255 mac 02000a400003
+ 227  1755.6553 tap 17396 out from them A   seq 1829379714 ack 1391916076    0 b time (2933418609, 2154040872) id 8255 mac 02000a400001
+ 228  1755.6553 tap 17394 in  from them A   seq 1829379714 ack 1391916076    0 b time (2933418609, 2154040872) id 8256 mac 02000a400003
+ 229  1755.6553 tap 17396 out from them A   seq 1829379714 ack 1391916076    0 b time (2933418609, 2154040872) id 8256 mac 02000a400001
+ 230  1755.6555 tap 17396 in  to them   AP  seq 1391916112 ack 1829379714   44 b time (2154040874, 2933418609) id 413 mac 02000a400004
+ 231  1755.6555 tap 17396 in  to them   A   seq 1391916076 ack 1829379714   36 b time (2154040874, 2933418609) id 414 mac 02000a400004
+ 232  1755.6555 tap 17393 in  to them   AP  seq 1391916112 ack 1829379714   44 b time (2154040874, 2933418609) id 413 mac 02000a400002
+ 233  1755.6555 tap 17394 out to them   AP  seq 1391916112 ack 1829379714   44 b time (2154040874, 2933418609) id 413 mac 02000a400001
+ 234  1755.6555 tap 17393 in  to them   A   seq 1391916076 ack 1829379714   36 b time (2154040874, 2933418609) id 414 mac 02000a400002
+ 235  1755.6555 tap 17394 out to them   A   seq 1391916076 ack 1829379714   36 b time (2154040874, 2933418609) id 414 mac 02000a400001
+ 236  1755.6561 tap 17394 in  from them A   seq 1829379714 ack 1391916076    0 b time (2933418611, 2154040872) id 8257 mac 02000a400003
+ 237  1755.6561 tap 17396 out from them A   seq 1829379714 ack 1391916076    0 b time (2933418611, 2154040872) id 8257 mac 02000a400001
+ 238  1755.6562 tap 17394 in  from them A   seq 1829379714 ack 1391916156    0 b time (2933418611, 2154040874) id 8258 mac 02000a400003
+ 239  1755.6562 tap 17396 out from them A   seq 1829379714 ack 1391916156    0 b time (2933418611, 2154040874) id 8258 mac 02000a400001
+ 240  1755.6803 tap 17396 in  to them   AP  seq 1391916156 ack 1829379714   16 b time (2154040899, 2933418611) id 415 mac 02000a400004
+
+== 0ea3600-1
+ 43.960s  pass: nobody was told anything older than what they had heard: 0 packets
+ 98.695s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 1835 after the opening, gate 450 behind 219
+160.901s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 59656 after the opening, gate 1014 behind 791
+220.641s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 76 after the opening, gate 651 behind 426
+281.005s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 58939 after the opening, gate 432 behind 190
+340.343s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 140 after the opening, gate 420 behind 211
+400.908s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 59698 after the opening, gate 800 behind 523
+
+== v0.4.0-1
+ 34.494s  pass: nobody was told anything older than what they had heard: 0 packets
+ 91.094s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 80 after the opening, gate 854 behind 592
+151.285s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 59821 after the opening, gate 440 behind 205
+211.502s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 59807 after the opening, gate 782 behind 576
+271.504s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 59729 after the opening, gate 452 behind 210
+331.561s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 59732 after the opening, gate 479 behind 269
+391.617s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 59403 after the opening, gate 371 behind 164
+
+== 0ea3600-2
+ 34.335s  pass: nobody was told anything older than what they had heard: 0 packets
+ 91.364s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 59962 after the opening, gate 512 behind 322
+151.611s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 59640 after the opening, gate 387 behind 165
+211.896s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 58521 after the opening, gate 440 behind 189
+270.846s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 190 after the opening, gate 643 behind 255
+331.839s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 59131 after the opening, gate 1375 behind 915
+390.937s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 78 after the opening, gate 562 behind 247
+
+== v0.4.0-2
+ 37.287s  pass: nobody was told anything older than what they had heard: 0 packets
+OLD port 45408 to 7000: ['packet 223, 50 ms older']
+ 92.506s  FAIL: nobody was told anything older than what they had heard: 1 packets {'PAWSEstab': 1}
+ROUND 1136 after the opening, gate 500 behind 181
+154.049s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 59389 after the opening, gate 591 behind 227
+214.055s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 59480 after the opening, gate 613 behind 280
+273.862s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 59900 after the opening, gate 504 behind 248
+334.118s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 59582 after the opening, gate 796 behind 486
+394.310s  pass: nobody was told anything older than what they had heard: 0 packets
+ROUND 58520 after the opening, gate 880 behind 292

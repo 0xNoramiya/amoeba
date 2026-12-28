@@ -1,0 +1,397 @@
+# The daemon of the branch, in three steps, on amoeba, 8 processors, virtax 0.1.24, 28 December 2026 UTC. The host was often busy, and it was not waited for a quiet one: this asks whether something works
+# With c2bbb1e she is left behind when her clock is too far back. The first two runs were judged by a test that did not know that the daughter was left behind when the first machine hibernated, and that gave a kernel 135 s to give up. It takes 136.
+# The third found that newcomers were let in before the clock of a woken member was known (56 of 740 served late, 7 of 100 refused wrongly). With 889471b they wait for it.
+# The fifth found that 13 callers heard nothing: they had been passed on to her in her last second. With 0ea3600 they are taken back, and wait like the others.
+
+== python3 e2e/asked.py hibernated, c2bbb1e, 12:53, exit 1
+ 26.391s  the arena is mch_19b69b041a279d8b2803, at 10.64.0.2, rooms by their names at port 7000
+ 26.600s  mch_19b69b041a279d8b2803 is the first of a family at 10.64.0.2
+ 31.310s  pass: every room is whole: {'second': 4, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 392, 'rate': 29.785310972884012, 'wants': 30, 'silence': 62}
+ 39.380s  pass: a division in whole rooms, and no stray is left: {'moved': 160, 'stayed': 160, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 1322.329819}
+ 41.882s  pass: every room is whole: {'second': 15, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 392, 'rate': 31.530737510831422, 'wants': 30, 'silence': 560}
+ 41.882s  a daughter hibernates
+ 42.524s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+127.536s  she stood still for 71.3 s, and her clock is 71.7 s behind the other's
+165.010s  pass: all have dialed: 2400
+165.011s  pass: whoever wants a room of the others is served within two seconds, all the while: 1200, not served 0 {}, the last -929 ms after they should have been, 0 too late
+165.012s  pass: whoever wanted one of hers before is served: 90, not served 0 {}, the last -892 ms after they should have been, 0 too late
+165.013s  pass: whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest: 723, not served 713 {'ECONNRESET': 713}, the last -40251 ms after they should have been, 0 too late
+165.013s    dialed 0.75 s after she stood still, answered 8 ms and over 30087 ms later: ECONNRESET
+165.013s    dialed 0.55 s after she stood still, answered 12 ms and over 30292 ms later: ECONNRESET
+165.013s    dialed 41.45 s after she stood still, answered 1 ms and over 53587 ms later: ECONNRESET
+165.013s    dialed 41.10 s after she stood still, answered 9 ms and over 54944 ms later: ECONNRESET
+165.013s  pass: her clock is too far behind, so whoever does after it is refused at once: 387, not served 387 {'ECONNRESET': 387}, the last -732 ms after they should have been, 0 too late
+165.013s    dialed 71.40 s after she stood still, answered 18 ms and over 377 ms later: ECONNRESET
+165.013s    dialed 71.65 s after she stood still, answered 6 ms and over 221 ms later: ECONNRESET
+165.013s    dialed 109.90 s after she stood still, answered 2 ms and over 4 ms later: ECONNRESET
+165.014s    dialed 110.00 s after she stood still, answered 4 ms and over 10 ms later: ECONNRESET
+165.014s  pass: and none of them got to her
+166.417s  pass: rooms that are new go to the other, and hers still have their players: {None: True, 0: False, 1: True, 2: False, 3: True, 4: False, 5: True, 6: False, 7: True, 8: False, 9: True, 10: True, 11: False, 12: True, 13: False, 14: True, 15: False, 16: True, 17: True, 18: True, 19: True, 20: True, 21: True, 22: True, 23: True, 24: True, 25: True, 26: True, 27: True, 28: True, 29: True, 30: True, 31: True, 32: True, 33: True, 34: True, 35: True, 36: True, 37: True, 38: True, 39: True, 40: True, 41: True, 42: True, 43: True, 44: True, 45: True, 46: True, 47: True, 48: True, 49: True}
+168.918s  pass: every room is whole, and nobody was cut off: {'second': 142, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 392, 'rate': 29.91397317408244, 'wants': 30, 'silence': 70}
+169.008s  pass: she is still a member: ['mch_19b69b041a279d8b2803', 'mch_3d81a339b84540e4b324']
+169.009s  the first machine hibernates
+169.269s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+252.929s  she stood still for 71.4 s, and her clock is -0.4 s behind the other's
+319.444s  pass: all have dialed: 2400
+319.447s  FAIL: whoever wanted one of hers before is served: 178, not served 89 {'ECONNRESET': 89}, the last -792 ms after they should have been, 0 too late
+319.447s    dialed -9.86 s after she stood still, answered 20 ms and over 24 ms later: ECONNRESET
+319.447s    dialed -9.75 s after she stood still, answered 44 ms and over 57 ms later: ECONNRESET
+319.447s    dialed -1.11 s after she stood still, answered 6 ms and over 8 ms later: ECONNRESET
+319.447s    dialed -1.06 s after she stood still, answered 13 ms and over 27 ms later: ECONNRESET
+319.450s  pass: whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest: 1320, not served 0 {}, the last -33175 ms after they should have been, 0 too late
+319.453s  FAIL: or their kernel had given up: 128, not served 63 {'ECONNRESET': 18, 'ETIMEDOUT': 45}, the last 1474 ms after they should have been, 10 too late
+319.454s    dialed 2.97 s after she stood still, answered None ms and over 136041 ms later: ETIMEDOUT
+319.454s    dialed 2.99 s after she stood still, answered None ms and over 136023 ms later: ETIMEDOUT
+319.454s    dialed 2.89 s after she stood still, answered None ms and over 136122 ms later: ETIMEDOUT
+319.454s    dialed 2.79 s after she stood still, answered None ms and over 136221 ms later: ETIMEDOUT
+319.454s    dialed -0.96 s after she stood still, answered 2 ms and over 3 ms later: ECONNRESET
+319.454s    dialed -0.85 s after she stood still, answered 3 ms and over 6 ms later: ECONNRESET
+319.454s    dialed 2.64 s after she stood still, answered None ms and over 136372 ms later: ETIMEDOUT
+319.454s    dialed 2.54 s after she stood still, answered None ms and over 136474 ms later: ETIMEDOUT
+319.455s  pass: whoever does in the five seconds after it is served within five: 100, not served 0 {}, the last -4739 ms after they should have been, 0 too late
+319.455s  pass: and from then on within one: 674, not served 0 {}, the last -719 ms after they should have been, 0 too late
+321.956s  pass: every room is whole, and nobody was cut off: {'second': 295, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 392, 'rate': 29.97775554609662, 'wants': 30, 'silence': 55}
+322.217s  pass: she is still a member: ['mch_19b69b041a279d8b2803', 'mch_3d81a339b84540e4b324']
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_62e4ea51fa07094da329
+2 failed
+# exit 1. Of 8 processors 1.75 were missing on average, and it was not waited for a quiet host
+
+== python3 e2e/asked.py hibernated 130, c2bbb1e, 12:59, exit 1
+ 25.914s  the arena is mch_98a26a07b5eecf41836a, at 10.64.0.2, rooms by their names at port 7000
+ 26.073s  mch_98a26a07b5eecf41836a is the first of a family at 10.64.0.2
+ 30.783s  pass: every room is whole: {'second': 4, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 151, 'rate': 30.21981324018421, 'wants': 30, 'silence': 85}
+ 37.909s  pass: a division in whole rooms, and no stray is left: {'moved': 160, 'stayed': 160, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 1563.952834}
+ 40.410s  pass: every room is whole: {'second': 14, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 151, 'rate': 30.04412397218639, 'wants': 30, 'silence': 50}
+ 40.410s  a daughter hibernates
+ 40.843s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+185.250s  she stood still for 131.2 s, and her clock is 131.6 s behind the other's
+236.454s  pass: all have dialed: 3600
+236.456s  pass: whoever wants a room of the others is served within two seconds, all the while: 1800, not served 0 {}, the last -936 ms after they should have been, 0 too late
+236.465s  pass: whoever wanted one of hers before is served: 90, not served 0 {}, the last -936 ms after they should have been, 0 too late
+236.466s  pass: whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest: 1321, not served 1310 {'ECONNRESET': 1310}, the last -12763 ms after they should have been, 0 too late
+236.471s    dialed 0.38 s after she stood still, answered 9 ms and over 30425 ms later: ECONNRESET
+236.471s    dialed 0.69 s after she stood still, answered 1 ms and over 30131 ms later: ECONNRESET
+236.472s    dialed 130.09 s after she stood still, answered 2 ms and over 53305 ms later: ECONNRESET
+236.472s    dialed 130.04 s after she stood still, answered 1 ms and over 53356 ms later: ECONNRESET
+236.472s  pass: her clock is too far behind, so whoever does after it is refused at once: 389, not served 389 {'ECONNRESET': 389}, the last -847 ms after they should have been, 0 too late
+236.472s    dialed 131.19 s after she stood still, answered 7 ms and over 87 ms later: ECONNRESET
+236.472s    dialed 131.29 s after she stood still, answered 8 ms and over 15 ms later: ECONNRESET
+236.472s    dialed 169.94 s after she stood still, answered 1 ms and over 3 ms later: ECONNRESET
+236.472s    dialed 170.04 s after she stood still, answered 28 ms and over 30 ms later: ECONNRESET
+236.473s  pass: and none of them got to her
+237.387s  pass: rooms that are new go to the other, and hers still have their players: {None: True, 0: False, 1: True, 2: False, 3: True, 4: False, 5: True, 6: False, 7: True, 8: False, 9: True, 10: True, 11: False, 12: True, 13: False, 14: True, 15: False, 16: True, 17: True, 18: True, 19: True, 20: True, 21: True, 22: True, 23: True, 24: True, 25: True, 26: True, 27: True, 28: True, 29: True, 30: True, 31: True, 32: True, 33: True, 34: True, 35: True, 36: True, 37: True, 38: True, 39: True, 40: True, 41: True, 42: True, 43: True, 44: True, 45: True, 46: True, 47: True, 48: True, 49: True}
+239.887s  pass: every room is whole, and nobody was cut off: {'second': 213, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 151, 'rate': 29.863762087619072, 'wants': 30, 'silence': 82}
+240.069s  pass: she is still a member: ['mch_98a26a07b5eecf41836a', 'mch_b1e2c5cb23c904a2bd07']
+240.070s  the first machine hibernates
+240.376s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+383.767s  she stood still for 131.1 s, and her clock is -0.7 s behind the other's
+450.507s  pass: all have dialed: 3600
+450.509s  FAIL: whoever wanted one of hers before is served: 176, not served 88 {'ECONNRESET': 88}, the last -911 ms after they should have been, 0 too late
+450.509s    dialed -9.79 s after she stood still, answered 14 ms and over 24 ms later: ECONNRESET
+450.509s    dialed -9.69 s after she stood still, answered 2 ms and over 4 ms later: ECONNRESET
+450.509s    dialed -1.14 s after she stood still, answered 7 ms and over 12 ms later: ECONNRESET
+450.509s    dialed -1.04 s after she stood still, answered 5 ms and over 7 ms later: ECONNRESET
+450.510s  pass: whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest: 1320, not served 0 {}, the last -33135 ms after they should have been, 0 too late
+450.512s  FAIL: or their kernel had given up: 1322, not served 1264 {'ECONNRESET': 12, 'ETIMEDOUT': 1251, 'nothing': 1}, the last 1491 ms after they should have been, 11 too late
+450.512s    dialed 62.71 s after she stood still, answered None ms and over 136038 ms later: ETIMEDOUT
+450.512s    dialed 62.76 s after she stood still, answered None ms and over 135989 ms later: ETIMEDOUT
+450.512s    dialed 62.66 s after she stood still, answered None ms and over 136090 ms later: ETIMEDOUT
+450.512s    dialed 62.61 s after she stood still, answered None ms and over 136139 ms later: ETIMEDOUT
+450.512s    dialed -0.98 s after she stood still, answered 18 ms and over 42 ms later: ECONNRESET
+450.512s    dialed -0.89 s after she stood still, answered 10 ms and over 12 ms later: ECONNRESET
+450.512s    dialed 62.26 s after she stood still, answered None ms and over 136491 ms later: ETIMEDOUT
+450.512s    dialed 62.31 s after she stood still, answered None ms and over 136440 ms later: ETIMEDOUT
+450.513s  pass: whoever does in the five seconds after it is served within five: 100, not served 0 {}, the last -4788 ms after they should have been, 0 too late
+450.513s  pass: and from then on within one: 682, not served 0 {}, the last -696 ms after they should have been, 0 too late
+453.018s  pass: every room is whole, and nobody was cut off: {'second': 426, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 151, 'rate': 15.009804674589926, 'wants': 30, 'silence': 199755}
+453.155s  pass: she is still a member: ['mch_98a26a07b5eecf41836a', 'mch_b1e2c5cb23c904a2bd07']
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_fecd7214c64008ddc228
+2 failed
+# exit 1. Of 8 processors 1.47 were missing on average, and it was not waited for a quiet host
+
+== python3 e2e/asked.py hibernated, the daemon of c2bbb1e, 13:19, exit 1
+ 56.720s  the arena is mch_dccbf3b5c430428b9dba, at 10.64.0.2, rooms by their names at port 7000
+ 57.357s  mch_dccbf3b5c430428b9dba is the first of a family at 10.64.0.2
+ 63.084s  pass: every room is whole: {'second': 5, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 1023, 'rate': 26.42606343623541, 'wants': 30, 'silence': 198}
+ 77.188s  pass: a division in whole rooms, and no stray is left: {'moved': 160, 'stayed': 160, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 1379.642767}
+ 79.693s  pass: every room is whole: {'second': 22, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 1023, 'rate': 25.693658318539814, 'wants': 30, 'silence': 173}
+ 79.693s  a daughter hibernates
+ 81.500s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+171.869s  she stood still for 72.9 s, and her clock is 73.5 s behind the other's
+279.172s  pass: all have dialed: 2400
+279.198s  FAIL: whoever wants a room of the others is served within two seconds, all the while: 1200, not served 0 {}, the last 299 ms after they should have been, 7 too late
+279.199s    dialed 0.11 s after she stood still, answered 2226 ms and over 2299 ms later: closed
+279.199s    dialed 0.32 s after she stood still, answered 2084 ms and over 2136 ms later: closed
+279.199s    dialed 0.32 s after she stood still, answered 2084 ms and over 2142 ms later: closed
+279.199s    dialed 0.40 s after she stood still, answered 2051 ms and over 2065 ms later: closed
+279.200s  pass: whoever wanted one of hers before is served: 86, not served 0 {}, the last -33 ms after they should have been, 0 too late
+279.209s  FAIL: whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest: 740, not served 672 {'ECONNRESET': 672}, the last 42213 ms after they should have been, 56 too late
+279.209s    dialed 68.35 s after she stood still, answered 7 ms and over 83840 ms later: closed
+279.209s    dialed 65.85 s after she stood still, answered 4 ms and over 86348 ms later: closed
+279.209s    dialed 65.15 s after she stood still, answered 8 ms and over 87888 ms later: closed
+279.209s    dialed 66.10 s after she stood still, answered 2 ms and over 88953 ms later: closed
+279.209s    dialed 1.75 s after she stood still, answered 7 ms and over 30064 ms later: ECONNRESET
+279.209s    dialed 0.72 s after she stood still, answered 1037 ms and over 31098 ms later: ECONNRESET
+279.209s    dialed 61.50 s after she stood still, answered 6 ms and over 54939 ms later: ECONNRESET
+279.209s    dialed 0.05 s after she stood still, answered 76 ms and over 132264 ms later: ECONNRESET
+279.210s  pass: her clock is too far behind, so whoever does after it is refused at once: 374, not served 374 {'ECONNRESET': 374}, the last -808 ms after they should have been, 0 too late
+279.210s    dialed 72.95 s after she stood still, answered 6 ms and over 86 ms later: ECONNRESET
+279.210s    dialed 73.05 s after she stood still, answered 4 ms and over 13 ms later: ECONNRESET
+279.210s    dialed 110.20 s after she stood still, answered 17 ms and over 20 ms later: ECONNRESET
+279.210s    dialed 110.30 s after she stood still, answered 6 ms and over 7 ms later: ECONNRESET
+279.210s  pass: and none of them got to her
+281.409s  pass: rooms that are new go to the other, and hers still have their players: {None: True, 0: False, 1: True, 2: False, 3: True, 4: False, 5: True, 6: False, 7: True, 8: False, 9: True, 10: True, 11: False, 12: True, 13: False, 14: True, 15: False, 16: True, 17: True, 18: True, 19: True, 20: True, 21: True, 22: True, 23: True, 24: True, 25: True, 26: True, 27: True, 28: True, 29: True, 30: True, 31: True, 32: True, 33: True, 34: True, 35: True, 36: True, 37: True, 38: True, 39: True, 40: True, 41: True, 42: True, 43: True, 44: True, 45: True, 46: True, 47: True, 48: True, 49: True}
+283.911s  pass: every room is whole, and nobody was cut off: {'second': 226, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 1023, 'rate': 29.991981283899975, 'wants': 30, 'silence': 68}
+283.911s  pass: and all of them play again: 113 s after she went on
+284.259s  pass: she is still a member: ['mch_dccbf3b5c430428b9dba', 'mch_326cd974080bf7778470']
+284.259s  the first machine hibernates
+284.583s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+372.469s  she stood still for 75.8 s, and her clock is 2.3 s behind the other's
+447.466s  pass: all have dialed: 2400
+447.467s  pass: whoever wanted one of hers before is served: 89, not served 0 {}, the last -953 ms after they should have been, 0 too late
+447.467s  pass: and refused at once if it was one of the other, who had been left behind: 90, not served 90 {'ECONNRESET': 90}, the last -980 ms after they should have been, 0 too late
+447.468s    dialed -9.91 s after she stood still, answered 8 ms and over 11 ms later: ECONNRESET
+447.468s    dialed -9.81 s after she stood still, answered 2 ms and over 2 ms later: ECONNRESET
+447.468s    dialed -1.11 s after she stood still, answered 1 ms and over 1 ms later: ECONNRESET
+447.468s    dialed -1.01 s after she stood still, answered 2 ms and over 3 ms later: ECONNRESET
+447.469s  pass: whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest: 1320, not served 71 {'ECONNRESET': 71}, the last -33066 ms after they should have been, 0 too late
+447.470s    dialed 64.54 s after she stood still, answered 11220 ms and over 11283 ms later: ECONNRESET
+447.470s    dialed 75.74 s after she stood still, answered 2 ms and over 84 ms later: ECONNRESET
+447.470s    dialed 56.74 s after she stood still, answered 19724 ms and over 19760 ms later: ECONNRESET
+447.470s    dialed 56.84 s after she stood still, answered 19625 ms and over 19661 ms later: ECONNRESET
+447.471s  FAIL: or their kernel had given up: 215, not served 122 {'ECONNRESET': 70, 'ETIMEDOUT': 52}, the last 8394 ms after they should have been, 50 too late
+447.471s    dialed 0.54 s after she stood still, answered 1 ms and over 147127 ms later: ECONNRESET
+447.471s    dialed 0.99 s after she stood still, answered 0 ms and over 146679 ms later: ECONNRESET
+447.471s    dialed 0.94 s after she stood still, answered 1 ms and over 146729 ms later: ECONNRESET
+447.471s    dialed 0.84 s after she stood still, answered 1 ms and over 146830 ms later: ECONNRESET
+447.471s    dialed -0.91 s after she stood still, answered 2 ms and over 2 ms later: ECONNRESET
+447.471s    dialed -0.81 s after she stood still, answered 1 ms and over 2 ms later: ECONNRESET
+447.471s    dialed 3.94 s after she stood still, answered 0 ms and over 147794 ms later: ECONNRESET
+447.471s    dialed 3.84 s after she stood still, answered 1 ms and over 147894 ms later: ECONNRESET
+447.472s  FAIL: whoever does in the five seconds after it is served within five: 100, not served 7 {'ECONNRESET': 7}, the last -4832 ms after they should have been, 0 too late
+447.472s    dialed 75.84 s after she stood still, answered 13 ms and over 43 ms later: ECONNRESET
+447.472s    dialed 75.94 s after she stood still, answered 14 ms and over 38 ms later: ECONNRESET
+447.472s    dialed 76.30 s after she stood still, answered 9 ms and over 31 ms later: ECONNRESET
+447.472s    dialed 76.39 s after she stood still, answered 1 ms and over 8 ms later: ECONNRESET
+447.473s  pass: and from then on within one: 586, not served 0 {}, the last -797 ms after they should have been, 0 too late
+449.973s  pass: every room is whole, and nobody was cut off: {'second': 392, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 1023, 'rate': 30.019130861887845, 'wants': 30, 'silence': 52}
+449.973s  pass: and all of them play again: 79 s after she went on
+450.043s  pass: she is still a member: ['mch_dccbf3b5c430428b9dba', 'mch_326cd974080bf7778470']
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_7c2ec0ca5ffca7b9bb70
+4 failed
+# exit 1. Of 8 processors 1.83 were missing on average, and it was not waited for a quiet host
+
+== python3 e2e/asked.py hibernated, 889471b, 13:34, exit 0
+ 16.570s  the arena is mch_2fd66151033251280111, at 10.64.0.2, rooms by their names at port 7000
+ 16.683s  mch_2fd66151033251280111 is the first of a family at 10.64.0.2
+ 21.385s  pass: every room is whole: {'second': 4, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 51, 'rate': 30.00116131495334, 'wants': 30, 'silence': 42}
+ 24.305s  pass: a division in whole rooms, and no stray is left: {'moved': 160, 'stayed': 160, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 1123.756236}
+ 26.806s  pass: every room is whole: {'second': 10, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 51, 'rate': 29.986872287076416, 'wants': 30, 'silence': 41}
+ 26.806s  a daughter hibernates
+ 27.037s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+111.471s  she stood still for 72.3 s, was away 1484 ms after the beginning of it, and her clock is 72.8 s behind the other's
+168.955s  pass: all have dialed: 2400
+168.958s  pass: whoever wants a room of the others is served within two seconds, all the while, or after she is away: 1200, not served 0 {}, the last -1469 ms after they should have been, 0 too late
+168.960s  pass: whoever wanted one of hers before is served: 90, not served 0 {}, the last -975 ms after they should have been, 0 too late
+168.966s  pass: whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest: 732, not served 653 {'ECONNRESET': 653}, the last -6923 ms after they should have been, 0 too late
+168.966s    dialed 0.65 s after she stood still, answered 1 ms and over 30350 ms later: ECONNRESET
+168.966s    dialed 0.85 s after she stood still, answered 1 ms and over 30151 ms later: ECONNRESET
+168.966s    dialed 0.55 s after she stood still, answered 1 ms and over 107692 ms later: ECONNRESET
+168.966s    dialed 0.45 s after she stood still, answered 1 ms and over 107793 ms later: ECONNRESET
+168.967s  pass: her clock is too far behind, so whoever does after it is refused at once: 378, not served 378 {'ECONNRESET': 378}, the last -789 ms after they should have been, 0 too late
+168.974s    dialed 72.31 s after she stood still, answered 47 ms and over 58 ms later: ECONNRESET
+168.974s    dialed 72.40 s after she stood still, answered 3 ms and over 11 ms later: ECONNRESET
+168.974s    dialed 109.90 s after she stood still, answered 3 ms and over 4 ms later: ECONNRESET
+168.974s    dialed 110.00 s after she stood still, answered 5 ms and over 16 ms later: ECONNRESET
+168.975s  pass: and none of them got to her
+170.475s  pass: rooms that are new go to the other, and hers still have their players: {None: True, 0: False, 1: True, 2: False, 3: True, 4: False, 5: True, 6: False, 7: True, 8: False, 9: True, 10: True, 11: False, 12: True, 13: False, 14: True, 15: False, 16: True, 17: True, 18: True, 19: True, 20: True, 21: True, 22: True, 23: True, 24: True, 25: True, 26: True, 27: True, 28: True, 29: True, 30: True, 31: True, 32: True, 33: True, 34: True, 35: True, 36: True, 37: True, 38: True, 39: True, 40: True, 41: True, 42: True, 43: True, 44: True, 45: True, 46: True, 47: True, 48: True, 49: True}
+172.976s  pass: every room is whole, and nobody was cut off: {'second': 156, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 51, 'rate': 28.008690811160243, 'wants': 30, 'silence': 183}
+172.976s  pass: and all of them play again: 62 s after she went on
+173.163s  pass: she is still a member: ['mch_2fd66151033251280111', 'mch_74356b646552d669b389']
+173.163s  the first machine hibernates
+173.372s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+257.869s  she stood still for 71.6 s, was away 1313 ms after the beginning of it, and her clock is -1.3 s behind the other's
+322.954s  pass: all have dialed: 2400
+322.955s  pass: whoever wanted one of hers before is served: 89, not served 0 {}, the last -396 ms after they should have been, 0 too late
+322.955s  pass: and refused at once if it was one of the other, who had been left behind: 90, not served 90 {'ECONNRESET': 90}, the last -833 ms after they should have been, 0 too late
+322.956s    dialed -9.92 s after she stood still, answered 12 ms and over 20 ms later: ECONNRESET
+322.956s    dialed -9.82 s after she stood still, answered 11 ms and over 17 ms later: ECONNRESET
+322.956s    dialed -1.11 s after she stood still, answered 4 ms and over 4 ms later: ECONNRESET
+322.956s    dialed -1.02 s after she stood still, answered 6 ms and over 11 ms later: ECONNRESET
+322.957s  pass: whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest: 1320, not served 0 {}, the last -32864 ms after they should have been, 0 too late
+322.960s  pass: or their kernel had given up: 132, not served 74 {'ECONNRESET': 18, 'ETIMEDOUT': 56}, the last -4619 ms after they should have been, 0 too late
+322.960s    dialed -0.92 s after she stood still, answered 5 ms and over 7 ms later: ECONNRESET
+322.960s    dialed -0.81 s after she stood still, answered 9 ms and over 11 ms later: ECONNRESET
+322.960s    dialed 3.18 s after she stood still, answered None ms and over 134331 ms later: ETIMEDOUT
+322.960s    dialed 3.08 s after she stood still, answered None ms and over 134431 ms later: ETIMEDOUT
+322.960s  pass: whoever does in the five seconds after it is served within five: 100, not served 0 {}, the last -4881 ms after they should have been, 0 too late
+322.961s  pass: and from then on within one: 669, not served 0 {}, the last -781 ms after they should have been, 0 too late
+325.461s  pass: every room is whole, and nobody was cut off: {'second': 308, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 51, 'rate': 30.000778490201043, 'wants': 30, 'silence': 60}
+325.461s  pass: and all of them play again: 68 s after she went on
+325.572s  pass: she is still a member: ['mch_2fd66151033251280111', 'mch_74356b646552d669b389']
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_764e47d1696641ff799c
+pass
+# exit 0. Of 8 processors 1.54 were missing on average, and it was not waited for a quiet host
+
+== python3 e2e/asked.py hibernated 130, 889471b, 13:39, exit 1
+ 26.635s  the arena is mch_bfc3722b54c9ed922e0f, at 10.64.0.2, rooms by their names at port 7000
+ 26.816s  mch_bfc3722b54c9ed922e0f is the first of a family at 10.64.0.2
+ 31.532s  pass: every room is whole: {'second': 4, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 308, 'rate': 29.854164674481673, 'wants': 30, 'silence': 53}
+ 38.087s  pass: a division in whole rooms, and no stray is left: {'moved': 160, 'stayed': 160, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 1534.953901}
+ 40.592s  pass: every room is whole: {'second': 13, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 308, 'rate': 30.190221879891034, 'wants': 30, 'silence': 117}
+ 40.592s  a daughter hibernates
+ 40.990s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+185.958s  she stood still for 131.4 s, was away 856 ms after the beginning of it, and her clock is 131.9 s behind the other's
+223.993s  pass: all have dialed: 3600
+223.995s  pass: whoever wants a room of the others is served within two seconds, all the while, or after she is away: 1800, not served 0 {}, the last -1452 ms after they should have been, 0 too late
+223.997s  pass: whoever wanted one of hers before is served: 87, not served 0 {}, the last -856 ms after they should have been, 0 too late
+223.998s  FAIL: whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest: 1325, not served 1314 {'ECONNRESET': 1313, 'nothing': 1}, the last -41761 ms after they should have been, 0 too late
+223.998s    dialed 0.42 s after she stood still, answered 10 ms and over 30066 ms later: ECONNRESET
+223.998s    dialed 0.67 s after she stood still, answered 1 ms and over 30277 ms later: ECONNRESET
+223.998s    dialed 101.22 s after she stood still, answered 3 ms and over 53411 ms later: ECONNRESET
+223.998s    dialed 101.35 s after she stood still, answered 7 ms and over 53288 ms later: ECONNRESET
+223.999s  pass: her clock is too far behind, so whoever does after it is refused at once: 388, not served 388 {'ECONNRESET': 388}, the last -765 ms after they should have been, 0 too late
+223.999s    dialed 131.62 s after she stood still, answered 18 ms and over 103 ms later: ECONNRESET
+223.999s    dialed 131.47 s after she stood still, answered 2 ms and over 253 ms later: ECONNRESET
+223.999s    dialed 170.13 s after she stood still, answered 5 ms and over 9 ms later: ECONNRESET
+223.999s    dialed 170.22 s after she stood still, answered 63 ms and over 67 ms later: ECONNRESET
+223.999s  pass: and none of them got to her
+225.110s  pass: rooms that are new go to the other, and hers still have their players: {None: True, 0: False, 1: True, 2: False, 3: True, 4: False, 5: True, 6: False, 7: True, 8: False, 9: True, 10: True, 11: False, 12: True, 13: False, 14: True, 15: False, 16: True, 17: True, 18: True, 19: True, 20: True, 21: True, 22: True, 23: True, 24: True, 25: True, 26: True, 27: True, 28: True, 29: True, 30: True, 31: True, 32: True, 33: True, 34: True, 35: True, 36: True, 37: True, 38: True, 39: True, 40: True, 41: True, 42: True, 43: True, 44: True, 45: True, 46: True, 47: True, 48: True, 49: True}
+227.610s  pass: every room is whole, and nobody was cut off: {'second': 200, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 308, 'rate': 29.99613076290252, 'wants': 30, 'silence': 57}
+227.610s  pass: and all of them play again: 43 s after she went on
+227.916s  pass: she is still a member: ['mch_bfc3722b54c9ed922e0f', 'mch_881f5a8134dbad7f14e7']
+227.917s  the first machine hibernates
+228.270s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+372.695s  she stood still for 131.8 s, was away 1451 ms after the beginning of it, and her clock is -0.2 s behind the other's
+439.237s  pass: all have dialed: 3600
+439.239s  pass: whoever wanted one of hers before is served: 86, not served 0 {}, the last -920 ms after they should have been, 0 too late
+439.239s  pass: and refused at once if it was one of the other, who had been left behind: 85, not served 85 {'ECONNRESET': 85}, the last -842 ms after they should have been, 0 too late
+439.239s    dialed -9.53 s after she stood still, answered 22 ms and over 38 ms later: ECONNRESET
+439.239s    dialed -9.43 s after she stood still, answered 3 ms and over 8 ms later: ECONNRESET
+439.239s    dialed -1.22 s after she stood still, answered 16 ms and over 19 ms later: ECONNRESET
+439.239s    dialed -1.13 s after she stood still, answered 3 ms and over 6 ms later: ECONNRESET
+439.241s  pass: whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest: 1320, not served 0 {}, the last -33024 ms after they should have been, 0 too late
+439.244s  FAIL: or their kernel had given up: 1335, not served 1269 {'ECONNRESET': 11, 'ETIMEDOUT': 1246, 'nothing': 12}, the last -3536 ms after they should have been, 0 too late
+439.245s    dialed -0.98 s after she stood still, answered 2 ms and over 3 ms later: ECONNRESET
+439.245s    dialed -0.88 s after she stood still, answered 4 ms and over 5 ms later: ECONNRESET
+439.245s    dialed 63.12 s after she stood still, answered None ms and over 136416 ms later: ETIMEDOUT
+439.245s    dialed 63.07 s after she stood still, answered None ms and over 136464 ms later: ETIMEDOUT
+439.246s  pass: whoever does in the five seconds after it is served within five: 100, not served 0 {}, the last -4799 ms after they should have been, 0 too late
+439.246s  pass: and from then on within one: 674, not served 0 {}, the last -806 ms after they should have been, 0 too late
+441.747s  pass: every room is whole, and nobody was cut off: {'second': 414, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 308, 'rate': 15.002534513178123, 'wants': 30, 'silence': 199979}
+467.933s  pass: and all of them play again: 97 s after she went on
+468.273s  pass: she is still a member: ['mch_bfc3722b54c9ed922e0f', 'mch_881f5a8134dbad7f14e7']
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_2ff09d35e9d00ac79f9a
+2 failed
+# exit 1. Of 8 processors 1.52 were missing on average, and it was not waited for a quiet host
+
+== python3 e2e/asked.py hibernated 130, 0ea3600, 15:34, exit 0
+ 23.859s  the arena is mch_d5a770c7b86a62d9ea80, at 10.64.0.2, rooms by their names at port 7000
+ 24.147s  mch_d5a770c7b86a62d9ea80 is the first of a family at 10.64.0.2
+ 28.860s  pass: every room is whole: {'second': 4, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 254, 'rate': 28.286604867725877, 'wants': 30, 'silence': 89}
+ 36.322s  pass: a division in whole rooms, and no stray is left: {'moved': 160, 'stayed': 160, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 1942.538584}
+ 38.822s  pass: every room is whole: {'second': 14, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 254, 'rate': 29.785393673218515, 'wants': 30, 'silence': 74}
+ 38.822s  a daughter hibernates
+ 39.501s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+184.373s  she stood still for 131.1 s, was away 851 ms after the beginning of it, and her clock is 131.5 s behind the other's
+222.718s  pass: all have dialed: 3600
+222.721s  pass: whoever wants a room of the others is served within two seconds, all the while, or after she is away: 1800, not served 0 {}, the last -1546 ms after they should have been, 0 too late
+222.722s  pass: whoever wanted one of hers before is served: 89, not served 0 {}, the last -843 ms after they should have been, 0 too late
+222.724s  pass: whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest: 1322, not served 1312 {'ECONNRESET': 1312}, the last -64891 ms after they should have been, 0 too late
+222.724s    dialed 0.38 s after she stood still, answered 3 ms and over 30361 ms later: ECONNRESET
+222.724s    dialed 0.54 s after she stood still, answered 1 ms and over 30210 ms later: ECONNRESET
+222.724s    dialed 113.74 s after she stood still, answered 2 ms and over 17518 ms later: ECONNRESET
+222.724s    dialed 123.93 s after she stood still, answered 1 ms and over 7319 ms later: ECONNRESET
+222.725s  pass: her clock is too far behind, so whoever does after it is refused at once: 389, not served 389 {'ECONNRESET': 389}, the last -981 ms after they should have been, 0 too late
+222.725s    dialed 131.24 s after she stood still, answered 9 ms and over 15 ms later: ECONNRESET
+222.725s    dialed 131.34 s after she stood still, answered 1 ms and over 10 ms later: ECONNRESET
+222.725s    dialed 169.98 s after she stood still, answered 1 ms and over 1 ms later: ECONNRESET
+222.725s    dialed 170.08 s after she stood still, answered 5 ms and over 5 ms later: ECONNRESET
+222.725s  pass: and none of them got to her
+222.946s  pass: rooms that are new go to the other, and hers still have their players: {None: True, 0: False, 1: True, 2: False, 3: True, 4: False, 5: True, 6: False, 7: True, 8: False, 9: True, 10: True, 11: False, 12: True, 13: False, 14: True, 15: False, 16: True, 17: True, 18: True, 19: True, 20: True, 21: True, 22: True, 23: True, 24: True, 25: True, 26: True, 27: True, 28: True, 29: True, 30: True, 31: True, 32: True, 33: True, 34: True, 35: True, 36: True, 37: True, 38: True, 39: True, 40: True, 41: True, 42: True, 43: True, 44: True, 45: True, 46: True, 47: True, 48: True, 49: True}
+225.447s  pass: every room is whole, and nobody was cut off: {'second': 201, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 254, 'rate': 30.028113791509185, 'wants': 30, 'silence': 48}
+225.448s  pass: and all of them play again: 42 s after she went on
+225.570s  pass: she is still a member: ['mch_d5a770c7b86a62d9ea80', 'mch_f62c174e5a5a02467c36']
+225.570s  the first machine hibernates
+225.863s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+367.930s  she stood still for 130.8 s, was away 610 ms after the beginning of it, and her clock is -0.8 s behind the other's
+435.190s  pass: all have dialed: 3600
+435.191s  pass: whoever wanted one of hers before is served: 89, not served 0 {}, the last -977 ms after they should have been, 0 too late
+435.191s  pass: and refused at once if it was one of the other, who had been left behind: 90, not served 90 {'ECONNRESET': 90}, the last -981 ms after they should have been, 0 too late
+435.191s    dialed -9.94 s after she stood still, answered 12 ms and over 17 ms later: ECONNRESET
+435.191s    dialed -9.84 s after she stood still, answered 3 ms and over 5 ms later: ECONNRESET
+435.191s    dialed -1.14 s after she stood still, answered 4 ms and over 6 ms later: ECONNRESET
+435.191s    dialed -1.03 s after she stood still, answered 9 ms and over 10 ms later: ECONNRESET
+435.193s  pass: whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest: 1320, not served 0 {}, the last -33014 ms after they should have been, 0 too late
+435.194s  pass: or their kernel had given up: 1317, not served 1259 {'ECONNRESET': 14, 'ETIMEDOUT': 1245}, the last -3560 ms after they should have been, 0 too late
+435.195s    dialed -0.94 s after she stood still, answered 9 ms and over 11 ms later: ECONNRESET
+435.195s    dialed -0.84 s after she stood still, answered 16 ms and over 16 ms later: ECONNRESET
+435.195s    dialed 62.26 s after she stood still, answered None ms and over 136391 ms later: ETIMEDOUT
+435.195s    dialed 62.21 s after she stood still, answered None ms and over 136440 ms later: ETIMEDOUT
+435.196s  pass: whoever does in the five seconds after it is served within five: 100, not served 0 {}, the last -4957 ms after they should have been, 0 too late
+435.196s  pass: and from then on within one: 684, not served 0 {}, the last -916 ms after they should have been, 0 too late
+437.696s  pass: every room is whole, and nobody was cut off: {'second': 413, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 254, 'rate': 15.010250470025479, 'wants': 30, 'silence': 200191}
+486.394s  pass: and all of them play again: 119 s after she went on
+486.513s  pass: she is still a member: ['mch_d5a770c7b86a62d9ea80', 'mch_f62c174e5a5a02467c36']
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_530b70bd9072fec24f5b
+pass
+# exit 0. Of 8 processors 1.00 were missing on average, and it was not waited for a quiet host
+
+== python3 e2e/asked.py hibernated, 0ea3600, 15:42, exit 0
+ 21.471s  the arena is mch_2a56cca0a053e0002690, at 10.64.0.2, rooms by their names at port 7000
+ 21.618s  mch_2a56cca0a053e0002690 is the first of a family at 10.64.0.2
+ 26.323s  pass: every room is whole: {'second': 4, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 92, 'rate': 30.62540695040756, 'wants': 30, 'silence': 61}
+ 30.781s  pass: a division in whole rooms, and no stray is left: {'moved': 160, 'stayed': 160, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 1099.885462}
+ 33.281s  pass: every room is whole: {'second': 11, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 92, 'rate': 30.01454228585383, 'wants': 30, 'silence': 64}
+ 33.281s  a daughter hibernates
+ 33.662s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+117.265s  she stood still for 70.7 s, was away 543 ms after the beginning of it, and her clock is 71.0 s behind the other's
+174.458s  pass: all have dialed: 2400
+174.459s  pass: whoever wants a room of the others is served within two seconds, all the while, or after she is away: 1200, not served 0 {}, the last -1181 ms after they should have been, 0 too late
+174.460s  pass: whoever wanted one of hers before is served: 89, not served 0 {}, the last -896 ms after they should have been, 0 too late
+174.461s  pass: whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest: 717, not served 655 {'ECONNRESET': 655}, the last -7255 ms after they should have been, 0 too late
+174.461s    dialed 0.37 s after she stood still, answered 2 ms and over 30061 ms later: ECONNRESET
+174.461s    dialed 0.82 s after she stood still, answered 0 ms and over 30092 ms later: ECONNRESET
+174.461s    dialed 54.42 s after she stood still, answered 1 ms and over 16387 ms later: ECONNRESET
+174.461s    dialed 56.27 s after she stood still, answered 1 ms and over 14537 ms later: ECONNRESET
+174.462s  pass: her clock is too far behind, so whoever does after it is refused at once: 394, not served 394 {'ECONNRESET': 394}, the last -990 ms after they should have been, 0 too late
+174.462s    dialed 70.77 s after she stood still, answered 30 ms and over 41 ms later: ECONNRESET
+174.462s    dialed 70.87 s after she stood still, answered 3 ms and over 14 ms later: ECONNRESET
+174.462s    dialed 109.97 s after she stood still, answered 1 ms and over 1 ms later: ECONNRESET
+174.462s    dialed 110.07 s after she stood still, answered 2 ms and over 2 ms later: ECONNRESET
+174.462s  pass: and none of them got to her
+174.640s  pass: rooms that are new go to the other, and hers still have their players: {None: True, 0: False, 1: True, 2: False, 3: True, 4: False, 5: True, 6: False, 7: True, 8: False, 9: True, 10: True, 11: False, 12: True, 13: False, 14: True, 15: False, 16: True, 17: True, 18: True, 19: True, 20: True, 21: True, 22: True, 23: True, 24: True, 25: True, 26: True, 27: True, 28: True, 29: True, 30: True, 31: True, 32: True, 33: True, 34: True, 35: True, 36: True, 37: True, 38: True, 39: True, 40: True, 41: True, 42: True, 43: True, 44: True, 45: True, 46: True, 47: True, 48: True, 49: True}
+177.140s  pass: every room is whole, and nobody was cut off: {'second': 155, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 92, 'rate': 30.105403375846265, 'wants': 30, 'silence': 43}
+177.140s  pass: and all of them play again: 60 s after she went on
+177.203s  pass: she is still a member: ['mch_2a56cca0a053e0002690', 'mch_f13eb7176e7b171abaeb']
+177.203s  the first machine hibernates
+177.297s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+258.919s  she stood still for 70.5 s, was away 288 ms after the beginning of it, and her clock is -0.6 s behind the other's
+323.282s  pass: all have dialed: 2400
+323.283s  pass: whoever wanted one of hers before is served: 90, not served 0 {}, the last -978 ms after they should have been, 0 too late
+323.283s  pass: and refused at once if it was one of the other, who had been left behind: 90, not served 90 {'ECONNRESET': 90}, the last -987 ms after they should have been, 0 too late
+323.283s    dialed -9.95 s after she stood still, answered 10 ms and over 13 ms later: ECONNRESET
+323.283s    dialed -9.85 s after she stood still, answered 2 ms and over 4 ms later: ECONNRESET
+323.283s    dialed -1.15 s after she stood still, answered 0 ms and over 3 ms later: ECONNRESET
+323.283s    dialed -1.05 s after she stood still, answered 1 ms and over 2 ms later: ECONNRESET
+323.285s  pass: whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest: 1320, not served 0 {}, the last -33307 ms after they should have been, 0 too late
+323.286s  pass: or their kernel had given up: 109, not served 51 {'ECONNRESET': 10, 'ETIMEDOUT': 41}, the last -5541 ms after they should have been, 0 too late
+323.286s    dialed -0.95 s after she stood still, answered 1 ms and over 1 ms later: ECONNRESET
+323.286s    dialed -0.85 s after she stood still, answered 1 ms and over 1 ms later: ECONNRESET
+323.286s    dialed 1.65 s after she stood still, answered None ms and over 133810 ms later: ETIMEDOUT
+323.286s    dialed 1.55 s after she stood still, answered None ms and over 133911 ms later: ETIMEDOUT
+323.286s  pass: whoever does in the five seconds after it is served within five: 100, not served 0 {}, the last -4869 ms after they should have been, 0 too late
+323.287s  pass: and from then on within one: 691, not served 0 {}, the last -896 ms after they should have been, 0 too late
+325.787s  pass: every room is whole, and nobody was cut off: {'second': 304, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 92, 'rate': 30.177547027301586, 'wants': 30, 'silence': 39}
+325.787s  pass: and all of them play again: 68 s after she went on
+325.824s  pass: she is still a member: ['mch_2a56cca0a053e0002690', 'mch_f13eb7176e7b171abaeb']
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_0eae7c24a937783c9ac2
+pass
+# exit 0. Of 8 processors 0.61 were missing on average, and it was not waited for a quiet host
