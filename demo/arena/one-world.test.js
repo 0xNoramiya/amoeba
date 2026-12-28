@@ -28,7 +28,14 @@ test('players of two machines play in one world, also after the call between the
     for (const it of [from, to]) { calls.add(it); it.on('error', () => {}); it.on('close', () => { from.destroy(); to.destroy(); calls.delete(it); }); }
     from.pipe(to).pipe(from);
   }).listen(0, '127.0.0.1');
-  await once(between, 'listening');
+  // The players of the second machine come from an address of their own. A player is known by address and port, and two who
+  // dial different ports from one address may get the same port. In a family all dial the same.
+  const front = createServer((from) => {
+    const to = connect({ port: b, host: '127.0.0.1', localAddress: '127.0.0.2' });
+    for (const [it, its] of [[from, to], [to, from]]) { it.setNoDelay(); it.on('error', () => {}); it.on('close', () => its.destroy()); }
+    from.pipe(to).pipe(from);
+  }).listen(0, '127.0.0.1');
+  await Promise.all([once(between, 'listening'), once(front, 'listening')]);
   const born = join(dir, 'born');
   writeFileSync(born, JSON.stringify({ family: '127.0.0.1', generation: 1, first: `127.0.0.1:${between.address().port}` }));
   const start = async (port, word) => {
@@ -40,7 +47,7 @@ test('players of two machines play in one world, also after the call between the
   try {
     const told = new Map(), gone = [];
     const player = async (port) => {
-      const socket = new WebSocket(`ws://127.0.0.1:${port}/`), me = { socket, port, ticks: 0, last: 0 };
+      const socket = new WebSocket(`ws://127.0.0.1:${port === b ? front.address().port : port}/`), me = { socket, port, ticks: 0, last: 0 };
       socket.binaryType = 'arraybuffer';
       socket.onmessage = ({ data }) => {
         if (typeof data === 'string') { const { you, gone: names } = JSON.parse(data); if (you) me.name = you; if (names) gone.push([port, ...names]); return; }
@@ -90,6 +97,7 @@ test('players of two machines play in one world, also after the call between the
   } finally {
     for (const it of machines) it.kill();
     between.close();
+    front.close();
     for (const it of calls) it.destroy();
   }
 });
