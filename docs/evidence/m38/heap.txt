@@ -1,0 +1,236 @@
+# HEAP=768 or 384 python3 e2e/minecraft.py ports 6 1200, through e2e/quiet.py 0.96. 28 December 2026, 11:29 to 12:34 UTC, on amoeba-2, 16 processors, virtax 0.1.24, v0.4.0 (1c94634).
+# In this order: 1-768 1-384 2-384 2-768 3-768 3-384. A run began when virtax had just written a point of 3 GB at 500 MB a second or more.
+
+== the starts
+11:29:01 1-768 at 1c94634: did not begin, the disk is slow: 422 MB/s
+11:38:22 1-768 at 1c94634: exit 0 # exit 0. Of 16 processors 0.00 were missing on average, 0.01 over the worst minute. 0.96 may be
+11:44:51 1-384 at 1c94634: exit 1 # exit 1. Of 16 processors 0.00 were missing on average, 0.01 over the worst minute. 0.96 may be
+11:53:16 2-384 at 1c94634: exit 0 # exit 0. Of 16 processors 0.02 were missing on average, 0.05 over the worst minute. 0.96 may be
+12:01:37 2-768 at 1c94634: exit 0 # exit 0. Of 16 processors 0.00 were missing on average, 0.01 over the worst minute. 0.96 may be
+12:02:48 3-768 at 1c94634: did not begin, the disk is slow: 478 MB/s
+12:11:14 3-768 at 1c94634: exit 0 # exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+12:12:19 3-384 at 1c94634: did not begin, the disk is slow: 475 MB/s
+12:13:46 3-384 at 1c94634: did not begin, the disk is slow: 483 MB/s
+12:34:16 3-384 at 1c94634: exit 137 # 12:15:32 UTC, 12 of 16 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+
+== 1-768
+# 11:30:48 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 90.574s  4 Minecraft 26.1 in mch_99c4f76fff676a041035, at 10.64.0.2
+105.896s  mch_99c4f76fff676a041035 is the first of a family at 10.64.0.2
+139.242s  they have made the ticks they owed from their start after 21 s, at most: {'two': 27.7, 'one': 26.3, 'three': 26.1, 'four': 24.8}
+229.476s  1200 cows in each world: 7.0 ticks a second
+229.476s  pass: one machine is too slow for its four worlds: 7.0
+244.489s  pass: one machine: everybody plays on, and hears their own world and no other: {'one': [6], 'two': [6], 'three': [6], 'four': [6]}
+244.489s  ticks a second: one 8, two 7.1, three 8, four 7.5
+246.040s  pass: one machine: a new block is there for everybody in its world: {'one': {'at': [9, -60, -9], 'block': 'diamond_block', 'seen': 6}, 'two': {'at': [-2, -60, -5], 'block': 'diamond_block', 'seen': 6}, 'three': {'at': [6, -60, -2], 'block': 'diamond_block', 'seen': 6}, 'four': {'at': [-1, -60, 4], 'block': 'diamond_block', 'seen': 6}}
+246.641s  memory in use: 2756 MiB, of it 2320 are the four Java programs', which may have 768 each as their heap
+276.600s  pass: two worlds go and two stay, and no stray is left: {'moved': 12, 'stayed': 12, 'strays_left': 0, 'remarks': []}
+276.600s  ms: estimated 75, searched 19138, forgotten 0, written ahead 7734, listed 321, gate 0, capture 3, point ready 81, disks 2, placed 2, running 1186, born 44, admit 0, open 6, told 385, reap 744, release 95 | gate shut 1319
+279.618s  the longest any player heard nothing, ms: one 4023, two 1944, three 4683, four 6268
+307.368s  more than 20 ticks a second for 3 s after the division, at most: {}
+307.832s  pass: a second in either machine is a second: {'mch_99c4f76fff676a041035': 1.0, 'mch_5fff7e3b1e12a9a554d3': 1.0}
+308.004s  given up on in mch_99c4f76fff676a041035: {'one': [('2495ms', '49'), ('3924ms', '78'), ('40502ms', '810'), ('24684ms', '493'), ('51390ms', '1027')], 'two': [('2492ms', '49'), ('3559ms', '71'), ('45764ms', '915'), ('28930ms', '578'), ('30852ms', '617')], 'three': [('2606ms', '52'), ('3944ms', '78'), ('41912ms', '838'), ('24257ms', '485'), ('51294ms', '1025')], 'four': [('3712ms', '74'), ('3561ms', '71'), ('41343ms', '826'), ('26685ms', '533'), ('38621ms', '772')]}
+308.166s  given up on in mch_5fff7e3b1e12a9a554d3: {'one': [('2495ms', '49'), ('3924ms', '78'), ('40502ms', '810'), ('24684ms', '493'), ('45217ms', '904')], 'two': [('2492ms', '49'), ('3559ms', '71'), ('45764ms', '915'), ('28930ms', '578'), ('44940ms', '898')], 'three': [('2606ms', '52'), ('3944ms', '78'), ('41912ms', '838'), ('24257ms', '485'), ('35845ms', '716')], 'four': [('3712ms', '74'), ('3561ms', '71'), ('41343ms', '826'), ('26685ms', '533'), ('49172ms', '983')]}
+318.610s  while it is searched, 19.2 s: ticks a second one 7.2, two 6.2, three 6.6, four 6.7. The longest any player heard nothing: 805 ms
+318.610s  while it is written down, 7.7 s: ticks a second one 0.7, two 0.8, three 0.7, four 2.1. The longest any player heard nothing: 6268 ms
+318.610s  from then until the gate is open, 1.6 s: ticks a second one 0.7, two 0.8, three 0.7, four 1.0. The longest any player heard nothing: 3068 ms
+318.611s  0 to 10 s after it, 10.0 s: ticks a second one 0.7, two 0.8, three 0.7, four 1.0. The longest any player heard nothing: 3475 ms
+318.611s  10 to 20 s after it, 10.0 s: ticks a second one 0.8, two 4.2, three 1.1, four 2.8. The longest any player heard nothing: 3058 ms
+318.611s  20 to 30 s after it, 10.0 s: ticks a second one 7.9, two 8.3, three 7.7, four 7.3. The longest any player heard nothing: 592 ms
+318.612s  30 to 40 s after it, 10.0 s: ticks a second one 15.6, two 17.6, three 17.6, four 12.4. The longest any player heard nothing: 3514 ms
+318.629s  pass: nobody was cut off: {'one': 0, 'two': 0, 'three': 0, 'four': 0}
+330.641s  pass: two machines, while the copies nobody is in still go on: everybody plays on, and hears their own world and no other: {'one': [6], 'two': [6], 'three': [6], 'four': [6]}
+330.641s  ticks a second: one 22.4, two 21.8, three 20.3, four 24.1
+330.641s  ticks a second: 22.1
+355.777s  pass: the game has stopped the worlds nobody is in: 4
+449.851s  pass: two machines: everybody plays on, and hears their own world and no other: {'one': [6], 'two': [6], 'three': [6], 'four': [6]}
+449.851s  ticks a second: one 20.3, two 20, three 20.3, four 20
+450.442s  pass: two machines: a new block is there for everybody in its world: {'one': {'at': [10, -60, -9], 'block': 'gold_block', 'seen': 6}, 'two': {'at': [-1, -60, -5], 'block': 'gold_block', 'seen': 6}, 'three': {'at': [7, -60, -2], 'block': 'gold_block', 'seen': 6}, 'four': {'at': [0, -60, 4], 'block': 'gold_block', 'seen': 6}}
+450.442s  pass: it is another place than before
+450.593s  pass: each world has its players in one machine, and each machine some: {'one': ['mch_99c4f76fff676a041035'], 'two': ['mch_5fff7e3b1e12a9a554d3'], 'three': ['mch_99c4f76fff676a041035'], 'four': ['mch_5fff7e3b1e12a9a554d3']}
+450.714s  pass: in the other machine the copy of one has lost all of them, and here nobody has left: [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+450.820s  pass: in the other machine the copy of two has lost all of them, and here nobody has left: [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+450.989s  pass: in the other machine the copy of three has lost all of them, and here nobody has left: [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+451.073s  pass: in the other machine the copy of four has lost all of them, and here nobody has left: [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+451.073s  ticks a second: 7.7 in one machine, 20.1 in two
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.01 over the worst minute. 0.96 may be
+
+== 1-384
+# 11:39:47 UTC, 12 of 16 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+ 83.014s  4 Minecraft 26.1 in mch_34aca0b8c9bc1f830c9e, at 10.64.0.2
+100.388s  mch_34aca0b8c9bc1f830c9e is the first of a family at 10.64.0.2
+131.709s  they have made the ticks they owed from their start after 19 s, at most: {'one': 25, 'two': 26.5, 'three': 25, 'four': 24}
+221.903s  1200 cows in each world: 6.6 ticks a second
+221.903s  pass: one machine is too slow for its four worlds: 6.6
+236.914s  pass: one machine: everybody plays on, and hears their own world and no other: {'one': [6], 'two': [6], 'three': [6], 'four': [6]}
+236.914s  ticks a second: one 6.7, two 7, three 7.8, four 5.6
+238.731s  pass: one machine: a new block is there for everybody in its world: {'one': {'at': [1, -60, -11], 'block': 'diamond_block', 'seen': 6}, 'two': {'at': [-3, -60, -8], 'block': 'diamond_block', 'seen': 6}, 'three': {'at': [-1, -60, -11], 'block': 'diamond_block', 'seen': 6}, 'four': {'at': [0, -60, -13], 'block': 'diamond_block', 'seen': 6}}
+239.208s  memory in use: 2609 MiB, of it 2167 are the four Java programs', which may have 384 each as their heap
+260.212s  pass: two worlds go and two stay, and no stray is left: {'moved': 12, 'stayed': 12, 'strays_left': 0, 'remarks': []}
+260.212s  ms: estimated 105, searched 11306, forgotten 0, written ahead 6340, listed 329, gate 0, capture 3, point ready 84, disks 3, placed 2, running 1206, born 96, admit 0, open 5, told 395, reap 711, release 126 | gate shut 1394
+263.227s  the longest any player heard nothing, ms: one 2887, two 4117, three 1933, four 3052
+290.508s  more than 20 ticks a second for 3 s after the division, at most: {}
+291.797s  pass: a second in either machine is a second: {'mch_34aca0b8c9bc1f830c9e': 1.0, 'mch_60ce59abd4e7616cefb7': 1.0}
+292.297s  given up on in mch_34aca0b8c9bc1f830c9e: {'one': [('2944ms', '58'), ('4815ms', '96'), ('48753ms', '975'), ('32503ms', '650')], 'two': [('2056ms', '41'), ('2021ms', '40'), ('5371ms', '107'), ('44780ms', '895'), ('30373ms', '607'), ('19538ms', '390')], 'three': [('2617ms', '52'), ('3411ms', '68'), ('45116ms', '902'), ('25223ms', '504')], 'four': [('2028ms', '40'), ('3629ms', '72'), ('4904ms', '98'), ('52727ms', '1054'), ('57653ms', '1153')]}
+292.807s  given up on in mch_60ce59abd4e7616cefb7: {'one': [('2944ms', '58'), ('4815ms', '96'), ('48753ms', '975'), ('32503ms', '650'), ('19065ms', '381')], 'two': [('2056ms', '41'), ('2021ms', '40'), ('5371ms', '107'), ('44780ms', '895'), ('30373ms', '607')], 'three': [('2617ms', '52'), ('3411ms', '68'), ('45116ms', '902'), ('25223ms', '504'), ('24850ms', '497')], 'four': [('2028ms', '40'), ('3629ms', '72'), ('4904ms', '98'), ('52727ms', '1054')]}
+302.219s  cut off in four, the first 54 s after the order: ['four_0: read ECONNRESET', 'four_2: read ECONNRESET', 'four_3: read ECONNRESET', 'four_5: read ECONNRESET', 'four_4: read ECONNRESET', 'four_1: read ECONNRESET']
+302.304s    its server in mch_34aca0b8c9bc1f830c9e: ['[11:44:13] [Server thread/INFO]: four_0 lost connection: Disconnected', '[11:44:17] [Server thread/INFO]: four_1 lost connection: Disconnected', '[11:44:17] [Server thread/INFO]: four_2 lost connection: Disconnected', '[11:44:18] [Server thread/INFO]: four_3 lost connection: Disconnected', '[11:44:18] [Server thread/INFO]: four_4 lost connection: Disconnected', '[11:44:18] [Server thread/INFO]: four_5 lost connection: Disconnected']
+302.455s    its server in mch_60ce59abd4e7616cefb7: ['[11:44:26] [Server Watchdog/ERROR]: A single server tick took 60.00 seconds (should be max 0.05)', '[11:44:26] [Server Watchdog/ERROR]: Considering it to be crashed, server will forcibly shutdown.']
+302.456s  while it is searched, 11.4 s: ticks a second one 4.3, two 5.1, three 6.0, four 4.4. The longest any player heard nothing: 436 ms
+302.456s  while it is written down, 6.3 s: ticks a second one 0.9, two 0.9, three 0.9, four 0.8. The longest any player heard nothing: 3052 ms
+302.456s  from then until the gate is open, 1.7 s: ticks a second one 0.9, two 0.9, three 0.9, four 0.8. The longest any player heard nothing: 2887 ms
+302.456s  0 to 10 s after it, 10.0 s: ticks a second one 0.9, two 0.9, three 0.9, four 0.8. The longest any player heard nothing: 4117 ms
+302.457s  10 to 20 s after it, 10.0 s: ticks a second one 2.9, two 3.6, three 2.6, four 2.5. The longest any player heard nothing: 3159 ms
+302.457s  20 to 30 s after it, 10.0 s: ticks a second one 3.3, two 4.8, three 3.1, four 0.0. The longest any player heard nothing: 10409 ms
+302.457s  30 to 40 s after it, 10.0 s: ticks a second one 3.9, two 3.8, three 4.5, four 0.0. The longest any player heard nothing: 10871 ms
+302.469s  FAIL: nobody was cut off: {'one': 0, 'two': 0, 'three': 0, 'four': 6}
+1 failed
+# exit 1. Of 16 processors 0.00 were missing on average, 0.01 over the worst minute. 0.96 may be
+
+== 2-384
+# 11:46:15 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 90.895s  4 Minecraft 26.1 in mch_5bd0a6fbc5ded9633b5a, at 10.64.0.2
+105.172s  mch_5bd0a6fbc5ded9633b5a is the first of a family at 10.64.0.2
+139.534s  they have made the ticks they owed from their start after 22 s, at most: {'four': 26.8, 'one': 25.2, 'two': 25.9, 'three': 25.1}
+229.908s  1200 cows in each world: 6.9 ticks a second
+229.908s  pass: one machine is too slow for its four worlds: 6.9
+244.918s  pass: one machine: everybody plays on, and hears their own world and no other: {'one': [6], 'two': [6], 'three': [6], 'four': [6]}
+244.918s  ticks a second: one 7.1, two 6.4, three 6.4, four 6.6
+246.643s  pass: one machine: a new block is there for everybody in its world: {'one': {'at': [0, -60, 5], 'block': 'diamond_block', 'seen': 6}, 'two': {'at': [8, -60, -2], 'block': 'diamond_block', 'seen': 6}, 'three': {'at': [-2, -60, -7], 'block': 'diamond_block', 'seen': 6}, 'four': {'at': [-3, -60, -4], 'block': 'diamond_block', 'seen': 6}}
+247.227s  memory in use: 2564 MiB, of it 2126 are the four Java programs', which may have 384 each as their heap
+270.156s  pass: two worlds go and two stay, and no stray is left: {'moved': 12, 'stayed': 12, 'strays_left': 0, 'remarks': []}
+270.156s  ms: estimated 97, searched 12740, forgotten 0, written ahead 6957, listed 331, gate 0, capture 3, point ready 95, disks 3, placed 3, running 1328, born 21, admit 0, open 4, told 375, reap 702, release 109 | gate shut 1452
+273.174s  the longest any player heard nothing, ms: one 4998, two 4190, three 4344, four 4645
+300.477s  more than 20 ticks a second for 3 s after the division, at most: {}
+301.475s  pass: a second in either machine is a second: {'mch_5bd0a6fbc5ded9633b5a': 1.0, 'mch_99c41e9f14dbcef09c26': 1.0}
+301.949s  given up on in mch_5bd0a6fbc5ded9633b5a: {'one': [('2072ms', '41'), ('3400ms', '68'), ('43655ms', '873'), ('27034ms', '540')], 'two': [('2432ms', '48'), ('5744ms', '114'), ('47574ms', '951'), ('35408ms', '708'), ('11298ms', '225')], 'three': [('3168ms', '63'), ('3649ms', '72'), ('48961ms', '979'), ('33880ms', '677')], 'four': [('3167ms', '63'), ('4914ms', '98'), ('44994ms', '899'), ('31406ms', '628'), ('19616ms', '392')]}
+302.409s  given up on in mch_99c41e9f14dbcef09c26: {'one': [('2072ms', '41'), ('3400ms', '68'), ('43655ms', '873'), ('27034ms', '540'), ('37741ms', '754')], 'two': [('2432ms', '48'), ('5744ms', '114'), ('47574ms', '951'), ('35408ms', '708')], 'three': [('3168ms', '63'), ('3649ms', '72'), ('48961ms', '979'), ('33880ms', '677'), ('11854ms', '237'), ('2275ms', '45')], 'four': [('3167ms', '63'), ('4914ms', '98'), ('44994ms', '899'), ('31406ms', '628')]}
+312.161s  while it is searched, 12.8 s: ticks a second one 5.5, two 4.4, three 4.7, four 5.2. The longest any player heard nothing: 833 ms
+312.161s  while it is written down, 7.0 s: ticks a second one 0.8, two 0.9, three 1.0, four 0.9. The longest any player heard nothing: 4998 ms
+312.161s  from then until the gate is open, 1.8 s: ticks a second one 0.8, two 0.9, three 1.0, four 0.9. The longest any player heard nothing: 4018 ms
+312.161s  0 to 10 s after it, 10.0 s: ticks a second one 0.8, two 1.0, three 1.2, four 0.9. The longest any player heard nothing: 4645 ms
+312.161s  10 to 20 s after it, 10.0 s: ticks a second one 2.9, two 5.0, three 2.7, four 4.9. The longest any player heard nothing: 505 ms
+312.162s  20 to 30 s after it, 10.0 s: ticks a second one 3.9, two 3.7, three 3.4, four 3.7. The longest any player heard nothing: 544 ms
+312.162s  30 to 40 s after it, 10.0 s: ticks a second one 5.5, two 4.7, three 3.6, four 4.5. The longest any player heard nothing: 1252 ms
+312.174s  pass: nobody was cut off: {'one': 0, 'two': 0, 'three': 0, 'four': 0}
+324.188s  pass: two machines, while the copies nobody is in still go on: everybody plays on, and hears their own world and no other: {'one': [6], 'two': [6], 'three': [6], 'four': [6]}
+324.188s  ticks a second: one 17, two 6.2, three 11, four 10
+324.188s  ticks a second: 11.1
+347.508s  pass: the game has stopped the worlds nobody is in: 4
+417.186s  pass: two machines: everybody plays on, and hears their own world and no other: {'one': [6], 'two': [6], 'three': [6], 'four': [6]}
+417.186s  ticks a second: one 20.1, two 20.1, three 20, four 20
+417.980s  pass: two machines: a new block is there for everybody in its world: {'one': {'at': [1, -60, 5], 'block': 'gold_block', 'seen': 6}, 'two': {'at': [9, -60, -2], 'block': 'gold_block', 'seen': 6}, 'three': {'at': [-1, -60, -7], 'block': 'gold_block', 'seen': 6}, 'four': {'at': [-2, -60, -4], 'block': 'gold_block', 'seen': 6}}
+417.980s  pass: it is another place than before
+418.161s  pass: each world has its players in one machine, and each machine some: {'one': ['mch_5bd0a6fbc5ded9633b5a'], 'two': ['mch_99c41e9f14dbcef09c26'], 'three': ['mch_5bd0a6fbc5ded9633b5a'], 'four': ['mch_99c41e9f14dbcef09c26']}
+418.333s  pass: in the other machine the copy of one has lost all of them, and here nobody has left: [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+418.433s  pass: in the other machine the copy of two has lost all of them, and here nobody has left: [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+418.526s  pass: in the other machine the copy of three has lost all of them, and here nobody has left: [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+418.632s  pass: in the other machine the copy of four has lost all of them, and here nobody has left: [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+418.632s  ticks a second: 6.6 in one machine, 20.1 in two
+pass
+# exit 0. Of 16 processors 0.02 were missing on average, 0.05 over the worst minute. 0.96 may be
+
+== 2-768
+# 11:54:39 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 90.984s  4 Minecraft 26.1 in mch_c70ea2ac5d0cc498673d, at 10.64.0.2
+105.302s  mch_c70ea2ac5d0cc498673d is the first of a family at 10.64.0.2
+143.729s  they have made the ticks they owed from their start after 26 s, at most: {'three': 29.7, 'two': 22.6, 'four': 27.6, 'one': 24.9}
+234.042s  1200 cows in each world: 7.0 ticks a second
+234.043s  pass: one machine is too slow for its four worlds: 7.0
+249.054s  pass: one machine: everybody plays on, and hears their own world and no other: {'one': [6], 'two': [6], 'three': [6], 'four': [6]}
+249.054s  ticks a second: one 6.4, two 9.2, three 7.3, four 6.9
+251.476s  pass: one machine: a new block is there for everybody in its world: {'one': {'at': [-3, -60, 3], 'block': 'diamond_block', 'seen': 6}, 'two': {'at': [8, -60, 5], 'block': 'diamond_block', 'seen': 6}, 'three': {'at': [-7, -60, 2], 'block': 'diamond_block', 'seen': 6}, 'four': {'at': [8, -60, 7], 'block': 'diamond_block', 'seen': 6}}
+252.026s  memory in use: 2789 MiB, of it 2345 are the four Java programs', which may have 768 each as their heap
+281.614s  pass: two worlds go and two stay, and no stray is left: {'moved': 12, 'stayed': 12, 'strays_left': 0, 'remarks': []}
+281.614s  ms: estimated 95, searched 18717, forgotten 0, written ahead 7505, listed 321, gate 0, capture 3, point ready 103, disks 2, placed 2, running 1334, born 13, admit 0, open 12, told 512, reap 713, release 115 | gate shut 1459
+284.639s  the longest any player heard nothing, ms: one 5728, two 5803, three 2066, four 5783
+312.558s  more than 20 ticks a second for 3 s after the division, at most: {}
+313.367s  pass: a second in either machine is a second: {'mch_c70ea2ac5d0cc498673d': 1.0, 'mch_e60b4759eec6d0bb4509': 0.999}
+313.596s  given up on in mch_c70ea2ac5d0cc498673d: {'one': [('2075ms', '41'), ('6658ms', '133'), ('3034ms', '60'), ('44822ms', '896'), ('30315ms', '606')], 'two': [('2638ms', '52'), ('4711ms', '94'), ('39419ms', '788'), ('21021ms', '420'), ('44703ms', '894')], 'three': [('2293ms', '45'), ('4499ms', '89'), ('43120ms', '862'), ('27139ms', '542')], 'four': [('2729ms', '54'), ('3806ms', '76'), ('47528ms', '950'), ('30618ms', '612'), ('25617ms', '512')]}
+313.883s  given up on in mch_e60b4759eec6d0bb4509: {'one': [('2075ms', '41'), ('6658ms', '133'), ('3034ms', '60'), ('44822ms', '896'), ('30315ms', '606'), ('40651ms', '813')], 'two': [('2638ms', '52'), ('4711ms', '94'), ('39419ms', '788'), ('21021ms', '420'), ('45428ms', '908')], 'three': [('2293ms', '45'), ('4499ms', '89'), ('43120ms', '862'), ('27139ms', '542'), ('33084ms', '661')], 'four': [('2729ms', '54'), ('3806ms', '76'), ('47528ms', '950'), ('30618ms', '612')]}
+323.616s  while it is searched, 18.8 s: ticks a second one 6.1, two 7.4, three 7.5, four 5.9. The longest any player heard nothing: 830 ms
+323.616s  while it is written down, 7.5 s: ticks a second one 0.6, two 0.8, three 0.7, four 0.8. The longest any player heard nothing: 5728 ms
+323.616s  from then until the gate is open, 1.8 s: ticks a second one 0.6, two 0.8, three 0.7, four 0.8. The longest any player heard nothing: 3888 ms
+323.617s  0 to 10 s after it, 10.0 s: ticks a second one 0.6, two 0.8, three 0.7, four 0.8. The longest any player heard nothing: 5803 ms
+323.617s  10 to 20 s after it, 10.0 s: ticks a second one 0.6, two 4.5, three 1.0, four 2.1. The longest any player heard nothing: 3017 ms
+323.617s  20 to 30 s after it, 10.0 s: ticks a second one 3.8, two 9.3, three 5.3, four 5.1. The longest any player heard nothing: 621 ms
+323.617s  30 to 40 s after it, 10.0 s: ticks a second one 9.2, two 9.5, three 6.3, four 9.0. The longest any player heard nothing: 2511 ms
+323.630s  pass: nobody was cut off: {'one': 0, 'two': 0, 'three': 0, 'four': 0}
+335.644s  pass: two machines, while the copies nobody is in still go on: everybody plays on, and hears their own world and no other: {'one': [6], 'two': [6], 'three': [6], 'four': [6]}
+335.644s  ticks a second: one 23, two 20.2, three 25.9, four 10.8
+335.644s  ticks a second: 20.0
+360.593s  pass: the game has stopped the worlds nobody is in: 4
+413.077s  pass: two machines: everybody plays on, and hears their own world and no other: {'one': [6], 'two': [6], 'three': [6], 'four': [6]}
+413.078s  ticks a second: one 19.7, two 19.4, three 19.9, four 19.6
+414.432s  pass: two machines: a new block is there for everybody in its world: {'one': {'at': [-2, -60, 3], 'block': 'gold_block', 'seen': 6}, 'two': {'at': [9, -60, 5], 'block': 'gold_block', 'seen': 6}, 'three': {'at': [-5, -60, 2], 'block': 'diamond_block', 'seen': 6, 'refused': ['-6,-60,2 had cow on it']}, 'four': {'at': [9, -60, 7], 'block': 'gold_block', 'seen': 6}}
+414.433s  pass: it is another place than before
+414.588s  pass: each world has its players in one machine, and each machine some: {'one': ['mch_c70ea2ac5d0cc498673d'], 'two': ['mch_e60b4759eec6d0bb4509'], 'three': ['mch_c70ea2ac5d0cc498673d'], 'four': ['mch_e60b4759eec6d0bb4509']}
+414.675s  pass: in the other machine the copy of one has lost all of them, and here nobody has left: [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+414.815s  pass: in the other machine the copy of two has lost all of them, and here nobody has left: [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+414.919s  pass: in the other machine the copy of three has lost all of them, and here nobody has left: [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+415.062s  pass: in the other machine the copy of four has lost all of them, and here nobody has left: [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+415.062s  ticks a second: 7.5 in one machine, 19.6 in two
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.01 over the worst minute. 0.96 may be
+
+== 3-768
+# 12:04:32 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 86.796s  4 Minecraft 26.1 in mch_fec6cc962447d2005a7a, at 10.64.0.2
+101.088s  mch_fec6cc962447d2005a7a is the first of a family at 10.64.0.2
+135.437s  they have made the ticks they owed from their start after 22 s, at most: {'three': 23.8, 'two': 27.5, 'four': 31.5, 'one': 27.6}
+225.788s  1200 cows in each world: 7.3 ticks a second
+225.788s  pass: one machine is too slow for its four worlds: 7.3
+240.798s  pass: one machine: everybody plays on, and hears their own world and no other: {'one': [6], 'two': [6], 'three': [6], 'four': [6]}
+240.798s  ticks a second: one 7.4, two 8.2, three 7.8, four 7.2
+242.583s  pass: one machine: a new block is there for everybody in its world: {'one': {'at': [-8, -60, -2], 'block': 'diamond_block', 'seen': 6}, 'two': {'at': [-5, -60, -6], 'block': 'diamond_block', 'seen': 6}, 'three': {'at': [-7, -60, -5], 'block': 'diamond_block', 'seen': 6}, 'four': {'at': [-7, -60, -3], 'block': 'diamond_block', 'seen': 6}}
+243.167s  memory in use: 2750 MiB, of it 2313 are the four Java programs', which may have 768 each as their heap
+271.714s  pass: two worlds go and two stay, and no stray is left: {'moved': 12, 'stayed': 12, 'strays_left': 0, 'remarks': []}
+271.714s  ms: estimated 105, searched 18899, forgotten 0, written ahead 6513, listed 331, gate 0, capture 2, point ready 82, disks 2, placed 2, running 1174, born 15, admit 0, open 12, told 436, reap 704, release 103 | gate shut 1278
+274.729s  the longest any player heard nothing, ms: one 3080, two 2353, three 1531, four 4699
+301.768s  more than 20 ticks a second for 3 s after the division, at most: {}
+302.279s  pass: a second in either machine is a second: {'mch_fec6cc962447d2005a7a': 1.0, 'mch_6295b3cdbd878ebba6bb': 1.0}
+302.500s  given up on in mch_fec6cc962447d2005a7a: {'one': [('2608ms', '52'), ('4158ms', '83'), ('46357ms', '927'), ('25173ms', '503')], 'two': [('2713ms', '54'), ('3119ms', '62'), ('45391ms', '907'), ('23297ms', '465'), ('37136ms', '742')], 'three': [('2187ms', '43'), ('4627ms', '92'), ('45558ms', '911'), ('22793ms', '455')], 'four': [('2232ms', '44'), ('3632ms', '72'), ('47781ms', '955'), ('28285ms', '565'), ('26946ms', '538')]}
+302.732s  given up on in mch_6295b3cdbd878ebba6bb: {'one': [('2608ms', '52'), ('4158ms', '83'), ('46357ms', '927'), ('25173ms', '503'), ('38926ms', '778')], 'two': [('2713ms', '54'), ('3119ms', '62'), ('45391ms', '907'), ('23297ms', '465'), ('48159ms', '963')], 'three': [('2187ms', '43'), ('4627ms', '92'), ('45558ms', '911'), ('22793ms', '455'), ('32956ms', '659')], 'four': [('2232ms', '44'), ('3632ms', '72'), ('47781ms', '955'), ('28285ms', '565')]}
+313.716s  while it is searched, 19.0 s: ticks a second one 6.4, two 6.3, three 6.5, four 5.9. The longest any player heard nothing: 658 ms
+313.716s  while it is written down, 6.5 s: ticks a second one 0.7, two 0.8, three 0.7, four 0.8. The longest any player heard nothing: 3080 ms
+313.716s  from then until the gate is open, 1.6 s: ticks a second one 0.7, two 0.8, three 0.7, four 0.8. The longest any player heard nothing: 3080 ms
+313.716s  0 to 10 s after it, 10.0 s: ticks a second one 0.7, two 0.8, three 0.7, four 0.8. The longest any player heard nothing: 4699 ms
+313.716s  10 to 20 s after it, 10.0 s: ticks a second one 0.7, two 4.3, three 0.7, four 3.9. The longest any player heard nothing: 2675 ms
+313.717s  20 to 30 s after it, 10.0 s: ticks a second one 6.8, two 7.2, three 7.2, four 7.3. The longest any player heard nothing: 810 ms
+313.717s  30 to 40 s after it, 10.0 s: ticks a second one 13.3, two 14.8, three 12.8, four 11.2. The longest any player heard nothing: 3399 ms
+313.728s  pass: nobody was cut off: {'one': 0, 'two': 0, 'three': 0, 'four': 0}
+325.741s  pass: two machines, while the copies nobody is in still go on: everybody plays on, and hears their own world and no other: {'one': [6], 'two': [6], 'three': [6], 'four': [6]}
+325.741s  ticks a second: one 26.3, two 25.3, three 31.1, four 23.9
+325.741s  ticks a second: 26.6
+348.584s  pass: the game has stopped the worlds nobody is in: 4
+399.014s  pass: two machines: everybody plays on, and hears their own world and no other: {'one': [6], 'two': [6], 'three': [6], 'four': [6]}
+399.015s  ticks a second: one 20, two 19.9, three 20, four 20
+399.666s  pass: two machines: a new block is there for everybody in its world: {'one': {'at': [-7, -60, -2], 'block': 'gold_block', 'seen': 6}, 'two': {'at': [-4, -60, -6], 'block': 'gold_block', 'seen': 6}, 'three': {'at': [-6, -60, -5], 'block': 'gold_block', 'seen': 6}, 'four': {'at': [-6, -60, -3], 'block': 'gold_block', 'seen': 6}}
+399.666s  pass: it is another place than before
+399.858s  pass: each world has its players in one machine, and each machine some: {'one': ['mch_fec6cc962447d2005a7a'], 'two': ['mch_6295b3cdbd878ebba6bb'], 'three': ['mch_fec6cc962447d2005a7a'], 'four': ['mch_6295b3cdbd878ebba6bb']}
+400.040s  pass: in the other machine the copy of one has lost all of them, and here nobody has left: [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+400.137s  pass: in the other machine the copy of two has lost all of them, and here nobody has left: [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+400.238s  pass: in the other machine the copy of three has lost all of them, and here nobody has left: [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+400.354s  pass: in the other machine the copy of four has lost all of them, and here nobody has left: [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+400.354s  ticks a second: 7.7 in one machine, 20.0 in two
+pass
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+== 3-384
+# 12:15:32 UTC, 12 of 16 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+ 86.402s  4 Minecraft 26.1 in mch_abe1a3bf899ad3ed343f, at 10.64.0.2
+101.724s  mch_abe1a3bf899ad3ed343f is the first of a family at 10.64.0.2
+135.082s  they have made the ticks they owed from their start after 21 s, at most: {'one': 34.7, 'four': 32.7, 'two': 24.6, 'three': 25.2}
+225.374s  1200 cows in each world: 0.0 ticks a second
+225.374s  pass: one machine is too slow for its four worlds: 0.0
+240.385s  FAIL: one machine: everybody plays on, and hears their own world and no other: {'one': [0, 'one_5: write EPIPE', 'one_4: "socketClosed"'], 'two': [0, 'two_5: "socketClosed"', 'two_4: write EPIPE'], 'three': [0, 'three_1: write EPIPE', 'three_5: write EPIPE'], 'four': [0, 'four_2: "socketClosed"', 'four_4: "socketClosed"']}
+240.385s  ticks a second: one 0, two 0, three 0, four 0
+
+# 3-384 hung after that, since the script waits for a server that is gone, and was stopped at 12:34. What the four servers had written, read from a copy of the disk:
+[12:17:51] [Server thread/WARN]: Can't keep up! Is the server overloaded? Running 4173ms or 83 ticks behind
+[12:17:51] [Server thread/WARN]: Can't keep up! Is the server overloaded? Running 3710ms or 74 ticks behind
+[12:17:51] [Server thread/WARN]: Can't keep up! Is the server overloaded? Running 3904ms or 78 ticks behind
+[12:17:51] [Server thread/WARN]: Can't keep up! Is the server overloaded? Running 3748ms or 74 ticks behind
+# The last thing in the one world: 12:18:46, a player says 95. And a crash report in each, all four empty, since the machine ended with her last server:
+crash-2026-12-28_12.19.03-server.txt crash-2026-12-28_12.19.02-server.txt crash-2026-12-28_12.19.03-server.txt crash-2026-12-28_12.19.04-server.txt

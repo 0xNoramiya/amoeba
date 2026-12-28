@@ -131,6 +131,21 @@ One copy makes the worlds slow for about 15 seconds. A division takes two, one a
 A seventh run, with 0.1.24, was called off: the disk had been fast a few minutes before, and then wrote at 64 to 127 MB a second. The three points ahead of the gate took 25.7, 9.7 and 5.4 s, and the one behind it 4.6 s for 296 MB. So she was not ready within 5 seconds. Nobody lost a connection, and the worlds stayed in one machine.
 
 
+### A smaller heap does not help
+
+virtax writes down every page that is in use, so we tried to have fewer: 384 MiB of heap for each server instead of 768, with 1,200 cows in each world. That is a change of how Java is started, and not of the game. Three runs each in turn, on 28 December 2026, on `amoeba-2` while it was quiet and its disk fast ([`m38/heap.txt`](evidence/m38/heap.txt)):
+
+| | 768 MiB | 384 MiB |
+|---|---|---|
+| Runs in which nobody was cut off | 3 of 3 | **1 of 3** |
+| Memory in use in the machine | 2,756, 2,789 and 2,750 MiB | 2,609 and 2,564 MiB |
+| Written down ahead of the gate in | 7.7, 7.5 and 6.5 s | 6.3 and 7.0 s |
+| The longest any player heard nothing | 6.3, 5.8 and 4.7 s | 4.1 and 5.0 s |
+
+In one run with 384 MiB a world ended itself after the division, and its 6 players were cut off. In another all four ended themselves **before there was any division**, and all 24 were cut off: the game's watchdog does that when one tick takes a minute.
+
+So it saves about 7% of the memory, because most of what Java uses here is not the heap, and it costs the worlds what they need to keep up. We stay with 768.
+
 ## What to know
 
 - **Each half has all four worlds.** The copy whose players went to the other half loses them all at the division, and goes on by itself. After a minute without players the game stops it (`pause-when-empty-seconds`), and only then does a half have less to do. Nobody sees that copy. When the daughter retires, her disk is deleted, and with it what was built in her worlds since the division. The players come in again, to the first machine's copy, which is as old as the division. For worlds that must last adopt the family with [`--stateful`](limits.md).
