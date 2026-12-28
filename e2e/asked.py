@@ -62,7 +62,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
             """Each of them has to be served, or refused where that may be, and be done by then."""
             late = sorted(round(it['over'] - by(it)) for it in some); not_ = [it for it in some if not it['served']]
             lab.is_(what, some and all(or_refused and it['end'] == 'ECONNRESET' for it in not_) and late[-1] <= 0, f"{len(some)}, not served {len(not_)} {dict(Counter(it['end'] for it in not_))}, the last {late[-1] if late else None} ms after they should have been, {sum(it > 0 for it in late)} too late")
-            for it in [it for it in some if it['over'] > by(it)][:4]: say(f"  dialed {(it['at'] - still) / 1000:.2f} s after she stood still, answered {it['answered'] and it['answered'] - it['at']} ms and over {it['over'] - it['at']} ms later")
+            for it in [it for it in some if it['over'] > by(it)][:4] + not_[:2] + not_[-2:]: say(f"  dialed {(it['at'] - still) / 1000:.2f} s after she stood still, answered {it['answered'] and it['answered'] - it['at']} ms and over {it['over'] - it['at']} ms later: {it['end']}")
         # If it was she who answered newcomers, whose SYN she got last hears nothing and dials again after a second.
         if not all_wait: fared('whoever wants a room of the others is served within two seconds, all the while', [it for it in said if it['room'] not in hers], lambda it: it['at'] + 2000)
         fared('whoever wanted one of hers before is served', [it for it in said if it['room'] in hers and it['at'] < still - 1000], lambda it: it['at'] + 1000)
