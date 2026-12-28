@@ -37,6 +37,8 @@ Three times on `amoeba-2`, 27 December 2026, with virtax 0.1.23 and 4,000 watche
 | How long a player did | 0.9, 0.9 and 0.1 s | 0.7, 0.8 and 0.1 s | 0.8, 0.9 and 0.1 s |
 | How far a watcher is behind the players, p50, in one machine and in four | 17.5 and 23 ms | 19.5 and 24.5 ms | 16.5 and 24 ms |
 
+With virtax 0.1.24 it is about the same. On the night of 28 December the test ran three times with 0.1.23 and nine times with 0.1.24, on the same quiet server and only while its disk was fast. After the first division a watcher heard nothing for 3.5, 3.9 and 3.0 s with 0.1.23, and for 2.1 to 3.9 with 0.1.24, 3.1 in the middle. One of the nine **failed** by a hair: 29.0 ticks a second for the players, where the test wants more than 29.1 ([0.1.23](evidence/m34/watched-0123.txt), [0.1.24](evidence/m34/watched-0124.txt)).
+
 The same on the same day with virtax 0.1.21 and the code of v0.2.1 ([`m22/watched-half.txt`](evidence/m22/watched-half.txt)). Its players look better than they were: the test did not count a silence that ended before `divide` returned, and now it does. That test as it was, run twice with virtax 0.1.23 and the code of now, gave a player 0.1, 0.5 and 0.2 s, and 0.1, 0.5 and 1.6 ([`m25/watched-then.txt`](evidence/m25/watched-then.txt)). The 1.6 s came in a division of a daughter, which does not touch the players' machine. We do not know why, and saw it once.
 
 | | Run 1 | Run 2 | Run 3 |

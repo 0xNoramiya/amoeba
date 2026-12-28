@@ -169,6 +169,17 @@ With virtax 0.1.23, all on `amoeba-2` and on 27 December:
 | 20:55 to 21:31, on `amoeba-2` | the same again, all 44, after all the server's memory had been read once | 43 passed, `asked grow` among them, and **one failed**, with 0.01 of 16 processors missing: `one-port two` ([`m29/e2e-2055.txt`](evidence/m29/e2e-2055.txt)). **A fault of the test**: it read the members' clocks in steps of 64 ms, and took the wrong one of two that were closer than that ([`m29/tie.txt`](evidence/m29/tie.txt)) |
 | 21:44 to 22:20, on `amoeba-2` | the same with that test repaired, all 44 | **passed, all 44**, with 0.00 of 16 processors missing ([`m29/e2e-2144.txt`](evidence/m29/e2e-2144.txt)). This is what v0.3.0 is tagged on. All memory in use was read once before it, because some of it is slow at the first touch, and that had made `asked grow` fail at 19:42. This is about the server and not about what is tested, but whoever repeats it without that reading may see the same failure. It did not even help for the whole run: 25 of its 252 points were slow all the same. None of them was in `asked grow`, where a newcomer waited 1.1 s at most |
 
+With virtax 0.1.24, and what it was compared with. Nothing in the tables above is from these runs:
+
+| When, UTC | Server, virtax | What | |
+|---|---|---|---|
+| 27 December, 22:14 to 23:01 | `amoeba`, 0.1.24 | `make e2e`, 45 tests, on a host that was busy most of the time | 43 passed and **two failed**: `much` and `asked grow` ([`m34/list.txt`](evidence/m34/list.txt)). Each passed alone on the quiet server at 23:04 and 23:06. In `much` the first point took 104.8 s, and after 120 a division is called off ([`m34/again.txt`](evidence/m34/again.txt)) |
+| 22:53, 23:02, 23:23 | `amoeba-2`, 0.1.23 | `e2e/minecraft.py ports 6 1200` | **failed**, three times: the disk was slow, and Minecraft ended its own servers ([`m30/watchdog.txt`](evidence/m30/watchdog.txt)) |
+| 23:51, 23:55 | `amoeba`, 0.1.23 and 0.1.24 | `asked grow` after the way back, and after the way forth again | passed with 0.1.23. **Failed** with 0.1.24: a newcomer waited 2.8 s, and 2 is the limit. Nobody had looked whether the server was quiet ([`m34/way-back.txt`](evidence/m34/way-back.txt)) |
+| 28 December, 00:00 to 01:25 | `amoeba`, 0.1.24 | what [an upgrade asks for](virtax-notes.md#before-an-upgrade) beside the list | passed, `asked grow` on the quiet server among them. The 1,000 divisions did not begin six times, and were **stopped** five times after 50 to 100: too much of the processors was missing ([`m34/rest.txt`](evidence/m34/rest.txt)) |
+| 27 December, 23:44, to 00:29 | `amoeba-2`, 0.1.23 | `e2e/minecraft.py ports 6 400`, `e2e/touch.py 256` and `e2e/watched.py 50 4000 3`, three times each | passed, all nine |
+| 00:44 to 01:57 | `amoeba-2`, 0.1.24 | the same | `touch.py` went through three times. Of four runs of Minecraft **one was called off**, because the disk had become slow. Of nine of `watched.py` **one failed**, by a hair: 29.0 ticks a second ([Minecraft](evidence/m34/minecraft-0124.txt), [watchers](evidence/m34/watched-0124.txt)) |
+
 With virtax 0.1.21:
 
 | When, UTC | Server | What | |

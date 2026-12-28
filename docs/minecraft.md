@@ -83,6 +83,20 @@ This is what a division is for. Each world gets 400 more cows at a time, until o
 
 One copy makes the worlds slow for about 15 seconds. A division takes two, one ahead of the gate and one behind it, and is about 10 seconds longer. What makes the memory slow, and how to see it without a game, is in [virtax-notes.md](virtax-notes.md#memory-after-a-point).
 
+**virtax 0.1.24 does not make it shorter.** It saves a copy one fault for some of the pages it writes. The same worlds were divided three times with 0.1.23 and three times with 0.1.24, on the night of 28 December, on the same quiet server and only while its disk was fast ([0.1.23](evidence/m34/minecraft-0123.txt), [0.1.24](evidence/m34/minecraft-0124.txt)):
+
+| Ticks a second, all four worlds, in three runs | With 0.1.23 | With 0.1.24 |
+|---|---|---|
+| in one machine | 9.7, 9.2, 10.5 | 8.9, 9.0, 9.1 |
+| 0 to 10 s after the division | 0.9, 0.9, 0.8 | 0.8, 0.8, 0.8 |
+| 10 to 20 s after it | 4.4, 2.0, 1.4 | 1.6, 3.1, 2.9 |
+| 20 to 30 s after it | 13.0, 5.7, 5.2 | 7.2, 9.1, 8.0 |
+| 30 to 40 s after it | 20.1, 13.4, 12.1 | 10.1, 21.4, 9.9 |
+| in two machines, two to three minutes after it | 20.5, 16.4, 18.3 | 16.5, 19.1, 17.8 |
+| The longest that any player heard nothing | 5.9, 4.5, 6.9 s | 8.7, 5.9, 3.9 s |
+
+A seventh run, with 0.1.24, was called off: the disk had been fast a few minutes before and wrote her second point at 72 MB a second, so she was not ready within 5 seconds. Nobody lost a connection, and the worlds stayed in one machine.
+
 
 ## What to know
 

@@ -126,6 +126,10 @@ python3 e2e/touch.py 256
 
 In most rows the first of the three runs was the slowest, once by 80 %. So a difference of a few µs between the versions says nothing. The counts were the same in every run.
 
+A second server, with 16 processors and nothing missing from them, gave steadier times, and the same counts again. Three runs with each version there, medians: read 37.2 and 37.8 µs in the machine, 39.8 and 39.6 in the copy; read, and then written 120.9 and 121.5 in the machine, 118.3 and 122.0 in the copy; written without reading 53.2 and 53.3 in the machine, and in the copy **52.4 with 0.1.23 and 41.4 with 0.1.24**, a fifth less ([0.1.23](evidence/m33/touch-0123-second.txt), [0.1.24](evidence/m33/touch-0124-second.txt)).
+
+**What programs feel of it: nothing that we could measure.** On that second server four overloaded Minecraft worlds and a game with 4,000 watchers were divided three times or more with each version. The worlds stood nearly still for as long, and the watchers' longest silence after the first division was 3.0 to 3.9 s with 0.1.23 and 2.1 to 3.9 with 0.1.24. Why so little of it arrives, we have not looked into ([the runs](evidence/m34/)).
+
 **The flush, and where it comes from.** Before virtax copies a page it takes the page below out of every page table (`Copying.before` in `worker/kernel/zig/fault.zig`). The kernel announces that to KVM. KVM drops its own entry for the page, and only if there was one it has every processor of the machine forget its translations (`tdp_mmu_zap_leafs` in `arch/x86/kvm/mmu/tdp_mmu.c`, then `kvm_flush_remote_tlbs`). After a point the entries are gone, so the first write to a page finds none and nothing has to be forgotten. A read has put one back. So the same write costs one flush more, page by page.
 
 **What 0.1.24 made better** ([2449](https://github.com/boxd-sh/virtax/pull/2449)). In a copy, a page that is written without being read first takes one fault now and not two: virtax unmaps the page below only where that machine itself may have it mapped. That was the median of 55.1 µs against 47.3. It is the only row whose counts changed.
@@ -191,6 +195,13 @@ Done on `amoeba` as a user would, with `virtax-install up` and a new version in 
 - The host module is new in 0.1.22 and the same in 0.1.23. So a cluster that came by way of 0.1.22 goes on with the module that says 0.1.22. That is right, and `deploy/install.sh` asks the worker's release instead.
 - An hour after the last node has the new release, the cluster raises its rules from 10 to 12. From then on `virtax-install` cannot bring the old release back.
 - The old one did come back, from a copy of the stopped cluster: its state, its programs and units, and its host module. We tried that before the rules were raised, and `e2e/smoke.sh` passed on it.
+
+## The upgrade to 0.1.24
+
+Done in place on both servers, `amoeba` on 27 December and `amoeba-2` the night after. It took 93 seconds on `amoeba-2`, and no machine may run meanwhile. The host module is a new one. Our code needed no change: only the check in `deploy/install.sh` had to let it in.
+
+- For what Amoeba does it is neither faster nor slower that we could measure ([Minecraft](minecraft.md#worlds-that-are-too-much-for-one-machine), [watchers](watchers.md#what-was-tried), [memory](#memory-after-a-point)). All tests have passed with it, some only in a second run on a quiet server ([every run](numbers.md#every-run-on-the-final-code)).
+- **The way back works also when the rules have been raised.** `virtax-install` would refuse the old release then. A copy of the stopped cluster, its state, programs, units and host module, does not ask it: 23 seconds back to 0.1.23, and 16 forth again ([`m34/way-back.txt`](evidence/m34/way-back.txt)).
 
 ## Before an upgrade
 

@@ -1,0 +1,169 @@
+# e2e/touch.py 256, three times each with virtax 0.1.23 and 0.1.24, one version after the other on the same server.
+# This is 0.1.23, 27 December 2026, 23:44, to 28 December, 00:29 UTC, on amoeba-2: 16 processors, 32 GiB, kernel 6.18.0-boxd6, rules 12. Amoeba's daemon and guest service are the same for both.
+# Every run on a quiet server (`e2e/quiet.py 0.96`), and only after virtax had written a point of 3 GB at 500 MB/s or more. All memory in use was read once before each series.
+
+
+== run 1, ended 00:14:13 UTC: exit 0
+The disk just before: 00:12:36 3556 MB in 3.7 s, 956 MB/s; 37915 writes of 94 kB, 5.6 ms each; filling her took 45.0 s; the pool file had 13617 MiB and grew by 0
+The points of this run:
+   00:12:36   3535 MB in   3.5 s,   997 MB/s; read from the module  1.1 s, waited for the pool   1.8 s; 47 runs
+   00:13:18    938 MB in   0.7 s,  1425 MB/s; read from the module  0.3 s, waited for the pool   0.2 s; 42 runs
+   00:13:36    546 MB in   0.4 s,  1399 MB/s; read from the module  0.2 s, waited for the pool   0.1 s; 513 runs
+# 00:12:56 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+vx 0.1.23, built from 5e2917f343511869346a308d7e0c051f359caeeb. Each piece has 65536 pages
+touched for the first time ever: 50.1, 53.8, 53.2 µs a page
+
+THE MACHINE, before any point
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece        1        0.0                  0.01                      0.00            0.00
+   written and not read before, the second        1        0.0                  0.00                      0.00            0.00
+                           read, the third        1        0.0                  0.00                      0.00            0.00
+      written after it was read, the third        1        0.0                  0.00                      0.00            0.00
+
+a point: the call took 10 ms, and it was ready after 781 ms
+
+THE MACHINE, after a point
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece     2437       37.2                  1.04                      1.03            0.00
+   written and not read before, the second     3471       53.0                  2.02                      1.01            0.00
+                           read, the third     2420       36.9                  1.01                      1.00            0.00
+      written after it was read, the third     8053      122.9                  2.01                      1.00            1.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+
+a point: the call took 7 ms, and it was ready after 441 ms
+
+THE COPY, started from a second point. The machine sits still, with every page still in place
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece     2605       39.8                  1.02                      1.02            0.00
+   written and not read before, the second     3435       52.4                  2.02                      1.01            0.00
+                           read, the third     2494       38.1                  1.01                      1.00            0.00
+      written after it was read, the third     7755      118.3                  2.00                      1.00            1.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        4        0.1                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        2        0.0                  0.00                      0.00            0.00
+
+THE MACHINE, after that second point, with the copy there
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece       11        0.2                  0.03                      0.02            0.00
+   written and not read before, the second     3470       53.0                  2.01                      1.00            0.00
+                           read, the third     2517       38.4                  1.01                      1.01            0.00
+      written after it was read, the third     8015      122.3                  2.01                      1.01            1.00
+                                     again        2        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+== run 2, ended 00:17:01 UTC: exit 0
+The disk just before: 00:15:24 3556 MB in 3.7 s, 962 MB/s; 38044 writes of 93 kB, 8.0 ms each; filling her took 45.8 s; the pool file had 13617 MiB and grew by 0
+The points of this run:
+   00:15:24   3535 MB in   3.5 s,  1003 MB/s; read from the module  1.2 s, waited for the pool   1.9 s; 45 runs
+   00:16:06    938 MB in   0.8 s,  1163 MB/s; read from the module  0.5 s, waited for the pool   0.2 s; 50 runs
+   00:16:24    546 MB in   0.4 s,  1279 MB/s; read from the module  0.2 s, waited for the pool   0.1 s; 507 runs
+# 00:15:44 UTC, 12 of 16 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+vx 0.1.23, built from 5e2917f343511869346a308d7e0c051f359caeeb. Each piece has 65536 pages
+touched for the first time ever: 50.1, 53.8, 52.0 µs a page
+
+THE MACHINE, before any point
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece        1        0.0                  0.01                      0.00            0.00
+   written and not read before, the second        2        0.0                  0.00                      0.00            0.00
+                           read, the third        2        0.0                  0.00                      0.00            0.00
+      written after it was read, the third        2        0.0                  0.00                      0.00            0.00
+
+a point: the call took 8 ms, and it was ready after 881 ms
+
+THE MACHINE, after a point
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece     2382       36.3                  1.04                      1.03            0.00
+   written and not read before, the second     3676       56.1                  2.01                      1.01            0.00
+                           read, the third     2460       37.5                  1.01                      1.00            0.00
+      written after it was read, the third     7924      120.9                  2.01                      1.01            1.00
+                                     again        1        0.0                  0.01                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+
+a point: the call took 7 ms, and it was ready after 484 ms
+
+THE COPY, started from a second point. The machine sits still, with every page still in place
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece     2529       38.6                  1.03                      1.02            0.00
+   written and not read before, the second     3266       49.8                  2.01                      1.01            0.00
+                           read, the third     2462       37.6                  1.01                      1.00            0.00
+      written after it was read, the third     7685      117.3                  2.01                      1.00            1.00
+                                     again        2        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+
+THE MACHINE, after that second point, with the copy there
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece       13        0.2                  0.03                      0.02            0.00
+   written and not read before, the second     3504       53.5                  2.02                      1.01            0.00
+                           read, the third     2437       37.2                  1.01                      1.00            0.00
+      written after it was read, the third     7994      122.0                  2.01                      1.01            1.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+== run 3, ended 00:19:50 UTC: exit 0
+The disk just before: 00:18:13 3559 MB in 3.1 s, 1161 MB/s; 38176 writes of 93 kB, 5.4 ms each; filling her took 47.0 s; the pool file had 13617 MiB and grew by 0
+The points of this run:
+   00:18:13   3537 MB in   2.9 s,  1207 MB/s; read from the module  0.9 s, waited for the pool   1.6 s; 48 runs
+   00:18:55    938 MB in   0.7 s,  1343 MB/s; read from the module  0.4 s, waited for the pool   0.2 s; 49 runs
+   00:19:12    545 MB in   0.3 s,  1570 MB/s; read from the module  0.2 s, waited for the pool   0.1 s; 497 runs
+# 00:18:33 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+vx 0.1.23, built from 5e2917f343511869346a308d7e0c051f359caeeb. Each piece has 65536 pages
+touched for the first time ever: 49.9, 54.2, 54.3 µs a page
+
+THE MACHINE, before any point
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece        1        0.0                  0.01                      0.00            0.00
+   written and not read before, the second        1        0.0                  0.00                      0.00            0.00
+                           read, the third        1        0.0                  0.00                      0.00            0.00
+      written after it was read, the third        1        0.0                  0.00                      0.00            0.00
+
+a point: the call took 6 ms, and it was ready after 752 ms
+
+THE MACHINE, after a point
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece     2458       37.5                  1.04                      1.03            0.00
+   written and not read before, the second     3489       53.2                  2.02                      1.01            0.00
+                           read, the third     2420       36.9                  1.01                      1.00            0.00
+      written after it was read, the third     7901      120.6                  2.01                      1.01            1.00
+                                     again        2        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+
+a point: the call took 7 ms, and it was ready after 458 ms
+
+THE COPY, started from a second point. The machine sits still, with every page still in place
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece     2639       40.3                  1.02                      1.02            0.00
+   written and not read before, the second     3594       54.8                  2.01                      1.01            0.00
+                           read, the third     2561       39.1                  1.01                      1.00            0.00
+      written after it was read, the third     7958      121.4                  2.01                      1.00            1.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        2        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+
+THE MACHINE, after that second point, with the copy there
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece       10        0.2                  0.03                      0.02            0.00
+   written and not read before, the second     3518       53.7                  2.01                      1.01            0.00
+                           read, the third     2459       37.5                  1.01                      1.01            0.00
+      written after it was read, the third     7929      121.0                  2.01                      1.01            1.00
+                                     again        2        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        2        0.0                  0.00                      0.00            0.00
+                                     again        2        0.0                  0.00                      0.00            0.00
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
