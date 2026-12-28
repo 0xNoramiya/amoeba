@@ -23,7 +23,8 @@ class Much(Lab):
 with Much() as lab:
     marked = inside(lab.mother, 'bash', '-c', 'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != much ] || grep -c " wf.* dp\\| dp.* wf" $p/smaps; done').split()
     lab.is_('each of them draws out of memory that a fork would wipe', len(marked) == MANY and all(int(it) for it in marked), marked)
-    say(amoeba('adopt', lab.mother, '--port', '7000', '--group', '7101-7102')); d = amoeba('divide', lab.mother); time.sleep(2)
+    # Eight gigabytes to write down, and nobody in her who minds: two minutes, as it was before the daemon looked at the disk.
+    say(amoeba('adopt', lab.mother, '--port', '7000', '--group', '7101-7102', '--written-within', '120')); d = amoeba('divide', lab.mother); time.sleep(2)
     say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); lab.is_('she is ready in time, and all of it is fresh', not d['remarks'], d['remarks'])
     for nth in range(MANY):
         mothers, hers = lab.drawn(lab.mother, nth), lab.drawn(d['daughter'], nth); both = sorted(mothers.keys() & hers.keys())
