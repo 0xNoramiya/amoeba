@@ -18,8 +18,8 @@ def refused(lab, callers, since, d):
 if sys.argv[1:] == ['later']:
     rules = json.loads(vx('cluster', 'version', '--json'))['rules']
     if rules < 13 or times != 1: sys.exit(f'this is about rules 13 and a server that promises its memory once, and here are {rules} and {times}')
-    # Both of them, the callers' GiB, and what she has written to so far: 2 GiB of ours and up to half a GiB more. Of the GiB that comes, half is too much.
-    share = (total - 1024 - 2560 - 512) // 2
+    # Both of them, the callers' GiB, and what is under her: 2 GiB of ours and about a tenth more when the order comes, and a GiB more at the gate.
+    share = (total - 1024 - 2048 - 600) // 2
     with Lab('room', memory=f'{share}MiB', holds=1024) as lab:
         fill = 'dd if=/dev/urandom of=/w/x bs=1M count=1024 conv=notrunc 2> /dev/null'; inside(lab.mother, 'sh', '-c', f'mkdir /w; mount -t tmpfs -o size=2g none /w; {fill}')
         lab.adopt('--written-within', '60'); callers = lab.callers(80, 20, 600); time.sleep(2); since = sh('date', '+%F %T').strip()
