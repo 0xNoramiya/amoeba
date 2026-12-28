@@ -172,6 +172,8 @@ with Minecraft('minecraft-' + what) as lab:
         say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); time.sleep(3); rows = lab.said(since)
         say(f"the longest any player heard nothing, ms: {', '.join(f'{it} {max(row['worlds'][it]['silence'] for row in rows)}' for it in WORLDS)}")
         lab.owed(d['daughter']); time.sleep(max(0, began + sum(ms for _, ms in d['steps']) / 1000 + 42 - time.time())); lab.divided(lab.said(since), began, d['steps'])
+    ended = {it: world['ended'] for it, world in lab.said()['worlds'].items()}; lab.is_('nobody was cut off', not any(ended.values()), {it: len(them) for it, them in ended.items()})
+    if any(ended.values()): sys.exit(lab.end())
     if ANIMALS:
         # The game itself stops a world that has had no players for a minute. Until then each half still has the work of all four.
         both = lab.play('two machines, while the copies nobody is in still go on', 12); say(f'ticks a second: {both:.1f}'); t = time.monotonic()
