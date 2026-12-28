@@ -158,14 +158,18 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
             after, over = sorted(round(served - opened) for *_, served in once), sorted(round(served - max(opened, answered + behind)) for _, answered, served in once)
             say(f"{len(once)} calls took over 150 ms, the gate was shut for {gate:.0f}, and her clock is {behind:.0f} behind. They were served so long after the opening: {after[::max(1, len(after) // 10)]} ms, and so long after they could be: {over[::max(1, len(over) // 10)]}. {len(again)} more had to dial again. Their program was {it['behind']} ms behind itself at most")
             lab.is_('there were some who had to wait', len(once) > 20); lab.is_('nobody was told anything older than what they had heard', old == 0, f'{old} packets'); lab.is_('whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered', over[-1] < gate / 2, f'the last {over[-1]} ms after it')
-            return d, turned * 1000
+            return d, turned * 1000, behind
         used_once(lab.outside)
-        adopt(); two = Swarm(lab, 4, '--rooms', '4'); two.all_there(); d, _ = late(); whole(two); two.leave()
-        # Without her the first machine answers again.
-        say(amoeba('retire', d['daughter'])); two = Swarm(lab, 4, '--rooms', '4'); two.all_there()
+        adopt(); two = Swarm(lab, 4, '--rooms', '4'); two.all_there(); d, *_ = late(); whole(two)
         # Who dialed behind the gate has the mother's word. When the minute turned for her in that time, the daughter does not believe it before it has turned for her too.
-        shut = sum(ms for step, ms in d['steps'][:next(nth for nth, (step, _) in enumerate(d['steps']) if step == 'gate') + 1]) / 1000; d, turned = late(shut + d['gate_shut_ms'] / 2000); whole(two)
-        lab.is_('the minute turned for the mother while the gate was shut, and for the daughter after it', turned < d['gate_shut_ms'], f'{turned:.0f} ms after it')
+        # That is so for as long as her clock is behind, under 200 ms, and when a gate shuts is not known better than that. So a division that misses it is made again.
+        for _ in range(5):
+            # Without her the first machine answers again.
+            two.leave(); say(amoeba('retire', d['daughter'])); two = Swarm(lab, 4, '--rooms', '4'); two.all_there()
+            shut = sum(ms for step, ms in d['steps'][:next(nth for nth, (step, _) in enumerate(d['steps']) if step == 'gate') + 1]) / 1000; d, turned, behind = late(shut + d['gate_shut_ms'] / 2000); whole(two)
+            say(f'the minute turned for the daughter {turned:.0f} ms after the opening, and for the mother {behind:.0f} before that')
+            if hit := turned < min(behind, d['gate_shut_ms']): break
+        lab.is_('the minute turned for the mother while the gate was shut, and for the daughter after it', hit, f'{turned:.0f} ms after it')
     if what == 'turn':
         adopt(); hers = [divided(lab.mother)['daughter'] for _ in range(2)]; tap = {it['machine']: it['tap'] for it in lab.family()['family']['members']}
         due = turns(lab.mother); due += 60 * (due - time.monotonic() < 5); time.sleep(due - time.monotonic() - 3); due = turns(lab.mother); behind = {m: turns(m) - due for m in hers}
