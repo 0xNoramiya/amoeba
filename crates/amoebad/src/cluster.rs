@@ -102,7 +102,7 @@ impl Cluster {
         let rules = self.0.version().await?.rules;
         // From these rules on it counts the memory under its machines too, unless it can put some away.
         let under = if rules >= COUNTS_UNDER && worker.put_away_room.is_none() {
-            disk::under_machines().unwrap_or(0) + unwritten.unwrap_or(0)
+            disk::under_machines(unwritten.unwrap_or(0)).unwrap_or(0)
         } else {
             0
         };

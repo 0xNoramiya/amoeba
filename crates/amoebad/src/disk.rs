@@ -23,6 +23,8 @@ const POOLS: &str = "/etc/virtax/storage.toml";
 /// The processes of that server.
 const SERVER: &str = "/sys/fs/cgroup/system.slice/virtax-storage.service/cgroup.procs";
 const PAGE: u64 = 4096;
+/// A place in virtax's pool, `SEGMENT` in its `cluster/src/apply.rs`.
+const PLACE: u64 = 64 << 20;
 
 /// We write as much as this at once, and wait until it is on the disk.
 const PIECE: usize = 16 << 20;
@@ -88,14 +90,23 @@ pub fn unwritten(machine: &str) -> Result<Unwritten> {
     hers(machine, &listed(&module()?)?).with_context(|| format!("virtax's module has no memory of {machine}"))
 }
 
-/// How many bytes are in the layers under all machines here: what points have left there, each counted once.
-pub fn under_machines() -> Result<u64> {
+/// How much memory virtax will count as being under all machines here once two more points have been taken of one of them,
+/// which has written `unwritten` bytes since the last: what points have left there, each layer once. A division takes two.
+pub fn under_machines(unwritten: u64) -> Result<u64> {
     let (module, mut held) = (module()?, Held::default());
     // SAFETY: the module writes a `Held`, and it lives until it is done.
     let done = unsafe { libc::ioctl(module.as_raw_fd(), HELD, &raw mut held) };
     ensure!(done >= 0, "what the module holds: {}", io::Error::last_os_error());
-    let own: u64 = listed(&module)?.iter().map(|it| (it.held + it.away) * PAGE).sum();
-    Ok((held.in_memory + held.put_away).saturating_sub(own))
+    let own = listed(&module)?;
+    let bytes: u64 = own.iter().map(|it| (it.held + it.away) * PAGE).sum();
+    let under = (held.in_memory + held.put_away).saturating_sub(bytes);
+    Ok(in_places(under + unwritten, held.layers.saturating_sub(own.len() as u64) + 2))
+}
+
+/// The most that so many bytes in so many layers count for. virtax counts the places of its pool that a layer has, and a
+/// layer with one page has a whole one. The module does not say how the bytes are spread over the layers.
+fn in_places(bytes: u64, layers: u64) -> u64 {
+    (bytes / PLACE + layers) * PLACE
 }
 
 fn module() -> Result<File> {
@@ -218,6 +229,14 @@ mod tests {
         assert_eq!(layers(&all).len(), 2);
         assert_ne!(layers(&all), layers(&[listed("mch_a.18f7", 0, 0)]), "after a point she has another");
         assert_eq!((size_of::<Listed>(), REGIONS), (224, 0xC028_7810), "as virtax 0.1.24 has them");
+    }
+
+    #[test]
+    fn a_layer_with_one_page_has_a_whole_place() {
+        assert_eq!(in_places(0, 2), 2 * PLACE);
+        assert_eq!(in_places(PAGE, 1), PLACE);
+        // One of 100 MiB has two places, and the two small ones beside it have one each. We say one more than that at most.
+        assert_eq!(in_places(102 << 20, 3), 4 * PLACE);
     }
 
     #[test]
