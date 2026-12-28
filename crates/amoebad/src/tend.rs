@@ -28,6 +28,9 @@ const LONGEST: Duration = Duration::from_secs(16 * 60);
 /// late: a SYN was seen to wait 150 ms, and forgetting it right then cuts the connection off as it is born.
 const LINGER: Duration = Duration::from_secs(2);
 
+/// No cookie is believed for longer.
+const COOKIE: Duration = Duration::from_secs(120);
+
 /// What the daemon remembers of a family from one look to the next. A restart may lose it.
 #[derive(Default)]
 pub struct Tended {
@@ -41,6 +44,8 @@ pub struct Tended {
     pub asked: HashMap<Flow, u64>,
     /// How far behind ours each member's clock is, by her tap.
     pub clocks: HashMap<u32, Clock>,
+    /// When it changed who answers newcomers, and who did until then, by her tap. The oldest first.
+    answered: Vec<(Instant, u32)>,
     /// Who did not answer at the last look.
     pub silent: BTreeSet<u32>,
     judge: Judge,
@@ -61,6 +66,18 @@ impl Tended {
 
     pub fn begin_anew(&mut self) {
         (self.failures, self.judge.not_before) = (0, None);
+    }
+
+    pub fn answers_no_more(&mut self, tap: u32, now: Instant) {
+        self.answered.retain(|(changed, _)| now.duration_since(*changed) < COOKIE);
+        self.answered.push((now, tap));
+    }
+
+    /// Who answered a caller who dialed so long `ago`, if it is somebody else by now. When nobody knows how long that is, it
+    /// may have been before any change.
+    pub fn answered_before(&self, ago: Option<Duration>, now: Instant) -> Option<u32> {
+        let was = |changed: Instant| ago.is_none_or(|ago| now.duration_since(changed) < ago);
+        self.answered.iter().find(|(changed, _)| was(*changed)).map(|(_, tap)| *tap)
     }
 }
 
@@ -464,6 +481,20 @@ mod tests {
         (0..=seconds).find_map(|second| {
             Some((second, judge.wish(&WATCH, start + Duration::from_secs(second), DOOR, false, looks)?))
         })
+    }
+
+    #[test]
+    fn who_answered_a_caller_is_known_after_it_has_changed() {
+        let (mut tended, start) = (Tended::default(), Instant::now());
+        let at = |seconds| start + Duration::from_secs(seconds);
+        let who = |tended: &Tended, dialed, now| tended.answered_before(Some(at(now) - at(dialed)), at(now));
+        assert_eq!(who(&tended, 0, 1), None);
+        tended.answers_no_more(1, at(10));
+        tended.answers_no_more(2, at(20));
+        assert_eq!([9, 11, 21].map(|dialed| who(&tended, dialed, 22)), [Some(1), Some(2), None]);
+        assert_eq!(tended.answered_before(None, at(22)), Some(1));
+        tended.answers_no_more(3, at(131));
+        assert_eq!(who(&tended, 9, 132), Some(2), "a cookie from then is too old for anybody");
     }
 
     #[test]
