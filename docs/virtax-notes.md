@@ -76,6 +76,7 @@ The same as in the rig.
 - A disk made by `vx disk copy` has to be waited for before a machine can start from it, else `it is still being made`.
 - **virtax keeps 20 GiB of a server's own disk free.** With 21 GiB left, 0.1.24 did not make a disk from an image of about a gigabyte. That is no error: `vx disk wait` waits, and only `vx disk get` says why, under `waiting`. One of our tests hung for 25 minutes that way, and went on within a minute when there was room again.
 - A machine cannot start from a point before the point is ready, so all that virtax has to write to its pool first is part of the pause.
+- **virtax may leave a machine alone for a while before it takes a point of her.** When its worker has asked her process something and got no answer in 2 seconds, it does nothing more with her for 5 seconds, the next time for 30, and then for 120 (`AGAIN_AFTER` in `worker/bin/src/work.rs`). And when a point of hers was removed while it was being taken, the next one of her took 20 to 28 seconds in 7 of 24 cases, and mostly 0.2 in the others (`e2e/left.py`, [`m36/waits.txt`](evidence/m36/waits.txt)). A division that was called off removes its point, so the one after it can meet this. It waits up to two minutes, before the gate, where nobody else waits. For a few hours our own code took this for a slow disk and refused.
 - **A second point writes only what changed since the first.** A machine with 2 GiB in use: the first point is ready 1,850 ms after the call, the next 67 to 76 ms after, also when the first was removed in between (`e2e/memory.py`, `docs/evidence/m7/memory.txt`).
 - **After a capture the first look at each page inside the machine is slow.** Reading 2 GiB once takes 0.7 s before a capture and 22 s right after one. The second time it is as fast as before. This is measured in a machine that runs inside another one; on a server of its own it should be less. Why, and how to see it with virtax alone: [below](#memory-after-a-point).
 - **What a point waits for** (0.1.23, a pool in a file, 27 December 2026). It is ready when two writes are flushed: the memory that changed, and its state, with 14.8 MB beside it that are the same every time (`worker/storage/src/engine/state.rs`). In 305 divisions of small machines on `amoeba-2` both together took 66 ms at p50. In 39 they took over 200, up to 1.4 seconds and once 4.9, and in each of those one of the two writes was over 80% of it: 32 times the state, 7 times the memory. No processor time was missing ([`m31/points.txt`](evidence/m31/points.txt)). This note once said that it was the disk. That holds for the 7, the one of 4.9 seconds among them: they waited for the pool. The state was mostly slow for another reason, which the next line is about.
@@ -210,7 +211,7 @@ Done in place on both servers, `amoeba` on 27 December and `amoeba-2` the night 
 
 ## Before an upgrade
 
-Nothing measured with one release is known to hold for the next until all of this has passed on it. We did it for 0.1.23:
+Nothing measured with one release is known to hold for the next until all of this has passed on it. We did it for 0.1.23 and for 0.1.24:
 
 ```sh
 make decide && make e2e                       # the programs packet by packet, and every way a division can go

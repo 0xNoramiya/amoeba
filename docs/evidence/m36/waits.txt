@@ -1,0 +1,117 @@
+# What a division does while virtax leaves the mother alone. On amoeba-2, 16 processors, 32 GiB, virtax 0.1.24, 28 December 2026.
+# virtax asks each machine's process every 5 s. When it does not answer in 2 s, virtax does nothing with that machine for 5 s, the next time for 30, and then for 120
+# (AGAIN_AFTER in worker/bin/src/work.rs). `e2e/divide.py waits` makes that happen every time: it stops the process until virtax says so, lets it go on, and divides at once.
+# The longest silence in each run is how long the test itself held the mother still.
+
+== 1. The daemon of the list that failed (7921947), and virtax waits 5 s (the test at e69c003). The division is refused because of a disk that is not slow.
+
+-- run 1
+  7.792s  mother mch_3cc3481edfdbe9a1ba85 at 10.64.0.2, callers mch_2fc9bd01030c8ca50262
+  7.875s  mch_3cc3481edfdbe9a1ba85 is the first of a family at 10.64.0.2
+  9.654s  pass: one process holds her tap: ['1348684']
+ 14.590s  pass: virtax leaves her alone for a while: tried again later id=mch_3cc3481edfdbe9a1ba85 tries=1 wait_s=5
+ 16.923s  FAIL: a division waits for that, and is no less one: amoeba: the division was given up before anybody had to wait: the disk has become slow: 2 of her 113 MB were written after 2.0 s, so all of them would take about 108 s, and 10 s is the most it may (--written-within)
+ 46.058s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=125708 ticks=19950 longest_silence=4.998s dialed=0 longest_dial=0.000s
+1 failed
+
+-- run 2
+  7.450s  mother mch_00ca209f13dfd38f87f0 at 10.64.0.2, callers mch_7c08faca937e5c06b688
+  7.539s  mch_00ca209f13dfd38f87f0 is the first of a family at 10.64.0.2
+  9.327s  pass: one process holds her tap: ['1351560']
+ 14.065s  pass: virtax leaves her alone for a while: tried again later id=mch_00ca209f13dfd38f87f0 tries=1 wait_s=5
+ 16.398s  FAIL: a division waits for that, and is no less one: amoeba: the division was given up before anybody had to wait: the disk has become slow: 0 of her 113 MB were written after 2.0 s, so all of them would take about 930 s, and 10 s is the most it may (--written-within)
+ 45.786s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=136294 ticks=20250 longest_silence=4.784s dialed=0 longest_dial=0.000s
+1 failed
+
+
+== 2. The disk is judged only from when virtax has begun (ba808b5), the same test
+
+-- run 1
+  9.378s  mother mch_2e2b56fc76f55ad47ed6 at 10.64.0.2, callers mch_63333be1ae7fbadfb856
+  9.477s  mch_2e2b56fc76f55ad47ed6 is the first of a family at 10.64.0.2
+ 11.281s  pass: one process holds her tap: ['1352253']
+ 15.933s  pass: virtax leaves her alone for a while: tried again later id=mch_2e2b56fc76f55ad47ed6 tries=1 wait_s=5
+ 23.156s  pass: a division waits for that, and is no less one: {'estimated': 134, 'searched': 48, 'forgotten': 0, 'written ahead': 5300, 'listed': 152, 'gate': 0, 'capture': 6, 'point ready': 99, 'disks': 9, 'placed': 9, 'running': 506, 'born': 26, 'admit': 0, 'open': 6, 'told': 154, 'reap': 662, 'release': 64}
+ 23.156s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 23.156s  ms: estimated 134, searched 48, forgotten 0, written ahead 5300, listed 152, gate 0, capture 6, point ready 99, disks 9, placed 9, running 506, born 26, admit 0, open 6, told 154, reap 662, release 64 | gate shut 657
+ 47.639s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=137469 ticks=20124 longest_silence=4.706s dialed=0 longest_dial=0.000s
+pass
+
+-- run 2
+  7.866s  mother mch_9b00320dec6b788b3c1f at 10.64.0.2, callers mch_a2a4c9aec99db74de9ff
+  8.002s  mch_9b00320dec6b788b3c1f is the first of a family at 10.64.0.2
+  9.845s  pass: one process holds her tap: ['1354055']
+ 14.353s  pass: virtax leaves her alone for a while: tried again later id=mch_9b00320dec6b788b3c1f tries=1 wait_s=5
+ 21.587s  pass: a division waits for that, and is no less one: {'estimated': 166, 'searched': 42, 'forgotten': 0, 'written ahead': 5022, 'listed': 163, 'gate': 0, 'capture': 6, 'point ready': 221, 'disks': 11, 'placed': 16, 'running': 541, 'born': 18, 'admit': 0, 'open': 4, 'told': 168, 'reap': 682, 'release': 118}
+ 21.587s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 21.587s  ms: estimated 166, searched 42, forgotten 0, written ahead 5022, listed 163, gate 0, capture 6, point ready 221, disks 11, placed 16, running 541, born 18, admit 0, open 4, told 168, reap 682, release 118 | gate shut 816
+ 46.166s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=111555 ticks=20100 longest_silence=4.525s dialed=0 longest_dial=0.000s
+pass
+
+-- run 3
+  7.509s  mother mch_55dda319df9daf6461cc at 10.64.0.2, callers mch_75c9cee253b747a4b271
+  7.608s  mch_55dda319df9daf6461cc is the first of a family at 10.64.0.2
+  9.384s  pass: one process holds her tap: ['1354821']
+ 15.412s  pass: virtax leaves her alone for a while: tried again later id=mch_55dda319df9daf6461cc tries=1 wait_s=5
+ 22.891s  pass: a division waits for that, and is no less one: {'estimated': 206, 'searched': 46, 'forgotten': 0, 'written ahead': 5250, 'listed': 147, 'gate': 0, 'capture': 15, 'point ready': 244, 'disks': 20, 'placed': 16, 'running': 489, 'born': 20, 'admit': 0, 'open': 32, 'told': 170, 'reap': 683, 'release': 79}
+ 22.891s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 22.891s  ms: estimated 206, searched 46, forgotten 0, written ahead 5250, listed 147, gate 0, capture 15, point ready 244, disks 20, placed 16, running 489, born 20, admit 0, open 32, told 170, reap 683, release 79 | gate shut 805
+ 45.829s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=102643 ticks=19275 longest_silence=6.091s dialed=0 longest_dial=0.000s
+pass
+
+
+== 3. `e2e/divide.py stalled` with that daemon, five runs. The first failed: virtax did not begin with the first point for 20 s, and longer the daemon did not wait. The other four passed.
+
+-- run 1
+  7.682s  mother mch_695a351eae472622f321 at 10.64.0.2, callers mch_6015319b344146bca790
+  7.766s  mch_695a351eae472622f321 is the first of a family at 10.64.0.2
+ 16.731s  pass: before the gate a division waits, and nobody else does: shut for 689 ms
+ 30.956s  pass: behind it, it is called off: amoeba: the division was called off, and nobody lost a connection: not ready after 5s
+amoeba divide mch_695a351eae472622f321: amoeba: the division was given up before anybody had to wait: virtax has not begun with a point of her after 20 s
+
+
+== 4. virtax waits 30 s (the test at def969a), and the same daemon waits 20
+
+-- run 1
+  6.450s  mother mch_c86099a6f31d6279d8b6 at 10.64.0.2, callers mch_e6c02815f64924a31f85
+  6.545s  mch_c86099a6f31d6279d8b6 is the first of a family at 10.64.0.2
+  8.234s  pass: one process holds her tap: ['1368287']
+ 20.187s  pass: virtax leaves her alone for a while: tried again later id=mch_c86099a6f31d6279d8b6 tries=2 wait_s=30
+ 40.476s  FAIL: a division waits for that, and is no less one: amoeba: the division was given up before anybody had to wait: virtax has not begun with a point of her after 20 s
+ 89.655s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2374057 ticks=42750 longest_silence=11.959s dialed=0 longest_dial=0.000s
+1 failed
+
+
+== 5. The same test, and the daemon waits up to 120 s, as v0.3.0 did (def969a)
+
+-- run 1
+  7.648s  mother mch_4eb2cbcf6c87a7612326 at 10.64.0.2, callers mch_6116140c8b540ec9ec9a
+  7.740s  mch_4eb2cbcf6c87a7612326 is the first of a family at 10.64.0.2
+  9.470s  pass: one process holds her tap: ['1370131']
+ 21.238s  pass: virtax leaves her alone for a while: tried again later id=mch_4eb2cbcf6c87a7612326 tries=2 wait_s=30
+ 52.595s  pass: a division waits for that, and is no less one: {'estimated': 89, 'searched': 79, 'forgotten': 0, 'written ahead': 29961, 'listed': 80, 'gate': 0, 'capture': 2, 'point ready': 33, 'disks': 2, 'placed': 3, 'running': 309, 'born': 11, 'admit': 0, 'open': 6, 'told': 115, 'reap': 625, 'release': 29}
+ 52.595s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 52.595s  ms: estimated 89, searched 79, forgotten 0, written ahead 29961, listed 80, gate 0, capture 2, point ready 33, disks 2, placed 3, running 309, born 11, admit 0, open 6, told 115, reap 625, release 29 | gate shut 361
+ 90.926s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2384376 ticks=42900 longest_silence=11.772s dialed=0 longest_dial=0.000s
+pass
+
+-- run 2
+  6.066s  mother mch_da4b9e5416c8a89af98a at 10.64.0.2, callers mch_9aae83eba402d9658997
+  6.145s  mch_da4b9e5416c8a89af98a is the first of a family at 10.64.0.2
+  7.823s  pass: one process holds her tap: ['1372661']
+ 19.800s  pass: virtax leaves her alone for a while: tried again later id=mch_da4b9e5416c8a89af98a tries=2 wait_s=30
+ 51.172s  pass: a division waits for that, and is no less one: {'estimated': 97, 'searched': 74, 'forgotten': 0, 'written ahead': 29949, 'listed': 73, 'gate': 0, 'capture': 3, 'point ready': 32, 'disks': 2, 'placed': 2, 'running': 334, 'born': 9, 'admit': 0, 'open': 6, 'told': 113, 'reap': 633, 'release': 27}
+ 51.172s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 51.172s  ms: estimated 97, searched 74, forgotten 0, written ahead 29949, listed 73, gate 0, capture 3, point ready 32, disks 2, placed 2, running 334, born 9, admit 0, open 6, told 113, reap 633, release 27 | gate shut 382
+ 89.304s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2172010 ticks=42750 longest_silence=11.984s dialed=0 longest_dial=0.000s
+pass
+
+== 6. virtax alone: why it did not begin in 3. A point of each of eight machines is ordered, virtax's worker stands still for 8 s, and the points are removed meanwhile, as when a division is called off.
+How many seconds the next point of each took, ordered 2 s after the worker went on. In 7 of 24 it was 20 to 28, else mostly 0.2. The script is e2e/left.py now.
+
+ 43.397s  before [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+ 81.581s  round 0: removed 8, stopped 8.0 s; the next point took [0.1, 0.3, 0.2, 0.2, 28.1, 20.0, 28.1, 0.2]
+ 81.926s  before [0.1, 0.2, 0.2, 0.2, 0.3, 0.3, 0.3, 0.3]
+112.111s  round 1: removed 8, stopped 8.0 s; the next point took [3.2, 20.1, 0.2, 20.1, 20.1, 0.2, 0.2, 0.2]
+112.352s  before [0.1, 0.2, 0.1, 0.2, 0.2, 0.2, 0.2, 0.1]
+150.765s  round 2: removed 8, stopped 8.0 s; the next point took [0.2, 0.1, 0.2, 0.1, 28.3, 0.2, 0.2, 0.2]
