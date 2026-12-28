@@ -70,11 +70,13 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
             late = sorted(round(it['over'] - by(it)) for it in some); not_ = [it for it in some if not it['served']]
             lab.is_(what, some and all(it['end'] in may_end for it in not_) and late[-1] <= 0, f"{len(some)}, not served {len(not_)} {dict(Counter(it['end'] for it in not_))}, the last {late[-1] if late else None} ms after they should have been, {sum(it > 0 for it in late)} too late")
             for it in [it for it in some if it['over'] > by(it)][:4] + not_[:2] + not_[-2:]: say(f"  dialed {(it['at'] - still) / 1000:.2f} s after she stood still, answered {it['answered'] - it['at'] if it.get('answered') else None} ms and over {it['over'] - it['at']} ms later: {it['end']}")
+        # Rooms of the other one, who had been left behind. When she is the only one who answers, nobody is behind her any more.
+        refused_before = lambda it: it['room'] in shut and it['at'] < (still - 1000 if it['room'] in hers else still)
         # If it was she who answered newcomers, whose SYN she got last hears nothing and dials again after a second. She is still there while
         # virtax writes her memory down, and that takes as long as the disk needs.
-        if not all_wait: fared('whoever wants a room of the others is served within two seconds, all the while, or after she is away', [it for it in said if it['room'] not in hers], lambda it: (max(it['at'], away) if it['at'] >= still else it['at']) + 2000)
+        if not all_wait: fared('whoever wants a room of the others is served within two seconds, all the while, or after she is away', [it for it in said if it['room'] not in hers and not refused_before(it)], lambda it: (max(it['at'], away) if it['at'] >= still else it['at']) + 2000)
         mine = [it for it in said if it['room'] in hers]; fared('whoever wanted one of hers before is served', [it for it in mine if it['at'] < still - 1000 and it['room'] not in shut], lambda it: it['at'] + 1000)
-        if shut: fared('and refused at once if it was one of the other, who had been left behind', [it for it in mine if it['at'] < still - 1000 and it['room'] in shut], lambda it: it['at'] + 1000, ['ECONNRESET'])
+        if shut: fared('and refused at once if it was one of the other, who had been left behind', list(filter(refused_before, said)), lambda it: it['at'] + 1000, ['ECONNRESET'])
         # The others answer them, and she cannot. After 30 seconds they are refused, or their kernel says their first words again at ever longer
         # intervals, of a minute at most. With the first machine gone nobody answers, and it is their SYN that is said again: for the last time
         # after 67 seconds, and after 136 their kernel gives up. Who had been answered says their words again at intervals that double: the next
