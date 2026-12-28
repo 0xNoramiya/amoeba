@@ -167,10 +167,11 @@ with Minecraft('minecraft-' + what) as lab:
         rows = lab.said(since); lab.cut_off(rows, began, lab.mother); ended = {it: rows[-1]['worlds'][it]['ended'] for it in WORLDS}
         lab.pace(rows, ('before it', began - 10, began), ('while it is written down', began, ready), *lab.after(ready)); lab.is_('nobody was cut off', not any(ended.values()), ended); sys.exit(lab.end())
     alone = lab.play('one machine', 15); before = lab.build('one machine'); lab.memory()
-    left = {it: lab.left(lab.mother, it) for it in WORLDS}; since = lab.said()['second']; began = time.time(); d = amoeba('divide', lab.mother); lab.is_('two worlds go and two stay, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
-    say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); time.sleep(3); rows = lab.said(since)
-    say(f"the longest any player heard nothing, ms: {', '.join(f'{it} {max(row['worlds'][it]['silence'] for row in rows)}' for it in WORLDS)}")
-    lab.owed(d['daughter']); time.sleep(max(0, began + sum(ms for _, ms in d['steps']) / 1000 + 42 - time.time())); lab.divided(lab.said(since), began, d['steps'])
+    with slow_disk(SLOW):
+        left = {it: lab.left(lab.mother, it) for it in WORLDS}; since = lab.said()['second']; began = time.time(); d = amoeba('divide', lab.mother); lab.is_('two worlds go and two stay, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
+        say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); time.sleep(3); rows = lab.said(since)
+        say(f"the longest any player heard nothing, ms: {', '.join(f'{it} {max(row['worlds'][it]['silence'] for row in rows)}' for it in WORLDS)}")
+        lab.owed(d['daughter']); time.sleep(max(0, began + sum(ms for _, ms in d['steps']) / 1000 + 42 - time.time())); lab.divided(lab.said(since), began, d['steps'])
     if ANIMALS:
         # The game itself stops a world that has had no players for a minute. Until then each half still has the work of all four.
         both = lab.play('two machines, while the copies nobody is in still go on', 12); say(f'ticks a second: {both:.1f}'); t = time.monotonic()
