@@ -22,9 +22,11 @@ if sys.argv[1:] == ['later']:
     share = (total - 1024 - 2048 - 600) // 2
     with Lab('room', memory=f'{share}MiB', holds=1024) as lab:
         fill = 'dd if=/dev/urandom of=/w/x bs=1M count=1024 conv=notrunc 2> /dev/null'; inside(lab.mother, 'sh', '-c', f'mkdir /w; mount -t tmpfs -o size=2g none /w; {fill}')
-        lab.adopt('--written-within', '60'); callers = lab.callers(80, 20, 600); time.sleep(2); since = sh('date', '+%F %T').strip()
-        with slow_disk(200): it = at_the_gate(lab.mother, 'searched'); inside(lab.mother, 'sh', '-c', fill); d = it.communicate()[0].strip()
-        say(d); refused(lab, callers, since, d); code = lab.end()
+        lab.adopt('--written-within', '90'); callers = lab.callers(80, 20, 600); time.sleep(2); since = sh('date', '+%F %T').strip()
+        # A page that a point holds takes her about 0.12 ms to write again, and the GiB half a minute. The first point takes the slow disk
+        # longer than that. When she is done it is slow no more: a division is also given up when the last point takes 5 s.
+        with slow_disk(60): it = at_the_gate(lab.mother, 'searched'); inside(lab.mother, 'sh', '-c', fill)
+        d = it.communicate()[0].strip(); say(d); refused(lab, callers, since, d); code = lab.end()
     sys.exit(code)
 with Lab('room', memory=f'{share}MiB', holds=64) as lab:
     lab.adopt(); callers = lab.callers(80, 20, 600); time.sleep(2)
