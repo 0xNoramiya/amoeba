@@ -60,6 +60,21 @@ struct Regions {
 const REGIONS: libc::c_ulong =
     (3 << 30) | ((size_of::<Regions>() as libc::c_ulong) << 16) | ((b'x' as libc::c_ulong) << 8) | 16;
 
+/// `Held` there: what the module has of all machines, in bytes.
+#[repr(C)]
+#[derive(Default)]
+struct Held {
+    in_memory: u64,
+    put_away: u64,
+    room: u64,
+    layers: u64,
+    regions: u64,
+}
+
+/// `ioctl_readwrite!(held, b'x', 12, Held)`
+const HELD: libc::c_ulong =
+    (3 << 30) | ((size_of::<Held>() as libc::c_ulong) << 16) | ((b'x' as libc::c_ulong) << 8) | 12;
+
 /// What of a machine's memory no point has yet.
 pub struct Unwritten {
     /// How many bytes virtax would write if a point were taken of her now.
@@ -70,7 +85,25 @@ pub struct Unwritten {
 
 /// What virtax's module says of a machine's memory at this moment.
 pub fn unwritten(machine: &str) -> Result<Unwritten> {
-    let module = OpenOptions::new().read(true).write(true).open(MODULE).context(MODULE)?;
+    hers(machine, &listed(&module()?)?).with_context(|| format!("virtax's module has no memory of {machine}"))
+}
+
+/// How many bytes are in the layers under all machines here: what points have left there, each counted once.
+pub fn under_machines() -> Result<u64> {
+    let (module, mut held) = (module()?, Held::default());
+    // SAFETY: the module writes a `Held`, and it lives until it is done.
+    let done = unsafe { libc::ioctl(module.as_raw_fd(), HELD, &raw mut held) };
+    ensure!(done >= 0, "what the module holds: {}", io::Error::last_os_error());
+    let own: u64 = listed(&module)?.iter().map(|it| (it.held + it.away) * PAGE).sum();
+    Ok((held.in_memory + held.put_away).saturating_sub(own))
+}
+
+fn module() -> Result<File> {
+    OpenOptions::new().read(true).write(true).open(MODULE).context(MODULE)
+}
+
+/// Every region of every machine.
+fn listed(module: &File) -> Result<Vec<Listed>> {
     let nothing =
         Listed { region: [0; 64], own: [0; 64], memory: [0; 64], size: 0, held: 0, away: 0, taken: 0, mapped: 0 };
     let mut all = Vec::new();
@@ -92,7 +125,7 @@ pub fn unwritten(machine: &str) -> Result<Unwritten> {
             break;
         }
     }
-    hers(machine, &all).with_context(|| format!("virtax's module has no memory of {machine}"))
+    Ok(all)
 }
 
 /// The own layers of a machine and what is in them, if she has any. A layer is named after her: `MACHINE.NUMBER`.

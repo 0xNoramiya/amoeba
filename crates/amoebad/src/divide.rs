@@ -304,6 +304,7 @@ impl Daemon {
         // Before anything is done to her: when it says no she is as she was.
         let within = Duration::from_secs(within.unwrap_or(family.written_within));
         let much = self.fits(&mother.machine, within).await?;
+        self.cluster.has_room(&machine, much).await?;
         steps.done("estimated");
         // Written down before anybody is told, so that no other division ever has this number.
         let number = family.divisions + 1;

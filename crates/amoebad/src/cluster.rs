@@ -5,8 +5,9 @@ use std::collections::BTreeSet;
 use std::net::Ipv4Addr;
 use std::time::Duration;
 
+use crate::disk;
 use crate::family::Member;
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use newborn::hooks::LONGEST;
 use newborn::proto::amoeba::{
     AfterAnswer, AfterRequest, BeforeAnswer, BeforeRequest, CapturedAnswer, CapturedRequest, CookiesAnswer,
@@ -18,7 +19,7 @@ use newborn::sockets::{self, Clock, Seen, Socket};
 use newborn::swap::{Pair, Swapped};
 use prost::Message;
 use tokio_stream::StreamExt;
-use virtax::{Block, Client, Device, Egress, EnvValue, Machine, Net, Phase, Point};
+use virtax::{Block, Client, Device, Egress, EnvValue, Machine, Member as Server, Net, Node, Overcommit, Phase, Point};
 
 /// On every machine, disk, point and network the daemon makes: the first machine's id.
 pub const FAMILY: &str = "amoeba.family";
@@ -30,6 +31,8 @@ const ANSWER: Duration = Duration::from_secs(5);
 const SEARCH: Duration = Duration::from_secs(300);
 /// How long the owner's command may run in a machine, before a division or after it, and be answered for.
 const HOOK: Duration = LONGEST.saturating_add(ANSWER);
+/// From these rules of its cluster on virtax counts what is under a machine as memory it has promised.
+const COUNTS_UNDER: u32 = 13;
 /// And to look for secrets, in all files and all memory.
 pub const SWAP: Duration = Duration::from_secs(60);
 
@@ -39,6 +42,42 @@ pub struct Which {
     pub family: Ipv4Addr,
     pub generation: u32,
     pub division: u64,
+}
+
+/// What one of virtax's servers has left for machines, in bytes.
+struct Room {
+    total: u64,
+    /// How much of its memory nothing uses.
+    free: u64,
+    /// How much it may promise, how much it has promised to machines, and how much memory is under them.
+    may: u64,
+    given: u64,
+    under: u64,
+}
+
+impl Room {
+    fn takes(&self, daughter: u64) -> Result<()> {
+        let gib = |bytes: u64| bytes as f64 / f64::from(1 << 30);
+        let nothing = "Nothing was done to her mother";
+        ensure!(
+            daughter <= self.free,
+            "the server has no room for a daughter: she needs {:.1} GiB, and {:.1} of its {:.1} GiB are free. {nothing}",
+            gib(daughter),
+            gib(self.free),
+            gib(self.total)
+        );
+        let promised = self.given + self.under;
+        ensure!(
+            promised + daughter <= self.may,
+            "the server has no room for a daughter: virtax may promise {:.1} GiB there and has promised {:.1}, {:.1} of them \
+             for memory that points have left under its machines, and she needs {:.1}. {nothing}",
+            gib(self.may),
+            gib(promised),
+            gib(self.under),
+            gib(daughter)
+        );
+        Ok(())
+    }
 }
 
 #[derive(Clone)]
@@ -51,6 +90,35 @@ impl Cluster {
 
     pub async fn machine(&self, id: &str) -> Result<Machine> {
         Ok(self.0.machines().get(id).await?)
+    }
+
+    /// Whether virtax would take one more machine as large as this one where she runs, as it reckons itself: by what is
+    /// free there, and by what it has promised. Asked before anybody has to wait, since it only says so when the daughter
+    /// is to start. When it does not say enough to reckon with, we find out then.
+    pub async fn has_room(&self, mother: &Machine, unwritten: Option<u64>) -> Result<()> {
+        let Some(at) = &mother.on else { return Ok(()) };
+        let Node::Member(Server::Worker(worker)) = self.0.node(at.clone()).get().await? else { return Ok(()) };
+        let (Some(total), Some(given)) = (worker.memory_total, worker.memory_given) else { return Ok(()) };
+        let rules = self.0.version().await?.rules;
+        // From these rules on it counts the memory under its machines too, unless it can put some away.
+        let under = if rules >= COUNTS_UNDER && worker.put_away_room.is_none() {
+            disk::under_machines().unwrap_or(0) + unwritten.unwrap_or(0)
+        } else {
+            0
+        };
+        let may = match worker.overcommit {
+            Some(Overcommit::Times(times)) => (total.get() as f64 * times) as u64,
+            Some(_) => u64::MAX,
+            None => 2 * total.get(),
+        };
+        let room = Room {
+            total: total.get(),
+            free: total.get().saturating_sub(worker.memory_in_use.map_or(0, |it| it.get())),
+            may,
+            given: given.get(),
+            under,
+        };
+        room.takes(mother.shape.memory.get())
     }
 
     pub async fn capture(&self, mother: &str, family: &str) -> Result<Point> {
@@ -392,4 +460,21 @@ pub fn net_of(machine: &Machine, named: Option<&str>) -> Result<(String, Ipv4Add
 /// Whether the machine is given our guest service.
 pub fn has_service(machine: &Machine) -> bool {
     machine.inside.as_ref().is_some_and(|inside| inside.services.iter().any(|service| service.service == SERVICE))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_daughter_needs_room_of_two_kinds() {
+        const GIB: u64 = 1 << 30;
+        let room = |free, given, under| Room { total: 32 * GIB, free, may: 32 * GIB, given, under };
+        assert!(room(20 * GIB, 16 * GIB, 0).takes(16 * GIB).is_ok());
+        // The first page a machine has written is under her daughter and herself, and counts once.
+        let said = room(20 * GIB, 16 * GIB, GIB).takes(16 * GIB).unwrap_err().to_string();
+        assert!(said.contains("may promise 32.0 GiB there and has promised 17.0, 1.0 of them"), "{said}");
+        let said = room(15 * GIB, 16 * GIB, 0).takes(16 * GIB).unwrap_err().to_string();
+        assert!(said.contains("15.0 of its 32.0 GiB are free"), "{said}");
+    }
 }
