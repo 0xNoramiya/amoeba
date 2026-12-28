@@ -323,7 +323,7 @@ impl Daemon {
         // That can have taken a minute. What she has written in it is under her now, and so is a layer for each point.
         let since = disk::unwritten(&mother.machine).map(|it| it.bytes).ok();
         if let Err(error) = self.cluster.has_room(&machine, since, 1).await {
-            self.cluster.remove_point(&earlier).await?;
+            self.leave_no_point(&earlier).await;
             return Err(error.context("the division was given up before anybody had to wait"));
         }
         steps.done("written ahead");
@@ -336,6 +336,7 @@ impl Daemon {
             }
             Err(error) => {
                 self.after_call_off(&mother, number).await;
+                self.leave_no_point(&earlier).await;
                 return Err(error.context("the owner's command for before a division failed, so there is none"));
             }
         };
@@ -368,6 +369,7 @@ impl Daemon {
                 if prepared {
                     self.after_call_off(&mother, number).await;
                 }
+                self.leave_no_point(&earlier).await;
                 return Err(settled.err().unwrap_or(error));
             }
         };
@@ -546,32 +548,46 @@ impl Daemon {
         let mut earlier: Option<Point> = None;
         for time in 1.. {
             let began = Instant::now();
-            let point = self.cluster.capture(mother, family).await.context("a first point of her")?;
+            let point = match self.cluster.capture(mother, family).await {
+                Ok(point) => point,
+                Err(error) => {
+                    if let Some(earlier) = &earlier {
+                        self.leave_no_point(earlier).await;
+                    }
+                    return Err(error.context("a first point of her"));
+                }
+            };
             let written = self.written(&point, &mut ahead, begun).await;
             // Only of the first we know how much it is, and it has begun.
             (ahead.much, ahead.begun) = (None, true);
             if let Some(earlier) = earlier.replace(point.clone()) {
                 self.cluster.remove_point(&earlier).await?;
             }
-            if let Err(error) = written {
-                // What virtax has written of it is not lost: the next try has less to write.
-                if let Err(error) = self.cluster.remove_point(&point).await {
-                    println!("  {} stays until the next division: {error:#}", point.id);
+            let took = began.elapsed();
+            let written = match written {
+                // The gate would be shut for as long.
+                Ok(()) if time == WRITTEN_AT_MOST && took >= PATIENCE => {
+                    Err(anyhow!("she changes so much that the last point of her took {:.1} s", took.as_secs_f64()))
                 }
+                written => written,
+            };
+            if let Err(error) = written {
+                self.leave_no_point(&point).await;
                 return Err(error.context("the division was given up before anybody had to wait"));
             }
-            let took = began.elapsed();
             if took < QUICK || time == WRITTEN_AT_MOST {
-                // The gate would be shut for as long.
-                ensure!(
-                    took < PATIENCE,
-                    "she changes so much that the last point of her took {:.1} s",
-                    took.as_secs_f64()
-                );
                 break;
             }
         }
         earlier.context("no point")
+    }
+
+    /// Removes the point ahead of a gate that is not going to shut. What virtax has written of it is not lost: the next
+    /// try has less to write.
+    async fn leave_no_point(&self, point: &Point) {
+        if let Err(error) = self.cluster.remove_point(point).await {
+            println!("  {} stays until the next division: {error:#}", point.id);
+        }
     }
 
     /// Waits until a point is written, but not when that is going to take longer than it may.
