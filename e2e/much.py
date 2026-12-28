@@ -14,7 +14,7 @@ class Much(Lab):
     def __init__(self):
         self.name, self.label, self.bad = 'much', ['--label', 'amoeba.family=much'], 0; self.clean(); sh('gcc', '-O2', '-o', 'rig/much', 'rig/much.c', '-lpthread')
         self.network = self.made('network', 'create'); disk = self.made('disk', 'from-image', UBUNTU); vx('disk', 'wait', disk)
-        self.mother = self.made('machine', 'create', disk, '--name', 'mother', '--cpus', '2', '--memory', f'{MANY * MIB * 5 // 4 + 1024}MiB', '--net', f'eth0={self.network}', '--service', 'amoeba', '--', 'sh', '-c', f'while [ ! -e /go ]; do sleep 0.1; done; exec /much {MANY} {MIB}')
+        self.mother = self.made('machine', 'create', disk, '--name', 'mother', '--cpus', '2', '--memory', f'{MANY * MIB + 1536}MiB', '--net', f'eth0={self.network}', '--service', 'amoeba', '--', 'sh', '-c', f'while [ ! -e /go ]; do sleep 0.1; done; exec /much {MANY} {MIB}')
         vx('machine', 'wait', self.mother, 'running'); write(self.mother, 'rig/much'); inside(self.mother, 'touch', '/go')
         while not all(self.drawn(self.mother, nth, check=False) for nth in range(MANY)): time.sleep(0.5)
         say(f'{self.mother} holds {MANY} times {MIB} MiB')
