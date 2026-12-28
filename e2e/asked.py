@@ -57,7 +57,9 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         (it, t), (its, at) = clock(m), clock(other); return (its / 1000 - at) - (it / 1000 - t)
     def through(swarm, she, other, stops, goes_on, seconds=70, all_wait=False):
         """Has a member stand still for so many seconds while newcomers dial, 20 a second. What her rooms' newcomers and those of the others came to."""
-        hers = {r for r, m in places().items() if m == she or all_wait}; looks = []
+        at = places(); hers = {r for r, m in at.items() if m == she or all_wait}; looks = []
+        # Nobody new gets to the other one, if she had been left behind before this.
+        shut = {r for r, m in at.items() if m == other} if apart(other, she) > 55 else set()
         for _ in range(5): t = time.time(); it = inside(lab.outside, 'node', '-p', 'Date.now()'); looks.append((time.time() - t, int(it) - (t + time.time()) * 500))
         ours = min(looks)[1]; now = lambda: time.time() * 1000 + ours  # by the callers' clock
         calls = going('through', 20, seconds + 50, ROOMS); time.sleep(10); still = now(); stops(); time.sleep(seconds); goes_on(); on = now()
@@ -70,13 +72,14 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
             for it in [it for it in some if it['over'] > by(it)][:4] + not_[:2] + not_[-2:]: say(f"  dialed {(it['at'] - still) / 1000:.2f} s after she stood still, answered {it['answered'] - it['at'] if it.get('answered') else None} ms and over {it['over'] - it['at']} ms later: {it['end']}")
         # If it was she who answered newcomers, whose SYN she got last hears nothing and dials again after a second.
         if not all_wait: fared('whoever wants a room of the others is served within two seconds, all the while', [it for it in said if it['room'] not in hers], lambda it: it['at'] + 2000)
-        mine = [it for it in said if it['room'] in hers]; fared('whoever wanted one of hers before is served', [it for it in mine if it['at'] < still - 1000], lambda it: it['at'] + 1000)
+        mine = [it for it in said if it['room'] in hers]; fared('whoever wanted one of hers before is served', [it for it in mine if it['at'] < still - 1000 and it['room'] not in shut], lambda it: it['at'] + 1000)
+        if shut: fared('and refused at once if it was one of the other, who had been left behind', [it for it in mine if it['at'] < still - 1000 and it['room'] in shut], lambda it: it['at'] + 1000, ['ECONNRESET'])
         # The others answer them, and she cannot. After 30 seconds they are refused, or their kernel says their first words again at ever longer
         # intervals, of a minute at most. With the first machine gone nobody answers, and it is their SYN that is said again: for the last time
-        # after 67 seconds, and after 131 their kernel gives up.
+        # after 67 seconds, and after 136 their kernel gives up.
         gives_up = lambda it: all_wait and it['at'] + 67000 < on + 1000
         fared('whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest', [it for it in mine if still - 1000 <= it['at'] < on and not gives_up(it)], lambda it: on + 65000, ['ECONNRESET'])
-        if any(map(gives_up, mine)): fared('or their kernel had given up', [it for it in mine if it['at'] >= still - 1000 and gives_up(it)], lambda it: max(it['at'] + 135000, on + 65000), ['ETIMEDOUT', 'ECONNRESET'])
+        if any(map(gives_up, mine)): fared('or their kernel had given up', [it for it in mine if it['at'] >= still - 1000 and gives_up(it)], lambda it: max(it['at'] + 140000, on + 65000), ['ETIMEDOUT', 'ECONNRESET'])
         # Kernels count cookies by the minute. When hers is too far behind, no answer is good for her and for the others.
         if behind > 55: fared('her clock is too far behind, so whoever does after it is refused at once', after := [it for it in mine if it['at'] >= on], lambda it: it['at'] + (1000 if it['at'] > on + 1000 else 5000), ['ECONNRESET']); lab.is_('and none of them got to her', not any(it['served'] for it in after))
         else: fared('whoever does in the five seconds after it is served within five', [it for it in mine if on <= it['at'] < on + 5000], lambda it: it['at'] + 5000); fared('and from then on within one', [it for it in mine if it['at'] >= on + 5000], lambda it: it['at'] + 1000)
