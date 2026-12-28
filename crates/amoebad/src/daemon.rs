@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::task::JoinSet;
-use virtax::Net;
+use virtax::{Net, Phase};
 
 use crate::asks::{Asks, Coming, Pattern};
 use crate::cluster::{self, Alone, Cluster};
@@ -436,7 +436,10 @@ impl Daemon {
         }
         let families = lock(&self.families).clone();
         for family in families {
-            self.look_after(&family).with_context(|| format!("taking up the family {}", family.id()))?;
+            // virtax may still be starting itself, and then the upkeep has to find out who is gone.
+            if let Err(error) = self.look_after(&family).await {
+                println!("taking up the family {}: {error:#}", family.id());
+            }
             // Newcomers may have been waiting for a group.
             if let Ok(family) = self.family_of(family.id()) {
                 self.settle(&family, 0..family.groups.len())?;
@@ -485,14 +488,26 @@ impl Daemon {
         Ok(())
     }
 
-    /// Takes out members that are gone. Their taps say so, and nothing else is asked: whoever has her tap still has her
-    /// connections, whatever virtax is busy with.
-    pub fn look_after(&self, family: &Family) -> Result<()> {
+    /// Takes out members that are gone. Whoever has her tap still has her connections, whatever virtax is busy with. Of
+    /// one without it virtax says whether she hibernates: then she comes back with all of them.
+    pub async fn look_after(self: &Arc<Self>, family: &Family) -> Result<()> {
         let there = |member: &Member| {
             // Pins do not outlive a boot, and after one the same number is another machine's.
             programs::name_of(member.tap).is_some()
                 && (self.programs().is_member(member.tap) || tap_of(member.address).is_ok_and(|tap| tap == member.tap))
         };
+        let (mut away, mut unclear) = (BTreeSet::new(), Ok(()));
+        for member in family.members.iter().filter(|member| !there(member)) {
+            let sleeps = self.sleeps(family, member).await;
+            if *sleeps.as_ref().unwrap_or(&true) {
+                away.insert(member.tap);
+            }
+            unclear = unclear.and(sleeps.map(|_| ()));
+        }
+        // Whoever was woken in this moment is written down with another tap now, and is looked after the next time.
+        if away.contains(&family.door()) {
+            return unclear;
+        }
         if !there(family.first()) {
             println!("{} is gone, and with her the door of the family", family.id());
             for member in &family.members {
@@ -507,7 +522,7 @@ impl Daemon {
             }
             return self.replace(|families| families.retain(|other| other.id() != family.id()));
         }
-        for member in &family.members {
+        for member in family.members.iter().filter(|member| !away.contains(&member.tap)) {
             if !there(member) {
                 let but = if family.stateful { " and what was changed in her since her division" } else { "" };
                 println!("{} is gone, and with her the connections she had{but}", member.machine);
@@ -518,6 +533,52 @@ impl Daemon {
                 self.bring_in(family, member)?;
             }
         }
+        unclear
+    }
+
+    /// Whether a member without a tap is only asleep, or was and has just been woken. Her callers wait all the while: what
+    /// they say goes to a tap that is not there.
+    async fn sleeps(self: &Arc<Self>, family: &Family, member: &Member) -> Result<bool> {
+        let she = self.cluster.look_up(&member.machine).await;
+        let she = she.with_context(|| format!("{} has no tap, and virtax does not say why", member.machine))?;
+        // Of one who is removed there is nothing left, and one who was stopped has lost her connections.
+        let Some(she) = she.filter(|she| she.phase != Phase::Stopped) else { return Ok(false) };
+        if !member.asleep {
+            if she.phase != Phase::Hibernated && she.wanted != Phase::Hibernated {
+                return Ok(false);
+            }
+            println!("{} hibernates, and her callers wait until she is woken", member.machine);
+            self.change(family.id(), |family| {
+                if let Some(she) = family.member_mut(&member.machine) {
+                    she.asleep = true;
+                }
+            })?;
+        }
+        if let Some(tap) = tap_of(member.address).ok().filter(|tap| *tap != member.tap) {
+            self.wake(family, member, tap).await?;
+        }
+        Ok(true)
+    }
+
+    /// Gives a member who was woken what she had, at the tap she has now.
+    async fn wake(self: &Arc<Self>, family: &Family, member: &Member, tap: u32) -> Result<()> {
+        let door = if member.tap == family.door() { tap } else { family.door() };
+        let she = programs::Member::new(door, family.address, member.address, member.isolated);
+        let attach = self.programs().wake(member.tap, tap, she)?;
+        attach()?;
+        if member.tap == family.door() {
+            self.coming().moves(member.tap, tap);
+        }
+        // Until here all of it is done again when it fails.
+        self.change(family.id(), |family| family.wake(&member.machine, tap))?;
+        println!("{} was woken, and has her callers back", member.machine);
+        let family = self.family_of(family.id())?;
+        if member.isolated {
+            self.record(&Member { tap, ..member.clone() })?;
+        }
+        // Her clock has stood still.
+        self.take_newcomers(&family, [tap; 2]).await?;
+        self.let_all_in(&family);
         Ok(())
     }
 
@@ -548,13 +609,14 @@ impl Daemon {
     }
 
     /// Looks after every family, but for one that is dividing: a division looks after its own.
-    fn look_after_all(&self) {
+    async fn look_after_all(self: &Arc<Self>) {
         let families = lock(&self.families).clone();
         for family in families {
             let Ok(turn) = self.turn_of(family.id()) else { continue };
             let Ok(_turn) = turn.try_lock() else { continue };
             // As it is now that nobody else changes it.
-            if let Err(error) = self.family_of(family.id()).and_then(|family| self.look_after(&family)) {
+            let Ok(family) = self.family_of(family.id()) else { continue };
+            if let Err(error) = self.look_after(&family).await {
                 println!("looking after {}: {error:#}", family.id());
             }
         }
@@ -684,7 +746,7 @@ impl Daemon {
         ensure!(all.len() <= MOST_PORTS, "a family has at most {MOST_PORTS} ports");
         let _alone = self.adopting.lock().await;
         // One that is gone may have had the address this one has now.
-        self.look_after_all();
+        self.look_after_all().await;
         ensure!(self.family_of(machine).is_err(), "{machine} belongs to a family already");
         let it = self.cluster.machine(machine).await?;
         ensure!(
@@ -704,6 +766,7 @@ impl Daemon {
             leaving: false,
             isolated: false,
             division: 0,
+            asleep: false,
         };
         let group = |pinned| move |ports| Group { ports, home: tap, pinned };
         let each = |named: Vec<Named>| named.into_iter().flat_map(|named| named.0);

@@ -357,6 +357,14 @@ pub struct Coming {
 }
 
 impl Coming {
+    /// The door of a family is another tap now.
+    pub fn moves(&mut self, door: u32, tap: u32) {
+        self.callers.values_mut().filter(|it| it.door == door).for_each(|it| it.door = tap);
+        if let Some(halt) = self.halted.remove(&door) {
+            self.halted.insert(tap, halt);
+        }
+    }
+
     /// Keeps a packet. `begins` is what the caller's SYN or acknowledgement said: another connection from the same port
     /// begins elsewhere.
     fn keep(&mut self, door: u32, flow: Flow, packet: &[u8], begins: Option<u32>, now: Instant) -> Option<&mut Caller> {

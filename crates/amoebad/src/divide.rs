@@ -286,6 +286,7 @@ impl Daemon {
         ensure!(family.members.len() < MOST_HOMES, "a family has at most {MOST_HOMES} members");
         ensure!(!mother.leaving, "{} is leaving the family", mother.machine);
         ensure!(!mother.isolated, "{} is isolated, with one caller", mother.machine);
+        ensure!(!mother.asleep, "{} hibernates", mother.machine);
         let groups = if who.is_one() { Vec::new() } else { family.groups_of(mother.tap) };
         let one_group = || format!("{} has one group, and a group is never split", mother.machine);
         // Those of a port that asks are not known before the look.
@@ -614,6 +615,7 @@ impl Daemon {
             leaving: false,
             isolated,
             division: number,
+            asleep: false,
         };
         // Her tap is there long before she runs, and the programs can wait at it for her. Whatever she says before the
         // gate opens is stopped by them then, as virtax's own program would.
@@ -904,6 +906,7 @@ mod tests {
             leaving: false,
             isolated: false,
             division: 0,
+            asleep: false,
         };
         Family {
             address: HERE,

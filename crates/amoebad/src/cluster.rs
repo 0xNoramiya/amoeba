@@ -121,6 +121,14 @@ impl Cluster {
         room.takes(mother.shape.memory.get())
     }
 
+    /// The same, or nothing when there is no such machine.
+    pub async fn look_up(&self, id: &str) -> Result<Option<Machine>> {
+        match self.0.machines().get(id).await {
+            Err(virtax::Error::Missing(_)) => Ok(None),
+            other => Ok(Some(other?)),
+        }
+    }
+
     pub async fn capture(&self, mother: &str, family: &str) -> Result<Point> {
         Ok(self.0.machine(mother).capture().name("amoeba").label(FAMILY, family).label(MOTHER, mother).await?)
     }
