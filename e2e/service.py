@@ -23,7 +23,7 @@ def clean():
 SLOW = 1.5
 clean()
 try:
-    network = made('network', 'create'); disk = made('disk', 'from-image', 'docker.io/library/busybox:1.37'); vx('disk', 'wait', disk)
+    network = made('network', 'create'); disk = made('disk', 'from-image', 'public.ecr.aws/docker/library/busybox:1.37'); vx('disk', 'wait', disk)
     config = json.dumps({'on_born': ['/bin/sh', '-c', f'sleep {SLOW}; echo $AMOEBA_FAMILY $AMOEBA_GENERATION pid1=$(cat /proc/1/cmdline | tr "\\0" " ") > /tmp/on-born']})
     mother = made('machine', 'create', disk, '--net', f'eth0={network}', '--service', 'amoeba', '--config', f'amoeba={config}', '--', 'sleep', '86400'); vx('machine', 'wait', mother, 'running')
     family = next(d['address'] for d in json.loads(vx('machine', 'get', mother, '--json'))['shape']['devices'] if d['kind'] == 'net')

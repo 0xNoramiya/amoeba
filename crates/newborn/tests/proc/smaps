@@ -17,3 +17,6 @@ VmFlags: mr mw me
 7f3a1c002000-7f3a1c003000 rw-s 00000000 00:01 77                         /dev/zero (deleted)
 Size:                  4 kB
 VmFlags: rd wr sh mr mw me ms 
+7f8fe6029000-7f8fe602a000 rw-p 00000000 00:00 0 
+Size:                  4 kB
+VmFlags: rd wr mr mw me nr wf dd dp 
