@@ -25,6 +25,8 @@ PERSON = os.environ.get('MINECRAFT_NAME', '')
 HEAP = int(os.environ.get('HEAP', '768'))
 # How many MB a second the server's disk writes at most, from the order to divide on. 0 for as many as it can.
 SLOW = int(os.environ.get('SLOW', '0'))
+# With this it becomes slow only when the daemon has looked at the disk and found it fast.
+SUDDEN = 'SUDDEN' in os.environ
 if what == 'join':
     if not re.fullmatch(r'\w{3,16}', PERSON): sys.exit('MINECRAFT_NAME has to be the name of the one who may come in')
     WORLDS = {'yours': 25601, 'theirs': 25602}
@@ -167,11 +169,14 @@ with Minecraft('minecraft-' + what) as lab:
         rows = lab.said(since); lab.cut_off(rows, began, lab.mother); ended = {it: rows[-1]['worlds'][it]['ended'] for it in WORLDS}
         lab.pace(rows, ('before it', began - 10, began), ('while it is written down', began, ready), *lab.after(ready)); lab.is_('nobody was cut off', not any(ended.values()), ended); sys.exit(lab.end())
     alone = lab.play('one machine', 15); before = lab.build('one machine'); lab.memory()
+    left = {it: lab.left(lab.mother, it) for it in WORLDS}; since = lab.said()['second']; began = time.time(); order = at_the_gate(lab.mother, 'estimated') if SUDDEN else None
     with slow_disk(SLOW):
-        left = {it: lab.left(lab.mother, it) for it in WORLDS}; since = lab.said()['second']; began = time.time(); d = amoeba('divide', lab.mother, check=False)
+        d = order.communicate(timeout=300)[0].strip() if SUDDEN else amoeba('divide', lab.mother, check=False)
         if isinstance(d, str):
-            # The disk was too slow for her. Then they have to go on as if nobody had asked.
-            say(f'after {time.time() - began:.1f} s: {d}'); lab.is_('it says why there is no division', 'MB' in d and '--written-within' in d); after = lab.play('one machine, after that', 40); rows = lab.said(since)
+            # The disk was too slow for her. Then they have to go on as if nobody had asked, or, when it was found out only while she was written down, get over it.
+            over = time.time(); say(f'after {over - began:.1f} s: {d}'); lab.is_('it says why there is no division', 'MB' in d and 'slow' in d)
+            if SUDDEN: time.sleep(42); lab.pace(lab.said(since), ('from the order until it is given up', began, over), *lab.after(over))
+            after = lab.play('one machine, after that', 40); rows = lab.said(since)
             say(f'ticks a second: {alone:.1f} before, {after:.1f} after'); lab.is_('the worlds are as fast as before', after > 0.8 * alone); ended = {it: rows[-1]['worlds'][it]['ended'] for it in WORLDS}; lab.is_('nobody was cut off', not any(ended.values()), ended); sys.exit(lab.end())
         lab.is_('two worlds go and two stay, and no stray is left', d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
         say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}'); time.sleep(3); rows = lab.said(since)
