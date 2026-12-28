@@ -1,0 +1,155 @@
+# A point that was left over when a division was given up, on amoeba, 8 processors, 32 GiB, virtax 0.1.25, 28 December 2026 UTC, rules 13: first the daemon before the repair, which v0.4.0 is like in this, then the one with it (1fbe982)
+
+== changes, before
+ 14.356s  mother mch_34c628418f6c145fc8ec at 10.64.0.2, callers mch_884d7c83161951a5379c
+ 16.500s  pass: before it no turn is slow: []
+ 35.878s  pass: one point alone makes her slow, and she gets over it: 18.0 s
+ 35.960s  her program ends itself after 40 s, so her memory has to be written within 3
+ 36.084s  mch_34c628418f6c145fc8ec is the first of a family at 10.64.0.2
+ 37.199s  from here on the disk writes 60 MB a second at most
+ 64.467s  the order took 27.3 s: (20, [['estimated', 692.845536], ['searched', 767.750571], ['forgotten', 0.00104], ['written ahead', 20861.913747], ['listed', 94.968973], ['gate', 0.09269], ['capture', 9.069191], ['point ready', 2453.382013], ['disks', 14.053026999999998], ['placed', 18.559804], ['running', 1221.843517], ['born', 18.246511], ['admit', 0.13485999999999998], ['open', 0.09529], ['told', 264.17681500000003], ['reap', 683.051466], ['release', 140.388521]], [])
+ 64.467s  FAIL: it is given up, and it says why: 20
+ 64.716s  pass: no point of hers is left over: []
+ 64.900s  pass: the gate was never shut
+ 95.891s  pass: the program in mch_34c628418f6c145fc8ec has not ended itself: [56733]
+ 95.911s  pass: the program in mch_03498276c3acbd85a19d has not ended itself: []
+ 96.025s  pass: nothing is left over: []
+104.060s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=151322 ticks=2340 longest_silence=56.724s dialed=0 longest_dial=0.000s
+1 failed
+# exit 1
+
+== hooks, before
+  8.460s  mother mch_7796cb7f312770a5e437 at 10.64.0.2, callers mch_b1e10a9fd2cf3b2dfea0
+  8.517s  mch_7796cb7f312770a5e437 is the first of a family at 10.64.0.2
+ 10.525s  pass: half of them move, and no stray is left: {'moved': 40, 'stayed': 40, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 10.526s  ms: estimated 105, searched 35, forgotten 0, written ahead 268, prepared 138, listed 28, gate 0, capture 3, point ready 77, disks 7, placed 5, running 343, born 11, admit 0, open 3, told 146, reap 633, release 31 | gate shut 446
+ 10.619s  pass: both ran in the mother, in this order: ['before 10.64.0.2 1', 'after divided 1 mch_0ef7b8dd70970f7278bb 10.64.0.4']
+ 10.698s  pass: the daughter was copied between them, and runs neither: ['before 10.64.0.2 1']
+ 10.698s  pass: it is one of the steps
+ 11.146s  pass: when the first command fails there is no division: amoeba: the owner's command for before a division failed, so there is none: asking the guest service of mch_7796cb7f312770a5e437 to Before: it ended with exit status: 3
+ 11.212s  pass: and the second one ran: ['before 10.64.0.2 1', 'after called-off 1']
+ 13.634s  pass: nor when it takes longer than it may: amoeba: the owner's command for before a division failed, so there is none: asking the guest service of mch_7796cb7f312770a5e437 to Before: it still ran after 2 s, and was killed
+ 13.760s  pass: it is killed with what it started, and the second one ran: ['before 10.64.0.2 1', 'after called-off 1']
+ 13.815s  pass: in both cases the gate was never shut
+ 13.944s  FAIL: and no point of hers is left over: ['pnt_a93c502cf4efe04cd91b']
+ 16.377s  pass: when it is called off at the gate, the second one says so: ['before 10.64.0.2 1', 'after called-off 1']
+ 17.868s  the daemon was 3181691 and is 3188109
+ 17.998s  pass: when the daemon dies in between, the next one says how it ended: [['before 10.64.0.2 1', 'after called-off 1'], '0 s later']
+ 18.827s  the daemon was 3188109 and is 3188180
+ 20.421s  pass: when it dies while the first command runs, the second one waits for its end: [['before 10.64.0.2 1', 'slept', 'after called-off 1'], '2 s later']
+ 56.645s  pass: when none comes, it runs all the same: [['before 10.64.0.2 1', 'after unknown 1'], '35 s later']
+ 57.241s  pass: and once more when one comes after all: [['before 10.64.0.2 1', 'after unknown 1', 'after called-off 1'], '1 s later']
+ 91.600s  pass: no caller noticed any of it: FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1335712 ticks=19890 longest_silence=52.537s dialed=0 longest_dial=0.000s
+1 failed
+# exit 1
+
+== isolate, before
+  8.289s  mother mch_b63925a7746e9ede9f70 at 10.64.0.2, callers mch_2610189b379d5079b7c6
+  8.415s  mch_b63925a7746e9ede9f70 is the first of a family at 10.64.0.2
+ 11.404s  pass: the secret is in files and in memory: (3, 1)
+ 11.446s  pass: the session reads it
+ 11.596s  pass: and reaches another machine
+ 13.978s  pass: a caller who is none is refused: amoeba: 10.64.0.3:48123 is no caller of mch_b63925a7746e9ede9f70
+ 14.064s  FAIL: and nothing is left over of that: ['pnt_e68c81f1634923f24b43']
+ 16.316s  ms: estimated 55, searched 179, forgotten 0, written ahead 52, listed 79, gate 0, capture 3, point ready 150, disks 5, placed 6, running 418, born 16, swap 500, admit 28, open 0, told 94, reap 630, release 23 | gate shut 1128
+ 16.316s  pass: one connection moved: {'moved': 1, 'stayed': 100, 'strays_left': 0, 'remarks': [], 'swapped': {'in_files': 3, 'in_memory': 4, 'passes': 2, 'left': 0}}
+ 18.338s  pass: the terminal shows no break: 40 ticks
+ 18.507s  pass: the session reads the fake now
+ 18.600s  pass: one that got no fake is gone in her, and still in the mother: ['end338752816737020']
+ 20.211s  pass: the secret is nowhere in her files, nor in her processes: (0, 0)
+ 20.234s  pass: and as it was in the mother
+ 26.372s  pass: she reaches nobody
+ 26.648s  pass: the secret is changed, and the mother has the new one
+ 27.681s  pass: the session does not: ['sk-fake-000000000000end338761958090690']
+ 33.036s  pass: nor after virtax's worker has started anew: ['sk-fake-000000000000end338767309144039']
+ 34.199s  pass: no newcomer goes to her: {'mch_b63925a7746e9ede9f70': 160, 'mch_6f3eec079b318e99f630': 1}
+ 45.136s  pass: nor is one lost: FINAL connections=60 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=38246 ticks=2880 longest_silence=0.044s dialed=0 longest_dial=0.000s
+ 56.535s  pass: nor anybody else: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=674751 ticks=15360 longest_silence=0.064s dialed=0 longest_dial=0.000s
+ 56.596s  pass: it is recorded, for root alone: 40581 bytes, 499 packets
+ 56.606s  pass: she does not divide: amoeba: mch_6f3eec079b318e99f630 is isolated, with one caller
+the family at 10.64.0.2, ports 23 7000 7002
+  divides only when virtax can write a member's memory down within 10 s
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_b63925a7746e9ede9f70   0          10.64.0.2              0     2%
+  mch_6f3eec079b318e99f630   1          10.64.0.4              1     2%  isolated
+ 60.169s  pass: she goes when the caller has hung up: mch_6f3eec079b318e99f630 is retired
+ 60.273s  pass: nothing is left over: []
+1 failed
+# exit 1
+
+== changes, with the repair
+ 15.184s  mother mch_7a4151c8b36ffb11a722 at 10.64.0.2, callers mch_f8556d8abd1f4eca5019
+ 17.342s  pass: before it no turn is slow: []
+ 39.376s  pass: one point alone makes her slow, and she gets over it: 20.6 s
+ 39.492s  her program ends itself after 45 s, so her memory has to be written within 4
+ 39.678s  mch_7a4151c8b36ffb11a722 is the first of a family at 10.64.0.2
+ 40.862s  from here on the disk writes 60 MB a second at most
+ 62.809s  the order took 21.9 s: (20, [['estimated', 896.276755], ['searched', 1232.682632], ['forgotten', 0.00117], ['written ahead', 16118.874683000002], ['listed', 171.50059000000002], ['gate', 0.05341], ['capture', 14.912217], ['point ready', 1339.665572], ['disks', 13.662057], ['placed', 17.861755], ['running', 1018.692506], ['born', 33.216004], ['admit', 2.8072790000000003], ['open', 0.08879], ['told', 207.471576], ['reap', 689.1976880000001], ['release', 164.859973]], [])
+ 62.809s  FAIL: it is given up, and it says why: 20
+ 63.061s  pass: no point of hers is left over: []
+ 63.199s  pass: the gate was never shut
+ 95.269s  pass: the program in mch_7a4151c8b36ffb11a722 has not ended itself: [51748]
+ 95.288s  pass: the program in mch_31b7293bab4129e778b9 has not ended itself: [50955]
+ 95.404s  pass: nothing is left over: []
+103.497s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=77529 ticks=2700 longest_silence=51.731s dialed=0 longest_dial=0.000s
+1 failed
+# exit 1
+
+== hooks, with the repair
+  9.096s  mother mch_866957024856c0e21d21 at 10.64.0.2, callers mch_36e2cd6425df366008f0
+  9.177s  mch_866957024856c0e21d21 is the first of a family at 10.64.0.2
+ 11.341s  pass: half of them move, and no stray is left: {'moved': 40, 'stayed': 40, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 11.341s  ms: estimated 140, searched 40, forgotten 0, written ahead 230, prepared 218, listed 39, gate 0, capture 7, point ready 128, disks 9, placed 7, running 395, born 27, admit 0, open 5, told 113, reap 655, release 69 | gate shut 575
+ 11.475s  pass: both ran in the mother, in this order: ['before 10.64.0.2 1', 'after divided 1 mch_14769e096ed03c06a589 10.64.0.4']
+ 11.578s  pass: the daughter was copied between them, and runs neither: ['before 10.64.0.2 1']
+ 11.579s  pass: it is one of the steps
+ 12.260s  pass: when the first command fails there is no division: amoeba: the owner's command for before a division failed, so there is none: asking the guest service of mch_866957024856c0e21d21 to Before: it ended with exit status: 3
+ 12.356s  pass: and the second one ran: ['before 10.64.0.2 1', 'after called-off 1']
+ 14.772s  pass: nor when it takes longer than it may: amoeba: the owner's command for before a division failed, so there is none: asking the guest service of mch_866957024856c0e21d21 to Before: it still ran after 2 s, and was killed
+ 14.872s  pass: it is killed with what it started, and the second one ran: ['before 10.64.0.2 1', 'after called-off 1']
+ 14.949s  pass: in both cases the gate was never shut
+ 15.078s  pass: and no point of hers is left over: []
+ 17.418s  pass: when it is called off at the gate, the second one says so: ['before 10.64.0.2 1', 'after called-off 1']
+ 18.791s  the daemon was 3190182 and is 3191380
+ 18.974s  pass: when the daemon dies in between, the next one says how it ended: [['before 10.64.0.2 1', 'after called-off 1'], '0 s later']
+ 19.849s  the daemon was 3191380 and is 3191433
+ 21.536s  pass: when it dies while the first command runs, the second one waits for its end: [['before 10.64.0.2 1', 'slept', 'after called-off 1'], '2 s later']
+ 57.834s  pass: when none comes, it runs all the same: [['before 10.64.0.2 1', 'after unknown 1'], '35 s later']
+ 58.028s  pass: and once more when one comes after all: [['before 10.64.0.2 1', 'after unknown 1', 'after called-off 1'], '0 s later']
+ 92.344s  pass: no caller noticed any of it: FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=341773 ticks=19890 longest_silence=55.826s dialed=0 longest_dial=0.000s
+pass
+# exit 0
+
+== isolate, with the repair
+  7.679s  mother mch_c9f0089a387c9e3f8b13 at 10.64.0.2, callers mch_3aeb54bbf4f3e2fc1714
+  7.888s  mch_c9f0089a387c9e3f8b13 is the first of a family at 10.64.0.2
+ 11.477s  pass: the secret is in files and in memory: (3, 1)
+ 11.538s  pass: the session reads it
+ 11.585s  pass: and reaches another machine
+ 14.201s  pass: a caller who is none is refused: amoeba: 10.64.0.3:45321 is no caller of mch_c9f0089a387c9e3f8b13
+ 14.309s  pass: and nothing is left over of that: []
+ 16.739s  ms: estimated 33, searched 130, forgotten 0, written ahead 115, listed 147, gate 0, capture 7, point ready 176, disks 13, placed 18, running 393, born 14, swap 497, admit 27, open 1, told 125, reap 649, release 66 | gate shut 1145
+ 16.739s  pass: one connection moved: {'moved': 1, 'stayed': 100, 'strays_left': 0, 'remarks': [], 'swapped': {'in_files': 3, 'in_memory': 7, 'passes': 2, 'left': 0}}
+ 18.791s  pass: the terminal shows no break: 44 ticks
+ 18.992s  pass: the session reads the fake now
+ 19.112s  pass: one that got no fake is gone in her, and still in the mother: ['end339050090523804']
+ 21.252s  pass: the secret is nowhere in her files, nor in her processes: (0, 0)
+ 21.280s  pass: and as it was in the mother
+ 27.364s  pass: she reaches nobody
+ 27.676s  pass: the secret is changed, and the mother has the new one
+ 28.737s  pass: the session does not: ['sk-fake-000000000000end339059774388648']
+ 34.256s  pass: nor after virtax's worker has started anew: ['sk-fake-000000000000end339065274654536']
+ 35.356s  pass: no newcomer goes to her: {'mch_c9f0089a387c9e3f8b13': 160, 'mch_9925cfdb8ca4cc7b9218': 1}
+ 46.429s  pass: nor is one lost: FINAL connections=60 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=13644 ticks=2880 longest_silence=0.045s dialed=0 longest_dial=0.000s
+ 55.978s  pass: nor anybody else: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=188165 ticks=15360 longest_silence=0.155s dialed=0 longest_dial=0.000s
+ 56.040s  pass: it is recorded, for root alone: 40644 bytes, 492 packets
+ 56.057s  pass: she does not divide: amoeba: mch_9925cfdb8ca4cc7b9218 is isolated, with one caller
+the family at 10.64.0.2, ports 23 7000 7002
+  divides only when virtax can write a member's memory down within 10 s
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_c9f0089a387c9e3f8b13   0          10.64.0.2              0     4%
+  mch_9925cfdb8ca4cc7b9218   1          10.64.0.4              1     2%  isolated
+ 59.964s  pass: she goes when the caller has hung up: mch_9925cfdb8ca4cc7b9218 is retired
+ 60.124s  pass: nothing is left over: []
+pass
+# exit 0

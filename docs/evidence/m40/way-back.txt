@@ -1,0 +1,135 @@
+# From virtax 0.1.25 back to 0.1.24 and forth again, on amoeba, 28 December 2026 UTC
+
+== 
++ PS4='+ $(date -u +%T) '
++ 21:34:18 set -e
++ 21:34:18 b=/srv/amoeba-before
++ 21:34:18 trap 'echo "ended with $?"' EXIT
++ 21:34:18 sudo cp -a --sparse=always /srv/amoeba-before /srv/amoeba-before-0124-kept
++ 21:35:59 sudo mv /srv/amoeba-before /srv/amoeba-before-to0124
++ 21:35:59 bash /home/boxd/out/way-back.sh keep
+virtax-host-dkms_0.1.25_all.deb: OK
+kept: 11G in /srv/amoeba-before, and it runs again
++ 21:39:36 sudo mv /srv/amoeba-before /srv/amoeba-before-to0125
++ 21:39:36 sudo mv /srv/amoeba-before-to0124 /srv/amoeba-before
++ 21:39:36 date -u '+BACK to 0.1.24, %T.%N'
+BACK to 0.1.24, 21:39:36.521507069
++ 21:39:36 bash /home/boxd/out/way-back.sh back
+module: 0.1.24
+key: the one in use
+as it was
+machines: 0
++ 21:40:03 date -u '+done, %T.%N'
+done, 21:40:03.494592429
++ 21:40:03 check
++ 21:40:03 vx version
+vx 0.1.24, built from f7e1cdbd367136525934cd8ce0f84f4637a5a61b.
++ 21:40:03 cat /sys/module/virtax_host/version
+0.1.24
++ 21:40:03 tr '\n' ' '
++ 21:40:03 systemctl is-active virtax-control virtax-storage virtax-worker virtax-ingress amoeba
+active active active active active + 21:40:03 cd /home/boxd/amoeba
++ 21:40:03 curl -s -m 5 http://10.255.255.249:5000/v2/amoeba/newborn/tags/list
+{"name":"amoeba/newborn","tags":["1e96c0449adc","1e96c0449adc-unreachable","2f78b552af0c","7a7ea6538f26","7a7ea6538f26-unreachable","a95cd29cecd8","bac33444b689","bac33444b689-unreachable"]}+ 21:40:03 bash e2e/smoke.sh
++ 21:40:03 tail -4
+    inet 10.64.0.4/32 scope global eth0
+Mon Dec 28 21:40:09 UTC 2026
+  9.78s  RESULT smoke: pass
+ 10.43s  left behind: 0 machines, 0 points, 0 disks, 0 ports
++ 21:40:14 python3 e2e/asked.py grow
++ 21:40:14 tail -8
++ 21:40:14 grep -E 'FAIL|^pass|ms: |newcomers waited|exit'
+ 50.356s  pass: newcomers waited at a gate, and not for long: 1518 ms at most
+pass
++ 21:41:20 python3 -u /home/boxd/out/command25.py
+  7.195s  mother mch_34a5ac06cccb574cc928 at 10.64.0.2, callers mch_6841fc8788e5f2ae479f
+  7.239s  mch_34a5ac06cccb574cc928 is the first of a family at 10.64.0.2
+ 10.836s  pass: half of them move, and no stray is left: {'moved': 25, 'stayed': 25, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 10.837s  ms: estimated 76, searched 124, forgotten 0, written ahead 128, listed 64, gate 0, capture 2, point ready 78, disks 3, placed 2, running 258, born 11, admit 0, open 1, told 103, reap 626, release 25 | gate shut 355
+ 10.949s  lines in the file, words heard: mother 4 daughter 4 words 4
+ 10.975s    0.1 s after: mother: 'while :' runs
+ 10.975s    0.1 s after: mother: 'sleep 7171' runs
+ 10.975s    0.1 s after: mother: 'until false' runs
+ 10.975s    0.1 s after: mother: 'sleep 7272' runs
+ 10.999s    0.2 s after: daughter: 'while :' is gone
+ 10.999s    0.2 s after: daughter: 'sleep 7171' is gone
+ 10.999s    0.2 s after: daughter: 'until false' is gone
+ 10.999s    0.2 s after: daughter: 'sleep 7272' runs
+ 71.300s  a minute later: lines in the file, words heard: mother 64 daughter 4 words 64
+ 71.300s  the one who asked still hears: True True True
+110.301s  pass: callers: FINAL connections=50 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=3463261 ticks=16460 longest_silence=0.363s dialed=0 longest_dial=0.000s
+pass
++ 21:43:11 python3 /home/boxd/out/clean-all.py
++ 21:43:11 vx machine list
+No machines.
++ 21:43:11 sudo mv /srv/amoeba-before-to0125 /srv/amoeba-before
++ 21:43:11 date -u '+FORTH to 0.1.25, %T.%N'
+FORTH to 0.1.25, 21:43:11.237189360
++ 21:43:11 bash /home/boxd/out/way-back.sh back
+module: 0.1.25
+key: the one in use
+as it was
+machines: 0
++ 21:43:23 date -u '+done, %T.%N'
+done, 21:43:23.312331234
++ 21:43:23 check
++ 21:43:23 vx version
+vx 0.1.25, built from b04059eb6d59dd6b3a74f2d1f6763a46e4064843.
++ 21:43:23 cat /sys/module/virtax_host/version
+0.1.25
++ 21:43:23 systemctl is-active virtax-control virtax-storage virtax-worker virtax-ingress amoeba
++ 21:43:23 tr '\n' ' '
+active active active active active + 21:43:23 cd /home/boxd/amoeba
++ 21:43:23 curl -s -m 5 http://10.255.255.249:5000/v2/amoeba/newborn/tags/list
+{"name":"amoeba/newborn","tags":["1e96c0449adc","1e96c0449adc-unreachable","2f78b552af0c","7a7ea6538f26","7a7ea6538f26-unreachable","a95cd29cecd8","bac33444b689","bac33444b689-unreachable"]}+ 21:43:23 bash e2e/smoke.sh
++ 21:43:23 tail -4
+    inet 10.64.0.4/32 scope global eth0
+Mon Dec 28 21:43:28 UTC 2026
+  8.41s  RESULT smoke: pass
+  9.20s  left behind: 0 machines, 0 points, 0 disks, 0 ports
++ 21:43:32 python3 e2e/asked.py grow
++ 21:43:32 grep -E 'FAIL|^pass|ms: |newcomers waited|exit'
++ 21:43:32 tail -8
+ 47.513s  pass: newcomers waited at a gate, and not for long: 1021 ms at most
+pass
++ 21:44:35 python3 -u /home/boxd/out/command25.py
+  5.450s  mother mch_7a1c05233e8d65041ab4 at 10.64.0.2, callers mch_adba538851171577b2b4
+  5.524s  mch_7a1c05233e8d65041ab4 is the first of a family at 10.64.0.2
+  9.259s  pass: half of them move, and no stray is left: {'moved': 25, 'stayed': 25, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  9.259s  ms: estimated 84, searched 97, forgotten 0, written ahead 160, listed 83, gate 0, capture 3, point ready 46, disks 7, placed 4, running 282, born 19, admit 0, open 2, told 115, reap 631, release 32 | gate shut 360
+  9.363s  lines in the file, words heard: mother 4 daughter 4 words 4
+  9.390s    0.1 s after: mother: 'while :' runs
+  9.390s    0.1 s after: mother: 'sleep 7171' runs
+  9.391s    0.1 s after: mother: 'until false' runs
+  9.391s    0.1 s after: mother: 'sleep 7272' runs
+  9.424s    0.2 s after: daughter: 'while :' is gone
+  9.424s    0.2 s after: daughter: 'sleep 7171' is gone
+  9.424s    0.2 s after: daughter: 'until false' is gone
+  9.424s    0.2 s after: daughter: 'sleep 7272' runs
+ 69.775s  a minute later: lines in the file, words heard: mother 64 daughter 4 words 64
+ 69.775s  the one who asked still hears: True True True
+108.602s  pass: callers: FINAL connections=50 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=3230180 ticks=16460 longest_silence=0.364s dialed=0 longest_dial=0.000s
+pass
++ 21:46:25 python3 /home/boxd/out/clean-all.py
++ 21:46:25 vx machine list
+No machines.
++ 21:46:25 sudo mv /srv/amoeba-before-0124-kept /srv/amoeba-before
++ 21:46:25 sudo du -sh /srv/amoeba-before /srv/amoeba-before-0123-shown /srv/amoeba-before-done-0335 /srv/amoeba-before-done-034137 /srv/amoeba-before-done-034218 /srv/amoeba-before-done-0612 /srv/amoeba-before-done-0833 /srv/amoeba-before-done-214003 /srv/amoeba-before-done-214323 /srv/amoeba-before-done-2351 /srv/amoeba-before-done-2354
+11G	/srv/amoeba-before
+433M	/srv/amoeba-before-0123-shown
+442M	/srv/amoeba-before-done-0335
+221M	/srv/amoeba-before-done-034137
+222M	/srv/amoeba-before-done-034218
+201M	/srv/amoeba-before-done-0612
+201M	/srv/amoeba-before-done-0833
+222M	/srv/amoeba-before-done-214003
+224M	/srv/amoeba-before-done-214323
+221M	/srv/amoeba-before-done-2351
+222M	/srv/amoeba-before-done-2354
++ 21:46:25 df -h /
++ 21:46:25 tail -1
+/dev/vda         98G   43G   50G  47% /
++ 21:46:25 echo over
+over
++ 21:46:25 echo 'ended with 0'
+ended with 0

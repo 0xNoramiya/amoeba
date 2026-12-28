@@ -1,0 +1,63 @@
+# python3 e2e/room.py on amoeba, 8 processors, 32 GiB, virtax 0.1.25, 28 December 2026 UTC. The first daemon does not ask whether there is room, the second does (7bc1173)
+
+== rules 12, without
+  0.017s  the server has 32118 MiB, may promise 1.0 times as much, and has 2665 MiB in use
+ 10.663s  mother mch_a9682412666953c2f219 at 10.64.0.2, callers mch_3509092392ad9187581a
+ 10.712s  mch_a9682412666953c2f219 is the first of a family at 10.64.0.2
+ 22.586s  after 1 others: {"failure":"exhausted","reason":"no worker has room for the machine","why":"every worker lacks memory it may still give: worker-0 has given 26.1 GiB of the 31.4 GiB it may give (31.4 GiB times 1) and the machine needs 12.5 GiB"}
+ 22.586s  pass: one more has no place: 1
+ 27.776s  the order took 5.2 s: amoeba: the division was called off, and nobody lost a connection: her start: no worker has room for the machine (why every worker lacks memory it may still give: worker-0 has given 26.1 GiB of the 31.4 GiB it may give (31.4 GiB times 1) and the machine needs 12.5 GiB)
+ 27.776s  pass: there is no division, and it says that there is no room
+ 27.777s  FAIL: the gate was never shut for it: ['estimated', 'searched', 'forgotten', 'written ahead', 'listed', 'gate', 'capture', 'point ready', 'disks']
+ 27.975s  pass: she is alone in her family, and nothing is left over: []
+ 36.084s  pass: nobody lost their connection: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=545823 ticks=8080 longest_silence=0.370s dialed=0 longest_dial=0.000s
+ 36.092s  the longest silence: 0.370s
+ 38.444s  pass: with one of the others gone she divides: gate shut 438 ms
+1 failed
+# exit 1. Of 8 processors 0.02 were missing on average, and it was not waited for a quiet host
+
+== rules 12, with
+  0.013s  the server has 32118 MiB, may promise 1.0 times as much, and has 3774 MiB in use
+ 10.267s  mother mch_60c9e72b1ce5ff1a840c at 10.64.0.2, callers mch_5a70ae08c10c354a72ce
+ 10.331s  mch_60c9e72b1ce5ff1a840c is the first of a family at 10.64.0.2
+ 19.845s  after 1 others: {"failure":"exhausted","reason":"no worker has room for the machine","why":"every worker lacks memory it may still give: worker-0 has given 26.1 GiB of the 31.4 GiB it may give (31.4 GiB times 1) and the machine needs 12.5 GiB"}
+ 19.845s  pass: one more has no place: 1
+ 20.254s  the order took 0.4 s: amoeba: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 26.1, 0.0 of them for memory that points have left under its machines, and she needs 12.5. Nothing was done to her mother
+ 20.254s  pass: there is no division, and it says that there is no room
+ 20.254s  pass: the gate was never shut for it: []
+ 20.393s  pass: she is alone in her family, and nothing is left over: []
+ 28.490s  pass: nobody lost their connection: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=341077 ticks=5760 longest_silence=0.014s dialed=0 longest_dial=0.000s
+ 28.498s  the longest silence: 0.014s
+ 31.943s  pass: with one of the others gone she divides: gate shut 400 ms
+pass
+# exit 0. Of 8 processors 0.01 were missing on average, and it was not waited for a quiet host
+
+== rules 13, with
+  0.014s  the server has 32118 MiB, may promise 1.0 times as much, and has 5019 MiB in use
+ 10.262s  mother mch_6ffa885b9ca58e9a911a at 10.64.0.2, callers mch_de1fc20e0bfb6dc6fdcc
+ 10.321s  mch_6ffa885b9ca58e9a911a is the first of a family at 10.64.0.2
+ 19.295s  after 1 others: {"failure":"exhausted","reason":"no worker has room for the machine","why":"every worker lacks memory it may still give: worker-0 has given 26.1 GiB of the 31.4 GiB it may give (31.4 GiB times 1) and the machine needs 12.5 GiB"}
+ 19.295s  pass: one more has no place: 1
+ 19.512s  the order took 0.1 s: amoeba: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 26.5, 0.4 of them for memory that points have left under its machines, and she needs 12.5. Nothing was done to her mother
+ 19.512s  pass: there is no division, and it says that there is no room
+ 19.512s  pass: the gate was never shut for it: []
+ 19.607s  pass: she is alone in her family, and nothing is left over: []
+ 27.685s  pass: nobody lost their connection: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=320327 ticks=5520 longest_silence=0.013s dialed=0 longest_dial=0.000s
+ 27.692s  the longest silence: 0.013s
+ 30.163s  pass: with one of the others gone she divides: gate shut 374 ms
+pass
+
+== rules 13, with a daemon that counts places and asks twice (6587d12)
+  0.014s  the server has 32118 MiB, may promise 1.0 times as much, and has 7225 MiB in use
+ 10.710s  mother mch_f01ffdf5ed12fd4eca31 at 10.64.0.2, callers mch_bf3b53a85eb7c7c52309
+ 10.785s  mch_f01ffdf5ed12fd4eca31 is the first of a family at 10.64.0.2
+ 19.893s  after 1 others: {"failure":"exhausted","reason":"no worker has room for the machine","why":"every worker lacks memory it may still give: worker-0 has given 26.1 GiB of the 31.4 GiB it may give (31.4 GiB times 1) and the machine needs 12.5 GiB"}
+ 19.893s  pass: one more has no place: 1
+ 19.994s  the order took 0.1 s: amoeba: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 26.7, 0.6 of them for memory that points have left under its machines, and she needs 12.5. Nothing was done to her mother
+ 19.994s  pass: there is no division, and it says that there is no room
+ 19.995s  pass: the gate was never shut for it: []
+ 20.110s  pass: she is alone in her family, and nothing is left over: []
+ 28.211s  pass: nobody lost their connection: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=316076 ticks=5520 longest_silence=0.013s dialed=0 longest_dial=0.000s
+ 28.220s  the longest silence: 0.013s
+ 29.940s  pass: with one of the others gone she divides: gate shut 353 ms
+pass

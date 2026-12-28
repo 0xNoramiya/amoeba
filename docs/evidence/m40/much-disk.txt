@@ -1,0 +1,17 @@
+# How fast the disk of amoeba took the memory of machines with 7 GB and more, out of the log of virtax's storage server, 28 December 2026 UTC: virtax 0.1.24 until 17:29, 0.1.25 since. Each line is one machine: first all of her
+# memory, then what she had changed since, as MB / runs of pages, seconds, MB a second. A division is given up when the third takes 5 s or more. The two with about 30 runs are e2e/fits.py with 11 GiB, whose program changes little. The others are e2e/much.py
+
+== 
+2757 from 2026-12-28T14:29:11.276391Z to 2026-12-28T22:40:49.559038Z
+2026-12-28T16:26:54 9012 MB/84 114.1s 79/s | 407 MB/634 1.9s 214/s | 127 MB/1473 2.1s 60/s | 160 MB/1774 1.2s 131/s
+2026-12-28T17:08:15 9011 MB/87 82.3s 110/s | 407 MB/696 6.3s 65/s | 288 MB/1150 4.3s 67/s | 389 MB/837 2.9s 136/s
+2026-12-28T17:12:16 9009 MB/85 107.3s 84/s | 407 MB/668 8.1s 50/s | 406 MB/556 5.0s 82/s
+2026-12-28T18:18:31 9011 MB/84 97.3s 93/s | 407 MB/632 3.4s 121/s | 206 MB/1504 1.7s 118/s | 137 MB/1315 1.1s 124/s
+2026-12-28T19:06:06 9010 MB/88 61.8s 146/s | 409 MB/734 5.1s 79/s | 327 MB/1249 3.1s 105/s | 275 MB/1542 2.5s 110/s
+2026-12-28T19:31:27 8160 MB/32 11.8s 690/s | 5 MB/293 0.0s 204/s | 5 MB/359 0.0s 363/s
+2026-12-28T19:34:45 8160 MB/31 12.6s 649/s | 5 MB/285 0.0s 174/s | 5 MB/368 0.0s 221/s
+2026-12-28T20:15:56 8986 MB/88 77.0s 117/s | 409 MB/833 4.4s 92/s | 345 MB/1124 6.2s 56/s
+2026-12-28T20:19:25 8988 MB/88 62.9s 143/s | 409 MB/657 0.5s 783/s | 59 MB/695 0.2s 266/s | 42 MB/734 0.5s 91/s
+2026-12-28T20:51:44 8984 MB/92 72.8s 123/s | 409 MB/715 5.3s 77/s | 347 MB/953 5.9s 59/s
+2026-12-28T22:30:43 8985 MB/81 87.7s 102/s | 409 MB/971 9.5s 43/s | 406 MB/794 5.3s 77/s
+2026-12-28T22:38:18 8985 MB/86 49.2s 183/s | 408 MB/662 4.9s 83/s | 314 MB/1118 5.1s 61/s

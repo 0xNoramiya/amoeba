@@ -1,0 +1,69 @@
+# What becomes of commands run in the mother with vx machine exec, on amoeba, 8 processors, 32 GiB, virtax 0.1.25, 28 December 2026 UTC, rules 13. One says a word a second, one (sleep 7171) says nothing, one writes a line a second to a file, and one (sleep 7272)
+# was started with setsid by a command that has ended. In the second run there are five that say nothing, each with another kind of input
+
+== empty input
+  7.419s  mother mch_63a1606f55366d498af0 at 10.64.0.2, callers mch_1e0b5f860b20dee3120f
+  7.481s  mch_63a1606f55366d498af0 is the first of a family at 10.64.0.2
+ 11.291s  pass: half of them move, and no stray is left: {'moved': 25, 'stayed': 25, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 11.292s  ms: estimated 93, searched 139, forgotten 0, written ahead 153, listed 78, gate 0, capture 3, point ready 42, disks 2, placed 2, running 295, born 5, admit 0, open 1, told 125, reap 631, release 33 | gate shut 350
+ 11.390s  lines in the file, words heard: mother 4 daughter 4 words 4
+ 11.426s    0.1 s after: mother: 'while :' runs
+ 11.426s    0.1 s after: mother: 'sleep 7171' runs
+ 11.426s    0.1 s after: mother: 'until false' runs
+ 11.426s    0.1 s after: mother: 'sleep 7272' runs
+ 11.449s    0.2 s after: daughter: 'while :' is gone
+ 11.449s    0.2 s after: daughter: 'sleep 7171' is gone
+ 11.449s    0.2 s after: daughter: 'until false' is gone
+ 11.449s    0.2 s after: daughter: 'sleep 7272' runs
+ 71.471s  a minute later: lines in the file, words heard: mother 64 daughter 4 words 64
+ 71.471s  the one who asked still hears: True True True
+110.528s  pass: callers: FINAL connections=50 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2952227 ticks=16460 longest_silence=0.379s dialed=0 longest_dial=0.000s
+pass
+# exit 0
+
+== five kinds of input
+  6.129s  mother mch_776148f5ece260d0cc25 at 10.64.0.2, callers mch_ef3fe5efd069234329dd
+  6.193s  mch_776148f5ece260d0cc25 is the first of a family at 10.64.0.2
+  9.401s  in the mother before: ['no input', 'a pipe', 'a terminal for its input', 'a terminal for all', 'a terminal for its input, a pipe for what it says']
+ 10.981s  pass: half of them move, and no stray is left: {'moved': 25, 'stayed': 25, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 10.981s  ms: estimated 80, searched 158, forgotten 0, written ahead 129, listed 65, gate 0, capture 2, point ready 42, disks 5, placed 2, running 305, born 11, admit 0, open 2, told 113, reap 624, release 33 | gate shut 367
+ 11.159s    0.2 s after: mother: runs with ['no input', 'a pipe', 'a terminal for its input', 'a terminal for all', 'a terminal for its input, a pipe for what it says']
+ 11.319s    0.3 s after: daughter: runs with ['no input', 'a pipe', 'a terminal for its input', 'a terminal for all', 'a terminal for its input, a pipe for what it says']
+109.242s  pass: callers: FINAL connections=50 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=3070202 ticks=16460 longest_silence=0.371s dialed=0 longest_dial=0.000s
+pass
+# exit 0
+
+== a first look, with the terminal of the test as its input
+  7.556s  mother mch_fd2e82061a8fda99749b at 10.64.0.2, callers mch_decce18a249641c9ef60
+  7.625s  mch_fd2e82061a8fda99749b is the first of a family at 10.64.0.2
+  9.795s  in the mother before: 1
+ 11.461s  mother 1 daughter 1
+ 16.514s  mother 1 daughter 1
+ 21.558s  mother 1 daughter 1
+ 26.596s  mother 1 daughter 1
+pass
+# exit 0
+
+== commands that say something, and when
+  6.723s  mother mch_25b084f6ac1dd3566307 at 10.64.0.2, callers mch_e3d234e06dbd371e5f2e
+  6.789s  mch_25b084f6ac1dd3566307 is the first of a family at 10.64.0.2
+  8.977s  late word | in the mother before: ['silent', 'says a word later']
+ 11.082s  pass: half of them move, and no stray is left: {'moved': 25, 'stayed': 25, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 11.082s  ms: estimated 93, searched 76, forgotten 0, written ahead 174, listed 74, gate 0, capture 6, point ready 498, disks 3, placed 4, running 320, born 16, admit 0, open 3, told 115, reap 661, release 43 | gate shut 848
+ 11.179s  late word |   0.1 s after: mother: runs ['silent', 'says a word later']
+ 11.241s  late word |   0.2 s after: daughter: runs ['silent', 'says a word later']
+ 27.861s  late word |  16.8 s after: daughter: runs none of them
+ 41.493s  late word | 30 s after, still so; who asked still hears: True True
+ 64.915s  pass: callers: FINAL connections=50 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=464556 ticks=9240 longest_silence=0.857s dialed=0 longest_dial=0.000s
+pass
+ 72.315s  mother mch_dab82b406cde86f05040 at 10.64.0.2, callers mch_8e1b9308d31d0293dd37
+ 72.376s  mch_dab82b406cde86f05040 is the first of a family at 10.64.0.2
+ 74.555s  talks | in the mother before: ['silent', 'talks']
+ 78.029s  pass: half of them move, and no stray is left: {'moved': 25, 'stayed': 25, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 78.029s  ms: estimated 115, searched 71, forgotten 0, written ahead 1879, listed 78, gate 0, capture 3, point ready 62, disks 3, placed 4, running 424, born 15, admit 0, open 3, told 116, reap 627, release 60 | gate shut 512
+ 78.116s  talks |   0.1 s after: mother: runs ['silent', 'talks']
+ 78.147s  talks |   0.1 s after: daughter: runs none of them
+108.311s  talks | 30 s after, still so; who asked still hears: True True
+130.526s  pass: callers: FINAL connections=50 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=883434 ticks=9260 longest_silence=0.517s dialed=0 longest_dial=0.000s
+pass
+# exit 0

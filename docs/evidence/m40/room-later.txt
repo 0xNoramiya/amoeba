@@ -1,0 +1,73 @@
+# python3 e2e/room.py later on amoeba, 8 processors, 32 GiB, virtax 0.1.25, 28 December 2026 UTC, rules 13: she writes another GiB while her memory is written down. The first daemon asks for room once, the second again before the gate (6587d12)
+
+== asks once
+  0.026s  the server has 32118 MiB, may promise 1.0 times as much, and has 4457 MiB in use
+ 26.715s  mother mch_fce9ec1182c0fb49e45a at 10.64.0.2, callers mch_a5f263ea9a7289bb09e7
+ 43.675s  mch_fce9ec1182c0fb49e45a is the first of a family at 10.64.0.2
+ 45.848s  from here on the disk writes 100 MB a second at most
+ 94.719s  amoeba: the division was called off, and nobody lost a connection: her start: no worker has room for the machine (why every worker lacks memory it may still give: worker-0 has given 18.0 GiB (3.1 GiB of it the memory of the points its machines start from) of the 31.4 GiB it may give (31.4 GiB times 1) and the machine needs 13.9 GiB)
+ 94.732s  pass: there is no division, and it says that there is no room
+ 94.732s  FAIL: the gate was never shut for it: ['estimated', 'searched', 'forgotten', 'written ahead', 'listed', 'gate', 'capture', 'point ready', 'disks']
+ 94.861s  pass: she is alone in her family, and nothing is left over: []
+102.901s  pass: nobody lost their connection: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1186007 ticks=18880 longest_silence=0.215s dialed=0 longest_dial=0.000s
+102.908s  the longest silence: 0.215s
+1 failed
+
+== asks twice
+  0.010s  the server has 32118 MiB, may promise 1.0 times as much, and has 7714 MiB in use
+ 24.412s  mother mch_ab9910272e9a0f6fbf0f at 10.64.0.2, callers mch_d0fb86a8fe440fa88ab0
+ 40.692s  mch_ab9910272e9a0f6fbf0f is the first of a family at 10.64.0.2
+ 42.870s  from here on the disk writes 100 MB a second at most
+ 79.651s  amoeba: the division was given up before anybody had to wait: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 18.0, 3.1 of them for memory that points have left under its machines, and she needs 13.9
+ 79.667s  pass: there is no division, and it says that there is no room
+ 79.668s  pass: the gate was never shut for it: ['estimated', 'searched', 'forgotten']
+ 79.806s  pass: she is alone in her family, and nothing is left over: []
+ 87.901s  pass: nobody lost their connection: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=829318 ticks=15040 longest_silence=0.140s dialed=0 longest_dial=0.000s
+ 87.908s  the longest silence: 0.140s
+pass
+
+== before that, with sizes that left virtax room for her, and so nothing was shown: asks once
+  0.016s  the server has 32118 MiB, may promise 1.0 times as much, and has 5218 MiB in use
+ 25.467s  mother mch_b67921a1dd5f0846f1fb at 10.64.0.2, callers mch_698a5de295499ac3123f
+ 42.434s  mch_b67921a1dd5f0846f1fb is the first of a family at 10.64.0.2
+ 44.614s  from here on the disk writes 100 MB a second at most
+ 82.069s  mch_26c5b776711901b9c34f is born of mch_b67921a1dd5f0846f1fb
+  50 connections moved to her, 50 stayed
+  the gate was shut for 1768 ms
+    estimated       545.2 ms
+    searched       1342.0 ms
+    forgotten         0.0 ms
+    written ahead  31884.8 ms
+    listed          147.5 ms
+    gate              0.1 ms
+    capture           3.1 ms
+    point ready    1028.8 ms
+    disks             3.8 ms
+    placed            4.1 ms
+    running         708.5 ms
+    born             19.1 ms
+    admit             0.1 ms
+    open              4.0 ms
+    told            185.3 ms
+    reap            713.6 ms
+    release          45.0 ms
+  0 strays left after 1 rounds
+ 82.087s  FAIL: there is no division, and it says that there is no room
+ 82.088s  FAIL: the gate was never shut for it: ['estimated', 'searched', 'forgotten', 'written ahead', 'listed', 'gate', 'capture', 'point ready', 'disks', 'placed', 'running', 'born', 'admit', 'open', 'told', 'reap', 'release']
+ 82.221s  FAIL: she is alone in her family, and nothing is left over: []
+ 90.295s  pass: nobody lost their connection: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=738582 ticks=15010 longest_silence=1.778s dialed=0 longest_dial=0.000s
+ 90.308s  the longest silence: 1.778s
+3 failed
+
+== and asks twice, which refused a daughter virtax would have taken
+  0.011s  the server has 32118 MiB, may promise 1.0 times as much, and has 4636 MiB in use
+ 26.727s  mother mch_3cfc1d5c9a83c4c02ff8 at 10.64.0.2, callers mch_4342a709b13071a0445f
+ 43.231s  mch_3cfc1d5c9a83c4c02ff8 is the first of a family at 10.64.0.2
+ 45.398s  from here on the disk writes 100 MB a second at most
+ 82.699s  amoeba: the division was given up before anybody had to wait: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 17.7, 3.1 of them for memory that points have left under its machines, and she needs 13.7
+ 82.711s  pass: there is no division, and it says that there is no room
+ 82.712s  pass: the gate was never shut for it: ['estimated', 'searched', 'forgotten']
+ 82.823s  pass: she is alone in her family, and nothing is left over: []
+ 90.946s  pass: nobody lost their connection: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=763157 ticks=15200 longest_silence=0.142s dialed=0 longest_dial=0.000s
+ 90.954s  the longest silence: 0.142s
+pass

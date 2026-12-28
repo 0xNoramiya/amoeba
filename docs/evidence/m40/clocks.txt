@@ -1,0 +1,317 @@
+# The other tests of clocks on amoeba, 8 processors, 32 GiB, virtax 0.1.25, 28 December 2026 UTC, rules 12, with the daemon of 7104b2c: python3 e2e/asked.py hibernated, late, turn, grow, often
+
+== hibernated
+ 13.460s  the arena is mch_5d4530d5d081ee85b83a, at 10.64.0.2, rooms by their names at port 7000
+ 13.579s  mch_5d4530d5d081ee85b83a is the first of a family at 10.64.0.2
+ 18.281s  pass: every room is whole: {'second': 4, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 73, 'rate': 29.999713172742354, 'wants': 30, 'silence': 42}
+ 20.352s  pass: a division in whole rooms, and no stray is left: {'moved': 160, 'stayed': 160, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 477.386117}
+ 22.852s  pass: every room is whole: {'second': 9, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 73, 'rate': 30.00836089950546, 'wants': 30, 'silence': 47}
+ 22.852s  a daughter hibernates
+ 23.035s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+105.140s  she stood still for 70.7 s, was away 545 ms after the beginning of it, and her clock is 70.8 s behind the other's
+164.045s  pass: all have dialed: 2400
+164.045s  pass: whoever wants a room of the others is served within two seconds, all the while, or after she is away: 1200, not served 0 {}, the last -1282 ms after they should have been, 0 too late
+164.046s  pass: whoever wanted one of hers before is served: 90, not served 0 {}, the last -982 ms after they should have been, 0 too late
+164.046s  pass: whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest: 716, not served 605 {'ECONNRESET': 605}, the last -5695 ms after they should have been, 0 too late
+164.046s    dialed 0.30 s after she stood still, answered 1 ms and over 30027 ms later: ECONNRESET
+164.046s    dialed 0.40 s after she stood still, answered 1 ms and over 30429 ms later: ECONNRESET
+164.046s    dialed 62.00 s after she stood still, answered 0 ms and over 8757 ms later: ECONNRESET
+164.046s    dialed 54.05 s after she stood still, answered 0 ms and over 16706 ms later: ECONNRESET
+164.047s  pass: her clock is too far behind, so whoever does after it is refused at once: 394, not served 394 {'ECONNRESET': 394}, the last -985 ms after they should have been, 0 too late
+164.047s    dialed 70.70 s after she stood still, answered 1 ms and over 48 ms later: ECONNRESET
+164.047s    dialed 70.80 s after she stood still, answered 1 ms and over 4 ms later: ECONNRESET
+164.047s    dialed 109.90 s after she stood still, answered 1 ms and over 2 ms later: ECONNRESET
+164.047s    dialed 110.00 s after she stood still, answered 1 ms and over 2 ms later: ECONNRESET
+164.047s  pass: and none of them got to her
+164.238s  pass: rooms that are new go to the other, and hers still have their players: {None: True, 0: False, 1: True, 2: False, 3: True, 4: False, 5: True, 6: False, 7: True, 8: False, 9: True, 10: True, 11: False, 12: True, 13: False, 14: True, 15: False, 16: True, 17: True, 18: True, 19: True, 20: True, 21: True, 22: True, 23: True, 24: True, 25: True, 26: True, 27: True, 28: True, 29: True, 30: True, 31: True, 32: True, 33: True, 34: True, 35: True, 36: True, 37: True, 38: True, 39: True, 40: True, 41: True, 42: True, 43: True, 44: True, 45: True, 46: True, 47: True, 48: True, 49: True}
+166.739s  pass: every room is whole, and nobody was cut off: {'second': 153, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 73, 'rate': 30.008048022221395, 'wants': 30, 'silence': 38}
+166.739s  pass: and all of them play again: 62 s after she went on
+166.774s  pass: she is still a member: ['mch_5d4530d5d081ee85b83a', 'mch_06f897a8e4e1a2a3e7d7']
+166.774s  the first machine hibernates
+166.825s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+248.279s  she stood still for 70.6 s, was away 461 ms after the beginning of it, and her clock is -0.2 s behind the other's
+312.005s  pass: all have dialed: 2400
+312.006s  pass: whoever wanted one of hers before is served: 89, not served 0 {}, the last -991 ms after they should have been, 0 too late
+312.006s  pass: and refused at once if it was one of the other, who had been left behind: 90, not served 90 {'ECONNRESET': 90}, the last -986 ms after they should have been, 0 too late
+312.006s    dialed -9.94 s after she stood still, answered 9 ms and over 14 ms later: ECONNRESET
+312.006s    dialed -9.84 s after she stood still, answered 1 ms and over 1 ms later: ECONNRESET
+312.006s    dialed -1.14 s after she stood still, answered 1 ms and over 1 ms later: ECONNRESET
+312.006s    dialed -1.04 s after she stood still, answered 1 ms and over 2 ms later: ECONNRESET
+312.007s  pass: whoever dialed for one of hers while she stood still is served or refused, a minute after she goes on at the latest: 1320, not served 0 {}, the last -33176 ms after they should have been, 0 too late
+312.007s  pass: or their kernel had given up: 113, not served 56 {'ECONNRESET': 10, 'ETIMEDOUT': 46}, the last -6430 ms after they should have been, 0 too late
+312.007s    dialed -0.94 s after she stood still, answered 1 ms and over 2 ms later: ECONNRESET
+312.007s    dialed -0.84 s after she stood still, answered 0 ms and over 1 ms later: ECONNRESET
+312.007s    dialed 1.91 s after she stood still, answered None ms and over 132788 ms later: ETIMEDOUT
+312.007s    dialed 1.81 s after she stood still, answered None ms and over 132888 ms later: ETIMEDOUT
+312.008s  pass: whoever does in the five seconds after it is served within five: 100, not served 0 {}, the last -4974 ms after they should have been, 0 too late
+312.008s  pass: and from then on within one: 688, not served 0 {}, the last -969 ms after they should have been, 0 too late
+314.508s  pass: every room is whole, and nobody was cut off: {'second': 300, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 73, 'rate': 30.069134764529622, 'wants': 30, 'silence': 38}
+314.508s  pass: and all of them play again: 67 s after she went on
+314.539s  pass: she is still a member: ['mch_5d4530d5d081ee85b83a', 'mch_06f897a8e4e1a2a3e7d7']
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_7ab08604792eae2117e7
+pass
+# exit 0. Of 8 processors 0.07 were missing on average, and it was not waited for a quiet host
+
+== late
+ 11.610s  the arena is mch_12b4d3e361b7142798f9, at 10.64.0.2, rooms by their names at port 7000
+ 15.575s  mch_12b4d3e361b7142798f9 is the first of a family at 10.64.0.2
+ 26.482s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 368.427926}
+ 31.730s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 296, 'slowest': 1017, 'failed': []}
+ 31.854s  43 calls took over 150 ms, the gate was shut for 368, and her clock is 166 behind. They were served so long after the opening: [2, 7, 9, 11, 14, 16, 19, 59, 93, 134, 179] ms, and so long after they could be: [2, 7, 9, 11, 14, 16, 19, 48, 49, 49, 50]. 1 more had to dial again. Their program was 9 ms behind itself at most
+ 31.854s  pass: there were some who had to wait
+ 31.854s  pass: nobody was told anything older than what they had heard: 0 packets
+ 31.854s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 50 ms after it
+ 34.354s  pass: every room is whole: {'second': 18, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 20, 'rate': 30.007263198042562, 'wants': 30, 'silence': 36}
+ 36.884s  mch_ebc16ea71cd7b6dd5f77 is retired
+ 83.434s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 398.395592}
+ 88.830s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 313, 'slowest': 485, 'failed': []}
+ 89.014s  45 calls took over 150 ms, the gate was shut for 398, and her clock is 153 behind. They were served so long after the opening: [6, 10, 13, 15, 17, 18, 20, 25, 59, 93, 134, 179] ms, and so long after they could be: [6, 10, 13, 15, 17, 18, 20, 25, 47, 48, 48, 50]. 0 more had to dial again. Their program was 4 ms behind itself at most
+ 89.014s  pass: there were some who had to wait
+ 89.014s  pass: nobody was told anything older than what they had heard: 0 packets
+ 89.014s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 50 ms after it
+ 91.514s  pass: every room is whole: {'second': 54, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 30, 'rate': 30.478053606983114, 'wants': 30, 'silence': 35}
+ 91.514s  the minute turned for the daughter 81 ms after the opening, and for the mother 153 before that
+ 91.514s  pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 81 ms after it
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_bec423837b546cd75ff6
+pass
+# exit 0. Of 8 processors 0.03 were missing on average, and it was not waited for a quiet host
+
+== turn
+ 14.857s  the arena is mch_31c316ac93aef2110e97, at 10.64.0.2, rooms by their names at port 7000
+ 14.957s  mch_31c316ac93aef2110e97 is the first of a family at 10.64.0.2
+ 18.617s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 387.771409}
+ 19.726s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 405.638242}
+ 23.121s  pass: the minute turns for her first: {'mch_845ae1ea813f4350142e': '148 ms later', 'mch_5d1f869b8c05c88314a3': '175 ms later'}
+ 28.851s  pass: every call was served: {'calls': 2000, 'served': 2000, 'p50': 7, 'p99': 201, 'slowest': 261, 'failed': []}
+ 28.875s  pass: and they did refuse some at first: {'mch_845ae1ea813f4350142e': 673, 'mch_5d1f869b8c05c88314a3': 630}
+pass
+# exit 0. Of 8 processors 0.17 were missing on average, and it was not waited for a quiet host
+
+== grow
+ 12.130s  the arena is mch_47e5d3af2c2beb1d1147, at 10.64.0.2, rooms by their names at port 7000
+ 13.427s  mch_47e5d3af2c2beb1d1147 is the first of a family at 10.64.0.2
+ 18.129s  pass: every room is whole: {'second': 4, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 111, 'rate': 30.480803719272007, 'wants': 30, 'silence': 50}
+ 20.240s  pass: a division in whole rooms, and no stray is left: {'moved': 196, 'stayed': 184, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 464.789896}
+ 22.328s  pass: a division in whole rooms, and no stray is left: {'moved': 108, 'stayed': 113, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 593.241574}
+ 24.388s  pass: a division in whole rooms, and no stray is left: {'moved': 128, 'stayed': 160, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 531.9796180000001}
+ 26.203s  pass: a division in whole rooms, and no stray is left: {'moved': 74, 'stayed': 69, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 512.1818529999999}
+ 28.196s  pass: a division in whole rooms, and no stray is left: {'moved': 84, 'stayed': 125, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 516.99165}
+ 29.910s  pass: a division in whole rooms, and no stray is left: {'moved': 92, 'stayed': 92, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 507.936748}
+ 31.758s  pass: a division in whole rooms, and no stray is left: {'moved': 100, 'stayed': 100, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 519.368362}
+ 31.792s  the gate was shut for [465, 593, 532, 512, 517, 508, 519] ms; meanwhile there were 480 newcomers
+ 34.292s  pass: every room is whole, with all who came meanwhile: {'second': 16, 'players': 480, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 845, 'rate': 30.0683286142772, 'wants': 30, 'silence': 41}
+ 36.792s  pass: every room is whole: {'second': 23, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 111, 'rate': 29.663280304921052, 'wants': 30, 'silence': 75}
+ 39.293s  pass: every room is whole of those who were there before: {'second': 27, 'players': 32, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 28, 'rate': 30.014647087749527, 'wants': 30, 'silence': 37}
+ 39.293s  pass: newcomers waited at a gate, and not for long: 845 ms at most
+ 40.188s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+ 40.209s  pass: each machine has some: [82, 150, 100, 100, 100, 100, 100, 100]
+ 40.326s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+ 40.326s  pass: the first machine has whom nobody asked
+the family at 10.64.0.2, ports 7000 8080
+  callers at 7000,8080 are grouped by "GET /room/([^ /?]+)"
+  divides only when virtax can write a member's memory down within 10 s
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_47e5d3af2c2beb1d1147   0          10.64.0.2             82    71%
+    has 1 groups that were asked for
+  mch_695be5a0548175ee1398   1          10.64.0.4            150    46%
+    has 3 groups that were asked for
+  mch_abb54289d38c7035acdf   1          10.64.0.5            100    42%
+    has 2 groups that were asked for
+  mch_5c10a9abd698620a8408   2          10.64.0.6            100    40%
+    has 2 groups that were asked for
+  mch_0130074bd55ac9c02986   1          10.64.0.7            100    27%
+    has 2 groups that were asked for
+  mch_34bfc0e2e93617b538ca   2          10.64.0.8            100    23%
+    has 2 groups that were asked for
+  mch_975be21ecbf9197c1497   2          10.64.0.9            100    17%
+    has 2 groups that were asked for
+  mch_168841402f4709e54c27   3          10.64.0.10           100    17%
+    has 2 groups that were asked for
+ 45.547s  pass: every room is whole while a daughter is leaving: newcomers still find theirs with her: {'second': 3, 'players': 80, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 48, 'rate': 29.99902887143738, 'wants': 30, 'silence': 45}
+ 45.665s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+ 45.776s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+ 45.883s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+ 45.883s  pass: her rooms are with her
+ 45.883s  pass: nobody was lost: {'second': 32, 'players': 320, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 111, 'rate': 29.574164960163507, 'wants': 30, 'silence': 47}
+ 45.883s  pass: nobody was lost: {'second': 27, 'players': 480, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 845, 'rate': 30.000960000719065, 'wants': 30, 'silence': 48}
+ 45.883s  pass: nobody was lost: {'second': 4, 'players': 80, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 48, 'rate': 30.029620286532406, 'wants': 30, 'silence': 46}
+ 49.201s  pass: she goes when her rooms are empty: mch_695be5a0548175ee1398 is retired
+ 52.903s  pass: every room is whole in the seven who are left: {'second': 3, 'players': 160, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 27, 'rate': 29.99917859249096, 'wants': 30, 'silence': 36}
+ 53.000s  pass: every room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+ 53.000s  pass: her rooms are others'
+ 53.010s  pass: who was there before still is: {'second': 40, 'players': 32, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 28, 'rate': 30.006782973277545, 'wants': 30, 'silence': 37}
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_7f4391c15609de858d68
+pass
+# exit 0. Of 8 processors 0.03 were missing on average, and it was not waited for a quiet host
+
+== often
+ 11.339s  the arena is mch_e0090fd573e6560f0c6c, at 10.64.0.2, rooms by their names at port 7000
+ 11.433s  mch_e0090fd573e6560f0c6c is the first of a family at 10.64.0.2
+ 15.988s  pass: a division in whole rooms, and no stray is left: {'moved': 100, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 464.322774}
+ 18.489s  pass: every room is whole: {'second': 7, 'players': 80, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 34, 'rate': 29.997737210686722, 'wants': 30, 'silence': 40}
+ 20.989s  pass: every room is whole: {'second': 8, 'players': 100, 'lost': 0, 'wrong': 0, 'rooms': 1, 'apart': 0, 'gone': 0, 'dial': 33, 'rate': 29.994702275694667, 'wants': 30, 'silence': 36}
+ 21.144s  the first machine's clock is -177 ms behind the older daughter's
+ 25.132s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 384.629055}
+ 26.896s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 7, 'p99': 275, 'slowest': 515, 'failed': []}
+ 29.397s  pass: every room is whole: {'second': 8, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 21, 'rate': 30.003044378910083, 'wants': 30, 'silence': 36}
+ 35.619s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 398.928813}
+ 37.029s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 156, 'slowest': 397, 'failed': []}
+ 39.529s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 19, 'rate': 29.991089317461796, 'wants': 30, 'silence': 37}
+ 46.231s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 391.552707}
+ 47.557s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 5, 'p99': 186, 'slowest': 445, 'failed': []}
+ 50.057s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 49, 'rate': 30.013003403841747, 'wants': 30, 'silence': 35}
+ 56.785s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 405.6920070000001}
+ 58.097s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 218, 'slowest': 477, 'failed': []}
+ 60.597s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 28, 'rate': 30.001151084164796, 'wants': 30, 'silence': 34}
+ 67.323s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 448.411066}
+ 68.632s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 196, 'slowest': 480, 'failed': []}
+ 71.132s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 198, 'rate': 30.03164070598337, 'wants': 30, 'silence': 35}
+ 78.380s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 515.00644}
+ 79.670s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 212, 'slowest': 497, 'failed': []}
+ 82.170s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 24, 'rate': 29.993036156879025, 'wants': 30, 'silence': 34}
+ 89.328s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 446.798597}
+ 90.668s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 166, 'slowest': 449, 'failed': []}
+ 93.168s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 20, 'rate': 30.015530605830538, 'wants': 30, 'silence': 34}
+100.331s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 410.002359}
+101.674s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 169, 'slowest': 449, 'failed': []}
+104.174s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 19, 'rate': 30.014633904892033, 'wants': 30, 'silence': 34}
+110.899s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 439.349663}
+112.205s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 202, 'slowest': 486, 'failed': []}
+114.705s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 31, 'rate': 29.991571108872424, 'wants': 30, 'silence': 35}
+121.527s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 467.240528}
+122.754s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 278, 'slowest': 560, 'failed': []}
+125.254s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 23, 'rate': 30.005973559210194, 'wants': 30, 'silence': 35}
+132.534s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 425.49283}
+133.739s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 97, 'slowest': 405, 'failed': []}
+136.240s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 30, 'rate': 29.98612506010119, 'wants': 30, 'silence': 35}
+142.910s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 457.008266}
+144.267s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 152, 'slowest': 430, 'failed': []}
+146.767s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 14, 'rate': 29.995649401015232, 'wants': 30, 'silence': 35}
+153.417s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 407.90606}
+154.803s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 113, 'slowest': 398, 'failed': []}
+157.304s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 19, 'rate': 29.9925791760751, 'wants': 30, 'silence': 36}
+164.515s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 402.910824}
+165.847s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 179, 'slowest': 462, 'failed': []}
+168.348s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 26, 'rate': 30.001065307828018, 'wants': 30, 'silence': 34}
+175.053s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 448.428531}
+176.373s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 196, 'slowest': 476, 'failed': []}
+178.873s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 33, 'rate': 29.98566769044266, 'wants': 30, 'silence': 34}
+186.110s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 400.217722}
+187.368s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 123, 'slowest': 347, 'failed': []}
+189.869s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 18, 'rate': 30.009017379623387, 'wants': 30, 'silence': 35}
+196.076s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 423.932999}
+197.387s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 199, 'slowest': 480, 'failed': []}
+199.887s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 20, 'rate': 30.00184385331954, 'wants': 30, 'silence': 34}
+206.804s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 400.175932}
+207.968s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 135, 'slowest': 353, 'failed': []}
+210.468s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 23, 'rate': 30.003064783064527, 'wants': 30, 'silence': 35}
+216.990s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 414.876502}
+218.444s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 161, 'slowest': 342, 'failed': []}
+220.945s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 10, 'rate': 30.036320489425904, 'wants': 30, 'silence': 35}
+227.706s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 443.754132}
+228.973s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 239, 'slowest': 514, 'failed': []}
+231.473s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 19, 'rate': 30.004389912283678, 'wants': 30, 'silence': 35}
+237.599s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 405.620053}
+238.996s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 155, 'slowest': 401, 'failed': []}
+241.496s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 188, 'rate': 29.98395106021107, 'wants': 30, 'silence': 35}
+248.246s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 406.525284}
+249.569s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 189, 'slowest': 472, 'failed': []}
+252.069s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 18, 'rate': 29.98071484521439, 'wants': 30, 'silence': 35}
+259.281s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 438.5606269999999}
+260.567s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 7, 'p99': 230, 'slowest': 504, 'failed': []}
+263.067s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 30, 'rate': 30.00168333444853, 'wants': 30, 'silence': 34}
+270.338s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 424.817841}
+271.569s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 212, 'slowest': 377, 'failed': []}
+274.069s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 17, 'rate': 29.99882521600572, 'wants': 30, 'silence': 34}
+280.553s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 437.86108}
+281.589s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 223, 'slowest': 517, 'failed': []}
+284.089s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 17, 'rate': 29.984189876393597, 'wants': 30, 'silence': 35}
+290.250s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 417.9455}
+291.606s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 219, 'slowest': 413, 'failed': []}
+294.107s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 19, 'rate': 29.98729192545325, 'wants': 30, 'silence': 35}
+300.799s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 418.0878780000001}
+302.138s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 226, 'slowest': 445, 'failed': []}
+304.638s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 17, 'rate': 29.979605743621182, 'wants': 30, 'silence': 35}
+311.268s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 423.518228}
+312.620s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 221, 'slowest': 443, 'failed': []}
+315.120s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 14, 'rate': 29.974102615133347, 'wants': 30, 'silence': 35}
+321.866s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 437.125573}
+323.188s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 195, 'slowest': 465, 'failed': []}
+325.688s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 15, 'rate': 30.01971962360383, 'wants': 30, 'silence': 34}
+332.444s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 395.152352}
+333.764s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 203, 'slowest': 482, 'failed': []}
+336.264s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 25, 'rate': 30.00284874048506, 'wants': 30, 'silence': 34}
+343.367s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 414.4254130000001}
+344.730s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 194, 'slowest': 430, 'failed': []}
+347.230s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 13, 'rate': 29.999754242013253, 'wants': 30, 'silence': 35}
+353.274s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 396.421007}
+354.750s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 209, 'slowest': 325, 'failed': []}
+357.251s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 20, 'rate': 30.00720860171518, 'wants': 30, 'silence': 34}
+363.379s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 406.848969}
+364.773s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 191, 'slowest': 402, 'failed': []}
+367.273s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 22, 'rate': 29.993124915920525, 'wants': 30, 'silence': 34}
+373.958s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 421.981321}
+375.315s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 227, 'slowest': 427, 'failed': []}
+377.815s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 14, 'rate': 30.001856154836588, 'wants': 30, 'silence': 35}
+384.996s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 404.71781}
+386.355s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 230, 'slowest': 428, 'failed': []}
+388.855s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 21, 'rate': 30.010761528965908, 'wants': 30, 'silence': 36}
+395.995s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 415.896589}
+397.367s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 199, 'slowest': 421, 'failed': []}
+399.867s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 12, 'rate': 29.993492851738832, 'wants': 30, 'silence': 34}
+406.585s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 403.928281}
+407.907s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 205, 'slowest': 465, 'failed': []}
+410.408s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 13, 'rate': 30.01002719036506, 'wants': 30, 'silence': 35}
+417.699s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 443.169878}
+418.947s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 230, 'slowest': 364, 'failed': []}
+421.447s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 21, 'rate': 30.01547534876484, 'wants': 30, 'silence': 35}
+428.568s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 462.982651}
+429.940s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 248, 'slowest': 416, 'failed': []}
+432.441s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 10, 'rate': 30.01367480049893, 'wants': 30, 'silence': 35}
+438.564s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 390.485231}
+439.969s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 202, 'slowest': 399, 'failed': []}
+442.469s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 24, 'rate': 30.012445530900308, 'wants': 30, 'silence': 36}
+449.717s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 431.002408}
+451.018s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 246, 'slowest': 485, 'failed': []}
+453.518s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 21, 'rate': 30.00407992478409, 'wants': 30, 'silence': 35}
+460.701s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 400.703876}
+462.004s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 205, 'slowest': 476, 'failed': []}
+464.504s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 17, 'rate': 30.003955661506502, 'wants': 30, 'silence': 34}
+471.202s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 408.138605}
+472.533s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 220, 'slowest': 451, 'failed': []}
+475.034s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 13, 'rate': 29.99105153996097, 'wants': 30, 'silence': 36}
+481.270s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 433.293038}
+482.559s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 224, 'slowest': 506, 'failed': []}
+485.059s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 14, 'rate': 29.98338374842753, 'wants': 30, 'silence': 35}
+491.781s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 453.128667}
+493.091s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 217, 'slowest': 493, 'failed': []}
+495.591s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 13, 'rate': 30.020908031377544, 'wants': 30, 'silence': 35}
+502.319s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 454.875146}
+503.614s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 231, 'slowest': 492, 'failed': []}
+506.114s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 8, 'rate': 30.00792953536386, 'wants': 30, 'silence': 35}
+512.395s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 446.292768}
+513.693s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 214, 'slowest': 495, 'failed': []}
+516.193s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 14, 'rate': 30.04444923036942, 'wants': 30, 'silence': 35}
+522.902s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 423.721489}
+524.224s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 7, 'p99': 219, 'slowest': 454, 'failed': []}
+526.724s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 16, 'rate': 29.989658905836773, 'wants': 30, 'silence': 36}
+534.082s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 474.564031}
+535.225s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 245, 'slowest': 474, 'failed': []}
+537.726s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 16, 'rate': 29.99288322868173, 'wants': 30, 'silence': 35}
+544.451s  pass: a division in whole rooms, and no stray is left: {'moved': 16, 'stayed': 80, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 454.097849}
+545.710s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 6, 'p99': 293, 'slowest': 1031, 'failed': []}
+548.211s  pass: every room is whole: {'second': 7, 'players': 16, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 14, 'rate': 29.998193748758002, 'wants': 30, 'silence': 38}
+554.007s  pass: every room is whole: {'second': 542, 'players': 80, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 34, 'rate': 30.280604137321017, 'wants': 30, 'silence': 37}
+556.508s  pass: every room is whole: {'second': 543, 'players': 100, 'lost': 0, 'wrong': 0, 'rooms': 1, 'apart': 0, 'gone': 0, 'dial': 33, 'rate': 30.024134269825982, 'wants': 30, 'silence': 37}
+556.538s  pass: the older daughter has stayed: ['mch_e0090fd573e6560f0c6c', 'mch_c18a6ce7753e0a4c4068']
+556.656s  the first machine's clock is 220 ms behind the older daughter's
+556.656s  50 divisions, and 0 refused because of the disk, gate p50 424 ms, worst 515
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_8e93ccfc5a4689dfdac7
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_8e93ccfc5a4689dfdac7
+pass
+# exit 0. Of 8 processors 0.01 were missing on average, and it was not waited for a quiet host

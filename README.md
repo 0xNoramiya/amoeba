@@ -37,7 +37,7 @@ Nothing is synced. Both halves start with the same memory and the same disk, and
 
 From an empty server to a machine that is divided, and back. You need an x86-64 server with Ubuntu 24.04 or later, KVM, a kernel of 6.17 or later ([how to get one](https://docs.virtax.dev/setup/install/servers#what-you-need)) and 90 GiB of free disk, and a computer with Linux that reaches it over SSH as a user with passwordless `sudo`. Only the first line has to be changed.
 
-**On your own computer:** [virtax](https://docs.virtax.dev/setup/install/one-server) 0.1.24, the only release this version runs on ([v0.3.0](https://github.com/0xNoramiya/amoeba/tree/v0.3.0) is for 0.1.23). Its pool file takes 64 GiB. Leave 20 beside it, or machines hang at their first write.
+**On your own computer:** [virtax](https://docs.virtax.dev/setup/install/one-server) 0.1.25, the only release this version runs on ([v0.4.0](https://github.com/0xNoramiya/amoeba/tree/v0.4.0) is for 0.1.24). Its pool file takes 64 GiB. Leave 20 beside it, or machines hang at their first write.
 
 ```sh
 SERVER=ubuntu@203.0.113.10
@@ -45,9 +45,9 @@ AT=$(ssh "$SERVER" ip -4 route get 1.1.1.1 | sed -n 's/.* src \([^ ]*\).*/\1/p')
 CARD=$(ssh "$SERVER" ip -4 route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p')
 ssh "$SERVER" 'sudo apt-get update && sudo apt-get install -y linux-headers-$(uname -r)'
 mkdir -p ~/virtax-one && cd ~/virtax-one
-curl -fsSL https://storage.googleapis.com/virtax-releases/install-virtax-install.sh | VIRTAX_VERSION=0.1.24 sh
+curl -fsSL https://storage.googleapis.com/virtax-releases/install-virtax-install.sh | VIRTAX_VERSION=0.1.25 sh
 ./virtax-install init --example single-node
-sed -i "s/ubuntu@192.0.2.10/$SERVER/; s/192.0.2.10/$AT/; s/\"eth0\"/\"$CARD\"/; s/\"latest\"/\"0.1.24\"/" cluster.toml
+sed -i "s/ubuntu@192.0.2.10/$SERVER/; s/192.0.2.10/$AT/; s/\"eth0\"/\"$CARD\"/; s/\"latest\"/\"0.1.25\"/" cluster.toml
 ./virtax-install up cluster.toml
 ssh "$SERVER" 'umask 077; cat > virtax.env' <<< "export VIRTAX_API=$AT VIRTAX_API_KEY=$(cat .virtax-state/api-key)"
 ```
@@ -58,7 +58,7 @@ ssh "$SERVER" 'umask 077; cat > virtax.env' <<< "export VIRTAX_API=$AT VIRTAX_AP
 sudo apt-get update
 sudo apt-get install -y git curl jq make clang gcc libbpf-dev libelf-dev zlib1g-dev libzstd-dev musl-tools golang-go
 curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal -t x86_64-unknown-linux-musl
-curl -fsSL https://storage.googleapis.com/virtax-releases/install-vx.sh | VIRTAX_VERSION=0.1.24 sh
+curl -fsSL https://storage.googleapis.com/virtax-releases/install-vx.sh | VIRTAX_VERSION=0.1.25 sh
 git clone https://github.com/0xNoramiya/amoeba ~/amoeba
 ```
 
@@ -198,9 +198,9 @@ One line each. [`docs/limits.md`](docs/limits.md) says more.
 - TCP in IP fragments is not followed.
 - The first machine is the door: all packets come in at her tap, and she has to live as long as the family.
 - All members are on one server. A second one gained our game [2% with 10,000 players](docs/two-servers.md#what-came-out).
-- Only virtax 0.1.24, x86-64 and `oci` machines.
-- What runs under `vx machine exec` ends in the daughter. SSH sessions go on.
-- A daughter can take more memory on the server than her mother's size, and virtax does not check for that. Without room the kernel kills a member.
+- Only virtax 0.1.25, x86-64 and `oci` machines.
+- What runs under `vx machine exec` ends in the daughter as soon as any of it says something. SSH sessions go on.
+- Every member needs her whole size of the server's memory, and what points have left under her besides. A server of 32 GiB holds [13 members of 2 GiB, or 3 of 8](docs/virtax-notes.md#the-upgrade-to-0125). When there is no room, `divide` says so and nothing is done.
 - A program that uses gigabytes all the time is slow for seconds around the gate, not only behind it: [four Minecraft worlds](docs/minecraft.md#what-was-tried) made 2 to 9 of 20 ticks a second for 4 to 8 seconds before it. Four that were too much for one machine went [from about 10 ticks a second to between 17.7 and 20](docs/minecraft.md#worlds-that-are-too-much-for-one-machine) when the server's disk was fast. **When it was slow, all four servers ended themselves and their 24 players were cut off.** `divide` now looks at the disk first, and [refuses](docs/divide.md#when-the-disk-is-slow). That is no promise: a program that ends itself sooner than Minecraft does needs a shorter limit than ours, and only its owner can know.
 - Whoever pauses or hibernates a member by hand stops her callers for that long, and hibernating the first machine stops everybody.
 - If the server's disk stops while the gate is shut, callers wait, up to 5 seconds. Then the division is called off.

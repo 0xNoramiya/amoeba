@@ -164,7 +164,7 @@ The same can happen without Amoeba, at any point that is taken of a busy machine
 
 ### A clock that stands still
 
-While virtax has hibernated a machine, the clock her kernel counts by stands still, and nothing puts it forward when she is woken: after 70 seconds she was 70.5 seconds behind her daughter (0.1.24, `e2e/asked.py hibernated`). TCP goes by that clock, for the minute in a SYN cookie and for the time in every packet. A pause did not do that up to 0.1.24. From 0.1.25 on the clock leaves out every pause too, also the short ones in which a point is taken (virtax's pull request 2463).
+While virtax has hibernated a machine, the clock her kernel counts by stands still, and nothing puts it forward when she is woken: after 70 seconds she was 70.5 seconds behind her daughter (0.1.24, `e2e/asked.py hibernated`). TCP goes by that clock, for the minute in a SYN cookie and for the time in every packet. A pause did not do that up to 0.1.24. From 0.1.25 on the clock leaves out every pause too, also the short ones in which a point is taken (virtax's pull request 2463): 70.2 seconds behind after a pause of 70 (`e2e/asked.py paused`). The short ones add up to little. After 50 divisions the first machine was 0.2 seconds behind an older daughter who had not divided, and 0.2 ahead of her before (`e2e/asked.py often`).
 
 To a machine by herself it does not matter. In a family that asks newcomers for their group one member answers for all, so their clocks have to be close. What we do about it, and what does not work after more than 55 seconds, is in [`divide.md`](divide.md#groups-that-are-asked-for) and in the [limits](limits.md).
 
@@ -178,7 +178,7 @@ Read on 26 December 2026, all 82 issues and the pull requests that touch points,
 | 2140 | A point counted as ready only once the local copy of its frozen disk layers was synced to the server's disk | 0.1.22 | Two points for each division, and the gate is shut for the second. It is not why the server stood still, but how that reached us: see below |
 | 2137, 2160 | Two waits less, one until a point is ready, one while a machine is built | 0.1.22 | Both are in the pause: [what changed](pause.md) |
 | 2078, for 2070 | An answer goes back the way its flow was opened last, by a SYN through the ingress node or directly. Before, a machine that called another through its public port and also directly lost direct calls at random | 0.1.22 | This is decided at the door's ingress, where we hand in what daughters say. Callers from both ways pass the tests |
-| 2141 | A command run with `vx machine exec` was ended in a machine made from a point | 0.1.22 | What it names, an end within 30 seconds, is repaired. In our daughters such a command still ends at once, as before: see [`divide.md`](divide.md#the-daughter-differs-from-the-mother-in-the-following-ways) |
+| 2141 | A command run with `vx machine exec` was ended in a machine made from a point | 0.1.22 | What it names, an end within 30 seconds, is repaired. In our daughters all such commands still end as soon as one of them says something: see [`divide.md`](divide.md#the-daughter-differs-from-the-mother-in-the-following-ways) |
 | 2174 | A machine made from a point could reach everything outside, whatever its source could | 0.1.22, by rules 11 | Not a daughter: we give her the mother's rules, and one who is isolated none (`crates/amoebad/src/cluster.rs`, `birth`) |
 | 2090 | A secret file stayed in a machine that was no longer told of it | 0.1.22 | It broke `amoeba isolate`: see "The hole" |
 | 2089 | A secret that a point still named could be removed, and a machine made from it then ran without it or with an old file | 0.1.22 | Little: our points live for seconds |
@@ -190,7 +190,8 @@ Read on 26 December 2026, all 82 issues and the pull requests that touch points,
 | 2088 (2097) | A machine is made from a point only over that point's own disks | 0.1.22 | We give her copies of exactly those |
 | 2109 (closed) | A page a machine frees reads afterwards as it was at the last capture | not to be changed | The real secret can come back into free pages of an isolated daughter. In [`isolate.md`](isolate.md) |
 | 2412 (open), and 2449 | A write to a page that the machine has read since the point takes the page out of its tables first, and stops all its processors for a moment. That is so for each page of 4 KiB | 0.1.24 in part: a write to a page that only another machine has mapped no longer does it | A daughter pays it after each division, and so does her mother: [memory after a point](#memory-after-a-point). In [a program with thousands of connections](watchers.md#why-watchers-wait-so-long) we think it is most of what her callers wait for once the gate is open: KVM counted 12,000 to 16,000 pages in her first second |
-| 2413 (open) | A machine made from a point can take twice its memory on the server or more, and the check for room counts it once | no | So can a family: with too little memory the kernel kills a member. In the limits |
+| 2413 | A machine made from a point can take twice its memory on the server or more, and the check for room counts it once | 0.1.25, in full by rules 13 | So can a family. Now virtax refuses a member the server cannot hold, where the kernel would have killed one later. Half as many fit: [what it costs](#the-upgrade-to-0125) |
+| 2447 | A machine's own clock went on during a pause, but not while she hibernated | 0.1.25 | Now it stands still in both, and a family notices: [a clock that stands still](#a-clock-that-stands-still) |
 
 **The hole.** virtax writes a machine's secret files each time something it tells the machine has changed: a secret, her name, or because its worker started anew. It would have written the real secret over the fakes of an isolated daughter, and after a rotation the new one. So she is told no secrets any more. That comes after the fakes: since 0.1.22 virtax removes the secret files it no longer has for a machine, and leaves one that somebody else has written into. We did it before the fakes until 0.1.23, and there the file was gone ([the test that failed](evidence/m25/isolate-before.txt)). `e2e/isolate.py` changes a secret and restarts the worker, and looks.
 
@@ -214,11 +215,51 @@ Done on `amoeba` as a user would, with `virtax-install up` and a new version in 
 Done in place on both servers, `amoeba` on 27 December and `amoeba-2` the night after. It took 93 seconds on `amoeba-2`, and no machine may run meanwhile. The host module is a new one. Our code needed no change: only the check in `deploy/install.sh` had to let it in.
 
 - For what Amoeba does it is neither faster nor slower that we could measure ([Minecraft](minecraft.md#worlds-that-are-too-much-for-one-machine), [watchers](watchers.md#what-was-tried), [memory](#memory-after-a-point)). The 45 tests of `make e2e` and the ones by hand have passed with it, some only in a second run on a quiet server ([every run](numbers.md#every-run-on-the-final-code)). On `amoeba-2` the 53 tests that there are now have passed in one run ([`m36/list.txt`](evidence/m36/list.txt)), and so have the 1,000 divisions, `pause.py 20` and three times `make demo` ([`m36`](evidence/m36)).
-- **The way back works also when the rules have been raised.** `virtax-install` would refuse the old release then. A copy of the stopped cluster, its state, programs, units and host module, does not ask it: 23 seconds back to 0.1.23, and 16 forth again ([`m34/way-back.txt`](evidence/m34/way-back.txt)).
+- **The way back works also when the rules have been raised.** `virtax-install` would refuse the old release then. A copy of the stopped cluster, its state, programs, units and host module, does not ask it: 23 seconds back to 0.1.23, and 16 forth again ([`m34/way-back.txt`](evidence/m34/way-back.txt)). The same from 0.1.25 with rules 13: 27 seconds back to 0.1.24, and 12 forth again, and on both a division and newcomers who are asked for their group went as they should ([`m40/way-back.txt`](evidence/m40/way-back.txt)).
+
+## The upgrade to 0.1.25
+
+Done in place on `amoeba` on 28 December, in about 90 seconds, with no machine running. The host module is a new one. Two things have changed that a family notices, and both needed new code. The runs are in [`m40`](evidence/m40), and [each of them](numbers.md#every-run-on-the-final-code) is listed.
+
+**virtax promises less memory.** A worker that cannot put memory away (`put_away` in `cluster.toml`, which we do not set) promised its machines twice what it has. Now it promises that once, and about an hour after the upgrade, when the cluster's rules are 13, it also counts what points have left under its machines. So fewer members fit on a server:
+
+| A machine's memory, and what her program works on | 0.1.24 | 0.1.25, rules 12 | 0.1.25, rules 13 |
+|---|---|---|---|
+| 512 MiB, 64 | 32, the most a family may have | 32 | 32 |
+| 2 GiB, 512 MiB | 30 | 15 | 13 |
+| 4 GiB, 1 GiB | 15 | 7 | 7 |
+| 6 GiB, 4 GiB | not measured | 5 | 4 |
+| 8 GiB, 2 GiB | 7 | 3 | 3 |
+
+These are members of one family on `amoeba`, 32 GiB, divided until there was no room (`e2e/fits.py`, [`fits.txt`](evidence/m40/fits.txt)). A machine with the 320 callers, 1 GiB, ran beside them. Nobody was cut off.
+
+- That is a gain too. Up to 0.1.24 virtax could promise a server to machines that then ran it out of memory, and the kernel ends one of them when that happens. Now a member who does not fit is refused.
+- virtax says so when the daughter is to start, and by then the gate is shut: callers wait 0.37 seconds for nothing (`e2e/room.py`, [`room.txt`](evidence/m40/room.txt)). So the daemon reckons first, as virtax does, and refuses after 0.1 to 0.4 seconds with the gate open. The longest anybody then heard nothing was 14 ms.
+- What is under the machines virtax counts in places of its pool, 64 MiB each, and a layer with one page has a whole one. We counted bytes at first, and the fourteenth member of a family of 2 GiB machines was refused behind the gate ([`fits-before.txt`](evidence/m40/fits-before.txt)). The module says how many layers there are and not how large each is, so now the daemon counts up to one place too much for each.
+- What she writes while her memory is written down is under her too. A machine of 11 GiB with 8 GiB of random numbers in it had room before those 71 seconds and none after them, and was refused behind the gate ([`much.txt`](evidence/m40/much.txt)). So the daemon asks again when the last point ahead of the gate is written.
+- To divide, a server needs room for her size twice, and for all the memory she has written to. Of the 31.4 GiB that virtax counts on `amoeba` that leaves 9.4 for what a machine of 11 has written to, and 7.4 for one of 12.
+- An owner can have 0.1.24's promise back: `overcommit = 2.0` under `[cluster.worker]` in virtax's `cluster.toml`. Then 28 members of 2 GiB fit and 14 of 4, still with what is under them counted, and nobody was cut off ([`fits.txt`](evidence/m40/fits.txt)). `e2e/much.py` with 8 GiB of random numbers divided too. But then the server has promised memory that it does not have, as before, and the programs of these members work on a quarter of what they were given. We leave it at virtax's 1.0: a division that is refused costs nobody a connection, and a member whom the kernel kills costs all of hers.
+
+**A clock stands still while a machine is paused.** What that means for a family whose newcomers are asked for their group is [above](#a-clock-that-stands-still), and what we do about it in [`divide.md`](divide.md#groups-that-are-asked-for).
+
+**Nothing is faster or slower that we could tell apart from the server.** `touch.py 256` and `pause.py 20`, three times each on the same server while it was quiet, before the upgrade and after it ([`times.txt`](evidence/m40/times.txt)):
+
+| | 0.1.24, v0.4.0 | 0.1.25, the daemon made for it |
+|---|---|---|
+| First read of a page after a point | 37 to 44 µs | 36 to 39 µs |
+| First write to one that was not read | 56 to 66 µs | 52 to 60 µs |
+| First write to one that was read | 126 to 148 µs | 120 to 124 µs |
+| Faults for these three | 1, 2 and 2 | the same |
+| Gate shut, p50 of 20 divisions | 414, 429 and 585 ms | 352, 382 and 456 ms |
+| A caller who moves hears nothing for, p50 | 429, 444 and 588 ms | 369, 390 and 457 ms |
+| The daughter's start, p50 | 333, 344 and 348 ms | 279, 288 and 290 ms |
+| The search of her mother's memory, p50 | 99, 102 and 112 ms | 87, 90 and 94 ms |
+
+The last row is work of ours that virtax has no part in, and it is faster by as much. Before the upgrade the server's host kept 0.15 to 0.28 of 8 processors to itself, and after it 0.01. So we take it for the hour and not for the release.
 
 ## Before an upgrade
 
-Nothing measured with one release is known to hold for the next until all of this has passed on it. We did it for 0.1.23 and for 0.1.24:
+Nothing measured with one release is known to hold for the next until all of this has passed on it. We did it for 0.1.23 and for 0.1.24, and for 0.1.25 all of it but the soak:
 
 ```sh
 make decide && make e2e                       # the programs packet by packet, and every way a division can go

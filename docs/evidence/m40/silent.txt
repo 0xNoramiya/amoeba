@@ -1,0 +1,34 @@
+# The tests with a guest service that can be made to say nothing, on amoeba, 8 processors, 32 GiB, virtax 0.1.25, 28 December 2026 UTC, rules 13
+
+== asked.py silent
+ 13.262s  the arena is mch_555d33dec74dda50db13, at 10.64.0.2, rooms by their names at port 7000
+ 13.378s  mch_555d33dec74dda50db13 is the first of a family at 10.64.0.2
+ 14.510s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 456.863903}
+ 15.648s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 429.013521}
+ 22.469s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 641.593379}
+ 24.278s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 7, 'p99': 598, 'slowest': 762, 'failed': []}
+ 32.307s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 9, 'p99': 14, 'slowest': 19, 'failed': []}
+ 46.454s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 5, 'p99': 9, 'slowest': 14, 'failed': []}
+pass
+# exit 0. Of 8 processors 0.01 were missing on average, and it was not waited for a quiet host
+
+== helped.py silent
+  7.083s  mother mch_9a6e4f0fe9ba04256584 at 10.64.0.2, callers mch_ec79e812ea1641d856cd
+  7.159s  mch_9a6e4f0fe9ba04256584 is the first of a family at 10.64.0.2
+ 20.461s  the daemon was 3176155 and is 3181691
+ 25.520s  pass: the new daughter settles, though a member does not answer: 0 s later
+ 90.256s  pass: nobody was lost: FINAL connections=60 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2353851 ticks=13250 longest_silence=0.453s dialed=0 longest_dial=0.000s
+pass
+# exit 0. Of 8 processors 0.02 were missing on average, and it was not waited for a quiet host
+
+== unreachable.py
+  5.980s  mother mch_179d7fd6ed33bf5c1920 at 10.64.0.2, callers mch_384593a4b204b8310273
+  6.942s  mch_179d7fd6ed33bf5c1920 is the first of a family at 10.64.0.2
+  9.341s  pass: she is found out in the daughter, and the division is called off: amoeba: the division was called off, and nobody lost a connection: random numbers may be the mother's in wipes (213): its memory at 7f4b790a5000: No space left on device (os error 28)
+ 10.470s  pass: the mother has everyone, and nothing is left over: ({'mch_179d7fd6ed33bf5c1920': 100}, [])
+ 11.058s  pass: she is found out before anybody has to wait: amoeba: asking the guest service of mch_179d7fd6ed33bf5c1920 to Prepare: a daughter would draw the same random numbers: wipes (213): its memory at 4ac000: unexpected end of file
+ 12.168s  pass: the mother has everyone, and nothing is left over: ({'mch_179d7fd6ed33bf5c1920': 100}, [])
+ 14.416s  pass: with her memory in reach she divides, and the two draw differently: ('d55702a1575d810a', 'faf468d764759e0c')
+ 55.068s  pass: nobody lost anything: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1091850 ticks=15320 longest_silence=0.741s dialed=0 longest_dial=0.000s
+pass
+# exit 0. Of 8 processors 0.01 were missing on average, and it was not waited for a quiet host

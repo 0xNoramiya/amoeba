@@ -1,0 +1,462 @@
+# python3 e2e/fits.py on amoeba, 8 processors, 32 GiB, 28 December 2026 UTC: how many members of which size a family can have. A slow disk ends a run too, and then the number says nothing about room
+
+== virtax 0.1.24, which promises 2.0 times the memory
+  0.047s  machines of 512 MiB that work on 64. The server has 31.4 GiB and may promise 2.0 times as much; given 0.0 GiB, in use 4.5
+  7.889s  mother mch_4a436e67deeec7d40ea4 at 10.64.0.2, callers mch_487050968167e6286064
+  7.951s  mch_4a436e67deeec7d40ea4 is the first of a family at 10.64.0.2
+ 13.269s  2 members, gate 648 ms; given 2.0 GiB, in use 4.5
+ 16.578s  3 members, gate 579 ms; given 2.5 GiB, in use 4.5
+ 18.444s  4 members, gate 517 ms; given 3.0 GiB, in use 4.5
+ 21.151s  5 members, gate 1030 ms; given 3.5 GiB, in use 4.5
+ 23.500s  6 members, gate 568 ms; given 4.0 GiB, in use 4.5
+ 26.106s  7 members, gate 892 ms; given 4.5 GiB, in use 4.5
+ 29.066s  8 members, gate 763 ms; given 5.0 GiB, in use 4.5
+ 31.135s  9 members, gate 515 ms; given 5.5 GiB, in use 4.5
+ 33.388s  10 members, gate 716 ms; given 6.0 GiB, in use 4.5
+ 36.155s  11 members, gate 1050 ms; given 6.5 GiB, in use 4.5
+ 38.971s  12 members, gate 880 ms; given 7.0 GiB, in use 4.5
+ 41.599s  13 members, gate 883 ms; given 7.5 GiB, in use 4.5
+ 44.651s  14 members, gate 1145 ms; given 8.0 GiB, in use 4.5
+ 48.008s  15 members, gate 996 ms; given 8.5 GiB, in use 4.5
+ 53.248s  16 members, gate 1051 ms; given 9.0 GiB, in use 4.5
+ 56.692s  17 members, gate 1158 ms; given 9.5 GiB, in use 4.5
+ 61.186s  18 members, gate 1129 ms; given 10.0 GiB, in use 4.5
+ 64.441s  19 members, gate 1268 ms; given 10.5 GiB, in use 4.5
+ 67.994s  20 members, gate 1125 ms; given 11.0 GiB, in use 4.5
+ 71.088s  21 members, gate 914 ms; given 11.5 GiB, in use 4.5
+ 75.421s  22 members, gate 1430 ms; given 12.0 GiB, in use 4.5
+ 78.078s  23 members, gate 895 ms; given 12.5 GiB, in use 4.5
+ 81.179s  24 members, gate 1399 ms; given 13.0 GiB, in use 4.5
+ 84.313s  25 members, gate 1186 ms; given 13.5 GiB, in use 4.5
+ 88.095s  26 members, gate 1571 ms; given 14.0 GiB, in use 4.5
+ 91.823s  27 members, gate 1113 ms; given 14.5 GiB, in use 4.5
+ 94.355s  28 members, gate 935 ms; given 15.0 GiB, in use 4.5
+ 96.876s  29 members, gate 980 ms; given 15.5 GiB, in use 4.5
+ 99.156s  30 members, gate 941 ms; given 16.0 GiB, in use 4.5
+101.293s  31 members, gate 756 ms; given 16.5 GiB, in use 4.5
+104.448s  32 members, gate 1423 ms; given 17.0 GiB, in use 4.5
+112.588s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=288011 ticks=132510 longest_silence=1.805s dialed=0 longest_dial=0.000s
+112.588s  RESULT 512:64: 32 members, the first machine among them
+125.138s  machines of 2048 MiB that work on 512. The server has 31.4 GiB and may promise 2.0 times as much; given 0.0 GiB, in use 4.5
+143.486s  mother mch_7599be60b2a8c2aed3a2 at 10.64.0.2, callers mch_a8a192a9f5442337270d
+143.542s  mch_7599be60b2a8c2aed3a2 is the first of a family at 10.64.0.2
+151.017s  2 members, gate 513 ms; given 5.0 GiB, in use 4.5
+166.313s  3 members, gate 401 ms; given 7.0 GiB, in use 4.5
+168.586s  4 members, gate 596 ms; given 9.0 GiB, in use 4.5
+172.486s  5 members, gate 1060 ms; given 11.0 GiB, in use 4.5
+176.455s  6 members, gate 1028 ms; given 13.0 GiB, in use 4.5
+184.621s  7 members, gate 918 ms; given 15.0 GiB, in use 4.5
+188.925s  8 members, gate 992 ms; given 17.0 GiB, in use 4.5
+193.786s  9 members, gate 817 ms; given 19.0 GiB, in use 4.5
+197.726s  10 members, gate 1150 ms; given 21.0 GiB, in use 4.5
+202.174s  11 members, gate 1188 ms; given 23.0 GiB, in use 4.5
+206.770s  12 members, gate 958 ms; given 25.0 GiB, in use 4.5
+210.348s  13 members, gate 1542 ms; given 27.0 GiB, in use 4.5
+213.959s  14 members, gate 1454 ms; given 29.0 GiB, in use 4.5
+217.228s  15 members, gate 1289 ms; given 31.0 GiB, in use 4.5
+221.637s  16 members, gate 1738 ms; given 33.0 GiB, in use 4.5
+226.676s  17 members, gate 1590 ms; given 35.0 GiB, in use 4.5
+232.778s  18 members, gate 1706 ms; given 37.0 GiB, in use 4.5
+238.197s  19 members, gate 1496 ms; given 39.0 GiB, in use 4.5
+243.264s  20 members, gate 1491 ms; given 41.0 GiB, in use 4.5
+248.924s  21 members, gate 1417 ms; given 43.0 GiB, in use 4.5
+253.950s  22 members, gate 1491 ms; given 45.0 GiB, in use 4.5
+259.459s  23 members, gate 1702 ms; given 47.0 GiB, in use 4.5
+264.532s  24 members, gate 1406 ms; given 49.0 GiB, in use 4.5
+268.430s  25 members, gate 1458 ms; given 51.0 GiB, in use 4.5
+272.617s  26 members, gate 1819 ms; given 53.0 GiB, in use 4.5
+276.971s  27 members, gate 1736 ms; given 55.0 GiB, in use 4.5
+280.749s  28 members, gate 1521 ms; given 57.0 GiB, in use 4.5
+285.559s  29 members, gate 2113 ms; given 59.0 GiB, in use 5.5
+290.734s  30 members, gate 1630 ms; given 61.0 GiB, in use 5.5
+292.615s  no more: amoeba: the division was called off, and nobody lost a connection: her start: no worker has room for the machine (why every worker lacks memory it may still give: worker-0 has given 61.0 GiB of the 62.7 GiB it may give (31.4 GiB times 2) and the machine needs 2.0 GiB)
+292.615s  FAIL: it was refused before the gate was shut
+300.813s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1330042 ticks=200130 longest_silence=2.151s dialed=0 longest_dial=0.000s
+300.814s  RESULT 2048:512: 30 members, the first machine among them
+310.432s  machines of 4096 MiB that work on 1024. The server has 31.4 GiB and may promise 2.0 times as much; given 0.0 GiB, in use 5.5
+337.563s  mother mch_97720e96f5881ba18f66 at 10.64.0.2, callers mch_50d1584b7ff9d16d943f
+337.620s  mch_97720e96f5881ba18f66 is the first of a family at 10.64.0.2
+345.687s  2 members, gate 457 ms; given 9.0 GiB, in use 4.8
+375.736s  3 members, gate 513 ms; given 13.0 GiB, in use 4.8
+378.261s  4 members, gate 607 ms; given 17.0 GiB, in use 4.8
+382.969s  5 members, gate 775 ms; given 21.0 GiB, in use 4.8
+389.093s  6 members, gate 915 ms; given 25.0 GiB, in use 4.8
+415.863s  7 members, gate 866 ms; given 29.0 GiB, in use 4.8
+421.116s  8 members, gate 842 ms; given 33.0 GiB, in use 4.8
+426.092s  9 members, gate 798 ms; given 37.0 GiB, in use 4.8
+431.523s  10 members, gate 973 ms; given 41.0 GiB, in use 4.8
+438.392s  11 members, gate 1304 ms; given 45.0 GiB, in use 5.9
+445.559s  12 members, gate 1408 ms; given 49.0 GiB, in use 5.9
+451.517s  13 members, gate 2506 ms; given 53.0 GiB, in use 5.9
+458.959s  14 members, gate 2097 ms; given 57.0 GiB, in use 5.9
+467.460s  15 members, gate 1987 ms; given 61.0 GiB, in use 5.9
+479.032s  no more: amoeba: the division was called off, and nobody lost a connection: her start: no worker has room for the machine (why every worker lacks memory it may still give: worker-0 has given 61.0 GiB of the 62.7 GiB it may give (31.4 GiB times 2) and the machine needs 4.0 GiB)
+479.032s  FAIL: it was refused before the gate was shut
+487.239s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1729144 ticks=190520 longest_silence=2.562s dialed=0 longest_dial=0.000s
+487.239s  RESULT 4096:1024: 15 members, the first machine among them
+494.948s  machines of 8192 MiB that work on 2048. The server has 31.4 GiB and may promise 2.0 times as much; given 0.0 GiB, in use 5.9
+547.691s  mother mch_c33defd0d6f753b10c67 at 10.64.0.2, callers mch_c2a2540b1d4ccef4cb81
+547.776s  mch_c33defd0d6f753b10c67 is the first of a family at 10.64.0.2
+562.386s  2 members, gate 769 ms; given 17.0 GiB, in use 6.1
+624.498s  3 members, gate 549 ms; given 25.0 GiB, in use 6.1
+629.094s  4 members, gate 597 ms; given 33.0 GiB, in use 6.1
+636.133s  5 members, gate 727 ms; given 41.0 GiB, in use 6.1
+644.553s  6 members, gate 1029 ms; given 49.0 GiB, in use 6.1
+707.023s  7 members, gate 1218 ms; given 57.0 GiB, in use 6.1
+713.898s  no more: amoeba: the division was called off, and nobody lost a connection: her start: no worker has room for the machine (why every worker lacks memory it may still give: worker-0 has given 57.0 GiB of the 62.7 GiB it may give (31.4 GiB times 2) and the machine needs 8.0 GiB)
+713.898s  FAIL: it was refused before the gate was shut
+721.997s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2666631 ticks=222272 longest_silence=1.277s dialed=0 longest_dial=0.000s
+721.998s  RESULT 8192:2048: 7 members, the first machine among them
+# exit 1. Of 8 processors 1.15 were missing on average, and it was not waited for a quiet host
+
+== virtax 0.1.25, 1.0 times, rules 12
+  0.025s  machines of 512 MiB that work on 64. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 3.7
+  6.467s  mother mch_cb1906c54001a6be08c6 at 10.64.0.2, callers mch_689a25bdeee3f5b75234
+  6.536s  mch_cb1906c54001a6be08c6 is the first of a family at 10.64.0.2
+  9.502s  2 members, gate 423 ms; given 2.0 GiB, in use 3.7
+ 13.316s  3 members, gate 407 ms; given 2.5 GiB, in use 3.7
+ 15.055s  4 members, gate 558 ms; given 3.0 GiB, in use 3.7
+ 17.117s  5 members, gate 658 ms; given 3.5 GiB, in use 3.7
+ 19.240s  6 members, gate 647 ms; given 4.0 GiB, in use 3.7
+ 21.137s  7 members, gate 580 ms; given 4.5 GiB, in use 3.7
+ 23.216s  8 members, gate 655 ms; given 5.0 GiB, in use 3.7
+ 25.489s  9 members, gate 644 ms; given 5.5 GiB, in use 3.7
+ 27.432s  10 members, gate 639 ms; given 6.0 GiB, in use 3.7
+ 29.373s  11 members, gate 616 ms; given 6.5 GiB, in use 3.7
+ 31.310s  12 members, gate 676 ms; given 7.0 GiB, in use 3.7
+ 33.274s  13 members, gate 722 ms; given 7.5 GiB, in use 3.7
+ 35.203s  14 members, gate 638 ms; given 8.0 GiB, in use 3.7
+ 37.278s  15 members, gate 755 ms; given 8.5 GiB, in use 3.7
+ 39.480s  16 members, gate 807 ms; given 9.0 GiB, in use 3.7
+ 41.861s  17 members, gate 752 ms; given 9.5 GiB, in use 3.7
+ 44.059s  18 members, gate 695 ms; given 10.0 GiB, in use 3.7
+ 46.331s  19 members, gate 749 ms; given 10.5 GiB, in use 3.7
+ 48.675s  20 members, gate 877 ms; given 11.0 GiB, in use 3.7
+ 51.342s  21 members, gate 1013 ms; given 11.5 GiB, in use 3.7
+ 53.838s  22 members, gate 928 ms; given 12.0 GiB, in use 3.7
+ 56.352s  23 members, gate 854 ms; given 12.5 GiB, in use 3.7
+ 58.518s  24 members, gate 673 ms; given 13.0 GiB, in use 3.7
+ 60.749s  25 members, gate 699 ms; given 13.5 GiB, in use 3.7
+ 62.951s  26 members, gate 689 ms; given 14.0 GiB, in use 3.7
+ 65.974s  27 members, gate 867 ms; given 14.5 GiB, in use 3.7
+ 68.453s  28 members, gate 666 ms; given 15.0 GiB, in use 4.8
+ 70.868s  29 members, gate 756 ms; given 15.5 GiB, in use 4.8
+ 73.483s  30 members, gate 918 ms; given 16.0 GiB, in use 4.8
+ 76.802s  31 members, gate 977 ms; given 16.5 GiB, in use 4.8
+ 79.464s  32 members, gate 747 ms; given 17.0 GiB, in use 4.8
+ 87.547s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1430805 ticks=102470 longest_silence=1.033s dialed=0 longest_dial=0.000s
+ 87.547s  RESULT 512:64: 32 members, the first machine among them
+ 95.615s  machines of 2048 MiB that work on 512. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 4.8
+108.934s  mother mch_4e817faa4076ddbc34b3 at 10.64.0.2, callers mch_d15eb076565834a97dc2
+109.003s  mch_4e817faa4076ddbc34b3 is the first of a family at 10.64.0.2
+115.939s  2 members, gate 600 ms; given 5.0 GiB, in use 4.8
+135.455s  3 members, gate 524 ms; given 7.0 GiB, in use 4.8
+138.444s  4 members, gate 777 ms; given 9.0 GiB, in use 4.8
+141.784s  5 members, gate 648 ms; given 11.0 GiB, in use 4.8
+145.481s  6 members, gate 762 ms; given 13.0 GiB, in use 4.8
+153.688s  7 members, gate 719 ms; given 15.0 GiB, in use 4.8
+159.549s  8 members, gate 895 ms; given 17.0 GiB, in use 4.8
+163.099s  9 members, gate 980 ms; given 19.0 GiB, in use 4.8
+166.827s  10 members, gate 982 ms; given 21.0 GiB, in use 4.8
+170.907s  11 members, gate 1023 ms; given 23.0 GiB, in use 4.8
+175.265s  12 members, gate 1262 ms; given 25.0 GiB, in use 4.8
+178.711s  13 members, gate 1205 ms; given 27.0 GiB, in use 4.8
+182.269s  14 members, gate 1267 ms; given 29.0 GiB, in use 4.8
+187.196s  15 members, gate 1471 ms; given 31.0 GiB, in use 4.8
+187.875s  no more: amoeba: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 31.0, 0.0 of them for memory that points have left under its machines, and she needs 2.0. Nothing was done to her mother
+187.875s  pass: it was refused before the gate was shut
+195.961s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1913199 ticks=110160 longest_silence=1.530s dialed=0 longest_dial=0.000s
+195.961s  RESULT 2048:512: 15 members, the first machine among them
+201.641s  machines of 4096 MiB that work on 1024. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 4.8
+227.046s  mother mch_2911ec25e82a31701894 at 10.64.0.2, callers mch_191584328b636ce13b96
+227.116s  mch_2911ec25e82a31701894 is the first of a family at 10.64.0.2
+231.013s  no more: amoeba: the disk is too slow for her now: it takes 6 MB a second, so her 1316 MB would take about 211 s, and 10 s is the most it may (--written-within). Nothing was done to her
+231.013s  pass: it was refused before the gate was shut
+239.108s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=145126 ticks=15360 longest_silence=0.034s dialed=0 longest_dial=0.000s
+239.108s  RESULT 4096:1024: 1 members, the first machine among them
+239.760s  machines of 8192 MiB that work on 2048. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 4.8
+285.596s  mother mch_881b2d9cb143f749f74a at 10.64.0.2, callers mch_989c75befccd149de2b2
+285.684s  mch_881b2d9cb143f749f74a is the first of a family at 10.64.0.2
+287.493s  no more: amoeba: the disk is too slow for her now: it takes 118 MB a second, so her 2478 MB would take about 21 s, and 10 s is the most it may (--written-within). Nothing was done to her
+287.493s  pass: it was refused before the gate was shut
+295.521s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=49087 ticks=12480 longest_silence=0.058s dialed=0 longest_dial=0.000s
+295.521s  RESULT 8192:2048: 1 members, the first machine among them
+# exit 0. Of 8 processors 0.03 were missing on average, and it was not waited for a quiet host
+
+== the same again, for those the disk had stopped
+  0.027s  machines of 4096 MiB that work on 1024. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 4.0
+ 24.822s  mother mch_3a09efbc052bd33d69c9 at 10.64.0.2, callers mch_72dcd3b1a5fc5bff65e3
+ 24.882s  mch_3a09efbc052bd33d69c9 is the first of a family at 10.64.0.2
+ 35.544s  2 members, gate 453 ms; given 9.0 GiB, in use 5.2
+ 72.331s  3 members, gate 456 ms; given 13.0 GiB, in use 5.2
+ 75.069s  4 members, gate 494 ms; given 17.0 GiB, in use 5.2
+ 80.597s  5 members, gate 1369 ms; given 21.0 GiB, in use 5.2
+ 86.622s  6 members, gate 856 ms; given 25.0 GiB, in use 5.2
+112.650s  7 members, gate 980 ms; given 29.0 GiB, in use 5.2
+113.255s  no more: amoeba: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 29.0, 0.0 of them for memory that points have left under its machines, and she needs 4.0. Nothing was done to her mother
+113.255s  pass: it was for want of room
+113.255s  pass: it was refused before the gate was shut
+121.330s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2323313 ticks=122704 longest_silence=1.389s dialed=0 longest_dial=0.000s
+121.330s  RESULT 4096:1024: 7 members, the first machine among them
+123.913s  machines of 6144 MiB that work on 4096. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 5.2
+226.232s  mother mch_905ef991535a458756cd at 10.64.0.2, callers mch_2d13ac98a30fcb88b710
+226.326s  mch_905ef991535a458756cd is the first of a family at 10.64.0.2
+228.203s  1 members, not divided: amoeba: the disk is too slow for her now: it takes 113 MB a second, so her 4591 MB would take about 41 s, and 10 s is the most it may (--written-within). Nothing was done to her
+238.627s  1 members, not divided: amoeba: the disk is too slow for her now: it takes 180 MB a second, so her 4591 MB would take about 26 s, and 10 s is the most it may (--written-within). Nothing was done to her
+249.007s  1 members, not divided: amoeba: the disk is too slow for her now: it takes 207 MB a second, so her 4591 MB would take about 22 s, and 10 s is the most it may (--written-within). Nothing was done to her
+265.891s  1 members, not divided: amoeba: the division was given up before anybody had to wait: the disk has become slow: 351 of her 4591 MB were written after 2.0 s, so all of them would take about 26 s, and 10 s is the most it may (--written-within)
+385.760s  2 members, gate 930 ms; given 13.0 GiB, in use 7.6
+400.264s  3 members, gate 1121 ms; given 19.0 GiB, in use 7.6
+517.946s  4 members, gate 843 ms; given 25.0 GiB, in use 8.6
+532.442s  5 members, gate 1069 ms; given 31.0 GiB, in use 8.6
+532.641s  no more: amoeba: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 31.0, 0.0 of them for memory that points have left under its machines, and she needs 6.0. Nothing was done to her mother
+532.641s  pass: it was for want of room
+532.641s  pass: it was refused before the gate was shut
+540.727s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=5509668 ticks=401320 longest_silence=1.184s dialed=0 longest_dial=0.000s
+540.727s  RESULT 6144:4096: 5 members, the first machine among them
+600.568s  machines of 8192 MiB that work on 2048. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 8.6
+644.593s  mother mch_4fe3e14e2b4767d3bce0 at 10.64.0.2, callers mch_d7d25aee29a588261794
+644.637s  mch_4fe3e14e2b4767d3bce0 is the first of a family at 10.64.0.2
+650.789s  1 members, not divided: amoeba: the division was given up before anybody had to wait: the disk has become slow: 296 of her 2477 MB were written after 2.0 s, so all of them would take about 17 s, and 10 s is the most it may (--written-within)
+725.562s  2 members, gate 653 ms; given 17.0 GiB, in use 6.5
+732.980s  3 members, gate 708 ms; given 25.0 GiB, in use 6.5
+733.084s  no more: amoeba: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 25.0, 0.0 of them for memory that points have left under its machines, and she needs 8.0. Nothing was done to her mother
+733.084s  pass: it was for want of room
+733.084s  pass: it was refused before the gate was shut
+741.137s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1996603 ticks=123040 longest_silence=0.729s dialed=0 longest_dial=0.000s
+741.137s  RESULT 8192:2048: 3 members, the first machine among them
+
+== virtax 0.1.25, rules 13, a daemon that counts bytes
+  0.031s  machines of 512 MiB that work on 64. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 4.9
+  6.392s  mother mch_c4a1a2248ad5d39245d5 at 10.64.0.2, callers mch_25c8f4511263bc9188cc
+  6.450s  mch_c4a1a2248ad5d39245d5 is the first of a family at 10.64.0.2
+  9.767s  2 members, gate 732 ms; given 2.0 GiB, in use 4.9
+ 13.354s  3 members, gate 406 ms; given 2.5 GiB, in use 4.9
+ 14.921s  4 members, gate 406 ms; given 3.0 GiB, in use 4.9
+ 16.539s  5 members, gate 428 ms; given 3.5 GiB, in use 4.9
+ 18.243s  6 members, gate 366 ms; given 4.0 GiB, in use 4.9
+ 20.206s  7 members, gate 683 ms; given 4.5 GiB, in use 4.9
+ 22.718s  8 members, gate 582 ms; given 5.0 GiB, in use 4.9
+ 24.516s  9 members, gate 556 ms; given 5.5 GiB, in use 4.9
+ 26.989s  10 members, gate 532 ms; given 6.0 GiB, in use 4.9
+ 29.019s  11 members, gate 580 ms; given 6.5 GiB, in use 4.9
+ 30.741s  12 members, gate 572 ms; given 7.0 GiB, in use 4.9
+ 32.497s  13 members, gate 527 ms; given 7.5 GiB, in use 4.9
+ 34.266s  14 members, gate 540 ms; given 8.0 GiB, in use 4.9
+ 36.053s  15 members, gate 608 ms; given 8.5 GiB, in use 4.9
+ 37.953s  16 members, gate 654 ms; given 9.0 GiB, in use 4.9
+ 40.021s  17 members, gate 633 ms; given 9.5 GiB, in use 4.9
+ 42.363s  18 members, gate 785 ms; given 10.0 GiB, in use 4.9
+ 44.640s  19 members, gate 604 ms; given 10.5 GiB, in use 4.9
+ 46.862s  20 members, gate 845 ms; given 11.0 GiB, in use 4.9
+ 49.998s  21 members, gate 907 ms; given 11.5 GiB, in use 4.9
+ 52.722s  22 members, gate 983 ms; given 12.0 GiB, in use 4.9
+ 59.761s  23 members, gate 987 ms; given 12.5 GiB, in use 4.9
+ 63.657s  24 members, gate 841 ms; given 13.0 GiB, in use 4.9
+ 66.003s  25 members, gate 919 ms; given 13.5 GiB, in use 4.9
+ 68.215s  26 members, gate 797 ms; given 14.0 GiB, in use 4.9
+ 71.162s  27 members, gate 915 ms; given 14.5 GiB, in use 4.9
+ 73.112s  28 members, gate 730 ms; given 15.0 GiB, in use 4.9
+ 75.071s  29 members, gate 752 ms; given 15.5 GiB, in use 4.9
+ 77.267s  30 members, gate 670 ms; given 16.0 GiB, in use 4.9
+ 79.254s  31 members, gate 691 ms; given 16.5 GiB, in use 4.9
+ 81.661s  32 members, gate 1088 ms; given 17.0 GiB, in use 4.9
+ 89.761s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1695336 ticks=105290 longest_silence=1.108s dialed=0 longest_dial=0.000s
+ 89.761s  RESULT 512:64: 32 members, the first machine among them
+ 97.572s  machines of 2048 MiB that work on 512. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 4.9
+112.522s  mother mch_6e76295cc53f837eef27 at 10.64.0.2, callers mch_0998838b61517707c792
+112.586s  mch_6e76295cc53f837eef27 is the first of a family at 10.64.0.2
+117.966s  2 members, gate 369 ms; given 5.0 GiB, in use 4.9
+136.219s  3 members, gate 348 ms; given 7.0 GiB, in use 4.9
+138.445s  4 members, gate 494 ms; given 9.0 GiB, in use 4.9
+141.206s  5 members, gate 551 ms; given 11.0 GiB, in use 4.9
+144.329s  6 members, gate 662 ms; given 13.0 GiB, in use 4.9
+155.269s  7 members, gate 772 ms; given 15.0 GiB, in use 4.9
+158.902s  8 members, gate 741 ms; given 17.0 GiB, in use 4.9
+162.004s  9 members, gate 784 ms; given 19.0 GiB, in use 4.9
+165.609s  10 members, gate 661 ms; given 21.0 GiB, in use 4.9
+169.395s  11 members, gate 1125 ms; given 23.0 GiB, in use 4.9
+173.477s  12 members, gate 1069 ms; given 25.0 GiB, in use 4.9
+176.500s  13 members, gate 1214 ms; given 27.0 GiB, in use 4.9
+178.009s  no more: amoeba: the division was called off, and nobody lost a connection: her start: no worker has room for the machine (why every worker lacks memory it may still give: worker-0 has given 29.4 GiB (2.4 GiB of it the memory of the points its machines start from) of the 31.4 GiB it may give (31.4 GiB times 1) and the machine needs 2.0 GiB)
+178.009s  pass: it was for want of room
+178.009s  FAIL: it was refused before the gate was shut
+186.074s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1813393 ticks=93460 longest_silence=1.236s dialed=0 longest_dial=0.000s
+186.074s  RESULT 2048:512: 13 members, the first machine among them
+192.383s  machines of 4096 MiB that work on 1024. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 4.9
+216.713s  mother mch_6c1a3f6abd73cba25527 at 10.64.0.2, callers mch_531e8c98cf450e2d92fc
+216.778s  mch_6c1a3f6abd73cba25527 is the first of a family at 10.64.0.2
+222.711s  2 members, gate 382 ms; given 9.0 GiB, in use 4.9
+259.052s  3 members, gate 570 ms; given 13.0 GiB, in use 4.9
+262.004s  4 members, gate 447 ms; given 17.0 GiB, in use 4.9
+266.242s  5 members, gate 648 ms; given 21.0 GiB, in use 4.9
+270.831s  6 members, gate 724 ms; given 25.0 GiB, in use 4.9
+297.992s  7 members, gate 732 ms; given 29.0 GiB, in use 5.9
+298.174s  no more: amoeba: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 30.4, 1.4 of them for memory that points have left under its machines, and she needs 4.0. Nothing was done to her mother
+298.174s  pass: it was for want of room
+298.174s  pass: it was refused before the gate was shut
+306.282s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2609800 ticks=113960 longest_silence=0.747s dialed=0 longest_dial=0.000s
+306.282s  RESULT 4096:1024: 7 members, the first machine among them
+308.811s  machines of 6144 MiB that work on 4096. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 5.9
+379.710s  mother mch_076492bf3dc0588500a9 at 10.64.0.2, callers mch_7462a986799d9956600a
+379.782s  mch_076492bf3dc0588500a9 is the first of a family at 10.64.0.2
+395.588s  1 members, not divided: amoeba: the division was given up before anybody had to wait: the disk has become slow: 2666 of her 4591 MB were written after 8.8 s, so all of them would take about 15 s, and 10 s is the most it may (--written-within)
+537.018s  2 members, gate 757 ms; given 13.0 GiB, in use 8.6
+550.514s  3 members, gate 675 ms; given 19.0 GiB, in use 8.8
+677.663s  4 members, gate 527 ms; given 25.0 GiB, in use 8.8
+677.782s  no more: amoeba: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 29.5, 4.5 of them for memory that points have left under its machines, and she needs 6.0. Nothing was done to her mother
+677.783s  pass: it was for want of room
+677.783s  pass: it was refused before the gate was shut
+685.834s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=8715605 ticks=390880 longest_silence=0.790s dialed=0 longest_dial=0.000s
+685.834s  RESULT 6144:4096: 4 members, the first machine among them
+688.332s  machines of 8192 MiB that work on 2048. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 8.8
+726.781s  mother mch_2c553cc72fb5106817d9 at 10.64.0.2, callers mch_a3a2a34a166d5a5723ef
+726.833s  mch_2c553cc72fb5106817d9 is the first of a family at 10.64.0.2
+735.613s  2 members, gate 495 ms; given 17.0 GiB, in use 6.8
+809.450s  3 members, gate 439 ms; given 25.0 GiB, in use 6.8
+809.584s  no more: amoeba: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 27.4, 2.4 of them for memory that points have left under its machines, and she needs 8.0. Nothing was done to her mother
+809.584s  pass: it was for want of room
+809.584s  pass: it was refused before the gate was shut
+817.649s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2738574 ticks=115920 longest_silence=0.525s dialed=0 longest_dial=0.000s
+817.649s  RESULT 8192:2048: 3 members, the first machine among them
+
+== virtax 0.1.25, rules 13, a daemon that counts places (c6710de)
+  0.027s  machines of 2048 MiB that work on 512. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 11.9
+ 15.625s  mother mch_7b5b15ce8b60d00ba452 at 10.64.0.2, callers mch_0527c4713f833281d748
+ 15.669s  mch_7b5b15ce8b60d00ba452 is the first of a family at 10.64.0.2
+ 20.597s  2 members, gate 790 ms; given 5.0 GiB, in use 4.8
+ 39.591s  3 members, gate 381 ms; given 7.0 GiB, in use 4.8
+ 42.309s  4 members, gate 746 ms; given 9.0 GiB, in use 4.8
+ 45.245s  5 members, gate 616 ms; given 11.0 GiB, in use 4.8
+ 50.446s  6 members, gate 733 ms; given 13.0 GiB, in use 4.8
+ 58.550s  7 members, gate 696 ms; given 15.0 GiB, in use 4.8
+ 62.915s  8 members, gate 693 ms; given 17.0 GiB, in use 4.8
+ 67.297s  9 members, gate 691 ms; given 19.0 GiB, in use 4.8
+ 70.711s  10 members, gate 788 ms; given 21.0 GiB, in use 4.8
+ 75.644s  11 members, gate 977 ms; given 23.0 GiB, in use 4.8
+ 79.523s  12 members, gate 937 ms; given 25.0 GiB, in use 4.8
+ 82.755s  13 members, gate 901 ms; given 27.0 GiB, in use 4.8
+ 82.969s  no more: amoeba: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 30.0, 3.0 of them for memory that points have left under its machines, and she needs 2.0. Nothing was done to her mother
+ 82.969s  pass: it was for want of room
+ 82.969s  pass: it was refused before the gate was shut
+ 91.080s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1742590 ticks=95500 longest_silence=1.001s dialed=0 longest_dial=0.000s
+ 91.080s  RESULT 2048:512: 13 members, the first machine among them
+ 95.612s  machines of 512 MiB that work on 64. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 6.0
+105.702s  mother mch_9d84def30a9a37f5fd94 at 10.64.0.2, callers mch_899056315669993c7407
+105.761s  mch_9d84def30a9a37f5fd94 is the first of a family at 10.64.0.2
+108.681s  2 members, gate 381 ms; given 2.0 GiB, in use 4.9
+112.247s  3 members, gate 355 ms; given 2.5 GiB, in use 4.9
+113.761s  4 members, gate 442 ms; given 3.0 GiB, in use 4.9
+115.427s  5 members, gate 444 ms; given 3.5 GiB, in use 4.9
+117.066s  6 members, gate 378 ms; given 4.0 GiB, in use 4.9
+118.633s  7 members, gate 451 ms; given 4.5 GiB, in use 4.9
+120.164s  8 members, gate 453 ms; given 5.0 GiB, in use 4.9
+122.409s  9 members, gate 408 ms; given 5.5 GiB, in use 4.9
+124.048s  10 members, gate 375 ms; given 6.0 GiB, in use 4.9
+125.704s  11 members, gate 404 ms; given 6.5 GiB, in use 4.9
+127.298s  12 members, gate 402 ms; given 7.0 GiB, in use 4.9
+128.942s  13 members, gate 439 ms; given 7.5 GiB, in use 4.9
+131.374s  14 members, gate 844 ms; given 8.0 GiB, in use 4.9
+133.192s  15 members, gate 714 ms; given 8.5 GiB, in use 4.9
+134.864s  16 members, gate 487 ms; given 9.0 GiB, in use 4.9
+137.150s  17 members, gate 480 ms; given 9.5 GiB, in use 4.9
+139.335s  18 members, gate 539 ms; given 10.0 GiB, in use 4.9
+141.420s  19 members, gate 499 ms; given 10.5 GiB, in use 4.9
+143.278s  20 members, gate 476 ms; given 11.0 GiB, in use 4.9
+144.944s  21 members, gate 433 ms; given 11.5 GiB, in use 4.9
+147.305s  22 members, gate 470 ms; given 12.0 GiB, in use 4.9
+148.959s  23 members, gate 438 ms; given 12.5 GiB, in use 4.9
+150.862s  24 members, gate 482 ms; given 13.0 GiB, in use 4.9
+152.564s  25 members, gate 577 ms; given 13.5 GiB, in use 4.9
+154.280s  26 members, gate 533 ms; given 14.0 GiB, in use 4.9
+155.983s  27 members, gate 529 ms; given 14.5 GiB, in use 4.9
+157.814s  28 members, gate 560 ms; given 15.0 GiB, in use 4.9
+159.520s  29 members, gate 510 ms; given 15.5 GiB, in use 4.9
+161.395s  30 members, gate 523 ms; given 16.0 GiB, in use 4.9
+163.213s  31 members, gate 561 ms; given 16.5 GiB, in use 4.9
+165.567s  32 members, gate 441 ms; given 17.0 GiB, in use 4.9
+173.705s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1371766 ticks=86130 longest_silence=0.869s dialed=0 longest_dial=0.000s
+173.705s  RESULT 512:64: 32 members, the first machine among them
+181.399s  machines of 4096 MiB that work on 1024. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 4.9
+203.778s  mother mch_aa87bcbce0fb86b3f8b1 at 10.64.0.2, callers mch_7dac12838e8eda96d99e
+203.842s  mch_aa87bcbce0fb86b3f8b1 is the first of a family at 10.64.0.2
+209.404s  2 members, gate 379 ms; given 9.0 GiB, in use 6.0
+245.931s  3 members, gate 368 ms; given 13.0 GiB, in use 6.0
+248.421s  4 members, gate 434 ms; given 17.0 GiB, in use 6.0
+252.329s  5 members, gate 477 ms; given 21.0 GiB, in use 6.0
+256.698s  6 members, gate 637 ms; given 25.0 GiB, in use 6.0
+284.262s  7 members, gate 601 ms; given 29.0 GiB, in use 6.0
+284.407s  no more: amoeba: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 31.3, 2.3 of them for memory that points have left under its machines, and she needs 4.0. Nothing was done to her mother
+284.407s  pass: it was for want of room
+284.407s  pass: it was refused before the gate was shut
+292.499s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2649783 ticks=112920 longest_silence=0.657s dialed=0 longest_dial=0.000s
+292.499s  RESULT 4096:1024: 7 members, the first machine among them
+295.051s  machines of 8192 MiB that work on 2048. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 6.0
+333.606s  mother mch_4e811cc7188abb3e1a90 at 10.64.0.2, callers mch_eac0a5f93342a3ac2229
+333.670s  mch_4e811cc7188abb3e1a90 is the first of a family at 10.64.0.2
+341.907s  2 members, gate 467 ms; given 17.0 GiB, in use 7.1
+414.940s  3 members, gate 490 ms; given 25.0 GiB, in use 7.1
+415.081s  no more: amoeba: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 27.8, 2.8 of them for memory that points have left under its machines, and she needs 8.0. Nothing was done to her mother
+415.081s  pass: it was for want of room
+415.081s  pass: it was refused before the gate was shut
+423.124s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2594944 ticks=114128 longest_silence=0.513s dialed=0 longest_dial=0.000s
+423.124s  RESULT 8192:2048: 3 members, the first machine among them
+
+== the same with overcommit = 2.0 in cluster.toml
+  0.019s  machines of 2048 MiB that work on 512. The server has 31.4 GiB and may promise 2.0 times as much; given 0.0 GiB, in use 4.5
+ 14.849s  mother mch_f4204d73ee6988b6c29d at 10.64.0.2, callers mch_553c87dc3f9bb6ec6a87
+ 14.897s  mch_f4204d73ee6988b6c29d is the first of a family at 10.64.0.2
+ 19.004s  2 members, gate 374 ms; given 5.0 GiB, in use 4.5
+ 37.076s  3 members, gate 357 ms; given 7.0 GiB, in use 4.5
+ 39.059s  4 members, gate 450 ms; given 9.0 GiB, in use 4.5
+ 41.826s  5 members, gate 530 ms; given 11.0 GiB, in use 5.5
+ 44.939s  6 members, gate 669 ms; given 13.0 GiB, in use 5.5
+ 55.601s  7 members, gate 952 ms; given 15.0 GiB, in use 5.5
+ 58.792s  8 members, gate 615 ms; given 17.0 GiB, in use 5.5
+ 61.768s  9 members, gate 571 ms; given 19.0 GiB, in use 5.5
+ 64.973s  10 members, gate 673 ms; given 21.0 GiB, in use 5.5
+ 68.544s  11 members, gate 935 ms; given 23.0 GiB, in use 5.5
+ 72.559s  12 members, gate 1166 ms; given 25.0 GiB, in use 5.5
+ 75.492s  13 members, gate 1014 ms; given 27.0 GiB, in use 5.5
+ 78.111s  14 members, gate 913 ms; given 29.0 GiB, in use 5.5
+ 81.060s  15 members, gate 933 ms; given 31.0 GiB, in use 5.5
+ 85.060s  16 members, gate 1635 ms; given 33.0 GiB, in use 5.5
+ 90.375s  17 members, gate 1457 ms; given 35.0 GiB, in use 5.5
+ 95.441s  18 members, gate 1636 ms; given 37.0 GiB, in use 5.5
+100.746s  19 members, gate 1782 ms; given 39.0 GiB, in use 5.5
+105.655s  20 members, gate 1514 ms; given 41.0 GiB, in use 5.5
+110.042s  21 members, gate 1395 ms; given 43.0 GiB, in use 5.5
+114.474s  22 members, gate 1306 ms; given 45.0 GiB, in use 5.5
+118.866s  23 members, gate 1552 ms; given 47.0 GiB, in use 5.5
+123.378s  24 members, gate 1501 ms; given 49.0 GiB, in use 6.6
+127.268s  25 members, gate 1214 ms; given 51.0 GiB, in use 6.6
+130.717s  26 members, gate 1300 ms; given 53.0 GiB, in use 6.6
+134.862s  27 members, gate 1248 ms; given 55.0 GiB, in use 6.6
+138.416s  28 members, gate 1399 ms; given 57.0 GiB, in use 6.6
+138.569s  no more: amoeba: the server has no room for a daughter: virtax may promise 62.7 GiB there and has promised 61.9, 4.9 of them for memory that points have left under its machines, and she needs 2.0. Nothing was done to her mother
+138.569s  pass: it was for want of room
+138.569s  pass: it was refused before the gate was shut
+146.734s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2547533 ticks=167580 longest_silence=1.816s dialed=0 longest_dial=0.000s
+146.734s  RESULT 2048:512: 28 members, the first machine among them
+154.758s  machines of 4096 MiB that work on 1024. The server has 31.4 GiB and may promise 2.0 times as much; given 0.0 GiB, in use 6.6
+177.224s  mother mch_a044fde98feee3b332fe at 10.64.0.2, callers mch_1d44c2cbf7a2b22586ff
+177.312s  mch_a044fde98feee3b332fe is the first of a family at 10.64.0.2
+183.020s  2 members, gate 388 ms; given 9.0 GiB, in use 6.4
+219.461s  3 members, gate 364 ms; given 13.0 GiB, in use 6.4
+222.200s  4 members, gate 468 ms; given 17.0 GiB, in use 6.4
+226.316s  5 members, gate 590 ms; given 21.0 GiB, in use 6.4
+231.085s  6 members, gate 633 ms; given 25.0 GiB, in use 6.4
+258.117s  7 members, gate 726 ms; given 29.0 GiB, in use 6.4
+263.835s  8 members, gate 592 ms; given 33.0 GiB, in use 6.4
+267.937s  9 members, gate 709 ms; given 37.0 GiB, in use 6.4
+272.554s  10 members, gate 793 ms; given 41.0 GiB, in use 6.4
+278.123s  11 members, gate 1142 ms; given 45.0 GiB, in use 6.4
+283.697s  12 members, gate 968 ms; given 49.0 GiB, in use 6.4
+287.407s  13 members, gate 1203 ms; given 53.0 GiB, in use 6.4
+291.878s  14 members, gate 1753 ms; given 57.0 GiB, in use 6.4
+292.456s  no more: amoeba: the server has no room for a daughter: virtax may promise 62.7 GiB there and has promised 60.4, 3.4 of them for memory that points have left under its machines, and she needs 4.0. Nothing was done to her mother
+292.456s  pass: it was for want of room
+292.456s  pass: it was refused before the gate was shut
+300.563s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=3225756 ticks=157060 longest_silence=1.788s dialed=0 longest_dial=0.000s
+300.563s  RESULT 4096:1024: 14 members, the first machine among them
+# exit 0

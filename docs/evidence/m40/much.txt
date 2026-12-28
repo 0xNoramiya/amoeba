@@ -1,0 +1,58 @@
+# python3 e2e/much.py on amoeba, 8 processors, 32 GiB, virtax 0.1.25, 28 December 2026 UTC
+
+== rules 12, 1
+116.833s  mch_fa295a37548440ac70b2 holds 4 times 2048 MiB
+116.981s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+117.088s  mch_fa295a37548440ac70b2 is the first of a family at 10.64.0.2
+amoeba divide mch_fa295a37548440ac70b2: amoeba: the disk is too slow for her now: it takes 27 MB a second, so her 9009 MB would take about 330 s, and 120 s is the most it may (--written-within). Nothing was done to her
+
+== rules 12, 2
+104.041s  mch_185d9de6c74fa3748089 holds 4 times 2048 MiB
+104.159s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+104.239s  mch_185d9de6c74fa3748089 is the first of a family at 10.64.0.2
+217.388s  ms: estimated 445, searched 2912, forgotten 0, written ahead 103302, listed 296, gate 0, capture 8, point ready 1157, disks 8, placed 11, running 2333, born 47, admit 1, open 2, told 294, reap 123, release 143 | gate shut 3567
+217.389s  pass: she is ready in time, and all of it is fresh: []
+219.261s  pass: process 1: before the copy they are one, and at most the first numbers since are the same: 4 of 4331, in 8 ms
+219.529s  pass: process 2: before the copy they are one, and at most the first numbers since are the same: 9 of 4602, in 14 ms
+219.797s  pass: process 3: before the copy they are one, and at most the first numbers since are the same: 9 of 4964, in 15 ms
+219.921s  FAIL: process 4: before the copy they are one, and at most the first numbers since are the same: 8 of 5110, in 10 ms
+1 failed
+
+== rules 13, 4 512
+ 32.356s  mch_c579bb1d6c42effa3f81 holds 4 times 512 MiB
+ 32.433s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+ 32.475s  mch_c579bb1d6c42effa3f81 is the first of a family at 10.64.0.2
+ 40.016s  ms: estimated 80, searched 748, forgotten 0, written ahead 3124, listed 151, gate 0, capture 2, point ready 68, disks 3, placed 4, running 862, born 11, admit 0, open 0, told 372, reap 30, release 75 | gate shut 951
+ 40.016s  pass: she is ready in time, and all of it is fresh: []
+ 41.366s  pass: process 1: before the copy they are one, and at most the first numbers since are the same: 7 of 3184, after 3800 from before it, in 390 ms
+ 41.720s  pass: process 2: before the copy they are one, and at most the first numbers since are the same: 10 of 3909, after 3633 from before it, in 392 ms
+ 41.917s  pass: process 3: before the copy they are one, and at most the first numbers since are the same: 9 of 4095, after 3757 from before it, in 389 ms
+ 42.050s  pass: process 4: before the copy they are one, and at most the first numbers since are the same: 10 of 4094, after 3706 from before it, in 395 ms
+pass
+
+== rules 13, 1
+106.402s  mch_7a0e34f41a1b596b6616 holds 4 times 2048 MiB
+106.515s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+106.585s  mch_7a0e34f41a1b596b6616 is the first of a family at 10.64.0.2
+amoeba divide mch_7a0e34f41a1b596b6616: amoeba: the division was called off, and nobody lost a connection: her start: no worker has room for the machine (why every worker lacks memory it may still give: worker-0 has given 20.5 GiB (9.5 GiB of it the memory of the points its machines start from) of the 31.4 GiB it may give (31.4 GiB times 1) and the machine needs 11.0 GiB)
+
+== rules 13, overcommit = 2.0, 1
+ 95.607s  mch_befbafb77fc0b82481e0 holds 4 times 2048 MiB
+ 95.719s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+ 95.799s  mch_befbafb77fc0b82481e0 is the first of a family at 10.64.0.2
+amoeba divide mch_befbafb77fc0b82481e0: amoeba: she changes so much that the last point of her took 6.3 s
+
+# exit 1
+
+== rules 13, overcommit = 2.0, 2
+ 99.162s  mch_2ae678a10c6b2913f944 holds 4 times 2048 MiB
+ 99.271s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+ 99.501s  mch_2ae678a10c6b2913f944 is the first of a family at 10.64.0.2
+172.396s  ms: estimated 576, searched 3096, forgotten 0, written ahead 64370, listed 151, gate 0, capture 5, point ready 490, disks 5, placed 5, running 1724, born 53, admit 0, open 1, told 264, reap 81, release 43 | gate shut 2283
+172.396s  pass: she is ready in time, and all of it is fresh: []
+179.821s  pass: process 1: before the copy they are one, and at most the first numbers since are the same: 9 of 3516, after 27507 from before it, in 1585 ms
+180.450s  pass: process 2: before the copy they are one, and at most the first numbers since are the same: 3 of 4508, after 26542 from before it, in 13 ms
+180.695s  pass: process 3: before the copy they are one, and at most the first numbers since are the same: 0 of 4674, after 25963 from before it, in 0 ms
+180.850s  pass: process 4: before the copy they are one, and at most the first numbers since are the same: 9 of 4806, after 25788 from before it, in 1584 ms
+pass
+# exit 0

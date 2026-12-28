@@ -1,0 +1,145 @@
+# disk.py changes and room.py later, changed so that the disk is slow for long enough (8bf54a6), on amoeba, 8 processors, 32 GiB, virtax 0.1.25, 28 December 2026 UTC, rules 13: each first with a daemon it is to fail with, then with the repair
+
+== changes-before
+ 15.116s  mother mch_02b216e02665276dd329 at 10.64.0.2, callers mch_13a3b97acda2b4465073
+ 17.164s  pass: before it no turn is slow: []
+ 33.705s  pass: one point alone makes her slow, and she gets over it: 15.3 s
+ 33.779s  her program ends itself after 34 s, so her memory has to be written within 2
+ 33.898s  mch_02b216e02665276dd329 is the first of a family at 10.64.0.2
+ 34.981s  from here on the disk writes 25 MB a second at most
+103.907s  the order took 68.9 s: amoeba: she changes so much that the last point of her took 22.5 s
+103.939s  pass: it is given up, and it says why: amoeba: she changes so much that the last point of her took 22.5 s
+104.041s  FAIL: no point of hers is left over: ['pnt_ad98fc7fa2e3a3e71d96']
+104.055s  pass: the gate was never shut
+Traceback (most recent call last):
+  File "/home/boxd/amoeba/e2e/disk.py", line 62, in <module>
+    said = sh('sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat', '--since', since); lab.is_('the gate was never shut', not re.search(r'^ *gate:', said, re.M)); rested(members)
+                                                                                                                                                                ^^^^^^^^^^^^^^^
+  File "/home/boxd/amoeba/e2e/disk.py", line 36, in rested
+    for m in members: rests(m, 3 * limit)
+                      ^^^^^^^^^^^^^^^^^^^
+  File "/home/boxd/amoeba/e2e/disk.py", line 26, in rests
+    while time.monotonic() - t < wait and lives(m):
+                                          ^^^^^^^^
+  File "/home/boxd/amoeba/e2e/disk.py", line 22, in lives
+    def lives(m): return 'ends itself' not in said(m) and machine(m)['phase'] == 'running'
+                                              ^^^^^^^
+TypeError: 'str' object is not callable
+# exit 1
+
+== later-before
+  0.025s  the server has 32118 MiB, may promise 1.0 times as much, and has 7155 MiB in use
+ 25.805s  mother mch_737f2941d79dc78523ce at 10.64.0.2, callers mch_f15480fe28a2e7cacbdd
+ 43.137s  mch_737f2941d79dc78523ce is the first of a family at 10.64.0.2
+ 45.317s  from here on the disk writes 60 MB a second at most
+ 86.917s  amoeba: the division was called off, and nobody lost a connection: her start: no worker has room for the machine (why every worker lacks memory it may still give: worker-0 has given 17.9 GiB (3.0 GiB of it the memory of the points its machines start from) of the 31.4 GiB it may give (31.4 GiB times 1) and the machine needs 13.9 GiB)
+ 86.933s  pass: there is no division, and it says that there is no room
+ 86.933s  FAIL: the gate was never shut for it: ['estimated', 'searched', 'forgotten', 'written ahead', 'listed', 'gate', 'capture', 'point ready', 'disks']
+ 87.072s  pass: she is alone in her family, and nothing is left over: []
+ 95.198s  pass: nobody lost their connection: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=775600 ticks=16560 longest_silence=0.156s dialed=0 longest_dial=0.000s
+ 95.206s  the longest silence: 0.156s
+1 failed
+# exit 1
+
+== changes
+ 13.646s  mother mch_8b3819df9ae44bb9db2c at 10.64.0.2, callers mch_078d54173c471c8f2559
+ 15.799s  pass: before it no turn is slow: []
+ 32.807s  pass: one point alone makes her slow, and she gets over it: 15.7 s
+ 32.884s  her program ends itself after 34 s, so her memory has to be written within 2
+ 32.962s  mch_8b3819df9ae44bb9db2c is the first of a family at 10.64.0.2
+ 34.023s  from here on the disk writes 25 MB a second at most
+102.779s  the order took 68.8 s: amoeba: the division was given up before anybody had to wait: she changes so much that the last point of her took 22.3 s
+102.808s  pass: it is given up, and it says why: amoeba: the division was given up before anybody had to wait: she changes so much that the last point of her took 22.3 s
+102.910s  pass: no point of hers is left over: []
+102.924s  pass: the gate was never shut
+Traceback (most recent call last):
+  File "/home/boxd/amoeba/e2e/disk.py", line 62, in <module>
+    said = sh('sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat', '--since', since); lab.is_('the gate was never shut', not re.search(r'^ *gate:', said, re.M)); rested(members)
+                                                                                                                                                                ^^^^^^^^^^^^^^^
+  File "/home/boxd/amoeba/e2e/disk.py", line 36, in rested
+    for m in members: rests(m, 3 * limit)
+                      ^^^^^^^^^^^^^^^^^^^
+  File "/home/boxd/amoeba/e2e/disk.py", line 26, in rests
+    while time.monotonic() - t < wait and lives(m):
+                                          ^^^^^^^^
+  File "/home/boxd/amoeba/e2e/disk.py", line 22, in lives
+    def lives(m): return 'ends itself' not in said(m) and machine(m)['phase'] == 'running'
+                                              ^^^^^^^
+TypeError: 'str' object is not callable
+# exit 1
+
+== later-1
+  0.010s  the server has 32118 MiB, may promise 1.0 times as much, and has 7204 MiB in use
+ 25.973s  mother mch_9e110fdcba85454ef0e4 at 10.64.0.2, callers mch_bb95693cb28a47842da1
+ 42.681s  mch_9e110fdcba85454ef0e4 is the first of a family at 10.64.0.2
+ 44.851s  from here on the disk writes 60 MB a second at most
+ 86.684s  amoeba: the division was given up before anybody had to wait: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 18.0, 3.1 of them for memory that points have left under its machines, and she needs 13.9
+ 86.701s  pass: there is no division, and it says that there is no room
+ 86.702s  pass: the gate was never shut for it: ['estimated', 'searched', 'forgotten']
+ 86.924s  pass: she is alone in her family, and nothing is left over: []
+ 94.948s  pass: nobody lost their connection: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=765360 ticks=16640 longest_silence=0.162s dialed=0 longest_dial=0.000s
+ 94.960s  the longest silence: 0.162s
+pass
+# exit 0
+
+== later-2
+  0.012s  the server has 32118 MiB, may promise 1.0 times as much, and has 7840 MiB in use
+ 28.441s  mother mch_5fec0e2c0134270277af at 10.64.0.2, callers mch_8becbaa4231b64c22c43
+ 46.301s  mch_5fec0e2c0134270277af is the first of a family at 10.64.0.2
+ 48.491s  from here on the disk writes 60 MB a second at most
+ 90.001s  amoeba: the division was given up before anybody had to wait: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 18.0, 3.1 of them for memory that points have left under its machines, and she needs 13.9
+ 90.018s  pass: there is no division, and it says that there is no room
+ 90.018s  pass: the gate was never shut for it: ['estimated', 'searched', 'forgotten']
+ 90.200s  pass: she is alone in her family, and nothing is left over: []
+ 98.327s  pass: nobody lost their connection: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=667612 ticks=16560 longest_silence=0.161s dialed=0 longest_dial=0.000s
+ 98.337s  the longest silence: 0.161s
+pass
+# exit 0
+
+== later-3
+  0.019s  the server has 32118 MiB, may promise 1.0 times as much, and has 7260 MiB in use
+ 27.913s  mother mch_b95c138fd77ca31c4294 at 10.64.0.2, callers mch_2ae453a50300584f8bfd
+ 46.812s  mch_b95c138fd77ca31c4294 is the first of a family at 10.64.0.2
+ 49.017s  from here on the disk writes 60 MB a second at most
+ 91.160s  amoeba: the division was given up before anybody had to wait: the server has no room for a daughter: virtax may promise 31.4 GiB there and has promised 18.0, 3.1 of them for memory that points have left under its machines, and she needs 13.9
+ 91.177s  pass: there is no division, and it says that there is no room
+ 91.177s  pass: the gate was never shut for it: ['estimated', 'searched', 'forgotten']
+ 91.366s  pass: she is alone in her family, and nothing is left over: []
+ 99.413s  pass: nobody lost their connection: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=700339 ticks=16800 longest_silence=0.172s dialed=0 longest_dial=0.000s
+ 99.422s  the longest silence: 0.172s
+pass
+# exit 0
+
+== changes-before, with the error in the test repaired (4e992e8)
+ 13.992s  mother mch_860984353307c7c1a8f3 at 10.64.0.2, callers mch_707ca6e7ea3e27e03303
+ 16.047s  pass: before it no turn is slow: []
+ 33.831s  pass: one point alone makes her slow, and she gets over it: 16.4 s
+ 33.907s  her program ends itself after 36 s, so her memory has to be written within 2
+ 34.005s  mch_860984353307c7c1a8f3 is the first of a family at 10.64.0.2
+ 35.081s  from here on the disk writes 25 MB a second at most
+103.923s  the order took 68.8 s: amoeba: she changes so much that the last point of her took 22.3 s
+103.957s  pass: it is given up, and it says why: amoeba: she changes so much that the last point of her took 22.3 s
+104.058s  FAIL: no point of hers is left over: ['pnt_ca32be25294ec16ab5af']
+104.073s  pass: the gate was never shut
+104.113s  pass: the program in mch_860984353307c7c1a8f3 has not ended itself: [16239, 16283, 16413]
+104.177s  FAIL: nothing is left over: ['pnt_ca32be25294ec16ab5af']
+112.200s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=649555 ticks=5480 longest_silence=16.416s dialed=0 longest_dial=0.000s
+2 failed
+# exit 1
+
+== changes, with that
+ 14.231s  mother mch_b08c8b4bc30b3e60abab at 10.64.0.2, callers mch_59c683ec91132d188d59
+ 16.393s  pass: before it no turn is slow: []
+ 33.961s  pass: one point alone makes her slow, and she gets over it: 16.2 s
+ 34.064s  her program ends itself after 36 s, so her memory has to be written within 2
+ 34.179s  mch_b08c8b4bc30b3e60abab is the first of a family at 10.64.0.2
+ 35.267s  from here on the disk writes 25 MB a second at most
+104.174s  the order took 68.9 s: amoeba: the division was given up before anybody had to wait: she changes so much that the last point of her took 22.4 s
+104.205s  pass: it is given up, and it says why: amoeba: the division was given up before anybody had to wait: she changes so much that the last point of her took 22.4 s
+104.298s  pass: no point of hers is left over: []
+104.314s  pass: the gate was never shut
+104.349s  pass: the program in mch_b08c8b4bc30b3e60abab has not ended itself: [16545, 16648, 16772]
+104.411s  pass: nothing is left over: []
+112.451s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=572680 ticks=5320 longest_silence=16.775s dialed=0 longest_dial=0.000s
+pass
+# exit 0

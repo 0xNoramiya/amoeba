@@ -1,0 +1,93 @@
+# The fourteenth member of 2 GiB on amoeba, 8 processors, 32 GiB, virtax 0.1.25, 28 December 2026 UTC, rules 13, with a daemon that counts bytes: python3 e2e/fits.py 2048:512, and beside it what the module of virtax holds, whenever that changed (HELD, ioctl 12)
+
+== fits.py
+  0.027s  machines of 2048 MiB that work on 512. The server has 31.4 GiB and may promise 1.0 times as much; given 0.0 GiB, in use 4.3
+ 15.827s  mother mch_9a68d12901fd1b87c892 at 10.64.0.2, callers mch_cd090ce0ef25b106bc4a
+ 15.891s  mch_9a68d12901fd1b87c892 is the first of a family at 10.64.0.2
+ 20.471s  2 members, gate 636 ms; given 5.0 GiB, in use 4.3
+ 41.080s  3 members, gate 429 ms; given 7.0 GiB, in use 4.3
+ 43.269s  4 members, gate 504 ms; given 9.0 GiB, in use 4.3
+ 46.794s  5 members, gate 955 ms; given 11.0 GiB, in use 4.3
+ 50.508s  6 members, gate 765 ms; given 13.0 GiB, in use 4.3
+ 60.816s  7 members, gate 1012 ms; given 15.0 GiB, in use 4.3
+ 64.989s  8 members, gate 666 ms; given 17.0 GiB, in use 5.4
+ 68.614s  9 members, gate 600 ms; given 19.0 GiB, in use 5.4
+ 72.360s  10 members, gate 1072 ms; given 21.0 GiB, in use 5.4
+ 76.380s  11 members, gate 1158 ms; given 23.0 GiB, in use 5.4
+ 81.470s  12 members, gate 1009 ms; given 25.0 GiB, in use 5.4
+ 86.106s  13 members, gate 1332 ms; given 27.0 GiB, in use 5.4
+ 87.364s  no more: amoeba: the division was called off, and nobody lost a connection: her start: no worker has room for the machine (why every worker lacks memory it may still give: worker-0 has given 29.4 GiB (2.4 GiB of it the memory of the points its machines start from) of the 31.4 GiB it may give (31.4 GiB times 1) and the machine needs 2.0 GiB)
+ 87.364s  pass: it was for want of room
+ 87.364s  FAIL: it was refused before the gate was shut
+ 95.514s  pass: nobody lost their connection: FINAL connections=320 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1757902 ticks=100960 longest_silence=1.355s dialed=0 longest_dial=0.000s
+ 95.514s  RESULT 2048:512: 13 members, the first machine among them
+
+== the module
+19:27:17 layers 0, of them own 0; under: 0 with 0 MiB, own 0 MiB
+19:27:22 layers 2, of them own 2; under: 0 with -0 MiB, own 41 MiB
+19:27:24 layers 2, of them own 2; under: 0 with 0 MiB, own 227 MiB
+19:27:24 layers 2, of them own 2; under: 0 with -0 MiB, own 235 MiB
+19:27:24 layers 2, of them own 2; under: 0 with 0 MiB, own 260 MiB
+19:27:25 layers 2, of them own 2; under: 0 with -0 MiB, own 280 MiB
+19:27:27 layers 2, of them own 2; under: 0 with 0 MiB, own 388 MiB
+19:27:27 layers 2, of them own 2; under: 0 with -0 MiB, own 400 MiB
+19:27:33 layers 2, of them own 2; under: 0 with 0 MiB, own 745 MiB
+19:27:35 layers 3, of them own 2; under: 1 with 642 MiB, own 112 MiB
+19:27:36 layers 4, of them own 2; under: 2 with 646 MiB, own 110 MiB
+19:27:36 layers 5, of them own 2; under: 3 with 650 MiB, own 112 MiB
+19:27:36 layers 6, of them own 3; under: 3 with 650 MiB, own 116 MiB
+19:27:56 layers 7, of them own 3; under: 4 with 667 MiB, own 130 MiB
+19:27:57 layers 8, of them own 3; under: 5 with 671 MiB, own 128 MiB
+19:27:57 layers 9, of them own 4; under: 5 with 671 MiB, own 132 MiB
+19:27:59 layers 10, of them own 4; under: 6 with 689 MiB, own 129 MiB
+19:27:59 layers 12, of them own 5; under: 7 with 693 MiB, own 128 MiB
+19:28:02 layers 13, of them own 5; under: 8 with 708 MiB, own 139 MiB
+19:28:02 layers 14, of them own 5; under: 9 with 712 MiB, own 139 MiB
+19:28:02 layers 15, of them own 6; under: 9 with 712 MiB, own 140 MiB
+19:28:05 layers 16, of them own 6; under: 10 with 728 MiB, own 151 MiB
+19:28:06 layers 17, of them own 6; under: 11 with 732 MiB, own 151 MiB
+19:28:06 layers 18, of them own 7; under: 11 with 732 MiB, own 152 MiB
+19:28:15 layers 19, of them own 7; under: 12 with 749 MiB, own 164 MiB
+19:28:16 layers 20, of them own 7; under: 13 with 753 MiB, own 165 MiB
+19:28:16 layers 21, of them own 8; under: 13 with 753 MiB, own 167 MiB
+19:28:20 layers 22, of them own 8; under: 14 with 771 MiB, own 168 MiB
+19:28:20 layers 23, of them own 8; under: 15 with 775 MiB, own 167 MiB
+19:28:20 layers 24, of them own 9; under: 15 with 775 MiB, own 169 MiB
+19:28:23 layers 25, of them own 9; under: 16 with 790 MiB, own 178 MiB
+19:28:24 layers 26, of them own 9; under: 17 with 793 MiB, own 179 MiB
+19:28:24 layers 27, of them own 10; under: 17 with 793 MiB, own 181 MiB
+19:28:27 layers 28, of them own 10; under: 18 with 808 MiB, own 189 MiB
+19:28:27 layers 29, of them own 10; under: 19 with 811 MiB, own 191 MiB
+19:28:28 layers 30, of them own 11; under: 19 with 811 MiB, own 192 MiB
+19:28:31 layers 31, of them own 11; under: 20 with 826 MiB, own 203 MiB
+19:28:31 layers 32, of them own 11; under: 21 with 830 MiB, own 203 MiB
+19:28:31 layers 33, of them own 12; under: 21 with 830 MiB, own 204 MiB
+19:28:35 layers 34, of them own 12; under: 22 with 844 MiB, own 217 MiB
+19:28:36 layers 35, of them own 12; under: 23 with 847 MiB, own 220 MiB
+19:28:36 layers 36, of them own 12; under: 24 with 850 MiB, own 219 MiB
+19:28:37 layers 37, of them own 13; under: 24 with 850 MiB, own 220 MiB
+19:28:39 layers 38, of them own 13; under: 25 with 866 MiB, own 220 MiB
+19:28:40 layers 39, of them own 13; under: 26 with 869 MiB, own 221 MiB
+19:28:41 layers 40, of them own 13; under: 27 with 872 MiB, own 222 MiB
+19:28:41 layers 41, of them own 14; under: 27 with 872 MiB, own 225 MiB
+19:28:43 layers 42, of them own 14; under: 28 with 888 MiB, own 224 MiB
+19:28:44 layers 43, of them own 14; under: 29 with 892 MiB, own 225 MiB
+19:28:44 layers 42, of them own 14; under: 28 with 888 MiB, own 228 MiB
+19:28:52 layers 41, of them own 13; under: 28 with 888 MiB, own 243 MiB
+19:28:53 layers 40, of them own 13; under: 27 with 885 MiB, own 243 MiB
+19:28:53 layers 38, of them own 12; under: 26 with 881 MiB, own 238 MiB
+19:28:53 layers 35, of them own 11; under: 24 with 875 MiB, own 233 MiB
+19:28:53 layers 34, of them own 10; under: 24 with 875 MiB, own 228 MiB
+19:28:53 layers 32, of them own 10; under: 22 with 869 MiB, own 228 MiB
+19:28:54 layers 28, of them own 9; under: 19 with 835 MiB, own 224 MiB
+19:28:54 layers 25, of them own 8; under: 17 with 817 MiB, own 208 MiB
+19:28:54 layers 24, of them own 7; under: 17 with 817 MiB, own 192 MiB
+19:28:54 layers 21, of them own 6; under: 15 with 798 MiB, own 177 MiB
+19:28:54 layers 20, of them own 6; under: 14 with 795 MiB, own 177 MiB
+19:28:55 layers 18, of them own 5; under: 13 with 779 MiB, own 162 MiB
+19:28:55 layers 16, of them own 4; under: 12 with 761 MiB, own 146 MiB
+19:28:55 layers 12, of them own 3; under: 9 with 722 MiB, own 131 MiB
+19:28:55 layers 11, of them own 2; under: 9 with 1347 MiB, own 116 MiB
+19:28:56 layers 3, of them own 2; under: 1 with 642 MiB, own 116 MiB
+19:28:56 layers 1, of them own 1; under: 0 with 0 MiB, own 110 MiB
+19:28:57 layers 0, of them own 0; under: 0 with 0 MiB, own 0 MiB
