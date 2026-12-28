@@ -11,6 +11,7 @@ use anyhow::{Context, Result, anyhow};
 use newborn::sockets::{Clock, Seen, processes};
 use serde_json::Value;
 use tokio::task::JoinSet;
+use virtax::Phase;
 
 use crate::asks::silent;
 use crate::daemon::{Daemon, UPKEEP};
@@ -237,6 +238,7 @@ impl Daemon {
             self.tended().entry(id.to_owned()).or_default().silent.clone_from(&silent);
             self.attend(&family, &silent)?;
             self.forget_groups(&family)?;
+            self.keep_from_the_paused(&family, &silent).await?;
         }
         self.rehome(&family, &looks)?;
         let family = self.family_of(id)?;
@@ -258,6 +260,30 @@ impl Daemon {
         let judge = &mut tended.judge;
         let wish = |watch| judge.wish(watch, Instant::now(), family.door(), family.stateful, &looks);
         Ok(family.watch.as_ref().and_then(wish))
+    }
+
+    /// Nobody new gets to a member who is paused. She keeps her tap, and what waits there is the first she hears when she
+    /// goes on. By then her clock has stood still, and nobody knows for how long: whom she takes from the one who answered
+    /// hears nothing from her until her clock has passed that moment. So they wait here, and she is looked at first.
+    async fn keep_from_the_paused(self: &Arc<Self>, family: &Family, silent: &BTreeSet<u32>) -> Result<()> {
+        for member in family.members.iter().filter(|member| !member.asleep) {
+            let (is_silent, was_paused) = (silent.contains(&member.tap), self.coming().is_paused(member.tap));
+            if is_silent && !was_paused {
+                let she = self.cluster.look_up(&member.machine).await?;
+                if she.is_some_and(|she| she.phase == Phase::Paused) {
+                    println!("{} is paused, and newcomers wait until she goes on", member.machine);
+                    self.coming().pauses(member.tap);
+                    self.take_back(member.tap);
+                }
+            } else if !is_silent && was_paused {
+                println!("{} goes on", member.machine);
+                let taken = self.take_newcomers(family, [member.tap; 2]).await;
+                self.coming().goes_on(member.tap);
+                self.let_all_in(family);
+                taken?;
+            }
+        }
+        Ok(())
     }
 
     /// What cannot wait: who is gone, whose connections are closed and who gets the next newcomer. `None` when the family
