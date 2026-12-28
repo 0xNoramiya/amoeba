@@ -1,0 +1,27 @@
+# e2e/stand.py and e2e/left.py, through e2e/quiet.py 0.96. 28 December 2026, 12:35 to 12:40 UTC, on amoeba-2, 16 processors, virtax 0.1.24. Nothing of Amoeba takes part.
+
+== python3 e2e/stand.py 512 copy 1
+# 12:35:30 UTC, 12 of 16 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+ 17.634s  before any point: 2 ms for 512 MiB
+ 33.919s  points: 1, written after 0.7 s. The program stood still for [15.7] s
+ 52.160s  points: 2, written after 0.6 s. The program stood still for [15.6] s
+ 79.871s  points: 1, written after 0.9 s. A copy runs after 1.1 s. The program stood still for [23.8] s, and in the copy for [24.1]
+vx machine remove mch_e5e273e43225d6aa43e6: error: the machine cannot do this in the phase it is in
+  phase: running
+  toward: stopped
+
+# exit 1. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+== python3 e2e/stand.py 1024 disk 0 100
+# 12:37:11 UTC, 12 of 16 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+ 24.758s  before any point: 5 ms for 1024 MiB
+ 58.436s  the disk as it is, one point: written after 1.0 s, and the program stood still for [33.1] s
+ 60.471s  from here on the disk writes 100 MB a second at most
+ 92.730s  100 MB a second at most, one point: written after 11.0 s, and the program stood still for [31.9] s
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+== python3 e2e/left.py 1
+# 12:39:07 UTC, 12 of 16 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+ 18.713s  round 0, a point of each as it is: [0.5, 0.7, 0.8, 0.5, 0.7, 0.7, 0.7, 0.7]
+ 56.900s  the worker stood still for 8 s, 8 points were removed meanwhile, and 2 s later the next of each took: [0.2, 0.2, 28.1, 0.1, 0.2, 0.2, 0.2, 28.1]
+# exit 0. Of 16 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
