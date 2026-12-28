@@ -207,6 +207,7 @@ With virtax 0.1.24, and what it was compared with. Nothing in the tables above i
 | 07:54 to 07:57 | `amoeba-2`, 0.1.24 | virtax alone: points removed while they were being taken, three rounds with eight machines | went through. The next point took 20 to 28 seconds in 7 of 24 cases |
 | 07:57 | `amoeba-2`, 0.1.24 | `divide.py waits` with a longer wait, 30 seconds, and the same daemon | **failed**, which is what the longer wait is for |
 | 07:58 to 08:01 | `amoeba-2`, 0.1.24 | the same with a daemon that waits up to two minutes, as v0.3.0 did, twice | passed, both ([`m36/waits.txt`](evidence/m36/waits.txt), for all six rows) |
+| 08:08 to 08:12 | `amoeba-2`, 0.1.24 | `e2e/divide.py stalled` with the same daemon, four times | passed, all four |
 
 With virtax 0.1.21:
 

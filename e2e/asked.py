@@ -156,9 +156,10 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
             # A SYN whose answer comes when the mother is no longer the one who answers has to be said again, after a second.
             again = [answered - dialed for dialed, answered, _ in it['late'] if answered - dialed > 900]; once = [it for it in it['late'] if it[1] - it[0] <= 900]
             after, over = sorted(round(served - opened) for *_, served in once), sorted(round(served - max(opened, answered + behind)) for _, answered, served in once)
-            say(f"{len(once)} calls took over 150 ms, the gate was shut for {gate:.0f}, and her clock is {behind:.0f} behind. They were served so long after the opening: {after[::max(1, len(after) // 10)]} ms, and so long after they could be: {over[::max(1, len(over) // 10)]}. {len(again)} more had to dial again")
+            say(f"{len(once)} calls took over 150 ms, the gate was shut for {gate:.0f}, and her clock is {behind:.0f} behind. They were served so long after the opening: {after[::max(1, len(after) // 10)]} ms, and so long after they could be: {over[::max(1, len(over) // 10)]}. {len(again)} more had to dial again. Their program was {it['behind']} ms behind itself at most")
             lab.is_('there were some who had to wait', len(once) > 20); lab.is_('nobody was told anything older than what they had heard', old == 0, f'{old} packets'); lab.is_('whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered', over[-1] < gate / 2, f'the last {over[-1]} ms after it')
             return d, turned * 1000
+        used_once(lab.outside)
         adopt(); two = Swarm(lab, 4, '--rooms', '4'); two.all_there(); d, _ = late(); whole(two); two.leave()
         # Without her the first machine answers again.
         say(amoeba('retire', d['daughter'])); two = Swarm(lab, 4, '--rooms', '4'); two.all_there()

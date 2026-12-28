@@ -8,6 +8,8 @@
 //                                                       said. With LONG every other one has so many bytes behind the name,
 //                                                       with FROM they come from the ports after that, one after the other.
 //                                                       `late` is when those who took over 150 ms dialed, were answered and were served
+//                                                       `behind` is how late this program itself was with a call at most: when it
+//                                                       stands still, whoever is served meanwhile looks late too
 //   node words.mjs ADDRESS PORT never MANY SECONDS      so many callers with a name of 7,900 letters that does not end
 //   node words.mjs ADDRESS PORT busy MANY               so many callers at once, and one who says it slowly after them
 import { connect } from 'node:net';
@@ -82,10 +84,11 @@ if (what === 'each') {
   const slow = await call('slowly', ['GET /ro', 'om/one HTTP/1.1\r\n\r\n'], { from: 41011, wait: 700 }), all = await Promise.all(many);
   say(slow); say({ way: 'at once', of: all.length, served: all.filter((it) => served(it, 'one')).length, ends: [...new Set(all.map((it) => it.end))] });
 } else {
-  const [rate, seconds, size = 0, from = 0] = more.map(Number), sum = { calls: 0, served: 0, failed: [] }, late = [], took = [], open = new Set();
+  const [rate, seconds, size = 0, from = 0] = more.map(Number), sum = { calls: 0, served: 0, behind: 0, failed: [] }, late = [], took = [], open = new Set();
   const start = Date.now(), all = Math.round(rate * seconds);
   for (let n = 0; n < all; n++) {
     const wait = start + n * 1000 / rate - Date.now(); if (wait > 0) await pause(wait);
+    sum.behind = Math.max(sum.behind, Math.round(Date.now() - start - n * 1000 / rate));
     const one = (async () => {
       const it = await call('steady', n % 2 ? [size ? long(n % 50, size) : ask(n % 50)] : ['GET /ro', `om/${n % 50} HTTP/1.1\r\n\r\n`], { wait: n % 2 ? 0 : 5, from: from ? from + n : undefined });
       sum.calls++; took.push(it.ms); if (it.ms > 150) late.push([it.at, it.answered, it.at + it.ms]);

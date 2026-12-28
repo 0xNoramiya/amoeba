@@ -25,6 +25,11 @@ def address(m): return next(d['address'] for d in machine(m)['shape']['devices']
 def write(m, *files):
     for f in files: vx('machine', 'fs', 'write', m, '/' + os.path.basename(f), '--input', f, '--mode', '755')
 
+def used_once(m, mib=256):
+    """Has a machine that has node use so much memory and give it back, before something of ours in it takes the time. On our servers the kernel
+    of a machine needs 50 to 90 µs for a page that it uses for the first time, so a program that grows stands still, and what it waits for looks late."""
+    inside(m, 'node', '-e', f'Buffer.alloc({mib} << 20, 1)')
+
 # A test that is told to stop still removes its machines.
 signal.signal(signal.SIGTERM, lambda *_: sys.exit('told to stop'))
 
