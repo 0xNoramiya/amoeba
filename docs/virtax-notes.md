@@ -207,7 +207,7 @@ Done on `amoeba` as a user would, with `virtax-install up` and a new version in 
 
 Done in place on both servers, `amoeba` on 27 December and `amoeba-2` the night after. It took 93 seconds on `amoeba-2`, and no machine may run meanwhile. The host module is a new one. Our code needed no change: only the check in `deploy/install.sh` had to let it in.
 
-- For what Amoeba does it is neither faster nor slower that we could measure ([Minecraft](minecraft.md#worlds-that-are-too-much-for-one-machine), [watchers](watchers.md#what-was-tried), [memory](#memory-after-a-point)). The 45 tests of `make e2e` and the ones by hand have passed with it, some only in a second run on a quiet server ([every run](numbers.md#every-run-on-the-final-code)). Not yet done with it: the 1,000 divisions, `pause.py 20` and `make demo`.
+- For what Amoeba does it is neither faster nor slower that we could measure ([Minecraft](minecraft.md#worlds-that-are-too-much-for-one-machine), [watchers](watchers.md#what-was-tried), [memory](#memory-after-a-point)). The 45 tests of `make e2e` and the ones by hand have passed with it, some only in a second run on a quiet server ([every run](numbers.md#every-run-on-the-final-code)). On `amoeba-2` the 53 tests that there are now have passed in one run ([`m36/list.txt`](evidence/m36/list.txt)), and so have the 1,000 divisions, `pause.py 20` and three times `make demo` ([`m36`](evidence/m36)).
 - **The way back works also when the rules have been raised.** `virtax-install` would refuse the old release then. A copy of the stopped cluster, its state, programs, units and host module, does not ask it: 23 seconds back to 0.1.23, and 16 forth again ([`m34/way-back.txt`](evidence/m34/way-back.txt)).
 
 ## Before an upgrade

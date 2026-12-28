@@ -213,6 +213,8 @@ With virtax 0.1.24, and what it was compared with. Nothing in the tables above i
 | 08:26 to 08:30 | `amoeba-2`, 0.1.24 | `e2e/asked.py late` with that memory used once, and an older daemon whose newcomers wait too long, twice | **failed**, both, which is what the test is for |
 | 08:30 to 08:37 | `amoeba-2`, 0.1.24 | the same with the daemon as it is, four times | passed three times and **failed once**. The newcomers were in time in all eight divisions, 42 to 72 ms, but in one the minute did not turn when the test wanted it to |
 | 08:39 to 08:45 | `amoeba-2`, 0.1.24 | the same, with a division that is made again when it missed that minute, three times | passed, all three. None had to be made again |
+| 08:47 to 09:35 | `amoeba-2`, 0.1.24 | `make e2e`, 53 tests, at 8330936 | **stopped, does not count**. In the 52nd test the host kept 1.19 processors to itself for a minute, and 0.96 may be missing. The 51 before it had passed |
+| 09:36 to 10:26 | `amoeba-2`, 0.1.24 | the same, on a quiet server | **passed, all 53 in one run** ([`m36/list.txt`](evidence/m36/list.txt)) |
 
 With virtax 0.1.21:
 
