@@ -21,7 +21,9 @@ pub struct Stretch {
     pub wiped_on_fork: bool,
 }
 
-/// The private, writable, anonymous memory in the text of a `/proc/PID/smaps`.
+/// The private, writable, anonymous memory in the text of a `/proc/PID/smaps`. Not what the kernel may drop at any time
+/// (`MAP_DROPPABLE`), although it says that a fork would wipe that too: it is there for `getrandom` without a call to the
+/// kernel, and who keeps numbers in it asks each time whether the kernel has a new seed since. A daughter's has.
 fn stretches(smaps: impl BufRead) -> io::Result<Vec<Stretch>> {
     let mut found = Vec::new();
     let mut at = None;
@@ -29,8 +31,10 @@ fn stretches(smaps: impl BufRead) -> io::Result<Vec<Stretch>> {
         let line = line?;
         if let Some(flags) = line.strip_prefix("VmFlags:") {
             if let Some((from, to)) = at.take() {
-                let wiped_on_fork = flags.split_ascii_whitespace().any(|flag| flag == "wf");
-                found.push(Stretch { from, to, wiped_on_fork });
+                let has = |wanted| flags.split_ascii_whitespace().any(|flag| flag == wanted);
+                if !has("dp") {
+                    found.push(Stretch { from, to, wiped_on_fork: has("wf") });
+                }
             }
         } else if let Some(range) = header(&line) {
             at = range;

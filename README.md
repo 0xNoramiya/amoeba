@@ -118,7 +118,7 @@ sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba /etc/syst
 4. **Open.** The moving connections are hers from here on, and what was held is passed on.
 5. **Reap.** Each half's copies of the other's connections are reset.
 
-Two eBPF programs at each machine's tap decide which half a packet belongs to. They change its hardware addresses and nothing else. If anything fails before the gate opens, the daughter is destroyed and the mother goes on with everyone.
+Two eBPF programs at each machine's tap decide which half a packet belongs to. They change its hardware addresses and nothing else. They sit in front of virtax's own program, a place virtax does not offer officially. boxd told us it plans tc plug points in the network path, which would suit them better. If anything fails before the gate opens, the daughter is destroyed and the mother goes on with everyone.
 
 Without the gate, 30 of 30 connections that talked were lost, each time: they had heard answers the daughter does not know she gave. So it goes for [each step that was left out](docs/divide.md#without-a-step). The gate is also a TLA+ model (`make model`): no broken connection in 195,777 states, and one after seven steps without the gate.
 
@@ -184,6 +184,7 @@ One line each. [`docs/limits.md`](docs/limits.md) says more.
 - Callers from before `adopt` have no known group and stay with the first machine.
 - Whoever dials just as a port is adopted or let go may have to dial again.
 - With `--group-by`, one who says nothing for one to two minutes, or does not finish the name in 30 seconds, is refused.
+- With `--group-by`, one who dials while a gate is shut waits for up to a second, and for two when a copy is slow.
 - `--group-by` sets `tcp_syncookies=2` and `tcp_max_tw_buckets=0` in the machine.
 - A machine with one group cannot be divided, and one large group beside small ones does not halve the work.
 - When a daughter retires or dies, her disk is deleted, and her groups go on elsewhere as they were at the division. What they changed since is lost, unless it was saved outside. With `--stateful` nobody retires her by mistake, but [she can still die](docs/divide.md#a-family-that-keeps-something).
@@ -198,6 +199,7 @@ One line each. [`docs/limits.md`](docs/limits.md) says more.
 - Only virtax 0.1.23, x86-64 and `oci` machines.
 - What runs under `vx machine exec` ends in the daughter. SSH sessions go on.
 - A daughter can take more memory on the server than her mother's size, and virtax does not check for that. Without room the kernel kills a member.
+- A program that uses gigabytes all the time is slow for seconds around the gate, not only behind it: [four Minecraft worlds](docs/minecraft.md#what-was-tried) made 2 to 9 of 20 ticks a second for 4 to 8 seconds before it.
 - If the server's disk stops while the gate is shut, callers wait, up to 5 seconds. Then the division is called off.
 - Without the daemon connections go on, but nothing divides, and newcomers are spread by the last counts.
 - `amoeba isolate` takes a caller out of their group, does not clean the mother of what they left running, and its fakes cover only plain secrets in files and in the memory of processes.

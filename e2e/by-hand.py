@@ -106,7 +106,7 @@ class Said:
 
 clean(); hostd = None
 try:
-    network = made('network', 'create'); first = made('disk', 'from-image', 'docker.io/library/busybox:1.37'); vx('disk', 'wait', first); second = made('disk', 'copy', first); vx('disk', 'wait', second)
+    network = made('network', 'create'); first = made('disk', 'from-image', 'public.ecr.aws/docker/library/busybox:1.37'); vx('disk', 'wait', first); second = made('disk', 'copy', first); vx('disk', 'wait', second)
     p = made('machine', 'create', first, '--name', 'mother', '--net', f'eth0={network}', '--', 'sh', '-c', 'while [ ! -e /go ]; do sleep 0.1; done; [ ! -x /bulk ] || /bulk serve 7003 & exec /server $(cat /go)')
     c = made('machine', 'create', second, '--name', 'callers', '--net', f'eth0={network}', '--', 'sleep', '86400')
     for m in (p, c): vx('machine', 'wait', m, 'running')

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """What do two machines started from one point draw, on real virtax?
 
-A warm Node from docker.io/library/node:22, unmodified, and a program with a real BoringSSL (`bash rig/boring.sh` builds
+A warm Node from public.ecr.aws/docker/library/node:22, unmodified, and a program with a real BoringSSL (`bash rig/boring.sh` builds
 it). On an Intel processor BoringSSL mixes the processor's random numbers into each draw, and copies differ by themselves.
 On any other it does not, so there are two of it here: one as it is, and one that is told this processor has none.
   . ~/virtax-one/env; python3 e2e/twins.py              copies as virtax makes them, then `newborn fresh` by hand in one
@@ -36,7 +36,7 @@ def draws(m):
 
 clean()
 try:
-    network = made('network', 'create'); disk = made('disk', 'from-image', 'docker.io/library/node:22'); vx('disk', 'wait', disk)
+    network = made('network', 'create'); disk = made('disk', 'from-image', 'public.ecr.aws/docker/library/node:22'); vx('disk', 'wait', disk)
     one = made('machine', 'create', disk, '--net', f'eth0={network}', *['--service', 'amoeba'] * SERVICE, '--', 'sleep', '86400'); vx('machine', 'wait', one, 'running')
     for f in ('guest/newborn', 'rig/boring'): vx('machine', 'fs', 'write', one, '/' + os.path.basename(f), '--input', f, '--mode', '755')
     vx('machine', 'fs', 'write', one, '/s.js', input=SERVER)

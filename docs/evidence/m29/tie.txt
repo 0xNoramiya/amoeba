@@ -1,0 +1,34 @@
+# Why `one-port two` failed in e2e-2055.txt, and that the test was wrong. amoeba-2, virtax 0.1.23, 27 December 2026, 21:38 to 21:41 UTC.
+#
+# In this test a script plays our programs by hand. Of four members the one whose clock is furthest behind has to answer newcomers, or callers see the clock
+# run back. The script found her by the time in the answers to one SYN. A SYN cookie tells that in steps of 64 ms: its last six bits hold something else. In
+# e2e-2055.txt two members were 384 ms behind by that measure, and it took the first of the two.
+#
+# Here two members whose clocks are less than 64 ms apart answer for each other, 12 seconds each way. "Exact" is the time each says on a connection that stands.
+# "Expected" is that difference in 64ths: an answer tells a time up to 64 ms too early. What is missing to it, 2 to 3 ms, is the caller's way there and back.
+# In e2e-2055.txt it was 48 %, so those two were about 33 ms apart.
+#
+# The daemon does not find her this way. It asks each member's guest service for the time, and keeps how long the answer took as what is unsure
+# (`look` in crates/amoebad/src/cluster.rs). The repair is in e2e/one-port.py alone: it reads the exact time.
+
+== round 1
+exact, ms behind the mother: {'mother': 0, 'daughter': 556, "the daughter's daughter": 722, 'second daughter': 179}
+by one answer to a SYN:      {'mother': 0, 'daughter': 576, "the daughter's daughter": 704, 'second daughter': 192}
+
+== round 2
+exact, ms behind the mother: {'mother': 0, 'daughter': 171, "the daughter's daughter": 376, 'second daughter': 209}
+by one answer to a SYN:      {'mother': 0, 'daughter': 192, "the daughter's daughter": 384, 'second daughter': 256}
+daughter answers, second daughter serves, whose clock is 38 ms behind: {'the clock ran back': 979, 'served': 799, 'reset': 5}. Ran back: 55 %, and 59 % would be expected
+second daughter answers, daughter serves, whose clock is -38 ms behind: {'served': 1770}. Ran back: 0 %, and 0 % would be expected
+
+== round 3
+exact, ms behind the mother: {'mother': 0, 'daughter': 194, "the daughter's daughter": 366, 'second daughter': 209}
+by one answer to a SYN:      {'mother': 0, 'daughter': 192, "the daughter's daughter": 384, 'second daughter': 256}
+daughter answers, second daughter serves, whose clock is 15 ms behind: {'served': 1348, 'the clock ran back': 345, 'reset': 3}. Ran back: 20 %, and 23 % would be expected
+second daughter answers, daughter serves, whose clock is -15 ms behind: {'served': 1612}. Ran back: 0 %, and 0 % would be expected
+
+== round 4
+exact, ms behind the mother: {'mother': 0, 'daughter': 172, "the daughter's daughter": 350, 'second daughter': 219}
+by one answer to a SYN:      {'mother': 0, 'daughter': 192, "the daughter's daughter": 384, 'second daughter': 256}
+daughter answers, second daughter serves, whose clock is 47 ms behind: {'served': 518, 'the clock ran back': 1185, 'reset': 8}. Ran back: 69 %, and 73 % would be expected
+second daughter answers, daughter serves, whose clock is -47 ms behind: {'served': 1806}. Ran back: 0 %, and 0 % would be expected

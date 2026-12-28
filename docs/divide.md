@@ -105,6 +105,7 @@ On its way from a machine:
 - Calls the mother had made herself, to a database say, stay with the mother. The daughter's copies are reset, and her program has to call again.
 - Her kernel's random numbers are new, and her clock is right. virtax does both. It also sets the mother's wall clock, each time she goes on after a pause, which is twice in a division, and that can be [a little back](virtax-notes.md#a-clock-that-goes-back).
 - OpenSSL 3 draws from a new seed in every process, and so does BoringSSL, which marks its state with `MADV_WIPEONFORK`. `fork(2)` tells such libraries by the process id, which a copied machine keeps, or by wiping the page, which a copied machine does not do.
+- `getrandom` in glibc 2.41 and later makes numbers without a call to the kernel, in memory that the kernel may drop at any time (`MAP_DROPPABLE`). It asks each time whether the kernel has a new seed, and a daughter's has. So the search leaves that memory alone. Until the seed is there both halves can draw the same: of four programs two had the first number in common, within 8 ms, and the more than 3,000 after it were different ([`much.txt`](evidence/m30/much.txt)).
 - `/run/amoeba/born` says that she is a daughter, and more is there for a program that wants to know: see [Help for programs that want it](#help-for-programs-that-want-it).
 
 ### The daughter does not differ in
@@ -137,6 +138,7 @@ A program drew from each of Java's generators every millisecond while its machin
 - the family has 32 members;
 - all her callers are in one group, which is never split. A family that is watched does not try;
 - virtax refuses the capture, a disk or the start, for instance because the worker has no memory left;
+- a program in her has gigabytes of memory and marks some of it with `MADV_WIPEONFORK`, as BoringSSL does. The daughter has to look for those marks before she may go on, the kernel goes through all of the program's memory for that, and in a new copy it is slow. With four programs of 2 GiB each it took more than the 5 seconds a division may take ([`much.txt`](evidence/m30/much.txt));
 - a region of her memory consists of 64 layers already. We have not seen it happen. See Bugs;
 - the daughter does not report, or reports that a program in her would still draw what her mother's does: a generator that was found before the capture is still there and could not be renewed, or a process that still runs could not be searched. The mother is asked the same before the gate is shut, and then the division does not begin;
 - the guest service is older than the daemon, and does not say whether that is so.

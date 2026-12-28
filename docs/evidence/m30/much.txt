@@ -1,0 +1,21 @@
+# `python3 e2e/much.py`, 27 December 2026, 15:14 to 15:21 UTC, on amoeba: 8 processors, virtax 0.1.23, rules 12. Four programs with 2,048 MiB of memory each,
+# which draw random numbers with `getrandom` of glibc 2.43 (Ubuntu 26.04). It draws them without a call to the kernel, from memory that a fork would wipe.
+
+== the guest service of 424e7df, which looks for that memory in the daughter as well: FAIL
+112.170s  mch_e342096d4c244525694a holds 4 times 2048 MiB
+112.386s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+112.592s  mch_e342096d4c244525694a is the first of a family at 10.64.0.2
+amoeba divide mch_e342096d4c244525694a: amoeba: the division was called off, and nobody lost a connection: not ready after 5s
+
+
+== the guest service of a552d65, which leaves memory alone that the kernel may drop
+100.036s  mch_6253d4c014859c6984c1 holds 4 times 2048 MiB
+100.141s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+100.209s  mch_6253d4c014859c6984c1 is the first of a family at 10.64.0.2
+127.798s  ms: searched 5077, forgotten 0, written ahead 18338, listed 297, gate 0, capture 19, point ready 235, disks 14, placed 7, running 1110, born 47, admit 0, open 0, told 290, reap 56, release 80 | gate shut 1433
+127.798s  pass: she is ready in time, and all of it is fresh: []
+129.439s  pass: process 1: before the copy they are one, and at most the first numbers since are the same: 0 of 3258, in 0 ms
+129.888s  pass: process 2: before the copy they are one, and at most the first numbers since are the same: 1 of 4134, in 6 ms
+130.104s  pass: process 3: before the copy they are one, and at most the first numbers since are the same: 1 of 4378, in 8 ms
+130.356s  pass: process 4: before the copy they are one, and at most the first numbers since are the same: 0 of 4609, in 0 ms
+pass

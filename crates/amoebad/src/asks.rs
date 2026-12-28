@@ -1098,6 +1098,23 @@ mod tests {
         assert_ne!(number_of(b"one"), number_of(b"two"));
     }
 
+    /// The first packet of a Minecraft player: its length, its kind, a version, the address they dialed, the port, and
+    /// what they are up to. The port is no part of the name, whatever its bytes look like.
+    #[test]
+    fn a_player_of_minecraft_names_a_world() {
+        let pattern: Pattern = r"(?s).\x00[\x80-\xff]*[\x00-\x7f].([A-Za-z0-9-]+)\.".parse().unwrap();
+        for (host, port, up_to) in
+            [("one.example", 25565_u16, 2), ("one.example", 30001, 1), ("one.10-0-0-1.example", 25565, 3)]
+        {
+            let mut said = vec![0x00, 0x87, 0x06, host.len() as u8];
+            said.extend(host.bytes().chain(port.to_be_bytes()).chain([up_to]));
+            said.insert(0, said.len() as u8);
+            assert_eq!(pattern.read(&said, false), Wants::Group(number_of(b"one")), "{host}");
+            assert_eq!(pattern.read(&said[..8], false), Wants::Unclear);
+        }
+        assert_eq!(pattern.read(b"\xfe\x01\xfa", false), Wants::None, "what a very old one asks first");
+    }
+
     #[test]
     fn a_pattern_has_one_name_in_it() {
         for wrong in ["GET /room", "(a)(b)", "(", "((?:a{99}){99}){99}"] {
