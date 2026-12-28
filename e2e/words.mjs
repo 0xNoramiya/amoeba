@@ -10,18 +10,21 @@
 //                                                       `late` is when those who took over 150 ms dialed, were answered and were served
 //                                                       `behind` is how late this program itself was with a call at most: when it
 //                                                       stands still, whoever is served meanwhile looks late too
+//   node words.mjs ADDRESS PORT through A-SECOND SECONDS ROOMS  the same through something that may take longer than a minute,
+//                                                       with a line for each call: the room, when it dialed, was answered
+//                                                       and was over, and whether it was served. It has 150 s
 //   node words.mjs ADDRESS PORT never MANY SECONDS      so many callers with a name of 7,900 letters that does not end
 //   node words.mjs ADDRESS PORT busy MANY               so many callers at once, and one who says it slowly after them
 import { connect } from 'node:net';
 const [address, port, what, ...more] = process.argv.slice(2);
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
-function call(way, pieces, { from, wait = 0, hangs = false, silent = 0 } = {}) {
+function call(way, pieces, { from, wait = 0, hangs = false, silent = 0, patience = 60000 } = {}) {
   const began = Date.now();
   return new Promise((done) => {
     const it = connect({ host: address, port, localPort: from, allowHalfOpen: true });
     let said = '', local, end = 'closed', answered;
-    it.setNoDelay(true).setTimeout(60000, () => { end = 'nothing'; local ??= it.localPort; it.destroy(); });
+    it.setNoDelay(true).setTimeout(patience, () => { end = 'nothing'; local ??= it.localPort; it.destroy(); });
     it.on('connect', async () => {
       local = it.localPort; answered = Date.now();
       // Meanwhile their kernel shows once a second that they are still there.
@@ -77,6 +80,14 @@ if (what === 'each') {
     it.on('error', () => { sum.refused++; }); it.on('close', done); setTimeout(() => it.destroy(), seconds * 1000);
   }));
   await Promise.all(all); say(sum);
+} else if (what === 'through') {
+  const [rate, seconds, rooms] = more.map(Number), start = Date.now(), open = [];
+  for (let n = 0; n < rate * seconds; n++) {
+    const wait = start + n * 1000 / rate - Date.now(); if (wait > 0) await pause(wait);
+    const room = n % rooms;
+    open.push(call('through', [ask(room)], { patience: 150000 }).then((it) => say({ room, at: it.at, answered: it.answered, over: it.at + it.ms, served: served(it, room), end: it.end })));
+  }
+  await Promise.all(open);
 } else if (what === 'busy') {
   const many = Array.from({ length: Number(more[0]) }, () => call('at once', [ask('one')]));
   await pause(1500);

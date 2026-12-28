@@ -14,9 +14,13 @@
   turn       newcomers are answered by one who is not the one furthest behind, as when two clocks are too close to tell. Then the
              minute turns for her, and not yet for those who have the groups: they refuse a cookie of a minute to come
   late       newcomers wait for the gate, and after it only until the daughter's clock has passed the moment when they were answered
+  paused     a member is paused for 70 seconds and goes on, a daughter and then the first machine, while newcomers dial all the while
+  hibernated a daughter is hibernated for 70 seconds and woken, the same way
+  often      the first machine divides 50 times while an older daughter stays, and newcomers dial all the while
   minutes    three divisions in six minutes, with newcomers all the while: a cookie holds the minute it was made in
 """
 import sys, time
+from collections import Counter
 from lab import *
 what = sys.argv[1]; ROOMS, SEATS, BY = 16, 20, 'GET /room/([^ /?]+)'
 if f"what == '{what}'" not in open(__file__).read(): sys.exit(f'no such test: {what}')
@@ -38,11 +42,32 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         at = {r: it for r, it in lab.where().items() if rooms is None or r in rooms}; lab.is_('every room is in one machine', len(at) == many and all(len(it) == 1 for it in at.values()), sorted(len(it) for it in at.values())); return {r: next(iter(it)) for r, it in at.items()}
     def divided(m, moved=None):
         d = amoeba('divide', m); lab.is_('a division in whole rooms, and no stray is left', d['strays_left'] == 0 and not d['remarks'] and (moved is None or d['moved'] == moved), {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks', 'gate_shut_ms')}); return d
-    def turns(m):
-        """When the minute in her cookies turns next, by our clock. Her kernel counts it in jiffies, and there are 1,000 in a second."""
+    def clock(m):
+        """The clock her cookies go by, and when that was by ours. Her kernel counts it in jiffies, and there are 1,000 in a second."""
         looks = []
         for _ in range(5): t = time.monotonic(); it = inside(m, 'grep', '-m1', '^jiffies', '/proc/timer_list'); looks.append((time.monotonic() - t, t, int(it.split()[1])))
-        took, t, it = min(looks); return t + took / 2 + (60000 - it % 60000) / 1000
+        took, t, it = min(looks); return it, t + took / 2
+    def turns(m):
+        """When the minute in her cookies turns next, by our clock."""
+        it, t = clock(m); return t + (60000 - it % 60000) / 1000
+    def through(swarm, she, stops, goes_on):
+        """Has a member stand still for 70 seconds while newcomers dial, 20 a second. What her rooms' newcomers and those of the others came to."""
+        hers = {r for r, m in places().items() if m == she}; it, t = clock(she); before = t - it / 1000; looks = []
+        for _ in range(5): t = time.time(); it = inside(lab.outside, 'node', '-p', 'Date.now()'); looks.append((time.time() - t, int(it) - (t + time.time()) * 500))
+        ours = min(looks)[1]; now = lambda: time.time() * 1000 + ours  # by the callers' clock
+        calls = going('through', 20, 120, ROOMS); time.sleep(10); still = now(); stops(); time.sleep(70); goes_on(); on = now()
+        it, t = clock(she); say(f'she stood still for {(on - still) / 1000:.1f} s, and her clock is {t - it / 1000 - before:.1f} s further behind than before')
+        said = [json.loads(l) for l in calls.communicate()[0].splitlines()]; lab.is_('all have dialed', len(said) == 2400, len(said))
+        def fared(what, some, by):
+            """Each of them has to be served, and be done by then."""
+            late = sorted(round(it['over'] - by(it)) for it in some); not_ = [it for it in some if not it['served']]
+            lab.is_(what, some and not not_ and late[-1] <= 0, f"{len(some)}, not served {len(not_)} {dict(Counter(it['end'] for it in not_))}, the last {late[-1] if late else None} ms after they should have been")
+        fared('whoever wants a room of the others is served within a second, all the while', [it for it in said if it['room'] not in hers], lambda it: it['at'] + 1000)
+        fared('whoever wanted one of hers before is served', [it for it in said if it['room'] in hers and it['at'] < still - 1000], lambda it: it['at'] + 1000)
+        fared('whoever dialed for one of hers while she stood still is served within five seconds once she goes on', [it for it in said if it['room'] in hers and still - 1000 <= it['at'] < on], lambda it: on + 5000)
+        fared('whoever does in the five seconds after it is served within five', [it for it in said if it['room'] in hers and on <= it['at'] < on + 5000], lambda it: it['at'] + 5000)
+        fared('and from then on within one', [it for it in said if it['room'] in hers and it['at'] >= on + 5000], lambda it: it['at'] + 1000)
+        whole(swarm, ', and nobody was cut off')
     def counted(m, what): return sum(int(it) for name, it in zip(*(l.split() for l in inside(m, 'grep', '^TcpExt', '/proc/net/netstat').splitlines())) if what in name)
     def refused(m): return counted(m, 'SyncookiesFailed')
     before = [inside(lab.mother, 'cat', f) for f in COOKIES]
@@ -179,6 +204,23 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         steady = going('steady', 400, 5); time.sleep(max(0, due - time.monotonic() - 0.15))
         while time.monotonic() < due + min(behind.values()): sh('sudo', 'bpftool', 'map', 'update', 'pinned', '/sys/fs/bpf/amoeba/HEARING', 'key', *octets([tap[lab.mother]]), 'value', *order)
         sums(steady, 3500); it = {m: refused(m) - was[m] for m in hers}; lab.is_('and they did refuse some at first', max(it.values()) > 0, it)
+    if what == 'paused':
+        # An owner may do that. virtax 0.1.25 leaves the pause out of a machine's own clock, and before that it was left in.
+        adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first); d = divided(lab.mother)['daughter']; whole(first)
+        for who, she in ('a daughter', d), ('the first machine', lab.mother):
+            say(f'{who} stands still'); through(first, she, lambda: vx('machine', 'pause', she), lambda: vx('machine', 'resume', she))
+    if what == 'hibernated':
+        adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first); d = divided(lab.mother)['daughter']; whole(first)
+        def stops(): vx('machine', 'hibernate', d); vx('machine', 'wait', d, 'hibernated')
+        def goes_on(): vx('machine', 'wake', d); vx('machine', 'wait', d, 'running')
+        through(first, d, stops, goes_on); lab.is_('she is still a member', d in lab.members(), lab.members())
+    if what == 'often':
+        adopt(); stay = Swarm(lab, ROOMS * SEATS); stay.all_there(); whole(stay); old = divided(lab.mother)['daughter']; whole(stay); gates = []
+        for n in range(50):
+            # They are in rooms of their own, and leave with her daughter.
+            some = Swarm(lab, 16, '--rooms', '16', '--first', str(100 + 16 * n)); some.all_there(); calls = going('steady', 100, 6); time.sleep(1)
+            d = divided(lab.mother); gates.append(d['gate_shut_ms']); sums(calls, 3000); whole(some); some.leave(); sh('sudo', 'amoeba', 'retire', d['daughter'], '--drain')
+        whole(stay); lab.is_('the older daughter has stayed', set(lab.members()) == {lab.mother, old}, lab.members()); say(f'50 divisions, gate p50 {sorted(gates)[25]:.0f} ms, worst {max(gates):.0f}')
     if what == 'minutes':
         adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); whole(first); start, FOR = time.time(), 370
         # 740 players who come one after the other and stay, and 100 calls a second to a server at the other port.
