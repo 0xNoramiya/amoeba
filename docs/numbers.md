@@ -255,6 +255,8 @@ With virtax 0.1.24, and what it was compared with. Nothing in the tables above i
 | 16:53 to 17:04 | `amoeba`, 0.1.24 | `divide removed` beside two other tests, v0.4.0 and that daemon in turn, five times each | passed, all ten |
 | 17:04 to 17:12 | `amoeba`, 0.1.24 | `much` twice | **failed**, both, because of the disk: one point was not ready 5 s after the gate was shut, and in the second 8 GiB were not written in 120 s. Both were called off, and nobody was cut off |
 | 17:13 to 17:19 | `amoeba`, 0.1.24 | `much` with 512 MiB in each process, six times | passed five times and **failed once**, by a mistake of the test's own that explains the first one too ([`m39/two-of-53.txt`](evidence/m39/two-of-53.txt)) |
+| 29 December, 00:13 to 01:09 | `amoeba-2`, 0.1.24 | `make e2e`, 54 tests, at a0848ba, the branch `v041`, on a quiet server | 53 passed and **one failed**: `much`. virtax had not written 8 GiB down after 120 s, the most that test allows, and the division was given up before anybody had to wait. Nobody was cut off who should not be ([`m41/list-v041.txt`](evidence/m41/list-v041.txt)) |
+| 13:44 to 14:49 | `amoeba-2`, 0.1.24 | `make e2e`, 53 tests, with v0.4.0. The commit, 38f5d74, has three other scripts of the demo and nothing else | 51 passed and **two failed**, both on a slow disk. `much` was refused: 9,010 MB at 68 MB a second take 132 s, and 120 may be. In `disk sudden` the disk was slow before the test made it slow, 125 MB a second, so the division was refused at once, and the test **waited for ever** for one of its steps. We ended that wait by hand after 10 minutes. It is a fault of the test. Nobody was cut off who should not be ([`m41/list-v040.txt`](evidence/m41/list-v040.txt)) |
 
 With virtax 0.1.21:
 
