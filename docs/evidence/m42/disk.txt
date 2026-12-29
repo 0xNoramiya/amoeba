@@ -13,3 +13,49 @@
 18:13:33 50 MB/s
 18:13:41 50 MB/s
 18:13:49 56 MB/s
+
+== Third try, 18:46, and fourth, 18:51. 300 MB a second were asked of the 3 GiB at 18:47, more than `much` needs, so that waking was for nothing. From the fourth on it was 150.
+18:47:34 3560 MB in 17.9 s, 198 MB/s; 185396 writes of 19 kB, 4.3 ms each; filling her took 50.0 s; the pool file had 13966 MiB and grew by 0
+18:48:52 3560 MB in 15.8 s, 225 MB/s; 184737 writes of 19 kB, 11.0 ms each; filling her took 46.6 s; the pool file had 13966 MiB and grew by 0
+18:54:28 3559 MB in 17.2 s, 207 MB/s; 187377 writes of 19 kB, 5.9 ms each; filling her took 49.7 s; the pool file had 13966 MiB and grew by 0
+18:59:14 9080 MB in 106.1 s, 86 MB/s; 365202 writes of 25 kB, 3.9 ms each; filling her took 158.6 s; the pool file had 13966 MiB and grew by 0
+18:47:34 the disk: 5 looks: 1103 MB/s at worst, 1223 in the middle, 2526 at best; a point of 3072 MiB at 198 MB/s, 300 are needed
+18:48:54 the disk: 5 looks: 685 MB/s at worst, 1236 in the middle, 1916 at best; a point of 3072 MiB at 225 MB/s, 300 are needed
+18:54:29 the disk: 5 looks: 305 MB/s at worst, 958 in the middle, 2858 at best; a point of 3072 MiB at 207 MB/s, 150 are needed
+18:59:16 the disk: 5 looks: 75 MB/s at worst, 1290 in the middle, 2823 at best; a point of 8192 MiB at 86 MB/s, 150 are needed
+
+== Fifth try, 19:25, with ten minutes of rest after the server was woken.
+19:38:36 3558 MB in 8.2 s, 432 MB/s; 139785 writes of 25 kB, 4.8 ms each; filling her took 45.9 s; the pool file had 13966 MiB and grew by 0
+19:43:24 9072 MB in 125.0 s, 73 MB/s; 542418 writes of 17 kB, 6.3 ms each; filling her took 144.4 s; the pool file had 13966 MiB and grew by 0
+19:38:37 the disk: 5 looks: 1088 MB/s at worst, 1460 in the middle, 3014 at best; a point of 3072 MiB at 432 MB/s, 150 are needed
+19:43:26 the disk: 5 looks: 1207 MB/s at worst, 1510 in the middle, 2144 at best; a point of 8192 MiB at 73 MB/s, 150 are needed
+
+== Is it the disk? 19:45, a program of ours that writes past the page cache, at random places of a file of 2 GiB that has its blocks already (O_DIRECT). No: it takes 580 to 810 MB a second, also in pieces of 28 kB.
+19:45:19 a file of 2 GiB is there
+19:45:19
+1024 KiB, 16 at once, writes a second: 625 615 624 619 655 645 641 626
+   664 MB/s on average
+28 KiB, 128 at once, writes a second: 24780 22471 22031 22546 22262 22156 21640 20965 22315 22906 19577 20527 21013 20474 21036 21662 21508 21752 21308 21182 21076 21484 21536 21669 20922 20726 20864 20998 21064 21149 21169 20500 20573 20853 21052 20972 22219 22022 21722 21709
+   615 MB/s on average
+1024 KiB, 16 at once, writes a second: 544 548 541 548 561 560 557 543
+   579 MB/s on average
+4 KiB, 128 at once, writes a second: 147549 139531 142070 140177 137792 140833 142743 136279
+   577 MB/s on average
+256 KiB, 64 at once, writes a second: 3072 3094 3141 3171 3161 3119 2967 3048
+   814 MB/s on average
+19:46:31
+over
+
+== 19:51, a point of 8 GiB, looked at once a second. The disk had nothing under way in most of these moments, and virtax wrote in steps of 64 MiB. Its writers waited for the lock of the pool file
+   (145 times in ext4_buffered_write_iter, 6 times for the disk).
+19:51:27 9079 MB in 84.8 s, 107 MB/s; 593773 writes of 15 kB, 3.2 ms each; filling her took 134.7 s; the pool file had 13966 MiB and grew by 0
+
+== Is it memory that is slow at its first touch? 19:54, the page cache emptied, then 20.7 GB of free memory touched (14.2 µs a page) and held, so that the host cannot take it back. Not for the most part: 145 MB a second.
+19:58:45 9080 MB in 62.6 s, 145 MB/s; 75619 writes of 120 kB, 11.4 ms each; filling her took 144.8 s; the pool file had 13966 MiB and grew by 0
+
+== 20:00, two minutes later, and 20:03, just before the first list. We do not know what had changed.
+   What can be seen: since the page cache was emptied virtax's writes are 77 to 120 kB, and before they were 15 to 28.
+20:00:19 3557 MB in 3.4 s, 1031 MB/s; 46007 writes of 77 kB, 4.4 ms each; filling her took 46.9 s; the pool file had 13966 MiB and grew by 0
+20:03:40 9071 MB in 34.9 s, 260 MB/s; 106105 writes of 85 kB, 17.9 ms each; filling her took 123.1 s; the pool file had 13966 MiB and grew by 0
+20:03:41 the disk: 5 looks: 1098 MB/s at worst, 1455 in the middle, 2708 at best; a point of 8192 MiB at 260 MB/s, 150 are needed
+In the list `much` had its 9 GB written in 11.0 s.
