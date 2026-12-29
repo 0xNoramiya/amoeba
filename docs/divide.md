@@ -175,6 +175,8 @@ A division that `watch` wanted and that failed, for whatever reason, is tried ag
 
 Two things it cannot know. If virtax's pool is not a file on this server, or its module does not answer, there is no estimate, and only the limit while it is written is left. And a program may write to her memory faster than the disk takes it. Then no point ahead of the gate helps, and there is no division either.
 
+When a division is given up after her memory was written ahead, that point is removed again. Up to v0.4.0 it stayed in four cases: when she changes so much that her last point took 5 seconds, when `before_division` fails, when there turns out to be nobody to move, and when virtax refuses another point after it. The next division in the same family removed it, or the daemon when it started. Until then it held memory of the server. `e2e/disk.py changes`, `e2e/helped.py hooks` and `e2e/isolate.py` look for it.
+
 ### Groups
 
 A group is known by its port because newcomers have to be told apart by their first packet, and that says who calls and which port. What room they want they say later, when they are connected and it is too late to lead them elsewhere. So a server with many rooms behind one port has to give each room a port of its own before a division can keep rooms whole. Or the whole port is one group, and then a machine that has nothing else cannot be divided.
