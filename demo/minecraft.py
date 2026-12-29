@@ -40,8 +40,9 @@ NAME, WAY, OUT = sys.argv[1:4]; SECONDS, VIEW = (sys.argv[4:] + ['45', 'eyes'][l
 if not re.fullmatch(r'\w{3,16}', NAME): sys.exit('NAME has to be a name for a player')
 if VIEW not in ('eyes', 'above', 'builder', 'flights', 'four'): sys.exit(f'no such view: {VIEW}')
 WORLDS = {'yours': (25601, ['Mira', 'Ada', 'Ben', 'Cleo', 'Dan', 'Eva', 'Finn', 'Gus']), 'theirs': (25602, ['Hana', 'Ivo', 'Jun', 'Kai', 'Lea', 'Max'])}
-# As many cows as made one machine too slow for four worlds in e2e/minecraft.py. They stand behind the camera.
-COWS, AFTER = (1200, 200) if VIEW == 'four' else (0, 66)
+# So many cows make one machine too slow for four worlds, as in e2e/minecraft.py. The first world has a village and builders to do
+# as well, and gets fewer. They stand behind the camera.
+COWS, AFTER = ({'yours': 900, 'theirs': 1200, 'third': 1200, 'fourth': 1200}, 200) if VIEW == 'four' else ({}, 66)
 if COWS: WORLDS.update(third=(25603, ['Nia', 'Oto', 'Pia', 'Rex', 'Sol', 'Tom']), fourth=(25604, ['Uma', 'Vik', 'Wim', 'Xan', 'Yul', 'Zoe']))
 PROPERTIES = '''online-mode=false
 enforce-secure-profile=false
@@ -120,10 +121,12 @@ with Scene() as lab:
         if lab.log(lab.mother, 'yours', 'Generated structure', 2): break
     lab.order(lab.mother, 'yours', 'forceload remove all')
     lab.order(lab.mother, 'yours', *SCENERY, *(f'tp {name} {place}' for name, place in zip(WORLDS['yours'][1], PLACES))); inside(lab.outside, 'touch', '/go')
-    for _ in range(3 if COWS else 0):
-        for it in WORLDS: lab.order(lab.mother, it, *(f'summon minecraft:cow {26 + nth % 20} -60 {26 + nth // 20 % 20}' for nth in range(COWS // 3)))
-        time.sleep(20)
-    if COWS: time.sleep(40); say(f'{COWS} cows in each world, ticks a second: {lab.ticks(20)}')
+    # Java is slow at first. With all cows at once in the first minute one tick took 60 seconds, and Minecraft ended that world.
+    for wait in (90, 30, 30) if COWS else ():
+        for it, cows in COWS.items(): lab.order(lab.mother, it, *(f'summon minecraft:cow {26 + nth % 20} -60 {26 + nth // 20 % 20}' for nth in range(cows // 3)))
+        time.sleep(wait); say(f'ticks a second with a third more of the cows: {lab.ticks(20)}')
+        if min(lab.ticks(20).values()) < 3: sys.exit('one of the worlds stands still')
+    if COWS: say(f'cows: {COWS}')
     # Who is in stays in.
     lab.let_in('yours', [NAME]); lab.order(lab.mother, 'yours', 'whitelist reload', 'whitelist list')
     listed = re.findall(r'There are (\d+) whitelisted player\(s\): (.*)', lab.log(lab.mother, 'yours', 'whitelisted player(s):', 20) or ''); lab.is_('one name may come in, and no other', listed and listed[-1] == ('1', NAME), listed and listed[-1][0])
