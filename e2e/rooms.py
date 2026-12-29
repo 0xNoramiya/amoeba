@@ -46,8 +46,7 @@ with Arena('rooms-' + what, ROOMS) as lab:
     if what == 'trouble':
         made = lambda: [m['id'] for m in json.loads(vx('machine', 'list', '--label', f'amoeba.family={lab.mother}', '--json'))['machines']]
         coming = Swarm(lab, 160, '--ramp', '40', '--seats', str(SEATS + 20)); time.sleep(0.5); it = at_the_gate(lab.mother)
-        while not made(): pass
-        lab.gone(made()[0]); why = it.communicate()[0].strip(); lab.is_('without a daughter the division is called off', 'called off' in why, why)
+        lab.gone(until_made(it, made)[0]); why = it.communicate()[0].strip(); lab.is_('without a daughter the division is called off', 'called off' in why, why)
         coming.all_there(); whole(coming, ', with those who came meanwhile'); lab.is_('the mother has them all', set(places().values()) == {lab.mother}, coming.last['dial'])
         more = Swarm(lab, 160, '--ramp', '40', '--seats', str(SEATS + 40)); time.sleep(0.5); it = at_the_gate(lab.mother); killed(lab); say('whoever asked was told:', it.communicate()[0].strip())
         more.all_there(); whole(more, ' after the daemon was killed at the gate'); places(); time.sleep(2); lab.is_('nothing is left over', lab.left_over() == [], lab.left_over())

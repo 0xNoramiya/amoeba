@@ -82,8 +82,7 @@ with Lab('divide-' + what, memory='17GiB' if what == 'no-room' else None) as lab
     if what == 'removed':
         made = lambda: [m['id'] for m in json.loads(vx('machine', 'list', '--label', f'amoeba.family={lab.mother}', '--json'))['machines'] if m['id'] not in known]
         known = []; it = at_the_gate(lab.mother)
-        while not made(): pass
-        lab.gone(made()[0]); why = it.communicate()[0].strip(); lab.is_('without a daughter the division is called off', 'called off' in why, why)
+        lab.gone(until_made(it, made)[0]); why = it.communicate()[0].strip(); lab.is_('without a daughter the division is called off', 'called off' in why, why)
         time.sleep(1); lab.is_('the mother has everyone', spread(lab) == {lab.mother: 200}, spread(lab)); lab.is_('nothing is left over', left_over(lab) == [], left_over(lab))
         d = judged(lab, amoeba('divide', lab.mother))
         # Earlier than that there is nothing to make a daughter of, and her callers are lost with her.
