@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """What the video shows beside the page. Each scene is prepared out of sight, says that it is ready, and begins when you
-press Enter: nothing has to be waited for while the camera runs. Use a large font and 100 columns.
+press Enter: nothing has to be waited for while the camera runs, except in `world` and `postgres`, which show a test as it goes. Use a large font and 100 columns.
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 demo/scenes.py SCENE
   connection   one connection, while the machine it was opened to divides three times
   secret       many rooms behind one port: one half answers a newcomer, and the other goes on. Read at both machines' taps
   programs     our programs at a tap, in front of virtax's own
   gate         a division without the gate beside one with it
+  world        one world in one, two and four machines: a test of ours, whose output is told in short here
+  postgres     a Postgres that divides, the same way
   shell        a terminal session that is moved to a machine of its own while a command runs in it"""
 import json, os, re, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'e2e'))
@@ -93,6 +95,31 @@ def gate():
         ran(f'{words}      # ran a moment ago, for {took:.0f} s'); it = dict(re.findall(r'(\w+)=(\d+)', final)); colour = RED if it['hung'] != '0' else ''
         print(f'  {it["connections"]} connections, lost {it["lost"]}, {colour}{BOLD}heard nothing more: {it["hung"]}{PLAIN}\n'); next_()
 
+def told(words, short_form):
+    """Runs a test and says in short what it says, when it says it. All it said is in the file FULL names."""
+    ready(); ran(' '.join(words)); print()
+    with open(os.environ.get('FULL', os.devnull), 'w') as full, subprocess.Popen(words, stdout=subprocess.PIPE, text=True) as it:
+        for line in it.stdout:
+            full.write(line); full.flush()
+            for pattern, form in short_form:
+                if found := re.search(pattern, line): print(form(*found.groups()), flush=True)
+    if it.returncode: print(f'{RED}{BOLD}  it failed{PLAIN}')
+
+def world():
+    waited = lambda *them: max(int(n) for them_ in them for n in re.findall(r'worst (\d+)', them_)) / 1000
+    told(['python3', 'e2e/one_world.py', 'grow', '2000', '4'], [
+        (r'machines: (\d+), ticks a second: ([\d.]+)', lambda many, ticks: f'  {BOLD}{many} machine{"s" if many != "1" else " "}   {ticks} ticks a second{PLAIN}   2,000 players in one world\n'),
+        (r'(\d+) stay \((.*?)\) and (\d+) go \((.*?)\), the others \((.*?)\)', lambda stay, a, go, b, c: f'  divided: {int(stay):,} stay and {int(go):,} go. The longest wait was {waited(a, b, c):.1f} s\n'),
+        (r'(FAIL.*)', lambda why: f'  {RED}{why[:90]}{PLAIN}'),
+        (r'the longest any player heard nothing: (\d+) ms', lambda ms: f'  nobody was cut off, and the longest wait of all was {BOLD}{int(ms) / 1000:.1f} s{PLAIN}')])
+
+def postgres():
+    told(['python3', 'e2e/postgres.py', 'follow', '1'], [
+        (r'Postgres is in (\S+),', lambda m: f'  Postgres runs in {short(m)}, and 48 clients read and write\n'),
+        (r'well 1: moved (\d+), stayed (\d+), .* rows (\d+) and (\d+)', lambda moved, stayed, ours, hers: f'  divided: {moved} readers went to the daughter, {stayed} clients stayed\n\n  rows in the mother     {BOLD}{int(ours):,}{PLAIN}\n  rows in the daughter   {BOLD}{int(hers):,}{PLAIN}\n'),
+        (r'(FAIL.*)', lambda why: f'  {RED}{why[:90]}{PLAIN}'),
+        (r'pass: no connection was lost', lambda: '  no connection was lost'), (r'pass: each time both halves had the same rows, and the daughter refused to write', lambda: f'  the daughter refused to write: she only {BOLD}reads{PLAIN}')])
+
 def shell():
     with Lab('scene-shell') as lab:
         secret, fake = 'sk-live-7f3c1e90aa55', 'sk-fake-000000000000'
@@ -106,5 +133,5 @@ def shell():
             it = amoeba('isolate', lab.mother, '--caller', f'{address(lab.outside)}:{port}', '--swap', swap.name)
         print(f'  the session has {BOLD}{short(it["daughter"])}{PLAIN} for itself, the other {it["stayed"]} connections stay\n  fakes in {it["swapped"]["in_files"]} places in files and {it["swapped"]["in_memory"]} in memory\n\n{DIM}There: Ctrl-C, and cat /secret again.{PLAIN}'); next_()
 
-if len(sys.argv) != 2 or sys.argv[1] not in ('connection', 'secret', 'programs', 'gate', 'shell'): sys.exit(__doc__)
-{'connection': connection, 'secret': secret, 'programs': programs, 'gate': gate, 'shell': shell}[sys.argv[1]]()
+if len(sys.argv) != 2 or sys.argv[1] not in ('connection', 'secret', 'programs', 'gate', 'world', 'postgres', 'shell'): sys.exit(__doc__)
+{'connection': connection, 'secret': secret, 'programs': programs, 'gate': gate, 'world': world, 'postgres': postgres, 'shell': shell}[sys.argv[1]]()
