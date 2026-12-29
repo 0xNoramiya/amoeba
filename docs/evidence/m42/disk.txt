@@ -1,0 +1,15 @@
+# How fast amoeba-2's disk was on 29 December 2026, before the runs for v0.4.1: 16 processors, 32 GiB, virtax 0.1.24, nothing else running.
+# "looks" are like the daemon's: up to 64 MiB, 16 at a time, for half a second at most. "A point" is one of virtax's alone, of a machine that has filled so much memory. `much` writes 9,010 MB and has 120 s,
+# so it needs 75 MB a second from the first to the last.
+
+== First try, right after the server was woken. The looks found nothing wrong, and virtax wrote its 28 kB pieces at 84 MB a second.
+18:10:09 5 looks: 561 MB/s at worst, 857 in the middle, 2507 at best; a point of 8192 MiB at 84 MB/s
+18:10:05 9077 MB in 108.6 s, 84 MB/s; 325315 writes of 28 kB, 6.7 ms each; filling her took 146.0 s; the pool file had 13966 MiB and grew by 0
+
+== Second try, four minutes later. What was written to the disk while virtax wrote its point, over 8 s each. It was ended by hand then, and the server put to sleep.
+18:14:11 5 looks: 744 MB/s at worst, 1342 in the middle, 2221 at best
+18:13:17 67 MB/s
+18:13:25 50 MB/s
+18:13:33 50 MB/s
+18:13:41 50 MB/s
+18:13:49 56 MB/s
