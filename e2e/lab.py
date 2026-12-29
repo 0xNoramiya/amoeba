@@ -58,9 +58,13 @@ def killed(lab):
         time.sleep(0.05)
     sys.exit('the daemon did not come back')
 def order(m): return subprocess.Popen(['sudo', 'amoeba', 'divide', m], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+def follow_journal():
+    """What the daemon says from here on. The place in its journal is taken first, so nothing is missed however long it takes to begin."""
+    said = ['sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat']; place = re.search(r'^-- cursor: (\S+)', sh(*said, '-n', '1', '--show-cursor'), re.M)
+    return subprocess.Popen([*said, '-n', 'all', '-f', *([f'--after-cursor={place[1]}'] if place else [])], stdout=subprocess.PIPE)
 def at_the_gate(m, step='gate'):
     """Orders a division, and returns as soon as its gate is shut, or another step is done. One that is refused before that never gets there: then the test ends, and says why."""
-    log = subprocess.Popen(['sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat', '-n', '0', '-f'], stdout=subprocess.PIPE); time.sleep(0.5); it = order(m); read, over = b'', None
+    log = follow_journal(); it = order(m); read, over = b'', None
     while not re.search(rf'^ *({step}:|divided|called off)'.encode(), read, re.M):
         # What the daemon has said may reach the journal after its answer has reached us.
         if over and time.monotonic() > over + 5: sys.exit(f'the division of {m} is over, and it never came to "{step}": {it.communicate()[0].strip()}')
