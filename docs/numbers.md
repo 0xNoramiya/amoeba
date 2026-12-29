@@ -228,6 +228,7 @@ With virtax 0.1.24, and what it was compared with. Nothing in the tables above i
 | 10:26 to 10:57 | `amoeba-2`, 0.1.24 | `make soak` again, at 8330936 | passed. None was called off, and of 800 connections and 733,731 short ones none was lost. Gate shut 602 ms at p50, 1,037 at p99 and 1,247 at worst, and the longest any caller heard nothing was 1.3 s. virtax's disk never stood still ([`m36/soak.txt`](evidence/m36/soak.txt)) |
 | 10:58 to 11:02 | `amoeba-2`, 0.1.24 | `e2e/pause.py 20` again | passed. Those who moved heard nothing for 416 ms at p50 and 482 at worst, those who stayed 56 and 87 ([`m36/pause.txt`](evidence/m36/pause.txt)) |
 | 11:02 to 11:09 | `amoeba-2`, 0.1.24 | `demo/demo.py 2000 16` again, three times | passed, all three: from 12.5, 11.7 and 12.5 ticks a second in one machine to 30.0, 30.1 and 30.2 in eight, nobody cut off, and the longest silence 2,332, 2,325 and 2,236 ms ([1](evidence/m36/demo-1.txt), [2](evidence/m36/demo-2.txt), [3](evidence/m36/demo-3.txt)) |
+| 11:30 to 11:32, 12:12 to 12:19 | `amoeba`, 0.1.24 | `e2e/asked.py hibernated`, a new test on the branch `v041`, twice, with v0.4.0. One start did not count, the host was busy | **failed**, both. **160 of 320 players were cut off** when a daughter hibernated, and then the first machine's hibernation ended the family ([`m39/hibernated-before.txt`](evidence/m39/hibernated-before.txt)) |
 
 With virtax 0.1.21:
 
