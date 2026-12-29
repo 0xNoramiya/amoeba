@@ -212,7 +212,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         # The middle of that time is aimed at, by how long the divisions before it took until their gate was open.
         for _ in range(5):
             # Without her the first machine answers again.
-            two.leave(); say(amoeba('retire', d['daughter'])); two = Swarm(lab, 4, '--rooms', '4'); two.all_there()
+            two.leave(); say(amoeba('retire', d['daughter'], '--drain')); two = Swarm(lab, 4, '--rooms', '4'); two.all_there()
             d, turned, behind, lasted = late(sorted(took)[len(took) // 2] - behind / 2000); whole(two); took.append(lasted)
             say(f'the minute turned for the daughter {turned:.0f} ms after the opening, and for the mother {behind:.0f} before that')
             if hit := turned < min(behind, d['gate_shut_ms']): break
