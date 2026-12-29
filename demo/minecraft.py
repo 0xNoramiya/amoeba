@@ -101,7 +101,7 @@ class Scene(Lab):
     def owner(self):
         """Whose the client's connection is, as the program at the taps has it."""
         key = [str(x) for x in (*map(int, self.address.split('.')), *map(int, self.came[0].split('.')), *self.came[1].to_bytes(2, 'big'), *WORLDS['yours'][0].to_bytes(2, 'big'))]
-        it = json.loads(sh('sudo', 'bpftool', '-j', 'map', 'lookup', 'pinned', '/sys/fs/bpf/amoeba/OWNERS', 'key', *key, check=False) or '{}'); return int.from_bytes([int(x, 16) for x in it['value'][:4]], 'little') if 'value' in it else None
+        it = json.loads(sh('sudo', 'bpftool', '-j', 'map', 'lookup', 'pinned', '/sys/fs/bpf/amoeba/OWNERS', 'key', *key, check=False) or '{}') or {}; return int.from_bytes([int(x, 16) for x in it['value'][:4]], 'little') if 'value' in it else None
 
 with Scene() as lab:
     # A village is only built where the ground is loaded, and that takes a moment.
@@ -118,7 +118,9 @@ with Scene() as lab:
     say(amoeba('adopt', lab.mother, '--net', 'eth0', '--pin', str(WORLDS['theirs'][0]), '--group', str(WORLDS['yours'][0])))
     say(f'the client may come to {lab.address}:{WORLDS["yours"][0]}')
     if not (text := lab.log(lab.mother, 'yours', f'{NAME} joined the game', 900)): sys.exit('nobody came')
-    at, port = re.search(rf'{NAME}\[/([0-9.]+):(\d+)\] logged in', text).groups(); lab.came = at, int(port); say('they are there'); lab.order(lab.mother, 'yours', f'gamemode spectator {NAME}', *([f'spectate Mira {NAME}'] if VIEW == 'eyes' else [f'tp {NAME} {VIEWS[VIEW]}', 'summon minecraft:item_display {} {} {} {{Tags:["camera"],Rotation:[{}f,{}f],teleport_duration:3}}'.format(*VIEWS[VIEW].split())]))
+    at, port = re.search(rf'{NAME}\[/([0-9.]+):(\d+)\] logged in', text).groups(); lab.came = at, int(port); say('they are there')
+    # Whoever builds stands in front of the wall. They begin to walk before the server has put them there, and some were behind it then.
+    lab.order(lab.mother, 'yours', *(f'execute as {name} at @s run tp @s ~ -60 2 180 0' for name in WORLDS['yours'][1][1:4]), f'gamemode spectator {NAME}', *([f'spectate Mira {NAME}'] if VIEW == 'eyes' else [f'tp {NAME} {VIEWS[VIEW]}', 'summon minecraft:item_display {} {} {} {{Tags:["camera"],Rotation:[{}f,{}f],teleport_duration:3}}'.format(*VIEWS[VIEW].split())]))
     if VIEW != 'eyes': time.sleep(2); lab.order(lab.mother, 'yours', f'spectate @e[tag=camera,limit=1] {NAME}')
     ears = subprocess.Popen(['sudo', 'python3', __file__, 'heard', WAY], stdout=subprocess.PIPE, text=True); hears = [None]; threading.Thread(target=lambda: [hears.__setitem__(0, json.loads(line)) for line in ears.stdout], daemon=True).start()
     taps, over, out = {lab.owner(): 1}, threading.Event(), open(OUT, 'w')
