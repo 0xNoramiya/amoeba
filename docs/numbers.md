@@ -48,7 +48,15 @@ With virtax 0.1.24 on 28 December, three runs in the morning and three before no
 
 One more from the tag v0.4.0, at 11:16: 12.1 ticks a second in one machine and 30.1 in eight, and nobody heard nothing for longer than 2,034 ms ([`m37/demo.txt`](evidence/m37/demo.txt)).
 
-Runs 4 to 6 are the ones in the README. They have the longest silences of all, and we do not know why. In them the gate was shut for 563 to 752 ms in the 21 divisions, about as long as with 2,000 callers in the table above, so most of the silence is an overloaded game that catches up. The host was quiet by our measure in all of them ([`m36`](evidence/m36)).
+Runs 4 to 6 were the ones in the README of v0.4.0. They have the longest silences of all, and we do not know why. In them the gate was shut for 563 to 752 ms in the 21 divisions, about as long as with 2,000 callers in the table above, so most of the silence is an overloaded game that catches up. The host was quiet by our measure in all of them ([`m36`](evidence/m36)).
+
+Three with the code of v0.4.1, on 29 December, still with virtax 0.1.24. They are the ones in the README now ([`m42`](evidence/m42)):
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| One machine | 13.5 | 12.9 | 14.7 |
+| The eight it became | 30.1 | 30.0 | 30.1 |
+| The longest any player heard nothing | 1,832 ms | 1,723 ms | 2,045 ms |
 
 Nobody was cut off, and no room was split. The longest silence is longer than 1,258 ms above, since those were measured with a small test server and not with the arena.
 
@@ -262,6 +270,11 @@ With virtax 0.1.24, and what it was compared with. Nothing in the tables above i
 | 18:46 to 19:58 | `amoeba-2`, 0.1.24 | the same in four more wakings, points of 3 and 8 GiB | **too slow** again, or not fast enough to begin: 8 GiB at 86, 73, 107 and 145 MB a second, 3 GiB at 198 to 432. The disk is not what is slow: a program of ours that writes past the page cache had 580 to 810 at 19:45, also in pieces of 28 kB. While virtax writes, the disk has nothing to do in most moments, and virtax's writers wait for the lock of the pool file. Memory that is slow at its first touch is not the reason either, or only a part of it. We have not found the cause. At 20:00 it was over: 1,031 for 3 GiB, and 260 for 8 at 20:03 ([`m42/disk.txt`](evidence/m42/disk.txt)) |
 | 20:04 to 20:55 | `amoeba-2`, 0.1.24 | `make e2e`, 54 tests, at 5f3388a, the branch `v041`, on a quiet server | 49 passed and **five failed**. `much` passed, its 9 GB written in 11.0 s. Two failed by a fault of the test: `disk sudden` missed a line in the daemon's journal, because following it began too late, and `asked late` retired a daughter before her last caller's connection was over. Three failed because the disk stood still for a second or two: in `divide no-room` and `asked flood` the division was refused at 19 and 17 MB a second, and in `asked grow` a newcomer waited 2.3 s at a gate, where 2 may be, because virtax needed 1.6 s to write down 33 kB. Nobody was cut off who should not be. Both faults of the tests are repaired, and no limit was changed ([`m42/list-1.txt`](evidence/m42/list-1.txt)) |
 | 21:02 to 21:33 | `amoeba-2`, 0.1.24 | the same with both repaired, at 85322de | 32 passed and **22 failed**, all by one fault of a test. `divide frozen` copies the daemon's directory into a small file system, with all that was ever recorded of isolated daughters, and after two days of tests that was more than fits. The test ended without starting the daemon again, which it had stopped, and the 21 after it found none. Repaired, it passed with the same recordings there. Nobody was cut off who should not be ([`m42/list-2.txt`](evidence/m42/list-2.txt)) |
+| 21:40 to 22:36 | `amoeba-2`, 0.1.24 | the same with that repaired, at e1f7269. The daemon is the same in all three lists | **passed, all 54 in one run** ([`m42/list-3.txt`](evidence/m42/list-3.txt)) |
+| 22:37 to 22:52 | `amoeba-2`, 0.1.24 | `e2e/asked.py hibernated` and `hibernated 130`, at e1f7269 | passed, both. Nobody who played was cut off. After the first machine had slept, the last players were back 69 and 84 s after she woke. Who dialed for a group of a member who slept was served or refused, as [`limits.md`](limits.md#virtax-and-the-server) says ([`m42/hibernated.txt`](evidence/m42/hibernated.txt), [`m42/hibernated-130.txt`](evidence/m42/hibernated-130.txt)) |
+| 22:53 to 23:24 | `amoeba-2`, 0.1.24 | `make soak`, at e1f7269 | passed. None of 1,000 divisions was called off, and of 800 connections and 726,118 short ones none was lost. Gate shut 567 ms at p50, 923 at p99 and 1,020 at worst, and the longest any caller heard nothing was 1.2 s. The disk stopped twice, for 0.8 s at the longer time ([`m42/soak.txt`](evidence/m42/soak.txt)) |
+| 23:28 to 23:32 | `amoeba-2`, 0.1.24 | `e2e/pause.py 20`, at e1f7269 | passed. Those who moved heard nothing for 405 ms at p50 and 464 at worst, those who stayed 50 and 84 ([`m42/pause.txt`](evidence/m42/pause.txt)) |
+| 23:33 to 23:43 | `amoeba-2`, 0.1.24 | `demo/demo.py 2000 16`, three times, at e1f7269 | passed, all three: from 13.5, 12.9 and 14.7 ticks a second in one machine to 30.1, 30.0 and 30.1 in eight, nobody cut off, and the longest silence 1,832, 1,723 and 2,045 ms ([1](evidence/m42/demo-1.txt), [2](evidence/m42/demo-2.txt), [3](evidence/m42/demo-3.txt)) |
 
 With virtax 0.1.21:
 

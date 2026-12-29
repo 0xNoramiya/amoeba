@@ -59,3 +59,28 @@ over
 20:03:40 9071 MB in 34.9 s, 260 MB/s; 106105 writes of 85 kB, 17.9 ms each; filling her took 123.1 s; the pool file had 13966 MiB and grew by 0
 20:03:41 the disk: 5 looks: 1098 MB/s at worst, 1455 in the middle, 2708 at best; a point of 8192 MiB at 260 MB/s, 150 are needed
 In the list `much` had its 9 GB written in 11.0 s.
+
+== Later that evening, before each step. One try has no number: `vx machine logs` ended with an error before a point was written. It was made again, and gave 298 MB a second, which was too slow to begin.
+21:40:05 the disk: 5 looks: 883 MB/s at worst, 1326 in the middle, 2651 at best; a point of 8192 MiB at 192 MB/s, 150 are needed
+22:37:55 the disk: 5 looks: 944 MB/s at worst, 1274 in the middle, 2503 at best; a point of 3072 MiB at 692 MB/s, 500 are needed
+22:44:38 the disk: 5 looks: 746 MB/s at worst, 1113 in the middle, 2907 at best; a point of 3072 MiB at 947 MB/s, 500 are needed
+22:53:18 the disk: 5 looks: 789 MB/s at worst, 1071 in the middle, 1818 at best; a point of 3072 MiB at 753 MB/s, 500 are needed
+23:25:36 the disk: 5 looks: 948 MB/s at worst, 1242 in the middle, 2570 at best; a point of 3072 MiB at ? MB/s, 500 are needed
+23:27:05 the disk: 5 looks: 1014 MB/s at worst, 1128 in the middle, 2502 at best; a point of 3072 MiB at 298 MB/s, 500 are needed
+23:28:26 the disk: 5 looks: 991 MB/s at worst, 1222 in the middle, 2407 at best; a point of 3072 MiB at 885 MB/s, 500 are needed
+23:33:49 the disk: 5 looks: 801 MB/s at worst, 1126 in the middle, 2435 at best; a point of 3072 MiB at 818 MB/s, 500 are needed
+23:37:29 the disk: 5 looks: 622 MB/s at worst, 874 in the middle, 1761 at best; a point of 3072 MiB at 839 MB/s, 500 are needed
+23:41:08 the disk: 5 looks: 1095 MB/s at worst, 2252 in the middle, 2353 at best; a point of 3072 MiB at 1177 MB/s, 500 are needed
+
+stopped
+21:02:14 9093 MB in 49.7 s, 183 MB/s; 74848 writes of 121 kB, 12.7 ms each; filling her took 143.2 s; the pool file had 13966 MiB and grew by 0
+21:40:03 9073 MB in 47.3 s, 192 MB/s; 97060 writes of 93 kB, 19.8 ms each; filling her took 143.4 s; the pool file had 13966 MiB and grew by 0
+22:37:54 3559 MB in 5.1 s, 692 MB/s; 52949 writes of 67 kB, 7.7 ms each; filling her took 46.2 s; the pool file had 13966 MiB and grew by 0
+22:44:38 3558 MB in 3.8 s, 947 MB/s; 57000 writes of 62 kB, 4.6 ms each; filling her took 45.3 s; the pool file had 13966 MiB and grew by 0
+22:53:18 3558 MB in 4.7 s, 753 MB/s; 56446 writes of 63 kB, 7.1 ms each; filling her took 45.1 s; the pool file had 13966 MiB and grew by 0
+subprocess.CalledProcessError: Command '('vx', 'machine', 'logs', 'mch_ba7d9cccddceb123731b')' returned non-zero exit status 7.
+23:27:05 3559 MB in 11.9 s, 298 MB/s; 53112 writes of 67 kB, 2.8 ms each; filling her took 45.9 s; the pool file had 14000 MiB and grew by 0
+23:28:26 3559 MB in 4.0 s, 885 MB/s; 49252 writes of 72 kB, 5.5 ms each; filling her took 45.7 s; the pool file had 14000 MiB and grew by 0
+23:33:48 3559 MB in 4.3 s, 818 MB/s; 53381 writes of 67 kB, 4.8 ms each; filling her took 45.7 s; the pool file had 14000 MiB and grew by 0
+23:37:28 3562 MB in 4.2 s, 839 MB/s; 53678 writes of 66 kB, 5.5 ms each; filling her took 45.2 s; the pool file had 14000 MiB and grew by 0
+23:41:07 3560 MB in 3.0 s, 1177 MB/s; 49319 writes of 72 kB, 3.0 ms each; filling her took 46.4 s; the pool file had 14000 MiB and grew by 0
