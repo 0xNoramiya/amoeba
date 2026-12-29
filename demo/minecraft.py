@@ -10,7 +10,9 @@ In the client's world are programs too, who walk and build, and the client looks
     OUT       what the panel beside the game is made from: a line of JSON ten times a second
     SECONDS   from when they are there until the machine divides (45)
     VIEW      eyes: what one of the programs sees, who watches the others build. above: all of it from above. builder: one of them from
-              near. flights: no division, and three flights over the village. Not eyes: the client looks out of an invisible thing (eyes)
+              near. flights: no division, and three flights over the village. four: as eyes, but there are four worlds, each with so
+              many cows that one machine is too slow for them, and two go. It is watched for three minutes, until the game has
+              stopped the copies nobody is in. Neither eyes nor four: the client looks out of an invisible thing (eyes)
 Nobody is let into the world but NAME: the programs come in first, and are then taken off the list. It ends when NAME leaves."""
 import hashlib, socket, struct, sys, uuid
 sys.path.insert(0, __file__.rsplit('/', 2)[0] + '/e2e' if '/' in __file__ else '../e2e')
@@ -36,8 +38,11 @@ if sys.argv[1:2] == ['heard']: heard(sys.argv[2])
 from lab import *
 NAME, WAY, OUT = sys.argv[1:4]; SECONDS, VIEW = (sys.argv[4:] + ['45', 'eyes'][len(sys.argv[4:]):]); SECONDS = int(SECONDS); FILES = os.path.expanduser('~/minecraft'); JAVA = 'public.ecr.aws/docker/library/eclipse-temurin:25-jre'
 if not re.fullmatch(r'\w{3,16}', NAME): sys.exit('NAME has to be a name for a player')
-if VIEW not in ('eyes', 'above', 'builder', 'flights'): sys.exit(f'no such view: {VIEW}')
+if VIEW not in ('eyes', 'above', 'builder', 'flights', 'four'): sys.exit(f'no such view: {VIEW}')
 WORLDS = {'yours': (25601, ['Mira', 'Ada', 'Ben', 'Cleo', 'Dan', 'Eva', 'Finn', 'Gus']), 'theirs': (25602, ['Hana', 'Ivo', 'Jun', 'Kai', 'Lea', 'Max'])}
+# As many cows as made one machine too slow for four worlds in e2e/minecraft.py. They stand behind the camera.
+COWS, AFTER = (1200, 200) if VIEW == 'four' else (0, 66)
+if COWS: WORLDS.update(third=(25603, ['Nia', 'Oto', 'Pia', 'Rex', 'Sol', 'Tom']), fourth=(25604, ['Uma', 'Vik', 'Wim', 'Xan', 'Yul', 'Zoe']))
 PROPERTIES = '''online-mode=false
 enforce-secure-profile=false
 level-type=minecraft\\:flat
@@ -68,7 +73,7 @@ class Scene(Lab):
         self.network = self.made('network', 'create'); net = ['--net', f'eth0={self.network}']; disks = [self.made('disk', 'from-image', image) for image in (JAVA, NODE)]
         for disk in disks: vx('disk', 'wait', disk)
         servers = ' '.join(f'(cd /w/{it}; mkfifo in; sleep 86400 > in & exec java -Xms768M -Xmx768M -Xmn96M -jar /server.jar --nogui < in > out 2>&1) &' for it in WORLDS)
-        self.mother = self.made('machine', 'create', disks[0], '--name', 'minecraft', '--cpus', '2', '--memory', '4GiB', *net, '--service', 'amoeba', '--', 'sh', '-c', f'while [ ! -e /start ]; do sleep 0.1; done; {servers} wait')
+        self.mother = self.made('machine', 'create', disks[0], '--name', 'minecraft', '--cpus', '2', '--memory', '6GiB' if COWS else '4GiB', *net, '--service', 'amoeba', '--', 'sh', '-c', f'while [ ! -e /start ]; do sleep 0.1; done; {servers} wait')
         self.outside = self.made('machine', 'create', disks[1], '--name', 'players', '--cpus', '4', '--memory', '4GiB', *net, '--', 'sleep', '86400')
         for m in (self.mother, self.outside): vx('machine', 'wait', m, 'running')
         write(self.mother, f'{FILES}/server.jar'); write(self.outside, f'{FILES}/bots.tgz', 'demo/players.mjs'); inside(self.outside, 'tar', 'xzf', '/bots.tgz', '-C', '/')
@@ -76,7 +81,7 @@ class Scene(Lab):
         for it, (_, names) in WORLDS.items(): self.let_in(it, names)
         self.address = address(self.mother); inside(self.mother, 'touch', '/start')
         for it in WORLDS: self.log(self.mother, it, 'Done (', 180)
-        say(f'two Minecraft {version} in {self.mother}, at {self.address}'); self.rows = {it: None for it in WORLDS}; self.offset = {}
+        say(f'{"four" if COWS else "two"} Minecraft {version} in {self.mother}, at {self.address}'); self.rows = {it: None for it in WORLDS}; self.offset = {}; self.ages = {it: {} for it in WORLDS}
         self.programs = {it: subprocess.Popen(['vx', 'machine', 'exec', self.outside, '--', 'env', 'BOTS=/bots/', 'node', '/players.mjs', self.address, str(port), version, *names], stdout=subprocess.PIPE, text=True) for it, (port, names) in WORLDS.items()}
         for it in WORLDS: threading.Thread(target=self.listen, args=(it,), daemon=True).start()
         t = time.monotonic()
@@ -89,7 +94,11 @@ class Scene(Lab):
         inside(self.mother, 'sh', '-c', f'printf "%s" "$0" > /w/{world}/whitelist.json', json.dumps([one(name) for name in names]))
     def listen(self, it):
         for line in self.programs[it].stdout:
-            if line.startswith('{'): row = json.loads(line); self.offset[it] = min(self.offset.get(it, 1e9), time.time() - row['at'] / 1000); self.rows[it] = row
+            if line.startswith('{'): row = json.loads(line); self.offset[it] = min(self.offset.get(it, 1e9), time.time() - row['at'] / 1000); self.rows[it] = row; self.ages[it].update(row['ages'])
+    def ticks(self, seconds):
+        """Ticks a second of each world over the last so many seconds, by how old it says it is."""
+        since = lambda it: [(at, age) for at, age in sorted(self.ages[it].items()) if at / 1000 + self.offset[it] >= time.time() - seconds]
+        return {it: round((told[-1][1] - told[0][1]) / (told[-1][0] - told[0][0]) * 1000, 1) if len(told := since(it)) > 1 else 0 for it in WORLDS}
     def log(self, m, world, line, wait=0):
         """What a server says of itself, as soon as this is in it."""
         t = time.monotonic()
@@ -111,17 +120,21 @@ with Scene() as lab:
         if lab.log(lab.mother, 'yours', 'Generated structure', 2): break
     lab.order(lab.mother, 'yours', 'forceload remove all')
     lab.order(lab.mother, 'yours', *SCENERY, *(f'tp {name} {place}' for name, place in zip(WORLDS['yours'][1], PLACES))); inside(lab.outside, 'touch', '/go')
+    for _ in range(3 if COWS else 0):
+        for it in WORLDS: lab.order(lab.mother, it, *(f'summon minecraft:cow {26 + nth % 20} -60 {26 + nth // 20 % 20}' for nth in range(COWS // 3)))
+        time.sleep(20)
+    if COWS: time.sleep(40); say(f'{COWS} cows in each world, ticks a second: {lab.ticks(20)}')
     # Who is in stays in.
     lab.let_in('yours', [NAME]); lab.order(lab.mother, 'yours', 'whitelist reload', 'whitelist list')
     listed = re.findall(r'There are (\d+) whitelisted player\(s\): (.*)', lab.log(lab.mother, 'yours', 'whitelisted player(s):', 20) or ''); lab.is_('one name may come in, and no other', listed and listed[-1] == ('1', NAME), listed and listed[-1][0])
     if lab.bad: sys.exit(lab.end())
-    say(amoeba('adopt', lab.mother, '--net', 'eth0', '--pin', str(WORLDS['theirs'][0]), '--group', str(WORLDS['yours'][0])))
+    say(amoeba('adopt', lab.mother, '--net', 'eth0', '--pin', str(WORLDS['theirs'][0]), *(word for it, (port, _) in WORLDS.items() if it != 'theirs' for word in ('--group', str(port)))))
     say(f'the client may come to {lab.address}:{WORLDS["yours"][0]}')
     if not (text := lab.log(lab.mother, 'yours', f'{NAME} joined the game', 900)): sys.exit('nobody came')
     at, port = re.search(rf'{NAME}\[/([0-9.]+):(\d+)\] logged in', text).groups(); lab.came = at, int(port); say('they are there')
     # Whoever builds stands in front of the wall. They begin to walk before the server has put them there, and some were behind it then.
-    lab.order(lab.mother, 'yours', *(f'execute as {name} at @s run tp @s ~ -60 2 180 0' for name in WORLDS['yours'][1][1:4]), f'gamemode spectator {NAME}', *([f'spectate Mira {NAME}'] if VIEW == 'eyes' else [f'tp {NAME} {VIEWS[VIEW]}', 'summon minecraft:item_display {} {} {} {{Tags:["camera"],Rotation:[{}f,{}f],teleport_duration:3}}'.format(*VIEWS[VIEW].split())]))
-    if VIEW != 'eyes': time.sleep(2); lab.order(lab.mother, 'yours', f'spectate @e[tag=camera,limit=1] {NAME}')
+    lab.order(lab.mother, 'yours', *(f'execute as {name} at @s run tp @s ~ -60 2 180 0' for name in WORLDS['yours'][1][1:4]), f'gamemode spectator {NAME}', *([f'spectate Mira {NAME}'] if VIEW in ('eyes', 'four') else [f'tp {NAME} {VIEWS[VIEW]}', 'summon minecraft:item_display {} {} {} {{Tags:["camera"],Rotation:[{}f,{}f],teleport_duration:3}}'.format(*VIEWS[VIEW].split())]))
+    if VIEW not in ('eyes', 'four'): time.sleep(2); lab.order(lab.mother, 'yours', f'spectate @e[tag=camera,limit=1] {NAME}')
     ears = subprocess.Popen(['sudo', 'python3', __file__, 'heard', WAY], stdout=subprocess.PIPE, text=True); hears = [None]; threading.Thread(target=lambda: [hears.__setitem__(0, json.loads(line)) for line in ears.stdout], daemon=True).start()
     taps, over, out = {lab.owner(): 1}, threading.Event(), open(OUT, 'w')
     def panel():
@@ -140,6 +153,7 @@ with Scene() as lab:
         lab.is_('the client is still in it', f'{NAME} left the game' not in lab.log(lab.mother, 'yours', 'Done (')); say('this ends when the client leaves'); t = time.monotonic()
         while f'{NAME} left the game' not in lab.log(lab.mother, 'yours', 'Done (') and time.monotonic() - t < 900: time.sleep(1)
         over.set(); showing.join(); sh('sudo', 'pkill', '-f', 'minecraft.py heard', check=False); sys.exit(lab.end())
+    before = lab.ticks(20)
     for _ in range(8):  # On a slow disk a division is given up before anybody has to wait. Then it is asked for again.
         began = time.time(); d = amoeba('divide', lab.mother, check=False)
         if not isinstance(d, str): break
@@ -147,15 +161,16 @@ with Scene() as lab:
     else: sys.exit('the disk stays slow')
     print(json.dumps({'at': began, 'said': 'divide'}), file=out, flush=True); print(json.dumps({'at': time.time(), 'said': 'divided', 'steps': d['steps'], 'gate': d['gate_shut_ms']}), file=out, flush=True)
     say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}')
-    lab.is_('the world with the client went, and no stray is left', d['moved'] == len(WORLDS['yours'][1]) + 1 and d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
+    lab.is_('the world with the client went, and no stray is left', d['moved'] == len(WORLDS['yours'][1]) + 1 + (len(WORLDS['fourth'][1]) if COWS else 0) and d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
     left = lambda: f'{NAME} left the game' in (lab.log(d['daughter'], 'yours', 'Done (') or '')
-    for _ in range(66):
+    for _ in range(AFTER):
         time.sleep(1)
         if left(): break
-    lab.is_('a minute later the client is still in it', not left()); lab.is_('its connection is the daughter\'s', taps.get(lab.owner()) == 2)
+    if COWS: say(f'ticks a second, in the 20 s before the order: {before}, and {AFTER - 20} to {AFTER} s after the division: {lab.ticks(20)}')
+    lab.is_(f'{"three minutes" if COWS else "a minute"} later the client is still in it', not left()); lab.is_('its connection is the daughter\'s', taps.get(lab.owner()) == 2)
     lab.is_('nobody was cut off', all(row['there'] == len(WORLDS[it][1]) and not row['ended'] for it, row in lab.rows.items()), {it: [row['there'], row['ended']] for it, row in lab.rows.items()})
     say(f"the longest the client was sent nothing: {hears[0]['longest']:.2f} s"); say('this ends when the client leaves'); t = time.monotonic()
     while not left() and time.monotonic() - t < 900: time.sleep(1)
     over.set(); showing.join(); sh('sudo', 'pkill', '-f', 'minecraft.py heard', check=False)
-    names = [NAME, *WORLDS['yours'][1], *WORLDS['theirs'][1]]; seen = {who for m in lab.members() for it in WORLDS for who in re.findall(r'(\w+) ?[\[(]/[0-9.]+:\d+[\])]', lab.log(m, it, 'Done (') or '')}; lab.is_('nobody else has tried to come in', seen == set(names), sorted(seen - set(names))); code = lab.end()
+    names = [NAME, *(name for _, there in WORLDS.values() for name in there)]; seen = {who for m in lab.members() for it in WORLDS for who in re.findall(r'(\w+) ?[\[(]/[0-9.]+:\d+[\])]', lab.log(m, it, 'Done (') or '')}; lab.is_('nobody else has tried to come in', seen == set(names), sorted(seen - set(names))); code = lab.end()
 sys.exit(code)
