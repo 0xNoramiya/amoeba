@@ -138,11 +138,16 @@ with Scene() as lab:
         lab.is_('the client is still in it', f'{NAME} left the game' not in lab.log(lab.mother, 'yours', 'Done (')); say('this ends when the client leaves'); t = time.monotonic()
         while f'{NAME} left the game' not in lab.log(lab.mother, 'yours', 'Done (') and time.monotonic() - t < 900: time.sleep(1)
         over.set(); showing.join(); sh('sudo', 'pkill', '-f', 'minecraft.py heard', check=False); sys.exit(lab.end())
-    began = time.time(); print(json.dumps({'at': began, 'said': 'divide'}), file=out, flush=True); d = amoeba('divide', lab.mother); print(json.dumps({'at': time.time(), 'said': 'divided', 'steps': d['steps'], 'gate': d['gate_shut_ms']}), file=out, flush=True)
+    for _ in range(8):  # On a slow disk a division is given up before anybody has to wait. Then it is asked for again.
+        began = time.time(); d = amoeba('divide', lab.mother, check=False)
+        if not isinstance(d, str): break
+        print(json.dumps({'at': began, 'said': 'given up', 'until': time.time(), 'why': d}), file=out, flush=True); say(d); time.sleep(20)
+    else: sys.exit('the disk stays slow')
+    print(json.dumps({'at': began, 'said': 'divide'}), file=out, flush=True); print(json.dumps({'at': time.time(), 'said': 'divided', 'steps': d['steps'], 'gate': d['gate_shut_ms']}), file=out, flush=True)
     say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}')
     lab.is_('the world with the client went, and no stray is left', d['moved'] == len(WORLDS['yours'][1]) + 1 and d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
     left = lambda: f'{NAME} left the game' in (lab.log(d['daughter'], 'yours', 'Done (') or '')
-    for _ in range(60):
+    for _ in range(66):
         time.sleep(1)
         if left(): break
     lab.is_('a minute later the client is still in it', not left()); lab.is_('its connection is the daughter\'s', taps.get(lab.owner()) == 2)
