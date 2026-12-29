@@ -129,8 +129,7 @@ if what == 'gone':
         d = amoeba('divide', lab.mother)['daughter']; lab.is_("a slot of somebody else's stays", lab.sql(lab.mother, "select count(*) from pg_replication_slots where slot_name = 'somebody_elses'") == '1'); lab.sql(lab.mother, "select pg_drop_replication_slot('somebody_elses')"); lab.is_('she follows', lab.followed(d) == '' and len(lab.slots()) == 1, lab.slots()); lab.gone(d); lab.no_slots('killed: no slot is left')
         d = amoeba('divide', lab.mother)['daughter']; why = str(amoeba('divide', d, check=False)); lab.is_('she who follows does not divide', 'before a division failed' in why and lab.followed(d) == '', why); amoeba('retire', d); lab.no_slots('retired: no slot is left')
         it = at_the_gate(lab.mother)
-        while not made(): pass
-        lab.gone(made()[0]); why = it.communicate()[0].strip(); lab.no_slots('called off: no slot is left'); writes_on('and the writers go on'); lab.is_('it was called off', 'called off' in why, why)
+        lab.gone(until_made(it, made)[0]); why = it.communicate()[0].strip(); lab.no_slots('called off: no slot is left'); writes_on('and the writers go on'); lab.is_('it was called off', 'called off' in why, why)
         it = at_the_gate(lab.mother); killed(lab); it.communicate(); time.sleep(3); more = lab.members()[1:]
         if more: lab.is_('the daemon died, and there is a daughter: she follows', lab.followed(more[0]) == '' and len(lab.slots()) == 1, lab.slots()); amoeba('retire', more[0])
         lab.no_slots('the daemon died: no slot is left'); writes_on('and the writers go on')
