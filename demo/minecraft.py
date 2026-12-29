@@ -3,12 +3,14 @@
 """Minecraft for the video: one unmodified server a real client from outside is in, beside another, in one machine that divides.
 In the client's world are programs too, who walk and build, and the client looks through the eyes of one of them.
   I_ACCEPT_THE_MINECRAFT_EULA=yes bash e2e/minecraft.sh      once
-  . ~/virtax-one/env; bash deploy/install.sh; python3 demo/minecraft.py NAME WAY OUT [SECONDS]
+  . ~/virtax-one/env; bash deploy/install.sh; python3 demo/minecraft.py NAME WAY OUT [SECONDS [VIEW]]
     NAME      the client's player. The programs have no accounts, so the servers ask nobody who they are
     WAY       the net device on this server behind which the client is: the end of a tunnel that only their computer has the key
               to. The world is at no public port. What comes from there has to be led to the address and port this says
     OUT       what the panel beside the game is made from: a line of JSON ten times a second
     SECONDS   from when they are there until the machine divides (45)
+    VIEW      eyes: what one of the programs sees, who watches the others build. above: all of it from above. builder: one of them from
+              near. flights: no division, and three flights over the village. Not eyes: the client looks out of an invisible thing (eyes)
 Nobody is let into the world but NAME: the programs come in first, and are then taken off the list. It ends when NAME leaves."""
 import hashlib, socket, struct, sys, uuid
 sys.path.insert(0, __file__.rsplit('/', 2)[0] + '/e2e' if '/' in __file__ else '../e2e')
@@ -16,7 +18,7 @@ sys.path.insert(0, __file__.rsplit('/', 2)[0] + '/e2e' if '/' in __file__ else '
 def heard(way):
     """As root: says ten times a second when something new last went to the client, and the longest there was nothing."""
     import json, time
-    card = socket.socket(socket.AF_PACKET, socket.SOCK_DGRAM, socket.htons(3)); card.bind((way, 3)); card.settimeout(0.05); last, longest, told, end = None, 0, 0, None
+    card = socket.socket(socket.AF_PACKET, socket.SOCK_DGRAM, socket.htons(3)); card.bind((way, 3)); card.settimeout(0.05); last, longest, told, end, gaps = None, 0, 0, None, []
     while True:
         try: packet, (_, _, kind, *_) = card.recvfrom(65536)
         except TimeoutError: kind = None
@@ -26,13 +28,15 @@ def heard(way):
             # What is sent once more is nothing new.
             if length > 0 and (end is None or 0 < (number - end) & 0xffffffff < 1 << 31):
                 if last: longest = max(longest, now - last)
+                if last and now - last > 0.25: gaps = [*gaps[-19:], [last, now]]
                 last, end = now, number
-        if last and now - told >= 0.1: told = now; print(json.dumps({'at': now, 'last': last, 'longest': max(longest, now - last)}), flush=True)
+        if last and now - told >= 0.1: told = now; print(json.dumps({'at': now, 'last': last, 'longest': max(longest, now - last), 'gaps': gaps}), flush=True)
 if sys.argv[1:2] == ['heard']: heard(sys.argv[2])
 
 from lab import *
-NAME, WAY, OUT = sys.argv[1:4]; SECONDS = int((sys.argv[4:] + ['45'])[0]); FILES = os.path.expanduser('~/minecraft'); JAVA = 'public.ecr.aws/docker/library/eclipse-temurin:25-jre'
+NAME, WAY, OUT = sys.argv[1:4]; SECONDS, VIEW = (sys.argv[4:] + ['45', 'eyes'][len(sys.argv[4:]):]); SECONDS = int(SECONDS); FILES = os.path.expanduser('~/minecraft'); JAVA = 'public.ecr.aws/docker/library/eclipse-temurin:25-jre'
 if not re.fullmatch(r'\w{3,16}', NAME): sys.exit('NAME has to be a name for a player')
+if VIEW not in ('eyes', 'above', 'builder', 'flights'): sys.exit(f'no such view: {VIEW}')
 WORLDS = {'yours': (25601, ['Mira', 'Ada', 'Ben', 'Cleo', 'Dan', 'Eva', 'Finn', 'Gus']), 'theirs': (25602, ['Hana', 'Ivo', 'Jun', 'Kai', 'Lea', 'Max'])}
 PROPERTIES = '''online-mode=false
 enforce-secure-profile=false
@@ -40,16 +44,23 @@ level-type=minecraft\\:flat
 level-seed=5712882209005737305
 gamemode=creative
 difficulty=peaceful
-view-distance=7
+view-distance=FAR
 simulation-distance=5
 spawn-protection=0
 max-players=20
 white-list=true
-'''
-SCENERY = ['gamerule advance_time false', 'gamerule advance_weather false', 'gamerule spawn_mobs false', 'time set 3500', 'weather clear',
-           'fill -11 -60 13 11 -58 16 minecraft:spruce_planks', 'fill -13 -61 -1 13 -61 1 minecraft:smooth_stone', 'fill -13 -61 2 13 -61 11 minecraft:dirt_path']
+'''.replace('FAR', '10' if VIEW == 'flights' else '7')
+SCENERY = ['gamerule advance_time false', 'gamerule advance_weather false', 'gamerule spawn_mobs false', 'gamerule locator_bar false', 'time set 3500', 'weather clear',
+           'fill -11 -60 13 11 -58 16 minecraft:spruce_planks', 'fill -13 -61 -1 13 -61 1 minecraft:smooth_stone', 'fill -13 -61 2 13 -61 11 minecraft:dirt_path',
+           # She whose eyes these are walks between two low walls that nobody sees, at the edge, so that she does not look at her own floor.
+           'fill -11 -57 12 11 -57 12 minecraft:barrier', 'fill -11 -57 14 11 -57 14 minecraft:barrier']
 VILLAGE = 'place structure minecraft:village_plains 8 -60 -42'
-PLACES = ['0 -57 14 180 0', '-8 -60 2 180 0', '0 -60 2 180 0', '8 -60 2 180 0', '-6 -60 7', '-2 -60 8', '3 -60 7', '6 -60 9']
+PLACES = ['0 -57 13.5 180 0', '-8 -60 2 180 0', '0 -60 2 180 0', '8 -60 2 180 0', '-6 -60 7', '-2 -60 8', '3 -60 7', '6 -60 9']
+
+# Where the invisible thing is, and how it moves in each tick of a flight.
+VIEWS = {'above': '0 -40 22 180 42', 'builder': '3.2 -58.4 4.2 165 4', 'flights': '50 -52 -34 112 12'}
+FLIGHTS = {'glide': ('50 -52 -34 112 12', '~-0.17 ~ ~-0.035 ~ ~'), 'round': ('27 -38 -18.6 150 23', '^0.22 ^ ^ ~0.30 ~'), 'rise': ('9 -57.5 -30 180 0', '~ ~0.09 ~-0.06 ~ ~0.11')}
+PACK = '{"pack":{"description":"the camera","min_format":[101,1],"max_format":[101,1]}}'
 
 class Scene(Lab):
     def __init__(self):
@@ -107,7 +118,8 @@ with Scene() as lab:
     say(amoeba('adopt', lab.mother, '--net', 'eth0', '--pin', str(WORLDS['theirs'][0]), '--group', str(WORLDS['yours'][0])))
     say(f'the client may come to {lab.address}:{WORLDS["yours"][0]}')
     if not (text := lab.log(lab.mother, 'yours', f'{NAME} joined the game', 900)): sys.exit('nobody came')
-    at, port = re.search(rf'{NAME}\[/([0-9.]+):(\d+)\] logged in', text).groups(); lab.came = at, int(port); say('they are there'); lab.order(lab.mother, 'yours', f'gamemode spectator {NAME}', f'spectate Mira {NAME}')
+    at, port = re.search(rf'{NAME}\[/([0-9.]+):(\d+)\] logged in', text).groups(); lab.came = at, int(port); say('they are there'); lab.order(lab.mother, 'yours', f'gamemode spectator {NAME}', *([f'spectate Mira {NAME}'] if VIEW == 'eyes' else [f'tp {NAME} {VIEWS[VIEW]}', 'summon minecraft:item_display {} {} {} {{Tags:["camera"],Rotation:[{}f,{}f],teleport_duration:3}}'.format(*VIEWS[VIEW].split())]))
+    if VIEW != 'eyes': time.sleep(2); lab.order(lab.mother, 'yours', f'spectate @e[tag=camera,limit=1] {NAME}')
     ears = subprocess.Popen(['sudo', 'python3', __file__, 'heard', WAY], stdout=subprocess.PIPE, text=True); hears = [None]; threading.Thread(target=lambda: [hears.__setitem__(0, json.loads(line)) for line in ears.stdout], daemon=True).start()
     taps, over, out = {lab.owner(): 1}, threading.Event(), open(OUT, 'w')
     def panel():
@@ -116,6 +128,16 @@ with Scene() as lab:
             if tap: taps.setdefault(tap, len(taps) + 1)
             print(json.dumps({'at': time.time(), 'machine': taps.get(tap), 'heard': hears[0], 'there': row['there'], 'ended': row['ended'], 'ages': [[at / 1000 + lab.offset['yours'], age] for at, age in row['ages']]}), file=out, flush=True)
     showing = threading.Thread(target=panel, daemon=True); showing.start(); time.sleep(SECONDS)
+    if VIEW == 'flights':
+        def told(what): print(json.dumps({'at': time.time(), 'said': what}), file=out, flush=True); say(what)
+        folder = '/w/yours/world/datapacks/film'; inside(lab.mother, 'sh', '-c', f'mkdir -p {folder}/data/film/function; printf %s "$0" > {folder}/pack.mcmeta', PACK)
+        for it, (_, moves) in FLIGHTS.items(): inside(lab.mother, 'sh', '-c', f'printf "%s" "$0" > {folder}/data/film/function/{it}.mcfunction', f'execute as @e[tag=camera] at @s run tp @s {moves}\nschedule function film:{it} 1t\n')
+        lab.order(lab.mother, 'yours', 'reload'); time.sleep(3)
+        for it, (begins, _) in FLIGHTS.items():
+            lab.order(lab.mother, 'yours', f'tp @e[tag=camera] {begins}'); time.sleep(6); told(f'{it} begins'); lab.order(lab.mother, 'yours', f'function film:{it}'); time.sleep(16); lab.order(lab.mother, 'yours', f'schedule clear film:{it}'); told(f'{it} ends'); time.sleep(5)
+        lab.is_('the client is still in it', f'{NAME} left the game' not in lab.log(lab.mother, 'yours', 'Done (')); say('this ends when the client leaves'); t = time.monotonic()
+        while f'{NAME} left the game' not in lab.log(lab.mother, 'yours', 'Done (') and time.monotonic() - t < 900: time.sleep(1)
+        over.set(); showing.join(); sh('sudo', 'pkill', '-f', 'minecraft.py heard', check=False); sys.exit(lab.end())
     began = time.time(); print(json.dumps({'at': began, 'said': 'divide'}), file=out, flush=True); d = amoeba('divide', lab.mother); print(json.dumps({'at': time.time(), 'said': 'divided', 'steps': d['steps'], 'gate': d['gate_shut_ms']}), file=out, flush=True)
     say('ms:', ', '.join(f'{k} {v:.0f}' for k, v in d['steps']), f'| gate shut {d["gate_shut_ms"]:.0f}')
     lab.is_('the world with the client went, and no stray is left', d['moved'] == len(WORLDS['yours'][1]) + 1 and d['strays_left'] == 0 and not d['remarks'], {k: d[k] for k in ('moved', 'stayed', 'strays_left', 'remarks')})
