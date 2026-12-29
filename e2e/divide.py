@@ -28,18 +28,22 @@ class Stalled:
 
 class Disk:
     """A file system of its own below /var/lib/amoeba, so that it can stand still and the server's own does not. All of
-    it where the daemon sees it: a shell by ssh may have mounts of its own, and does on boxd."""
+    it where the daemon sees it: a shell by ssh may have mounts of its own, and does on boxd. What was recorded of isolated
+    daughters stays below it: that is kept until its owner removes it, and may be more than fits."""
     AT = '/var/lib/amoeba'
     def __enter__(self):
-        self.over(f'truncate -s 128M /run/frozen.img; mkfs.ext4 -q /run/frozen.img; mkdir /run/frozen; mount -o loop /run/frozen.img /run/frozen; cp -a {self.AT}/. /run/frozen/; umount /run/frozen; mount -o loop /run/frozen.img {self.AT}')
+        try: self.over(f'truncate -s 128M /run/frozen.img; mkfs.ext4 -q /run/frozen.img; mkdir /run/frozen; mount -o loop /run/frozen.img /run/frozen; chmod --reference={self.AT} /run/frozen; find {self.AT} -mindepth 1 -maxdepth 1 ! -name recorded -exec cp -a -t /run/frozen/ {{}} +; umount /run/frozen; mount -o loop /run/frozen.img {self.AT}')
+        except BaseException: self.there('umount /run/frozen 2> /dev/null || true; rm -rf /run/frozen /run/frozen.img'); raise
         sh('sudo', 'nsenter', '-t', daemon(), '-m', 'mountpoint', '-q', self.AT); return self
     def __exit__(self, *_):
         self.there(f'fsfreeze -u {self.AT} 2> /dev/null || true')
         self.over(f'cp -a {self.AT}/. /run/frozen/; umount {self.AT}; cp -a /run/frozen/. {self.AT}/; rm -r {self.AT}/lost+found; rm -r /run/frozen /run/frozen.img')
     def there(self, how): sh('sudo', 'nsenter', '-t', '1', '-m', 'sh', '-ec', how)
     def over(self, how):
-        """The daemon stops for it. Connections go on."""
-        sh('sudo', 'systemctl', 'stop', 'amoeba'); self.there(how); sh('sudo', 'systemctl', 'start', 'amoeba')
+        """The daemon stops for it, and is there again whatever comes of it. Connections go on."""
+        sh('sudo', 'systemctl', 'stop', 'amoeba')
+        try: self.there(how)
+        finally: sh('sudo', 'systemctl', 'start', 'amoeba')
         while 'no daemon' in str(amoeba('family', check=False)): time.sleep(0.05)
     def frozen(self, seconds):
         self.there(f'fsfreeze -f {self.AT}'); self.until = time.monotonic() + seconds
