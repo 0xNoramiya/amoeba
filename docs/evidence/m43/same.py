@@ -1,17 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
 """Whether two commits have the same programs, however they are written down.
 
-    python3 docs/evidence/m43/same.py BEFORE AFTER [--docstrings]
+    python3 docs/evidence/m43/same.py BEFORE AFTER [--docstrings] [PATH...]
 
-Of each file that both have, and whose text differs:
+AFTER may be `.`, for the files as they are now. Of each file that both have, and whose text differs:
   Python       the syntax tree is the same, but for the space in docstrings. With --docstrings, but for docstrings
   C            compiled from the same path without debug information, every section of the object is the same: by gcc for the
                processor, and by clang for BPF
   JavaScript   minified by esbuild, both are the same, and so are style sheets
   HTML         tags, attributes, scripts and styles are the same, and the words but for the space between them
   shell        the syntax tree of shfmt is the same, but for where things stand
-  Rust         the tokens are the same. Comments are none, but those that begin with /// or //! are words of the program (clap
-               prints them), and are counted
+  Rust         the tokens are the same. Comments are none. Some of those that begin with /// are printed by --help
 It needs gcc, clang, uvx and npx.
 """
 
@@ -25,9 +24,10 @@ import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
-BEFORE, AFTER = [it for it in sys.argv[1:] if not it.startswith('--')]
+BEFORE, AFTER, *ONLY = [it for it in sys.argv[1:] if not it.startswith('--')]
 DOCSTRINGS = '--docstrings' in sys.argv
-HERE = tempfile.mkdtemp()
+KEPT = tempfile.TemporaryDirectory()
+HERE = KEPT.name
 ESBUILD = 'esbuild@0.27.2'
 
 
@@ -39,9 +39,13 @@ def run(*command, **more):
 
 
 def tree(commit):
-    at = f'{HERE}/{commit}'
+    at = f'{HERE}/after' if commit == '.' else f'{HERE}/{commit}'
     os.makedirs(at)
-    subprocess.run(['tar', '-x', '-C', at], input=run('git', 'archive', commit), check=True)
+    if commit == '.':
+        packed = run('tar', '-c', '--null', '-T', '-', input=run('git', 'ls-files', '-z'))
+    else:
+        packed = run('git', 'archive', commit)
+    subprocess.run(['tar', '-x', '-C', at], input=packed, check=True)
     return at
 
 
@@ -141,7 +145,9 @@ def rust(at, path):
 KINDS = {'py': python, 'c': c, 'js': javascript, 'mjs': javascript, 'css': javascript, 'ts': javascript}
 KINDS |= {'html': page, 'sh': shell, 'rs': rust}
 before, after = tree(BEFORE), tree(AFTER)
-both = [run('git', 'ls-tree', '-r', '--name-only', it).decode().splitlines() for it in (BEFORE, AFTER)]
+both = [
+    run('git', 'ls-tree', '-r', '--name-only', it.replace('.', 'HEAD')).decode().splitlines() for it in (BEFORE, AFTER)
+]
 headers = [it for it in both[0] if it.endswith('.h') and it in both[1]]
 changed_header = any(open(f'{before}/{it}').read() != open(f'{after}/{it}').read() for it in headers)
 counted, differ = {}, 0
@@ -149,7 +155,7 @@ counted, differ = {}, 0
 
 def looked_at(path):
     kind = path.rsplit('.', 1)[-1]
-    if kind not in KINDS or path.startswith('docs/evidence/'):
+    if kind not in KINDS or path.startswith('docs/evidence/') or (ONLY and path not in ONLY):
         return False
     return open(f'{before}/{path}').read() != open(f'{after}/{path}').read() or (kind == 'c' and changed_header)
 
@@ -168,7 +174,6 @@ for path, it in zip(paths, answers):
     if not it:
         differ += 1
         print('DIFFERS', path)
-subprocess.run(['rm', '-rf', HERE], check=True)
 print(f'{BEFORE} and {AFTER}')
 for kind, (same, other) in sorted(counted.items()):
     print(f'  {kind:<4} {same + other:>3} files with another text, {same} of them the same program, {other} not')
