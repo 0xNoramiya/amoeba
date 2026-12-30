@@ -543,16 +543,40 @@ impl Daemon {
         }
         for member in family.members.iter().filter(|member| !away.contains(&member.tap)) {
             if !there(member) {
-                let but = if family.stateful { " and what was changed in her since her division" } else { "" };
+                if let Err(error) = self.reset_copies_of(family, member).await {
+                    unclear = Err(error.context(format!("{} is gone, and her callers wait", member.machine)));
+                    continue;
+                }
+                let but = if family.stateful {
+                    " and what was only in her memory. Her disks stay until you remove her machine"
+                } else {
+                    ""
+                };
                 println!("{} is gone, and with her the connections she had{but}", member.machine);
                 self.programs().dismiss(member.tap)?;
-                self.change(family.id(), |family| family.take_out(&member.machine))?;
+                self.change(family.id(), |family| family.lose(&member.machine))?;
+                self.sweep_later(family.id());
             } else if !self.programs().is_member(member.tap) {
                 println!("{} is a member again", member.machine);
                 self.bring_in(family, member)?;
             }
         }
         unclear
+    }
+
+    /// Removes what a dead daughter leaves, once nothing else is done to the family. Callers do not wait for it.
+    fn sweep_later(self: &Arc<Self>, id: &str) {
+        let (daemon, id) = (self.clone(), id.to_owned());
+        tokio::spawn(async move {
+            let Ok(turn) = daemon.turn_of(&id) else { return };
+            let _turn = turn.lock().await;
+            let Ok(family) = daemon.family_of(&id) else { return };
+            match daemon.cluster.sweep(&id, &family.kept()).await {
+                Ok(removed) if removed.is_empty() => {}
+                Ok(removed) => println!("removed what she left: {removed:?}"),
+                Err(error) => println!("what she left stays until the next division: {error:#}"),
+            }
+        });
     }
 
     /// Whether a member without a tap only hibernates, or did and has just been woken. Its callers wait meanwhile:
@@ -716,7 +740,7 @@ impl Daemon {
         }
         let done = finishing.join_all().await;
         // Last: strays matter to callers, a surplus machine does not.
-        let removed = self.cluster.sweep(id, &family.machines()).await?;
+        let removed = self.cluster.sweep(id, &family.kept()).await?;
         if !removed.is_empty() {
             println!("left behind and removed: {removed:?}");
         }
@@ -803,6 +827,8 @@ impl Daemon {
         if let Some(asks) = &asks {
             self.cluster.cookies(machine, &asks.ports, false).await.context("having her answer with SYN cookies")?;
         }
+        // Nothing is recorded of a family from before the server has booted.
+        let left = if stateful { self.cluster.labelled(machine).await? } else { BTreeSet::new() };
         let family = Family {
             address,
             net,
@@ -813,6 +839,7 @@ impl Daemon {
             watch: None,
             divisions: 0,
             gone: vec![],
+            left,
             stateful,
             written_within,
         };

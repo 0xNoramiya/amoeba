@@ -71,6 +71,10 @@ pub struct Family {
     /// Daughters that are gone and whose mothers have not been told.
     #[serde(default)]
     pub gone: Vec<Member>,
+    /// Machines of daughters that died in a stateful family. Their disks may hold the only copy of something, so only
+    /// the owner removes them.
+    #[serde(default)]
+    pub left: BTreeSet<String>,
     /// The members keep state that must not be lost. What a daughter's groups changed since its division exists only in
     /// the daughter. So it is removed only by an order with --lose-state, and no group is forgotten to make room.
     #[serde(default)]
@@ -117,6 +121,18 @@ impl Family {
     }
     pub fn machines(&self) -> BTreeSet<String> {
         self.members.iter().map(|member| member.machine.clone()).collect()
+    }
+    /// The machines with the family's label that did not remain from a division that was never finished.
+    pub fn kept(&self) -> BTreeSet<String> {
+        &self.machines() | &self.left
+    }
+
+    /// Takes out a daughter that died.
+    pub fn lose(&mut self, machine: &str) {
+        if self.stateful {
+            self.left.insert(machine.to_owned());
+        }
+        self.take_out(machine);
     }
 
     /// Takes out a daughter that is gone. Its groups have no callers left: the next newcomer finds them at the first
@@ -274,6 +290,7 @@ pub mod tests {
             watch: None,
             divisions: 1,
             gone: vec![],
+            left: BTreeSet::new(),
             stateful: false,
             written_within: 10,
         }
@@ -358,6 +375,7 @@ pub mod tests {
         text.as_object_mut().unwrap().remove("asks");
         text.as_object_mut().unwrap().remove("divisions");
         text.as_object_mut().unwrap().remove("gone");
+        text.as_object_mut().unwrap().remove("left");
         text.as_object_mut().unwrap().remove("stateful");
         text.as_object_mut().unwrap().remove("written_within");
         text["members"][0].as_object_mut().unwrap().remove("division");
@@ -378,6 +396,18 @@ pub mod tests {
         assert_eq!(family.mother_of(&family.gone[1]), "mch_c");
         family.take_out("mch_x");
         assert_eq!(family.gone.len(), 2);
+    }
+
+    #[test]
+    fn who_died_with_something_that_has_to_last_is_not_swept_away() {
+        let (mut plain, mut stateful) = (family(), Family { stateful: true, ..family() });
+        plain.lose("mch_b");
+        stateful.lose("mch_b");
+        assert_eq!(plain.kept(), ["mch_a".into()].into());
+        assert_eq!((stateful.machines(), stateful.kept().len()), (["mch_a".into()].into(), 2));
+        let mut retired = Family { stateful: true, ..family() };
+        retired.take_out("mch_b");
+        assert_eq!(retired.kept(), ["mch_a".into()].into());
     }
 
     #[test]

@@ -89,6 +89,12 @@ def tap_at(address):
     return int.from_bytes([int(x, 16) for x in it['value'][16:20]], 'little')
 
 
+def vmms():
+    """The machines' processes, by the names of their taps."""
+    look = 'for p in $(pgrep -x virtax-vmm); do cat /proc/$p/fdinfo/* 2> /dev/null | sed -n "s/^iff:\\s*/$p /p"; done'
+    return {tap: pid for pid, tap in (l.split() for l in sh('sudo', 'sh', '-c', look).splitlines())}
+
+
 def slowed(tap, ms):
     """Delays every packet to the machine behind this tap by `ms`, until the machine is removed."""
     return disturbed('late', tap, ms)

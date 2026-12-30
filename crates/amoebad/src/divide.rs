@@ -170,6 +170,12 @@ async fn tapped(address: Ipv4Addr) -> u32 {
     }
 }
 
+/// Until its first caller has moved, a daughter that has died costs nobody anything.
+fn lives(daughter: &Member) -> Result<()> {
+    ensure!(name_of(daughter.tap).is_some(), "the daughter died before the gate opened to her");
+    Ok(())
+}
+
 /// How many packets the machine behind a tap has sent.
 fn said_by(tap: u32) -> Result<u64> {
     let name = name_of(tap).context("her tap is gone")?;
@@ -308,7 +314,7 @@ impl Daemon {
 
         let mut steps = Steps(Instant::now(), Vec::new());
         // What an earlier division left behind when it was called off.
-        self.cluster.sweep(family.id(), &family.machines()).await?;
+        self.cluster.sweep(family.id(), &family.kept()).await?;
         let machine = self.cluster.machine(&mother.machine).await?;
         let nets = machine.shape.nets().count();
         ensure!(!who.is_one() || nets == 1, "{} has {nets} nets, and we watch only the family's", mother.machine);
@@ -405,7 +411,10 @@ impl Daemon {
                 Ok(born)
             };
             let admitted = match tokio::time::timeout(patience, birth).await {
-                Ok(Ok(born)) => self.admit(&family, &born, &going, &asked).map(|()| born),
+                Ok(Ok(born)) => {
+                    let admitted = self.admit(&family, &born, &going, &asked).and_then(|()| lives(&born.member));
+                    admitted.map(|()| born)
+                }
                 Ok(Err(error)) => Err(error),
                 Err(_) => Err(anyhow::anyhow!("not ready after {patience:?}")),
             };
@@ -503,6 +512,10 @@ impl Daemon {
         match left {
             Ok((rounds, left)) => (division.rounds, division.strays_left) = (rounds, left),
             Err(error) => division.remarks.push(format!("reaping: {error:#}")),
+        }
+        if lives(&born.member).is_err() {
+            let she = format!("{} died before the division was over, and her callers are cut off", division.daughter);
+            division.remarks.insert(0, she);
         }
         division.steps = steps.1;
         println!(
@@ -780,7 +793,7 @@ impl Daemon {
             println!("  newcomers of her groups wait for the next look: {error:#}");
         }
         let _ = self.cluster.release(&mother.machine).await;
-        match self.cluster.sweep(family.id(), &known).await {
+        match self.cluster.sweep(family.id(), &family.kept()).await {
             Ok(removed) => {
                 println!("  removed {removed:?}");
                 // Only now that the daughter no longer runs.
@@ -863,11 +876,38 @@ impl Daemon {
     /// Makes every stray of these members send a packet, and resets it, in rounds until none is left. Returns the
     /// rounds and how many strays are left.
     pub async fn reap(&self, family: &Family, of: &[(&Member, &BTreeSet<Ipv4Addr>)]) -> Result<(u32, usize)> {
+        self.reset(of, |tap, borrowed, socket, owner| family.is_stray(tap, socket, owner, borrowed)).await
+    }
+
+    /// Resets the copies that the first machine still has of a dead daughter's connections. They are left if the daemon
+    /// died too before the division was over. Once these connections have no owner they are the first machine's, and it
+    /// would go on with them from where they were at the division.
+    pub async fn reset_copies_of(&self, family: &Family, dead: &Member) -> Result<()> {
+        let first = family.first();
+        if family.last_born() != Some(dead) || dead.mother.as_ref() != Some(&first.machine) {
+            return Ok(());
+        }
+        let hers = |_, (): &(), socket: &Socket, owner: Option<Owner>| {
+            socket.here == family.address && owner.is_some_and(|owner| owner.member == dead.tap)
+        };
+        let (rounds, left) = self.reset(&[(first, ())], hers).await?;
+        if rounds > 0 {
+            println!("{} still had copies of what {} had: {left} left", first.machine, dead.machine);
+        }
+        Ok(())
+    }
+
+    /// Resets the sockets of these members that `is` says, given the member's tap and what stands beside the member.
+    async fn reset<T>(
+        &self,
+        of: &[(&Member, T)],
+        is: impl Fn(u32, &T, &Socket, Option<Owner>) -> bool,
+    ) -> Result<(u32, usize)> {
         let mut left = 0;
         for round in 0..=ROUNDS {
             left = 0;
             let mut failed = None;
-            for (member, borrowed) in of {
+            for (member, beside) in of {
                 let sockets = match self.cluster.sockets(&member.machine).await {
                     Ok(sockets) => sockets,
                     // The member may be gone. The strays of the others are reset all the same.
@@ -879,7 +919,7 @@ impl Daemon {
                 let programs = self.programs();
                 for socket in sockets {
                     let flow = Flow::from(socket);
-                    if family.is_stray(member.tap, &socket, programs.owner(&flow), borrowed) {
+                    if is(member.tap, beside, &socket, programs.owner(&flow)) {
                         left += 1;
                         self.wire.provoke(member.tap, programs::hardware(member.address), &flow, round)?;
                     }
@@ -966,6 +1006,7 @@ mod tests {
             watch: None,
             divisions: 0,
             gone: vec![],
+            left: BTreeSet::new(),
             stateful: false,
             written_within: 10,
         }

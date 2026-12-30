@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Kills the daemon, the command or the daughter at every step of a division, on real virtax, while callers check every
-answer. Each connection must end up with exactly one half, or be reported as lost.
+"""Kills the daemon, the command, the daughter, or the daughter and the daemon together at every step of a division, on
+real virtax, while callers check every answer. Each connection must end up with exactly one half, or be reported as
+lost.
 . ~/virtax.env; bash rig/images.sh; bash deploy/install.sh
 python3 e2e/deaths.py WHOM [FIRST [EVERY [ROUNDS]]]
 daemon    the daemon dies, and systemd starts it again. Nobody may be lost
 command   whoever ordered the division dies. The daemon finishes it all the same, and nobody may be lost
 daughter  the daughter's VMM dies. Only callers that had moved to her or were just moving may be lost, and they have to
-          be told. Before she is recorded as a member nobody may be lost
+          be told. Before the gate begins to open to her nobody may be lost
+both      the daughter's VMM dies, and the daemon right after it. The same holds
 
 What a death leaves behind depends only on what the daemon had done by then to the kernel, to virtax and to its files.
 So rig/nth holds the daemon as it is about to do the FIRST such thing since the order, somebody is killed, and all is
@@ -22,7 +24,7 @@ FIRST, EVERY, ROUNDS = (int(it) for it in (sys.argv[2:] + ['1', '1', '10000'][le
 TALKING, QUIET = 40, 20
 # So long may it take until everything that a death left behind is put right. A round of resets takes 0.6 s.
 RIGHT_WITHIN = 20
-if whom not in ('daemon', 'command', 'daughter'):
+if whom not in ('daemon', 'command', 'daughter', 'both'):
     sys.exit(f'no such test: {whom}')
 
 
@@ -51,27 +53,11 @@ class Held:
         self.it.wait()
 
 
-def step(journal):
-    """The step of the division that is under way, by the last one that the journal says is done."""
-    time.sleep(0.03)
-    done = 'the order'
-    while select.select([journal.stdout], [], [], 0)[0] and (more := os.read(journal.stdout.fileno(), 1 << 16)):
-        for name in re.findall(r'^  ([a-z ]+): [0-9.]+ ms$', more.decode(), re.M):
-            done = name
-    return done
-
-
 def child_of(pid):
     """The process that sudo runs."""
     while below := sh('pgrep', '-P', str(pid), check=False).split():
         pid = below[0]
     return pid
-
-
-def vmms():
-    """The machines' processes, by the names of their taps."""
-    look = 'for p in $(pgrep -x virtax-vmm); do cat /proc/$p/fdinfo/* 2> /dev/null | sed -n "s/^iff:\\s*/$p /p"; done'
-    return {tap: pid for pid, tap in (l.split() for l in sh('sudo', 'sh', '-c', look).splitlines())}
 
 
 def connections(m):
@@ -89,7 +75,7 @@ class Round:
         self.all = connections(lab.outside)
         time.sleep(0.3)
         self.before, self.since = vmms(), sh('date', '+%F %T.%6N').strip()
-        journal, held = follow_journal(), Held(n)
+        held = Held(n)
         order = subprocess.Popen(
             ['sudo', 'amoeba', '--json', 'divide', lab.mother],
             stdout=subprocess.PIPE,
@@ -98,12 +84,15 @@ class Round:
         )
         self.hers, self.moving, self.died = set(), set(), False
         self.call = held.comes(order)
-        self.step = step(journal) if self.call else 'over'
+        self.step = self.last_step() if self.call else 'over'
         if self.call:
             self.died = getattr(self, whom)(held, order)
         self.answer = order.communicate()[0].strip()
-        journal.kill()
-        journal.wait()
+
+    def last_step(self):
+        """The last step of the division that is done. What the daemon has printed by now is in the journal first."""
+        sh('sudo', 'journalctl', '--sync')
+        return (re.findall(r'^  ([a-z ]+): [0-9.]+ ms$', self.journal(), re.M) or ['the order'])[-1]
 
     def daemon(self, held, _):
         held.goes_on('kill')
@@ -114,19 +103,23 @@ class Round:
         held.goes_on()
         return True
 
-    def daughter(self, held, _):
+    def both(self, held, order):
+        return self.daughter(held, order, 'kill')
+
+    def daughter(self, held, _, then='go'):
         new = {tap: pid for tap, pid in vmms().items() if tap not in self.before}
         if new:
             # Nothing moves to her or away from her while the daemon is held.
             entries, self.moving = self.lab.owned()
             (tap, pid), *_ = new.items()
             self.hers = entries.get(int(sh('cat', f'/sys/class/net/{tap}/ifindex')), set())
-            if not self.hers and len(self.lab.recorded()) == 1:
+            # The gate begins to open with the first change to OWNERS after it was shut.
+            if not self.hers and not re.fullmatch(rf'call \d+: bpf \d+ map {self.lab.map_of("OWNERS")}', self.call):
                 self.moving = set()
             sh('sudo', 'kill', '-9', pid)
             while os.path.exists(f'/proc/{pid}'):
                 time.sleep(0.001)
-        held.goes_on()
+        held.goes_on(then if new else 'go')
         return bool(new)
 
     def look(self):
@@ -218,10 +211,9 @@ class Deaths(Lab):
                 (gated if number(e['value'][4:8]) == 1 else all[number(e['value'][:4])]).add(port)
         return all, gated
 
-    def recorded(self):
-        """The members in the daemon's own file, which can be read while the daemon is held."""
-        families = json.loads(sh('sudo', 'cat', '/run/amoeba/families.json'))
-        return next(f['members'] for f in families if f['members'][0]['machine'] == self.mother)
+    def map_of(self, name):
+        """The number that the kernel has given to one of our maps."""
+        return json.loads(sh('sudo', 'bpftool', '-j', 'map', 'show', 'pinned', f'/sys/fs/bpf/amoeba/{name}'))['id']
 
 
 with Deaths('deaths-' + whom) as lab:
