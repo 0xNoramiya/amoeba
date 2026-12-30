@@ -219,7 +219,7 @@ async function goToSleep() {
   await run('boxd', ['machine', 'hibernate', '-y'], 60).catch((error) => { if (Date.now() - since < 60_000) log('did not sleep', { why: error.message.slice(0, 200) }); });
   // From here on it is later, by as much as it slept.
   for (const until = clock() + 20_000; clock() < until && Date.now() - since < 25_000 && comes() < since;) await sleep(50);
-  awakeSince = last = clock(); wall = woke = Date.now(); looked = -Infinity;
+  awakeSince = last = clock(); wall = Date.now(); looked = -Infinity;
   log('awake', { slept: Math.round((Date.now() - since) / 1000) });
 }
 
