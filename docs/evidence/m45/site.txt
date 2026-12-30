@@ -32,3 +32,33 @@
 {"at":1798617650575,"what":"cut","from":0,"to":2,"ok":true,"moved":6,"stayed":6,"gate":442,"lost":0,"people":0,"took":2039,"steps":[["estimated",88],["searched",298],["forgotten",0],["written ahead",145],["listed",31],["gate",0],["capture",2],["point ready",34],["disks",2],["placed",2],["running",385],["born",17],["admit",0],["open",2],["told",97],["reap",623],["release",17]],"strays":0,"remarks":[],"presser":"moved"}
 {"at":1798617663404,"what":"cut","from":2,"to":3,"ok":true,"moved":3,"stayed":3,"gate":482,"lost":0,"people":0,"took":1770,"steps":[["estimated",22],["searched",171],["forgotten",0],["written ahead",54],["listed",58],["gate",0],["capture",3],["point ready",37],["disks",3],["placed",1],["running",410],["born",28],["admit",0],["open",1],["told",55],["reap",620],["release",15]],"strays":0,"remarks":[],"presser":"moved"}
 {"at":1798617676245,"what":"cut","from":3,"to":4,"ok":true,"moved":1,"stayed":1,"gate":416,"lost":0,"people":0,"took":1743,"steps":[["estimated",40],["searched",193],["forgotten",0],["written ahead",67],["listed",41],["gate",0],["capture",2],["point ready",37],["disks",3],["placed",2],["running",363],["born",9],["admit",0],["open",1],["told",50],["reap",619],["release",13]],"strays":0,"remarks":[],"presser":"moved"}
+
+# Two more visits on the same day, 16:26 and 16:37 UTC, for the recording at the top of README.md (docs/visit.webp). The same site, server and versions.
+# The visitor is that of site/try.mjs (its functions eyes, play and below), in Chromium at 960x600 with 1.5 points for each. The pictures are Chromium's own screencast, each
+# with its time. Times are UTC.
+#
+# The fourth visit, the first one after the server had slept, with two cuts. In the first the page heard nothing for 1.54 s, and for 1.68 and 2.04 s in the seconds before it,
+# while the gate was shut for 611 ms. Nobody was cut off. Where the rest of the silence came from is not known.
+16:26:23.457 page after 2163 ms
+16:26:29.266 inside after 7972 ms
+16:26:33.630 pressed
+16:26:42.041 done: You moved from A to B! | Same connection. No messages missed. | A · #167 1.54 s pause, #168 to #186 between B · #187 | Connected | A → B · 1.54 s pause
+16:26:52.921 pressed
+16:26:55.358 done: You moved from B to C! | Same connection. No messages missed. | B · #505 0.54 s pause, #506 to #509 between C · #510 | Connected | B → C · 0.54 s pause
+16:26:59.913 visitor {"here":"C","way":"ABC","opened":1,"broke":0,"missing":0,"odd":0,"heard":615,"over":null,"head":"You moved from B to C! | Same connection. No messages missed. | B · #505 0.54 s pause, #506 to #509 between C · #510 | Connected | B → C · 0.54 s pause","usual":219,"people":1,"sums":{"since":"2026-12-30","cuts":99,"refused":0,"lost":0,"visitors":228},"machines":3,"cuts":[{"moved":true,"gap":1539,"gate":611,"lost":0,"by":true},{"moved":true,"gap":540,"gate":616,"lost":0,"by":true}],"silent":["1681 ms until 16:26:37.458","2039 ms until 16:26:39.725","1539 ms until 16:26:41.491"],"moments":[{"from":"A","to":"B","number":187,"pause":1539,"behind":0,"after":18.5,"shown":"A · #167 1.54 s pause, #168 to #186 between B · #187"},{"from":"B","to":"C","number":510,"pause":540,"behind":0,"after":14.8,"shown":"B · #505 0.54 s pause, #506 to #509 between C · #510"}]}
+
+# What the server wrote about it:
+{"at":"2026-12-30T16:26:27.297Z","what":"open","ms":3676,"steps":[["awake",59],["disk",47],["machine",2521],["program",928],["open",109]]}
+{"at":1798647994302,"what":"cut","from":0,"to":1,"ok":true,"moved":6,"stayed":6,"gate":611,"lost":0,"people":0,"took":4849,"steps":[["estimated",186],["searched",222],["forgotten",0],["written ahead",2770],["listed",47],["gate",0],["capture",3],["point ready",147],["disks",3],["placed",2],["running",446],["born",9],["admit",0],["open",0],["told",47],["reap",623],["release",28]],"strays":0,"remarks":[],"presser":"moved"}
+{"at":1798648013223,"what":"cut","from":1,"to":2,"ok":true,"moved":3,"stayed":3,"gate":616,"lost":0,"people":0,"took":2203,"steps":[["estimated",78],["searched",193],["forgotten",0],["written ahead",213],["listed",57],["gate",0],["capture",3],["point ready",122],["disks",2],["placed",2],["running",477],["born",11],["admit",0],["open",3],["told",84],["reap",622],["release",23]],"strays":0,"remarks":[],"presser":"moved"}
+
+# The fifth visit, with one cut. docs/visit.webp is second 3.3 to 11.4 of its recording, at its real speed, with 20 pictures a second:
+16:37:19.756 page after 2682 ms
+16:37:26.339 inside after 9265 ms
+16:37:31.526 pressed
+16:37:34.304 done: You moved from A to B! | Same connection. No messages missed. | A · #148 0.53 s pause, #149 to #152 between B · #153 | Connected | A → B · 0.53 s pause
+16:37:38.870 visitor {"here":"B","way":"AB","opened":1,"broke":0,"missing":0,"odd":0,"heard":262,"over":null,"head":"You moved from A to B! | Same connection. No messages missed. | A · #148 0.53 s pause, #149 to #152 between B · #153 | Connected | A → B · 0.53 s pause","usual":219,"people":1,"sums":{"since":"2026-12-30","cuts":100,"refused":0,"lost":0,"visitors":229},"machines":2,"cuts":[{"moved":true,"gap":531,"gate":559,"lost":0,"by":true}],"silent":[],"moments":[{"from":"A","to":"B","number":153,"pause":531,"behind":0,"after":8,"shown":"A · #148 0.53 s pause, #149 to #152 between B · #153"}]}
+
+# What the server wrote about it:
+{"at":"2026-12-30T16:37:23.947Z","what":"open","ms":4255,"steps":[["awake",91],["disk",23],["machine",3109],["program",931],["open",91]]}
+{"at":1798648651944,"what":"cut","from":0,"to":1,"ok":true,"moved":6,"stayed":6,"gate":559,"lost":0,"people":0,"took":2459,"steps":[["estimated",132],["searched",224],["forgotten",0],["written ahead",339],["listed",69],["gate",0],["capture",7],["point ready",63],["disks",2],["placed",2],["running",469],["born",16],["admit",0],["open",5],["told",119],["reap",625],["release",31]],"strays":0,"remarks":[],"presser":"moved"}

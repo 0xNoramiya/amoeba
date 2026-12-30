@@ -1,15 +1,31 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
-# Amoeba
+<p align="center"><img src="docs/banner.svg" width="100%" alt="Amoeba. Split a live machine. Stay connected."></p>
 
-[![check](https://github.com/0xNoramiya/amoeba/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/0xNoramiya/amoeba/actions/workflows/check.yml)
+<p align="center">
+  <a href="https://github.com/0xNoramiya/amoeba/actions/workflows/check.yml"><img src="https://github.com/0xNoramiya/amoeba/actions/workflows/check.yml/badge.svg?branch=main" alt="check"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v0.4.1-2f80b8?labelColor=211f22" alt="release: v0.4.1"></a>
+  <a href="https://github.com/boxd-sh/virtax"><img src="https://img.shields.io/badge/virtax-0.1.24%2C%20unmodified-7359b2?labelColor=211f22" alt="virtax: 0.1.24, unmodified"></a>
+  <a href="#run-it"><img src="https://img.shields.io/badge/Linux-6.17%2B%20x86--64-2b8a61?labelColor=211f22" alt="Linux: 6.17 or later, x86-64"></a>
+  <a href="#find-your-way"><img src="https://img.shields.io/badge/built%20with-Rust%20and%20eBPF-c1544a?labelColor=211f22" alt="built with Rust and eBPF"></a>
+  <a href="#licences"><img src="https://img.shields.io/badge/licence-Apache--2.0%2C%20eBPF%20GPL--2.0-9a6419?labelColor=211f22" alt="licence: Apache-2.0, eBPF GPL-2.0"></a>
+</p>
+
+<p align="center">
+  <a href="https://youtu.be/IYIWkPVZpPo"><img src="docs/button-film.svg" height="44" alt="Watch the film (2:50)"></a>
+  <a href="https://halves.amoeba-2.boxd.sh"><img src="docs/button-site.svg" height="44" alt="Split a machine yourself"></a>
+</p>
 
 **Amoeba divides a running virtual machine in two and distributes its open TCP connections between the halves.** Each connection continues with exactly one half. No client reconnects, and neither the program, the guest kernel, the clients nor the hypervisor is changed. The machine runs a small service of ours beside the program. It works with [virtax](https://github.com/boxd-sh/virtax) 0.1.24.
 
-![Recording of the demo: one machine with 2,001 connections becomes eight, and the marked connection stays open throughout.](docs/dish.webp)
+<p align="center"><a href="https://halves.amoeba-2.boxd.sh"><img src="docs/visit.webp" width="100%" alt="A visitor swims in machine A among programs and presses Split machine. The page says that the memory is being copied, and messages keep coming. Then none come for 0.53 seconds, and there are two machines. The visitor is in B, and the page says: You moved from A to B. Same connection. No messages missed."></a></p>
 
-*A recording of `make demo` at twice its speed: a game server with 2,000 players becomes eight. A cell is a machine, a dot is a player's connection, a cluster is one room of the game. The red dot is the browser in which this was recorded.*
+*One visit to the live page on 30 December 2026, at its real speed. The pink one is the visitor, a test program in a real browser, and the robots are programs too. Six of the twelve connections moved, and none was lost. The page received nothing for 0.53 s ([what the page and the server recorded](docs/evidence/m45/site.txt)).*
 
-**Try it: [halves.amoeba-2.boxd.sh](https://halves.amoeba-2.boxd.sh).** You press a button, and the machine that serves you is divided while you are connected to it. What moves there is the TCP connection that boxd's web proxy holds into the machine for you, one for each visitor. The server may be asleep or closed for the day: [this is what it looks like](site/README.md).
+**Try it: [halves.amoeba-2.boxd.sh](https://halves.amoeba-2.boxd.sh).** You press a button, and the machine that serves you is divided while you are connected to it. What moves there is the TCP connection that boxd's web proxy holds into the machine for you, one for each visitor. The server may be asleep or closed for the day. [How the page works](site/README.md).
+
+<p align="center"><a href="https://youtu.be/IYIWkPVZpPo"><img src="docs/film.webp" width="560" alt="The film on YouTube: two halves of a vinyl record that still hang together stand for the letter O in the words HOLD ON. Tone arms rest on both."></a></p>
+
+*[The film](https://youtu.be/IYIWkPVZpPo): the server is a record with 2,000 needles on it, and it is cut in two while it plays. Its runs are those of v0.4.0. The Minecraft scene is one uncut recording in real time. Everything else is animation, driven up to the ending by what the runs recorded. Song and voices were generated with ElevenLabs. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.*
 
 ## Why it is hard
 
@@ -164,7 +180,7 @@ sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba /etc/syst
 
 [What these five blocks print](docs/evidence/m45/first-run.txt), run word for word on 30 December 2026: from an empty server and back in four and a half minutes.
 
-`make demo` starts the game of the recording ([how to see its page](docs/numbers.md#seeing-the-demo)). `make rig` divides a machine in QEMU, without virtax and without KVM. The [manual](docs/divide.md) has every command, among them `amoeba watch`, with which a machine divides by itself when it is busy.
+`make demo` starts a game with 2,000 players that divides from one machine to eight ([a recording, and how to see its page](docs/numbers.md#seeing-the-demo)). `make rig` divides a machine in QEMU, without virtax and without KVM. The [manual](docs/divide.md) has every command, among them `amoeba watch`, with which a machine divides by itself when it is busy.
 
 ## Limits
 

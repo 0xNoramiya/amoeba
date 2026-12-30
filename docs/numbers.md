@@ -525,6 +525,10 @@ The game makes 30 ticks a second and no more. With 400 players one machine makes
 
 ## Seeing the demo
 
+![Recording of the demo: one machine with 2,001 connections becomes eight, and the marked connection stays open throughout.](dish.webp)
+
+*A recording of `make demo` at twice its speed: a game server with 2,000 players becomes eight. A cell is a machine, a dot is a player's connection, a cluster is one room of the game. The red dot is the browser in which this was recorded.*
+
 The page is at `http://127.0.0.1:8090` on the server. From your own computer: `ssh -L 8090:127.0.0.1:8090 -L 30000:ADDRESS:7000 SERVER`, with the address the demo prints, and open `http://127.0.0.1:8090/?player=30000`. Then you play too, and are the red grain. The connection that moves from machine to machine is then the one that ssh opens on the server for you.
 
 To have your own connection moved, use `make demo DISH=ADDRESS:8090` with an address of the server that others reach, and open `http://ADDRESS:8090/?player=30000`. Everyone who reaches that address then sees the page.
