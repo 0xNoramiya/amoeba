@@ -228,6 +228,12 @@ impl Cluster {
         Ok(())
     }
 
+    /// The machines that have the family's label: daughters, also those from before the server has booted.
+    pub async fn labelled(&self, family: &str) -> Result<BTreeSet<String>> {
+        let all = self.0.machines().list().label(FAMILY, family).await?;
+        Ok(all.iter().map(|machine| machine.id.to_string()).collect())
+    }
+
     /// Removes what a division that was called off left behind: everything that has the family's label and belongs to
     /// none of `members`. Returns what it removed.
     pub async fn sweep(&self, family: &str, members: &BTreeSet<String>) -> Result<Vec<String>> {

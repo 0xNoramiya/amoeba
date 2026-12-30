@@ -90,4 +90,4 @@ demo: install
 clean:
 	$(SUDO) rm -rf rig/out
 	rm -f bpf/*.o rig/*.o guest/newborn $(addprefix rig/,hostd server callers upstream bulk decide wipes reseed \
-		find knock asks flood ticks late lossy much boring toobig layers)
+		find knock asks flood ticks nth late lossy much boring toobig layers)

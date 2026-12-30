@@ -243,6 +243,8 @@ const MOST_PORTS: usize = 1024;
 /// How often the daemon does the upkeep of its families.
 pub const UPKEEP: Duration = Duration::from_millis(500);
 
+/// How often the daemon tries to remove what a dead daughter leaves, once a second.
+const SWEEPS: u32 = 30;
 /// How long to wait before telling a mother again that a daughter is gone, after an attempt has failed.
 const TELL_AGAIN: Duration = Duration::from_secs(5);
 /// How often a new daemon tries, 2 s apart, to finish what the last one left. After that it tries once a minute.
@@ -543,16 +545,47 @@ impl Daemon {
         }
         for member in family.members.iter().filter(|member| !away.contains(&member.tap)) {
             if !there(member) {
-                let but = if family.stateful { " and what was changed in her since her division" } else { "" };
+                if let Err(error) = self.reset_copies_of(family, member).await {
+                    unclear = Err(error.context(format!("{} is gone, and her callers wait", member.machine)));
+                    continue;
+                }
+                let but = if family.stateful {
+                    " and what was only in her memory. Her disks stay until you remove her machine"
+                } else {
+                    ""
+                };
                 println!("{} is gone, and with her the connections she had{but}", member.machine);
                 self.programs().dismiss(member.tap)?;
-                self.change(family.id(), |family| family.take_out(&member.machine))?;
+                self.change(family.id(), |family| family.lose(&member.machine))?;
+                self.sweep_later(family.id());
             } else if !self.programs().is_member(member.tap) {
                 println!("{} is a member again", member.machine);
                 self.bring_in(family, member)?;
             }
         }
         unclear
+    }
+
+    /// Removes what a dead daughter leaves, when nothing else is done to the family. Callers do not wait for it. virtax
+    /// takes a moment to let go of her disks, so it is tried again.
+    fn sweep_later(self: &Arc<Self>, id: &str) {
+        let (daemon, id) = (self.clone(), id.to_owned());
+        tokio::spawn(async move {
+            let mut why = None;
+            for _ in 0..SWEEPS {
+                let Ok(turn) = daemon.turn_of(&id) else { return };
+                let turn = turn.lock().await;
+                let Ok(family) = daemon.family_of(&id) else { return };
+                match daemon.cluster.sweep(&id, &family.kept()).await {
+                    Ok(_) => return,
+                    Err(error) => why = Some(error),
+                }
+                drop(turn);
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+            let why = why.map(|why| format!("{why:#}")).unwrap_or_default();
+            println!("what a daughter of {id} left stays until the next division: {why}");
+        });
     }
 
     /// Whether a member without a tap only hibernates, or did and has just been woken. Its callers wait meanwhile:
@@ -716,7 +749,7 @@ impl Daemon {
         }
         let done = finishing.join_all().await;
         // Last: strays matter to callers, a surplus machine does not.
-        let removed = self.cluster.sweep(id, &family.machines()).await?;
+        let removed = self.cluster.sweep(id, &family.kept()).await?;
         if !removed.is_empty() {
             println!("left behind and removed: {removed:?}");
         }
@@ -803,6 +836,8 @@ impl Daemon {
         if let Some(asks) = &asks {
             self.cluster.cookies(machine, &asks.ports, false).await.context("having her answer with SYN cookies")?;
         }
+        // Nothing is recorded of a family from before the server has booted.
+        let left = if stateful { self.cluster.labelled(machine).await? } else { BTreeSet::new() };
         let family = Family {
             address,
             net,
@@ -813,6 +848,7 @@ impl Daemon {
             watch: None,
             divisions: 0,
             gone: vec![],
+            left,
             stateful,
             written_within,
         };

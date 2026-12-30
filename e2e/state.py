@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Tests what happens to the state of rooms when a daughter is retired. Each room keeps a number in memory and on the
-disk.
+"""Tests what happens to the state of rooms when a daughter is retired or dies. Each room keeps a number in memory and
+on the disk.
   . ~/virtax.env; bash deploy/install.sh; python3 e2e/state.py WHAT
   lost    the daughter's rooms are at the first machine again, as they were at the division, both when the watch retires
           the daughter and when the operator does. This is a limit, and the test shows it
-  kept    in a family adopted with --stateful the watch retires no daughter, and the operator only with --lose-state"""
+  kept    in a family adopted with --stateful the watch retires no daughter, and the operator only with --lose-state
+  died    a daughter of such a family dies. Her disk stays through all that Amoeba does afterwards, and what her rooms
+          wrote is on it. Without --stateful it is removed"""
 
 import sys, time
 from lab import *
@@ -26,23 +28,7 @@ class Rooms(Lab):
         ):
             disk = self.made('disk', 'from-image', NODE)
             vx('disk', 'wait', disk)
-            ids.append(
-                self.made(
-                    'machine',
-                    'create',
-                    disk,
-                    '--name',
-                    who,
-                    '--net',
-                    f'eth0={self.network}',
-                    '--service',
-                    'amoeba',
-                    '--',
-                    'sh',
-                    '-c',
-                    run,
-                )
-            )
+            ids.append(self.machine(disk, who, run))
         self.mother, self.outside = ids
         for m in ids:
             vx('machine', 'wait', m, 'running')
@@ -52,6 +38,35 @@ class Rooms(Lab):
         while ':1F90 ' not in inside(self.mother, 'cat', '/proc/net/tcp', '/proc/net/tcp6'):
             time.sleep(0.05)
         say(f'the rooms are {self.mother}, at {self.address}')
+
+    def machine(self, disk, name, run):
+        net = f'eth0={self.network}'
+        words = ('--name', name, '--net', net, '--service', 'amoeba', '--', 'sh', '-c', run)
+        return self.made('machine', 'create', disk, *words)
+
+    def dies(self, d):
+        """Kills the process of a daughter, and waits until the family is without her. Returns her disk."""
+        disk = next(it['disk'] for it in machine(d)['shape']['devices'] if it['kind'] == 'block')
+        tap = next(it['tap'] for it in self.family()['family']['members'] if it['machine'] == d)
+        name = next(l['ifname'] for l in json.loads(sh('ip', '-j', 'link')) if l['ifindex'] == tap)
+        sh('sudo', 'kill', '-9', vmms()[name])
+        while d in self.members():
+            time.sleep(0.05)
+        return disk
+
+    def there(self, d, disk):
+        """Whether a machine and a disk that carry the family's label still exist."""
+        label = ['--label', f'amoeba.family={self.mother}', '--json']
+        ids = lambda kind: [it['id'] for it in json.loads(vx(kind, 'list', *label))[kind + 's']]
+        return d in ids('machine'), disk in ids('disk')
+
+    def written(self, disk):
+        """What the rooms have written on a disk, read from a copy of it in another machine."""
+        copy = self.made('disk', 'copy', disk)
+        vx('disk', 'wait', copy)
+        reader = self.machine(copy, 'reader', 'exec sleep 86400')
+        vx('machine', 'wait', reader, 'running')
+        return {r: int(inside(reader, 'cat', f'/kept/{r}')) for r in inside(reader, 'ls', '/kept').split()}
 
     def ask(self):
         return json.loads(inside(self.outside, 'node', '/keeps.mjs', 'ask', self.address, '8080', str(ROOMS)))
@@ -145,5 +160,33 @@ with Rooms('state-' + what) as lab:
             set(gone) == hers and all(it >= 20 for it in gone.values()),
             gone,
         )
+    if what == 'died':
+        say(amoeba('adopt', lab.mother, '--port', '8080', '--group-by', BY))
+        d, last, hers = lab.divided()
+        disk, t = lab.dies(d), time.monotonic()
+        while any(lab.there(d, disk)) and time.monotonic() - t < 20:
+            time.sleep(0.1)
+        lab.is_('without --stateful nothing of her stays', lab.there(d, disk) == (False, False), lab.left_over())
+        say(amoeba('retire', lab.mother))
+        stateful = ('adopt', lab.mother, '--port', '8080', '--group-by', BY, '--stateful')
+        say(amoeba(*stateful))
+        d, last, hers = lab.divided()
+        disk = lab.dies(d)
+        gone = lab.missing(last)
+        lab.is_('newcomers find her rooms as they were at the division', set(gone) == hers, gone)
+        both = lambda: lab.there(d, disk) == (True, True)
+        time.sleep(3)
+        lab.is_('with --stateful her machine and her disk stay', both())
+        killed(lab)
+        time.sleep(3)
+        lab.is_('they stay when the daemon starts again', both())
+        lab.dies(lab.divided()[0])
+        lab.is_('they stay when the family divides again', both())
+        say(amoeba('retire', lab.mother))
+        say(amoeba(*stateful))
+        lab.divided()
+        lab.is_('they stay when the family is adopted anew and divides', both())
+        found = lab.written(disk)
+        lab.is_('what her rooms wrote is on her disk', all(found[r] == last[r] for r in hers), (found, last))
     code = lab.end()
 sys.exit(code)

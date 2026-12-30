@@ -34,7 +34,8 @@ lane "helped pinned" "helped dial" >"$out/6" 2>&1 &
 wait
 cat "$out"/[4-6]
 lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "room" "room later" \
-	"state lost" "state kept" \
+	"state lost" "state kept" "state died" \
+	"deaths daemon 3 60" "deaths command 5 100" "deaths daughter 90 40" "deaths both 90 40" "deaths late 90 40" \
 	"broken shut" "broken shut some" "broken deaf" \
 	"divide killed" "divide stalled" "divide waits" "divide frozen" "address" "rooms trouble" \
 	"asked grow" "asked flood" "asked trouble" "asked lossy" "asked hard" "asked before" "asked turn" "asked late" \
