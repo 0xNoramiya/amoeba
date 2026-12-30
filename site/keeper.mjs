@@ -20,8 +20,11 @@ const IMAGE = 'public.ecr.aws/docker/library/node:24-alpine',
   BASE = 'amoeba.site=base';
 const PORT = env('SITE_PORT', '30000'),
   PROGRAMS = Number(env('SITE_PROGRAMS', USUAL)),
-  HOURS = Number(env('SITE_HOURS', '8')),
-  FLOOR = Number(env('SITE_FLOOR', '5'));
+  LIMITS = {
+    hours: Number(env('SITE_HOURS', '8')),
+    floor: Number(env('SITE_FLOOR', '5')),
+    whole: rules.wholeDay(env('SITE_WHOLE_DAY', '')),
+  };
 // Seconds. EMPTY: how long everything stays when there are no visitors. LONELY: how long a half without visitors stays.
 // IDLE: how long the server stays awake for a visitor who woke it and never came in.
 const EMPTY = Number(env('SITE_EMPTY', '600')),
@@ -80,7 +83,8 @@ let short = false,
   awakeSince = clock(),
   closing = null,
   forget = null,
-  closed = null;
+  closed = null,
+  opens = null;
 let sums = read('sums', { since: stamp().slice(0, 10), cuts: 0, refused: 0, lost: 0, visitors: 0 }),
   cuts = [],
   day = read('day', null),
@@ -121,7 +125,7 @@ function shown() {
 }
 /** The time at which today's hours are used up, once that is less than 5 minutes away. */
 function closes() {
-  const rest = HOURS * 3600 - (day?.awake ?? 0);
+  const { rest } = rules.limits(LIMITS, Date.now(), day?.awake ?? 0, balance);
   return rest < 300 && phase === 'open' ? Math.round((Date.now() + rest * 1000) / 10_000) * 10_000 : null;
 }
 /** Writes the state for the door, which shows it to visitors while there is no machine, and for the programs. */
@@ -132,7 +136,7 @@ function publish() {
     closed,
     sums,
     slept: Date.now() - woke < 30_000,
-    opens: closed === 'day' ? rules.midnight(Date.now()) : null,
+    opens,
   });
   // How many callers would be cut off if this process ended now. The next keeper counts them as lost.
   write(`${RUN}/live.json`, {
@@ -490,7 +494,7 @@ async function look() {
   last = now;
   wall = Date.now();
   await isWellKept();
-  closed = balance !== null && balance < FLOOR ? 'money' : day.awake >= HOURS * 3600 ? 'day' : null;
+  ({ closed, opens } = rules.limits(LIMITS, Date.now(), day.awake, balance));
   if (phase === 'empty') {
     if (!closed && comes() > came && Date.now() - comes() < 20_000) {
       came = comes();
@@ -530,7 +534,9 @@ async function look() {
   if (closed)
     return close(
       closed,
-      closed === 'day' ? "Today's hours are over. It opens again at midnight, UTC." : 'The money for this is used up.',
+      closed === 'day'
+        ? `Today's hours are over. It opens again at ${new Date(opens).toISOString().slice(0, 16).replace('T', ' ')}, UTC.`
+        : 'The money for this is used up.',
     );
   if (now - lastPeople > EMPTY * 1000) return close('nobody', 'Nobody was here for ten minutes.');
   for (const it of machines) {

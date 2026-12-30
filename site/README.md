@@ -35,6 +35,7 @@ A visitor can send three things: where they want to swim, that they want to cut,
 - There are at most 72 visitors, and at most 24 from one address. A visitor who does nothing for four minutes is disconnected.
 - Everything is removed 10 minutes after the last visitor. The server sleeps 75 s later, but never while virtax has a machine or somebody is logged in. The next visitor wakes it.
 - The site closes after 8 hours awake in one day (UTC), or when the balance falls below $5. `SITE_HOURS` and `SITE_FLOOR` in the keeper's service change these limits.
+- With `SITE_WHOLE_DAY=2027-01-03:4.5 bash site/install.sh` the site may be open all of that day (UTC). Until then it closes when the balance falls below $9.50, so that $4.50 are left for that day.
 
 ## Using it
 
