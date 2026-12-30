@@ -30,7 +30,7 @@ A visitor can say three things: where they want to swim, that they want to cut, 
 - When all 8 machines have people, a cut waits. The smallest machine gets no newcomers any more (`retire --drain`), her people may stay as long as they like, and the cut follows when the last one has left. Only when one address alone holds six machines or more for a minute, and somebody from another address waits, the smallest of those is closed.
 - At most 72 visitors, and 24 from one address. Who does nothing for four minutes is let go.
 - 10 minutes after the last visitor everything is removed. The server sleeps 75 s later, and never while virtax has a machine or somebody is logged in. The next visitor wakes it.
-- After 3 hours awake in one day (UTC), or when the balance falls below $12, it closes. `SITE_HOURS` and `SITE_FLOOR` in the keeper's service change that.
+- After 8 hours awake in one day (UTC), or when the balance falls below $5, it closes. `SITE_HOURS` and `SITE_FLOOR` in the keeper's service change that.
 
 ## Using it
 

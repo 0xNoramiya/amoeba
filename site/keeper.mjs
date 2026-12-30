@@ -14,7 +14,7 @@ import * as rules from './rules.mjs';
 const env = (name, or) => process.env[name] ?? or;
 const RUN = env('SITE_RUN', '/run/amoeba-site'), STATE = env('SITE_STATE', '/var/lib/amoeba-site'), COME = env('SITE_COME', '/run/amoeba-site-door/come');
 const IMAGE = 'public.ecr.aws/docker/library/node:24-alpine', LIVE = 'amoeba.site=live', BASE = 'amoeba.site=base';
-const PORT = env('SITE_PORT', '30000'), PROGRAMS = Number(env('SITE_PROGRAMS', '14')), HOURS = Number(env('SITE_HOURS', '3')), FLOOR = Number(env('SITE_FLOOR', '12'));
+const PORT = env('SITE_PORT', '30000'), PROGRAMS = Number(env('SITE_PROGRAMS', '14')), HOURS = Number(env('SITE_HOURS', '8')), FLOOR = Number(env('SITE_FLOOR', '5'));
 // Seconds: how long everything stays when nobody is there, how long a half without people, and how long the server is
 // awake for somebody who woke it and never came in.
 const EMPTY = Number(env('SITE_EMPTY', '600')), LONELY = Number(env('SITE_LONELY', '25')), IDLE = Number(env('SITE_IDLE', '75'));
