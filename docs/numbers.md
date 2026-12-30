@@ -115,7 +115,7 @@ Until 30 December 2026 the rows about 1,000 divisions, here and in the older ser
 <a id="v041-runs"></a>
 ### Every run with the code of v0.4.1
 
-All on `amoeba-2` with virtax 0.1.24, on 29 December. The commits differ in tests and documents only: the daemon, the guest service and the eBPF programs are those of the tag in all of them.
+All on `amoeba-2` with virtax 0.1.24, on 29 December and, where the row says so, on 30 December or on `amoeba`. The commits differ in tests, comments and documents only: the daemon, the guest service and the eBPF programs are those of the tag in all of them.
 
 | When, UTC | What | Result |
 |---|---|---|
@@ -130,6 +130,10 @@ All on `amoeba-2` with virtax 0.1.24, on 29 December. The commits differ in test
 | 22:53 to 23:24 | `make soak`, at e1f7269 | passed. None of 1,000 divisions was called off, and of 726,918 connections, 800 at a time, none was lost. Gate shut 567 ms at p50, 923 at p99 and 1,020 at worst, and the longest silence of any caller was 1.2 s. The disk stopped twice, for 1.6 and 0.8 s ([`m42/soak.txt`](evidence/m42/soak.txt)) |
 | 23:28 to 23:32 | `e2e/pause.py 20`, at e1f7269 | passed. Callers that moved were silent for 405 ms at p50 and 464 at worst, those that stayed for 50 and 84 ([`m42/pause.txt`](evidence/m42/pause.txt)) |
 | 23:33 to 23:43 | `demo/demo.py 2000 16`, three times, at e1f7269 | passed, all three: from 13.5, 12.9 and 14.7 ticks a second in one machine to 30.1, 30.0 and 30.1 in eight, no player cut off, and the longest silence 1,832, 1,723 and 2,045 ms ([1](evidence/m42/demo-1.txt), [2](evidence/m42/demo-2.txt), [3](evidence/m42/demo-3.txt)) |
+| 30 December, 06:43 to 06:45 | "Run it" in the README, blocks 2, 4 and 5 word for word in an empty home directory, at 5163128 | **failed** in block 4: it dialed the echo server when virtax said that the machine runs, and the program did not listen yet. Of eight machines started the same way after it, one did that again ([`m45/first-run.txt`](evidence/m45/first-run.txt)) |
+| 30 December, 06:47 to 06:48 | the same at 03af078, where the README waits until the server listens | passed |
+| 30 December, 06:58 to 07:04 | "Run it", all five blocks, on `amoeba`, from which virtax, Amoeba and Rust had been taken off, at 03af078 | **failed** in block 3: an SSH connection broke while `virtax-install` wrote its settings. Its second run did not restart the control node, which so did not know the guest service. After a restart of `virtax-control` blocks 4 and 5 passed ([`m45/first-run.txt`](evidence/m45/first-run.txt)). In a try before it, a setting of git on that server fetched an old commit, which does not count |
+| 30 December, 07:04 to 07:08 | the same from the beginning | **passed**, all five in one go, in 4 minutes and 26 seconds ([`m45/first-run.txt`](evidence/m45/first-run.txt)) |
 
 <a id="v041-before"></a>
 ### On the way to v0.4.1

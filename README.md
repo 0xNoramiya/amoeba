@@ -113,7 +113,7 @@ curl -fsSL https://storage.googleapis.com/virtax-releases/install-vx.sh | VIRTAX
 git clone https://github.com/0xNoramiya/amoeba ~/amoeba
 ```
 
-**3. On your own computer again**, in the same shell: add our guest service to the cluster. No machine may be running while `virtax-install` does this.
+**3. On your own computer again**, in the same shell: add our guest service to the cluster. No machine may be running while `virtax-install` does this. If it is interrupted, repeat its last line, and then `sudo systemctl restart virtax-control` on the server ([why](docs/virtax-notes.md#found-on-the-way)).
 
 ```sh
 IMAGE=$(ssh "$SERVER" '. ~/.cargo/env; bash ~/amoeba/e2e/image.sh')
@@ -161,6 +161,8 @@ vx machine stop "$M" --force --wait; vx machine remove "$M"; vx disk remove "$DI
 sudo systemctl disable --now amoeba; sudo systemctl stop amoeba-registry
 sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
 ```
+
+[What these five blocks print](docs/evidence/m45/first-run.txt), run word for word on 30 December 2026: from an empty server and back in four and a half minutes.
 
 `make demo` starts the game of the recording ([how to see its page](docs/numbers.md#seeing-the-demo)). `make rig` divides a machine in QEMU, without virtax and without KVM. The [manual](docs/divide.md) has every command, among them `amoeba watch`, with which a machine divides by itself when it is busy.
 

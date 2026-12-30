@@ -9,6 +9,8 @@ No change to the daemon, the guest service or the eBPF programs.
 
 - Added: a public page on which visitors divide a machine that they are connected to ([`site/`](site/README.md)).
 - Added: a design document, an evaluation, an index of the evidence by claim, and figures that `make figures` draws from the raw outputs.
+- Fixed: the README, the evaluation and the notebook said that 800 connections stayed open through 1,000 divisions. There were 800 callers at a time, each of which hangs up after 1 to 3 seconds and dials again: 726,918 connections, none lost. The documents of the older versions still have the wrong sentence.
+- Fixed: "Run it" in the README waits until the example server listens. Before, its first call was refused now and then.
 - Changed: all sources are formatted with standard tools, and `make check` checks format, line length, links and figures.
 
 ## [0.4.1](https://github.com/0xNoramiya/amoeba/releases/tag/v0.4.1), 29 December 2026

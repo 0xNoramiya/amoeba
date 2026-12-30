@@ -22,6 +22,12 @@ The server is `amoeba-2` with 16 processors or `amoeba` with 8. The version is t
 | It holds for callers from another network | 100 callers, three divisions, 0 lost, the same sequence numbers at both ends | `python3 e2e/outside.py 100` | [`m25/outside.txt`](m25/outside.txt) | [`96ef236`](https://github.com/0xNoramiya/amoeba/commit/96ef236) | `amoeba-2`, 0.1.23 |
 | Callers of a member that is hibernated by hand keep their connections | 320 players, 0 lost | `python3 e2e/asked.py hibernated` | [`m42/hibernated.txt`](m42/hibernated.txt), [`m42/hibernated-130.txt`](m42/hibernated-130.txt) | [`e1f7269`](https://github.com/0xNoramiya/amoeba/commit/e1f7269) | `amoeba-2`, 0.1.24 |
 
+### It can be repeated
+
+| Claim | Result | Command | Raw output | Commit | Measured on |
+|---|---|---|---|---|---|
+| "Run it" in the README leads from an empty server to a divided machine and back | all five blocks, word for word, in four and a half minutes | `bash <(bash e2e/first-run.sh 4 5)` prints and runs blocks 4 and 5 | [`m45/first-run.txt`](m45/first-run.txt) | [`03af078`](https://github.com/0xNoramiya/amoeba/commit/03af078) | `amoeba`, 0.1.24 |
+
 ### The pause
 
 | Claim | Result | Command | Raw output | Commit | Measured on |
@@ -118,3 +124,4 @@ In the order in which the parts were made. `*-before.txt` is a test on the code 
 | `m42` | The runs for v0.4.1 on `amoeba-2` with virtax 0.1.24, from 29 December on: how fast its disk was before them, and what we know of why (`disk.txt`), the whole list with five that failed (`list-1.txt`) and with 22 (`list-2.txt`), both by faults of the tests or a disk that stood still, and the one in which all 54 pass (`list-3.txt`). After it, with the same code: both tests with a member that hibernates (`hibernated.txt`, `hibernated-130.txt`), 1,000 divisions (`soak.txt`), 20 pauses (`pause.txt`) and three demos (`demo-1.txt` to `demo-3.txt`). And a test whose division is refused, which waited for ever and now ends (`refused.txt`) |
 | `m43` | That the code was only formatted, not changed, on 30 December: the comparison (`same.py`) and what it printed (`same.txt`), and the same for the comments that were rewritten after it (`same-comments.txt`) |
 | `m44` | What the figures need and `m42` does not have, from the daemon's journal and the demo's own records: the gate times of the soak (`gates.txt`, 987 of 1,000, the first 13 are missing), the steps of the 20 pauses (`steps.txt`), and the ticks of three demos second by second, of v0.4.0 (`ticks-1.txt` to `ticks-3.txt`) |
+| `m45` | After the sources were reformatted and the documents rewritten, on 30 December, with virtax 0.1.24: the README's "Run it" word for word from an empty server, with what went wrong in three tries before (`first-run.txt`) |
