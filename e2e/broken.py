@@ -3,9 +3,9 @@
 """Tests what the daemon does when the server's kernel refuses what it asks for. strace, attached to the daemon, makes
 its system calls fail for a while. Needs the package strace.
 . ~/virtax.env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/broken.py WHAT
-shut [half]  a division is called off, and the daemon cannot change the programs' tables, so the gate stays shut. The
+shut [some]  a division is called off, and the daemon cannot change the programs' tables, so the gate stays shut. The
              command must not say that nobody lost a connection, and the callers must go on as soon as the tables can
-             be changed again. With `half` every second change fails
+             be changed again. With `some` one call in ten fails
 deaf         the task that holds packets ends, because it cannot write to the log. Without it no newcomer to a port with
              groups gets an answer. Needs the swarm:
              cargo build --release --target x86_64-unknown-linux-musl -p swarm
@@ -65,7 +65,7 @@ if what[:1] == ['shut']:
         # virtax does not answer, so the division is called off after five seconds.
         sh('sudo', 'kill', '-STOP', worker)
         try:
-            with failing(['bpf'], 'EPERM', ':when=1+2' if 'half' in what else ''):
+            with failing(['bpf'], 'EPERM', ':when=1+10' if 'some' in what else ''):
                 off, _ = wait_for(lambda: re.search('^called off.*', said_since(since), re.M), 20)
                 sh('sudo', 'kill', '-CONT', worker)
                 why = it.communicate()[0].strip()

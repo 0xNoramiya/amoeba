@@ -34,7 +34,7 @@ minutes    three divisions in six minutes while newcomers keep arriving: a cooki
            made
 """
 
-import sys, time
+import functools, sys, time
 from collections import Counter
 from lab import *
 
@@ -103,26 +103,37 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         )
         return d
 
+    @functools.cache
+    def a_second(m):
+        """How many jiffies the kernel of this machine counts in a second, by its own clock: 1,000 up to virtax 0.1.25
+        and 250 from then on."""
+        look = 'grep -m2 -E "^now at|^jiffies" /proc/timer_list'
+        said = inside(m, 'sh', '-c', f'{look}; sleep 1; {look}')
+        ns, first, later, last = map(int, re.findall(r'^(?:now at|jiffies:) (\d+)', said, re.M))
+        rate = (last - first) / (later - ns) * 1e9
+        it = min((100, 250, 300, 1000), key=lambda it: abs(it - rate))
+        return it if abs(it - rate) < it / 50 else sys.exit(f'{rate:.1f} jiffies a second: {said}')
+
     def clock(m):
-        """The clock that a member's SYN cookies use, and the time of this reading by the test's own clock. The guest
-        kernel counts it in jiffies, 1,000 a second."""
-        looks = []
+        """The clock that a member's SYN cookies use, in seconds, and the time of this reading by the test's own clock.
+        The guest kernel counts it in jiffies."""
+        looks, rate = [], a_second(m)
         for _ in range(5):
             t = time.monotonic()
             it = inside(m, 'grep', '-m1', '^jiffies', '/proc/timer_list')
-            looks.append((time.monotonic() - t, t, int(it.split()[1])))
+            looks.append((time.monotonic() - t, t, int(it.split()[1]) / rate))
         took, t, it = min(looks)
         return it, t + took / 2
 
     def turns(m):
         """When the minute in a member's cookies changes next, by the test's own clock."""
         it, t = clock(m)
-        return t + (60000 - it % 60000) / 1000
+        return t + 60 - it % 60
 
     def apart(m, other):
         """How many seconds the clock of `m` is behind that of `other`."""
         (it, t), (its, at) = clock(m), clock(other)
-        return (its / 1000 - at) - (it / 1000 - t)
+        return (its - at) - (it - t)
 
     def through(swarm, she, other, stops, goes_on, seconds=70, all_wait=False):
         """Stops a member for `seconds` while 20 newcomers a second dial, and checks what happens to the newcomers of

@@ -51,12 +51,12 @@ rustup toolchain install stable --profile minimal -c clippy,rustfmt -t x86_64-un
 
 ## On a virtax server
 
-With virtax 0.1.24, `VIRTAX_API` and `VIRTAX_API_KEY` set, and our guest service in the cluster:
+With virtax 0.1.27, `VIRTAX_API` and `VIRTAX_API_KEY` set, the package `strace`, and our guest service in the cluster:
 
 | Command | |
 |---|---|
 | `make install` | Builds the daemon and runs it as a service |
-| `make e2e` | The 54 tests, about an hour. They kill, stall and remove things on purpose: not for a server that others use |
+| `make e2e` | The 61 tests, about an hour. They kill, stall and remove things on purpose: not for a server that others use |
 | `make soak` | 1,000 divisions |
 | `make demo` | A game with 2,000 players that divides from one machine to eight, and a page that shows it. [How to see the page from elsewhere](numbers.md#seeing-the-demo) |
 

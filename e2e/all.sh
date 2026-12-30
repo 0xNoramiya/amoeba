@@ -35,6 +35,7 @@ wait
 cat "$out"/[4-6]
 lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "room" "room later" \
 	"state lost" "state kept" \
+	"broken shut" "broken shut some" "broken deaf" \
 	"divide killed" "divide stalled" "divide waits" "divide frozen" "address" "rooms trouble" \
 	"asked grow" "asked flood" "asked trouble" "asked lossy" "asked hard" "asked before" "asked turn" "asked late" \
 	"asked paused" "asked hibernated" \
