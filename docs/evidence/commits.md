@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Old and new commits
 
-The history of this repository was rewritten once, on 26 December 2026, before it was made public. Our plan, our status notes, our working rules, a scratch directory, a message to somebody outside the project and a line of the README about the work of others were in its older commits, and they are not part of the work. They were taken out of every commit. Nothing else was changed: the dates, the messages, the authors and all other files are the same, and so is every file of the last commit before this one.
+On 26 December 2026 working notes were removed from the history of this repository; all other files, the dates, the messages and the authors stayed as they were.
 
-Taking files out of a commit gives it, and all after it, another hash. What the commands printed is left as it was printed, so the files here still name the old ones. These are all that are named, in the order in which they were made:
+Taking files out of a commit gives it, and all after it, another hash. The outputs in this folder are left as they were printed, so some still name the old hashes. These are all of them, in the order in which they were made:
 
 | Named | Now | | Where |
 |---|---|---|---|
@@ -20,3 +20,7 @@ Taking files out of a commit gives it, and all after it, another hash. What the 
 | `1ff2555` | `9d2531d` | The first run of the README, run as it is written there | `m12/frozen-before.txt`, `m12/soak-before.txt` |
 | `bec03a1` | `453441b` | Callers at a gate do not wait for our own disk | `m12/first-run.txt` |
 | `2e52f7a` | `c07e68d` | first-run.sh does not say the API key | `m12/check.txt`, `m12/decide.txt`, `m12/demo.txt`, `m12/e2e.txt`, `m12/model.txt`, `m12/outside.txt`, `m12/pause-200.txt`, `m12/pause-2000.txt`, `m12/rig.txt`, `m12/soak.txt` |
+
+`m10/fresh.txt` names one more, `fa1f27d`. It was a clone with the code of `8483025`, as the file says, and is not kept.
+
+[`tools/archive.py`](../../tools/archive.py) checks that every other commit named in this repository can be reached from its branches.

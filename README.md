@@ -1,43 +1,90 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Amoeba
 
-**One running machine becomes two, and its open client connections are divided between them, without changing the program.** Each live TCP connection goes on with exactly one half, and nobody dials again.
+[![check](https://github.com/0xNoramiya/amoeba/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/0xNoramiya/amoeba/actions/workflows/check.yml)
 
-**Either half can finish the other's handshake, because they share a secret.** So rooms behind one port can be kept whole: one half answers the call, and the half that has the room takes the connection from the caller's first words on.
+**Amoeba divides a running virtual machine in two and distributes its open TCP connections between the halves.** Each connection continues with exactly one half. No client reconnects, and neither the program, the guest kernel, the clients nor the hypervisor is changed. It works with [virtax](https://github.com/boxd-sh/virtax) 0.1.24.
 
-Amoeba does this with machines of [virtax](https://github.com/boxd-sh/virtax), which it does not patch.
+![Recording of the demo: one machine with 2,001 connections becomes eight, and the marked connection stays open throughout.](docs/dish.webp)
 
-![One machine with 2,001 connections becomes eight. The red grain is one caller, who never dials again.](docs/dish.webp)
+*A recording of `make demo` at twice its speed: a game server with 2,000 players becomes eight. A cell is a machine, a dot is a player's connection, a cluster is one room of the game. The red dot is the browser in which this was recorded.*
 
-The demo's page at twice its speed. A cell is a machine, a grain a player's connection, a cluster a room of the game. The red grain is the browser that was filmed.
+**Try it: [halves.amoeba-2.boxd.sh](https://halves.amoeba-2.boxd.sh).** You press a button, and the machine that serves you is divided while you are connected to it. What moves there is the TCP connection that boxd's web proxy holds into the machine for you, one for each visitor. The server may be asleep or closed for the day.
 
-The game wants to make 30 ticks a second. With 2,000 players in 16 rooms one machine does not keep up, and the eight it becomes do. Three runs on `amoeba-2`, a server with 16 processors (`make demo`, 29 December 2026, with virtax 0.1.24, output [1](docs/evidence/m42/demo-1.txt), [2](docs/evidence/m42/demo-2.txt), [3](docs/evidence/m42/demo-3.txt)):
+## Why it is hard
 
-| | Run 1 | Run 2 | Run 3 |
-|---|---|---|---|
-| Ticks a second, one machine | 13.5 | 12.9 | 14.7 |
-| Ticks a second, the eight it became | 30.1 | 30.0 | 30.1 |
-| Players cut off, and rooms split | 0 and 0 | 0 and 0 | 0 and 0 |
-| The longest any player heard nothing | 1.8 s | 1.7 s | 2.0 s |
+virtax can already start a copy of a running machine. Both then hold the same TCP sockets, but each client exists only once. If both answer, the client receives two different streams. If the copy starts from a snapshot that is even one answer too old, the client has acknowledged bytes that the copy never sent, and that connection can never continue: [in six runs of six](docs/design.md#why-each-step-is-needed), all 30 busy connections that were to move were lost.
 
-Ten [other runs](docs/numbers.md#the-demo) with older code, on the two days before, had 1.7 to 2.3 s there, and 11.7 to 17.5 ticks in one machine.
+So each connection needs one owner at every moment, and the change of owner has to fall exactly on the snapshot, for hundreds of connections at once, under load, and with a way back if the copy does not start.
 
-virtax can fork a running machine, but whoever is connected stays with the original, however busy it is. With Amoeba half of the callers go along with the copy.
+## How it works
 
-## What about state?
+<!-- figure where -->
+<picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/figures/where-narrow-dark.svg">
+  <source media="(max-width: 640px)" srcset="docs/figures/where-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/where-dark.svg">
+  <img src="docs/figures/where.svg" width="760" alt="Callers reach a family at one TCP address. Their packets arrive at the tap of the first machine, called the door. Two eBPF programs of Amoeba are attached to the tap of each machine: to_guest for packets to the machine, and from_guest for packets from it, ahead of virtax's own program. Packets of the daughter's callers are redirected from the door to the daughter's tap and back. The daemon amoebad records in eBPF maps which member owns which connection, holds packets while a gate is shut, and asks virtax through its public API for a snapshot and for a machine started from it. The guest service newborn runs in each machine beside the program.">
+</picture>
 
-Nothing is synced. Both halves start with the same memory and the same disk, and from then on each goes its own way.
+**Where Amoeba sits.** Green is Amoeba, the rest is there without it. virtax is not changed: Amoeba uses its public API and attaches its programs ahead of virtax's own at each tap. Packets of all callers of a family arrive at the tap of the first machine, the *door*. In the code: [the eBPF programs](bpf/amoeba.bpf.c), [the daemon](crates/amoebad/src), [the guest service](crates/newborn/src).
+<!-- end of figure -->
 
-- **A room lives on in one half**, with everybody in it. The other half has a copy of it too, which goes on without callers, and nobody sees that. So there are no two timelines for anyone who plays.
-- **Callers who affect each other are one group**, and a group is never split. [You say who belongs together](#connections-that-belong-together): Amoeba cannot know. If everybody is in one world, that world is one group, and it stays in one machine.
-- **Where a half needs what the other one does, it has to follow it**, and the program or its setup does that: [a Postgres](docs/postgres.md) whose second half is a copy for readers, [a room with thousands of watchers](docs/watchers.md), and [one world in several machines](docs/one-world.md).
-- **What a daughter's rooms changed is only with her.** When she retires, it is lost, unless it was saved outside the machine. Adopt a machine that keeps something with `--stateful`, and no daughter goes without [an order that says so](docs/divide.md#a-family-that-keeps-something).
+1. **Gate.** Half of the connections are chosen. Their packets are held, in both directions.
+2. **Capture.** virtax takes a snapshot of the machine, the *mother*, which runs on after at most 31 ms.
+3. **Birth.** virtax starts the copy, the *daughter*. Our guest service gives it the family's address and new random seeds.
+4. **Open.** The held connections now belong to the daughter, and what was held is delivered.
+5. **Reap.** Each half resets its copies of the other half's connections.
+
+<!-- figure course, short -->
+<picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/figures/course-narrow-dark.svg">
+  <source media="(max-width: 640px)" srcset="docs/figures/course-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/course-dark.svg">
+  <img src="docs/figures/course.svg" width="760" alt="The gate is shut for 390 ms at the median of 20 divisions, 356 ms at least and 436 ms at most. Of this, virtax takes 341 ms to start the daughter and 2.5 ms to capture memory and disks. The mother stops only for the capture. Callers that stay continue throughout. Callers that move receive nothing while the gate is shut, and then hear from the daughter.">
+</picture>
+
+**The course of one division, to scale.** v0.4.1, virtax 0.1.24, `amoeba-2`, 16 processors, quiet: 20 divisions one after another, with 200 callers connected and 100 of them moving. The gate is shut for 390 ms at the median and 436 ms at worst, and most of that is virtax starting the daughter. The mother stops only for the capture, 2.5 ms at the median. Callers that stay are drawn as continuing. How much they notice is measured in the evaluation. Raw output: [every step of the 20](docs/evidence/m44/steps.txt), [the test](docs/evidence/m42/pause.txt).
+<!-- end of figure -->
+
+If anything fails before the gate opens, the daughter is destroyed and the mother keeps every connection. The [design](docs/design.md) has the path of each packet, the invariant, and what breaks without each step.
+
+**State is copied, not synchronized.** Both halves start with the same memory and disk, and each goes its own way. This suits servers whose connections are independent of each other or fall into groups, such as rooms, that [move as a whole](docs/divide.md#groups). A database divided as it is becomes two databases.
+
+## Contributions
+
+1. **A division of a live machine that keeps every connection**, by a hold on the moving connections around the snapshot. The program, guest kernel, clients and hypervisor are not changed. *Evidence:* [1,000 divisions, 800 connections, none lost](docs/evidence/m42/soak.txt).
+2. **An argument that the hold is sufficient and necessary.** A TLA+ model in which 195,777 states keep the invariant and which breaks without the gate, and an ablation on real machines. *Evidence:* [model](docs/design.md#the-invariant-and-the-model), [ablation](docs/design.md#why-each-step-is-needed).
+3. **Either half can complete a TCP handshake that the other began**, because the copied kernel holds the same SYN cookie secret. This lets connections to one port be assigned by what they request, without a proxy and without moving any state. *Evidence:* [a recorded handshake](docs/group-by.md), [320 players in 16 rooms, none split](docs/evidence/m25/outside-rooms.txt).
+4. **An implementation for unmodified virtax**, with recovery at every step, and measurements that include the runs that failed. *Evidence:* [54 tests](docs/evidence/m42/list-3.txt), [evaluation](docs/evaluation.md), [notebook](docs/numbers.md).
+
+We found no earlier use of 1 or 3. Not ours: that a connection can outlive a change of machine, which live migration and virtax's own [Move](docs/move.md) do, that machines can be copied while they run, and that copies must draw new random numbers. [Related work](docs/related-work.md) says what each did and how this differs. All of this repository was made during the hackathon.
+
+## Results
+
+v0.4.1 on virtax 0.1.24, 29 December 2026, one server with 16 processors, callers on the same server.
+
+| | Median | Worst | Runs | Raw output |
+|---|---|---|---|---|
+| Longest silence of a caller that moves | 405 ms | 464 ms | 20 divisions, 200 callers | [pause](docs/evidence/m42/pause.txt) |
+| of a caller that stays | 50 ms | 84 ms | the same | |
+| with nothing dividing | 15 ms | 35 ms | 10 runs | |
+| Gate shut, with four divisions at a time | 567 ms | 1,020 ms | 1,000 divisions, none called off | [soak](docs/evidence/m42/soak.txt) |
+| Connections lost | | 0 of 800, and 0 of 726,118 short ones | the same | |
+| Ticks a second of a game with 2,000 players, of the 30 it wants | 13.5 in one machine, 30.1 in eight | 12.9 and 30.0 | 3 | [1](docs/evidence/m42/demo-1.txt), [2](docs/evidence/m42/demo-2.txt), [3](docs/evidence/m42/demo-3.txt) |
+
+A Move is quicker, 164 ms at the median: it does not have to start a second machine. The [evaluation](docs/evaluation.md) has the setup, the distributions, older results with Postgres, Minecraft and callers from another network, the runs that failed, and what these numbers do not show.
 
 ## Run it
 
-From an empty server to a machine that is divided, and back. You need an x86-64 server with Ubuntu 24.04 or later, KVM, a kernel of 6.17 or later ([how to get one](https://docs.virtax.dev/setup/install/servers#what-you-need)) and 90 GiB of free disk, and a computer with Linux that reaches it over SSH as a user with passwordless `sudo`. Only the first line has to be changed.
+These commands go from an empty server to a divided machine, and back. You need
 
-**On your own computer:** [virtax](https://docs.virtax.dev/setup/install/one-server) 0.1.24, the only release this version runs on ([v0.3.0](https://github.com/0xNoramiya/amoeba/tree/v0.3.0) is for 0.1.23). Its pool file takes 64 GiB. Leave 20 beside it, or machines hang at their first write.
+- an x86-64 server with KVM, Ubuntu 24.04 or later, a kernel of 6.17 or later ([how to get one](https://docs.virtax.dev/setup/install/servers#what-you-need)) and 90 GiB of free disk;
+- a computer with Linux that reaches it over SSH as a user with passwordless `sudo`.
+
+Only the first line has to be changed.
+
+**1. On your own computer:** install [virtax](https://docs.virtax.dev/setup/install/one-server) 0.1.24, the only release this version runs on ([v0.3.0](https://github.com/0xNoramiya/amoeba/tree/v0.3.0) is for 0.1.23). Its pool file takes 64 GiB. Leave 20 beside it, or machines hang at their first write.
 
 ```sh
 SERVER=ubuntu@203.0.113.10
@@ -52,7 +99,7 @@ sed -i "s/ubuntu@192.0.2.10/$SERVER/; s/192.0.2.10/$AT/; s/\"eth0\"/\"$CARD\"/; 
 ssh "$SERVER" 'umask 077; cat > virtax.env' <<< "export VIRTAX_API=$AT VIRTAX_API_KEY=$(cat .virtax-state/api-key)"
 ```
 
-**On the server:** what Amoeba is built with, virtax's command `vx`, and this repository.
+**2. On the server:** install the build tools, virtax's command `vx`, and this repository.
 
 ```sh
 sudo apt-get update
@@ -62,7 +109,7 @@ curl -fsSL https://storage.googleapis.com/virtax-releases/install-vx.sh | VIRTAX
 git clone https://github.com/0xNoramiya/amoeba ~/amoeba
 ```
 
-**On your own computer again**, in the same shell: our guest service. No machine may be running when `virtax-install` brings it to the worker.
+**3. On your own computer again**, in the same shell: add our guest service to the cluster. No machine may be running while `virtax-install` does this.
 
 ```sh
 IMAGE=$(ssh "$SERVER" '. ~/.cargo/env; bash ~/amoeba/e2e/image.sh')
@@ -77,7 +124,7 @@ E
 ./virtax-install up cluster.toml
 ```
 
-**On the server**, in one shell of `bash`: a machine whose server repeats what it hears, two callers, and a division.
+**4. On the server**, in one `bash` shell: start a machine with an echo server, connect two callers, and divide it.
 
 ```sh
 . ~/virtax.env; . ~/.cargo/env; PATH=~/.local/bin:$PATH; cd ~/amoeba
@@ -97,7 +144,7 @@ sudo amoeba family                              # two machines, with one caller 
 for caller in 3 4; do echo "caller $caller is still here" >&$caller; read -rt 10 said <&$caller; echo "$said"; done
 ```
 
-**And back.** The last two lines take Amoeba off the server.
+**5. And back**, in the same shell. The last two lines remove Amoeba from the server.
 
 ```sh
 exec 3>&- 4>&-
@@ -110,111 +157,37 @@ sudo systemctl disable --now amoeba; sudo systemctl stop amoeba-registry
 sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
 ```
 
-`make demo` shows it without anything of yours. The page is then at `http://127.0.0.1:8090` on the server; [how to see it from elsewhere, and play](docs/numbers.md#seeing-the-demo). `sudo amoeba watch MACHINE --above 85%` has a machine divide when it is busy, and shrink when it is not. `make rig` divides a machine in QEMU, without virtax and without KVM.
-
-## How it works
-
-1. **Gate.** Half of the connections are chosen. Their packets are stopped, both ways, and held.
-2. **Capture.** virtax takes a point of the machine, the *mother*. That stops her for a moment, [at most 31 ms](docs/virtax-notes.md#what-a-division-rests-on) by what her callers heard, and she runs on.
-3. **Birth.** virtax starts the *daughter* from the point. Our guest service gives her the family's address, and has OpenSSL and BoringSSL in her draw from new seeds.
-4. **Open.** The moving connections are hers from here on, and what was held is passed on.
-5. **Reap.** Each half's copies of the other's connections are reset.
-
-Two eBPF programs at each machine's tap decide which half a packet belongs to. They change its hardware addresses and nothing else. They sit in front of virtax's own program, a place virtax does not offer officially. boxd told us it plans tc plug points in the network path, which would suit them better. If anything fails before the gate opens, the daughter is destroyed and the mother goes on with everyone.
-
-Without the gate, 30 of 30 connections that talked were lost, each time: they had heard answers the daughter does not know she gave. So it goes for [each step that was left out](docs/divide.md#without-a-step). The gate is also a TLA+ model (`make model`): no broken connection in 195,777 states, and one after seven steps without the gate.
-
-[`docs/divide.md`](docs/divide.md) is the manual page: what a daughter inherits and what she does not, as `fork(2)` has it for processes.
-
-## Connections that belong together
-
-Two players of one room must not end up in two machines. So connections can be put in groups, and a group moves whole or stays whole. Either each has a port, or it is what a newcomer asks for:
-
-```sh
-sudo amoeba adopt MACHINE --group 7000-7015                                  # sixteen groups, one at each port
-sudo amoeba adopt MACHINE --port 8080 --group-by 'GET /room/([^ /?]+)'       # one for each room behind one port
-```
-
-In the second case the call has to be answered before anybody knows the room. Linux can do that with a SYN cookie, a number made with a secret, and then remembers nothing about the caller. A copied kernel has the same secret, so the other half can go on from there ([how](docs/divide.md#groups-that-are-asked-for)). On the way the daemon changes one field, the timestamp that the caller's first packet echoes, and nothing else. First words that come in several packets go on as one. `--pin` names a group that always stays with the first machine.
-
-A program needs to know nothing of all this. One that wants to can have commands run before and after a division, read who moved, and call its mother ([help for programs](docs/divide.md#help-for-programs-that-want-it)). Three examples need that, and are not what Amoeba does by itself: [a Postgres](docs/postgres.md) whose daughter becomes a read-only copy that follows the first machine, [one room with thousands of watchers](docs/watchers.md), and [one world whose players are in several machines](docs/one-world.md).
-
-## Move and Amoeba
-
-virtax has a live [Move](https://docs.virtax.dev/build/move): a running machine goes to another server, connections included. So a connection that outlives a change of machine is nothing new, and not ours. **A Move relocates one machine. Amoeba divides one into two.**
-
-| | Move | Amoeba |
-|---|---|---|
-| Afterwards | one machine, on another server | two machines, on the same server |
-| Connections | all go along | each goes on with exactly one half |
-| Longest silence of a caller, p50 and p99 | 164 and 238 ms with 100 connected, between our two servers, with virtax 0.1.21 | 200 connected: 414 and 456 ms for those who move, 55 and 109 for those who stay |
-| | | 2,000 connected: 939 and 1,245 ms, and 413 and 715 |
-
-We measured both. A Move is quicker: it holds the machine still only for what she wrote last, for 68 ms at p50 between our servers and [31 by virtax's figures](https://docs.virtax.dev/internals/performance). In a division the moving connections wait until there is a second machine. [More on both](docs/move.md).
-
-## Numbers
-
-Kernel 6.18.0-boxd6, virtax 0.1.23, 27 December 2026. Both servers are boxd machines in Frankfurt, virtual themselves: `amoeba` with 8 processors, `amoeba-2` with 16. The callers were machines on the same server, or came from outside where it says so.
-
-| | | Server |
-|---|---|---|
-| The gate is shut | p50 401 ms, worst 443 with 200 connected; 653 and 721 with 2,000 | `amoeba-2` |
-| The longest silence with nothing dividing | p50 16 ms, worst 29 with 200; 119 and 230 with 2,000 | `amoeba-2` |
-| 1,000 divisions, four families at once | all went through. 800 connections and 722,402 short ones: none lost. The gate shut p50 567 ms, worst 1,738 | `amoeba-2` |
-| 100 callers from outside, three divisions | none lost, longest silence 445 ms, the same sequence numbers at both ends | `amoeba-2` |
-| Sixteen rooms behind one port, callers from outside | 320 players, at most 9,801 packets a second: no room split, nobody lost, longest silence 0.66 s. With 1,060 players the server's way out was full, and it was [12.0 s](docs/pause.md#rooms-with-callers-from-outside) | `amoeba-2` |
-| A Postgres with 8 writers and 40 readers | 48 divisions, nobody lost, the same rows in both halves. 2,372 reads a second in one, 4,320 in two. [A writer waited 3.4 s at worst](docs/postgres.md#numbers), and with virtax 0.1.21 once 8.0, when the server's disk stood still | `amoeba-2` |
-| One room with 50 players and 4,000 watchers | 22.5 ticks a second in one machine, 29.9 in four, in the middle one of three runs. A watcher heard nothing for [3.4 s](docs/watchers.md#why-watchers-wait-so-long) at worst | `amoeba-2` |
-| One world with 2,000 players, in a program that helps | 18.2 ticks a second in one machine, 29.9 in two and 30.0 in four, in the middle one of three runs. While it divides, half of those who stay wait for [1.3 s](docs/one-world.md#what-it-was-measured-to-do) or less and half of those who move for 2.6. At worst it was 3.4, when the server's disk was slow | `amoeba-2` |
-
-[`docs/numbers.md`](docs/numbers.md) has every line with its command, the earlier series and the runs that failed. [`docs/pause.md`](docs/pause.md) says what the pause consists of and what shortened it.
+`make demo` starts the game of the recording ([how to see its page](docs/numbers.md#seeing-the-demo)). `make rig` divides a machine in QEMU, without virtax and without KVM. The [manual](docs/divide.md) has every command, among them `amoeba watch`, with which a machine divides by itself when it is busy.
 
 ## Limits
 
-One line each. [`docs/limits.md`](docs/limits.md) says more.
+The most important ones. [All of them](docs/limits.md).
 
-- It is for servers whose connections do not depend on each other, or only within a group. Divide a database and you have two.
-- To the program, the other half's callers have all hung up at once. If it tells the world, both halves do; if it falls over that, it takes its half along.
-- Timers, queue consumers and cron go on in both halves.
-- Calls the machine made stay with the mother, and the daughter has to call again.
-- The daughter cannot call the first machine at the family's address. That takes a second net.
-- A random generator that a program seeded itself goes on the same in both halves: `Math.random` does, and [in Java even `SecureRandom.getInstance("DRBG")`](docs/divide.md#what-java-draws).
-- The mother's wall clock can go back by some hundredths of a second.
-- Rooms behind one port are split unless `--group-by` can tell them apart.
-- `--group-by` needs callers who speak first and unencrypted: no SSH, no TLS.
-- Only the first request of a connection counts, so no proxy may mix rooms in one.
-- Callers from before `adopt` have no known group and stay with the first machine.
-- Whoever dials just as a port is adopted or let go may have to dial again.
-- With `--group-by`, one who says nothing for one to two minutes, or does not finish the name in 30 seconds, is refused.
-- With `--group-by`, one who dials while a gate is shut waits for up to a second, and for two when a copy is slow.
-- `--group-by` sets `tcp_syncookies=2` and `tcp_max_tw_buckets=0` in the machine.
-- A machine with one group cannot be divided, and one large group beside small ones does not halve the work.
-- When a daughter retires or dies, her disk is deleted, and her groups go on elsewhere as they were at the division. What they changed since is lost, unless it was saved outside. With `--stateful` nobody retires her by mistake, but [she can still die](docs/divide.md#a-family-that-keeps-something).
-- Without groups, a caller who dials again may get to the half that does not know what they did before.
-- A daughter who is leaving stays until each of her groups has been empty once.
-- A family has at most 1,024 named ports and 32 members, and a server 65,536 groups.
-- A server keeps track of 262,144 connections. A SYN flood at a port named with `--port` or `--group` alone can fill that, and newcomers to a daughter's group are then dropped.
-- TCP over IPv4 only. UDP callers stay with the first machine, and a daughter's copy of the program may speak to them too.
-- TCP in IP fragments is not followed.
-- The first machine is the door: all packets come in at her tap, and she has to live as long as the family.
-- All members are on one server. A second one gained our game [2% with 10,000 players](docs/two-servers.md#what-came-out).
-- Only virtax 0.1.24, x86-64 and `oci` machines.
-- What runs under `vx machine exec` ends in the daughter. SSH sessions go on.
-- A daughter can take more memory on the server than her mother's size, and virtax does not check for that. Without room the kernel kills a member.
-- A program that uses gigabytes all the time is slow for seconds around the gate, not only behind it: [four Minecraft worlds](docs/minecraft.md#what-was-tried) made 2 to 9 of 20 ticks a second for 4 to 8 seconds before it. Four that were too much for one machine went [from about 10 ticks a second to between 17.7 and 20](docs/minecraft.md#worlds-that-are-too-much-for-one-machine) when the server's disk was fast. **When it was slow, all four servers ended themselves and their 24 players were cut off.** `divide` now looks at the disk first, and [refuses](docs/divide.md#when-the-disk-is-slow). That is no promise: a program that ends itself sooner than Minecraft does needs a shorter limit than ours, and only its owner can know.
-- Whoever pauses or hibernates a member by hand stops her callers for that long, and hibernating the first machine stops everybody. **v0.4.0 does worse, so take v0.4.1:** it cuts off all callers of a member who hibernates, ends the whole family when it is the first machine, and can leave a point behind when a division is given up.
-- If the server's disk stops while the gate is shut, callers wait, up to 5 seconds. Then the division is called off.
-- Without the daemon connections go on, but nothing divides, and newcomers are spread by the last counts.
-- `amoeba isolate` takes a caller out of their group, does not clean the mother of what they left running, and its fakes cover only plain secrets in files and in the memory of processes.
+- **A large, busy program on a slow disk can end itself.** Four Minecraft servers did, and 24 players were cut off. Amoeba now [measures the disk first and refuses](docs/divide.md#when-the-disk-is-slow), which helps most programs and is no promise.
+- To the program, the other half's callers seem to have hung up all at once. If it tells the world, both halves do.
+- Timers, queue consumers and calls to the outside continue in both halves.
+- When a daughter retires or dies, what only it changed is lost, unless it was saved outside the machine.
+- The first machine has to live as long as the family, and all members are on one server.
+- TCP over IPv4 only. Groups that are named in the request need clients that speak first and unencrypted.
+- Random generators that a program seeded itself continue alike in both halves.
+- It runs on virtax 0.1.24 only, on x86-64.
 
-## What is new here
+## Find your way
 
-One running machine becomes two, and its open client connections are divided between them, without changing the program: that is our claim. The second: the two halves share a secret, so either one can finish the other's handshake. We found no earlier use of that. The Postgres, the watchers and the shared world are apart from both: the first needs a setup, and in the other two the program has to help. That several servers have one world [is older too](docs/one-world.md#who-did-it-before): MultiPaper does it for Minecraft.
+| | |
+|---|---|
+| [`docs/`](docs/README.md) | [Design](docs/design.md), [evaluation](docs/evaluation.md), [manual](docs/divide.md), [limits](docs/limits.md), [related work](docs/related-work.md), examples, laboratory notes, and a [glossary](docs/README.md#terms) |
+| [`docs/evidence/`](docs/evidence/README.md) | Raw outputs, by claim |
+| [`bpf/amoeba.bpf.c`](bpf/amoeba.bpf.c) | The two eBPF programs that decide which half a packet belongs to |
+| [`crates/amoebad/`](crates/amoebad/src/divide.rs) | The daemon. `divide.rs` has the steps of a division |
+| [`crates/newborn/`](crates/newborn/src/service.rs) | The guest service in each machine |
+| [`crates/swarm/`](crates/swarm/src/main.rs) | The load generator |
+| [`model/`](model/Division.tla) | The TLA+ model |
+| [`rig/`](rig/README.md), [`e2e/`](e2e/all.sh) | Tests in QEMU, and tests and measurements on virtax |
+| [`demo/`](demo/demo.py), [`site/`](site/README.md) | The game and the examples, and the live page |
 
-All of it was made during the hackathon, on older ideas: live migration (Clark et al., 2005) and virtax's Move, Split/Merge (2013), TCP handoff in LARD (1998), a handshake finished elsewhere (US patent 9,749,354, and fcvm, where it is a defect), SnowFlock and Kaleidoscope, honey-patches, `killcx`, BoringSSL's `MADV_WIPEONFORK`, and k7d. [What each did, and how this differs](docs/older-work.md).
-
-Copied machines repeating random numbers is a known problem, and others repair it too. We do it because a clean division needs it, not as something new.
+[Build and test](docs/build.md) says what `make check`, `make decide`, `make model` and `make rig` need. [CHANGELOG](CHANGELOG.md), [how to cite](CITATION.cff).
 
 ## Licences
 
-`bpf/` is GPL-2.0-only, since the kernel lends some of its functions only to that. `bpf/amoeba.h` is GPL-2.0-only or MIT. Everything else is Apache-2.0.
+`bpf/` is GPL-2.0-only, because the kernel offers some of its functions only to such programs. `bpf/amoeba.h` is GPL-2.0-only or MIT. Everything else is Apache-2.0.

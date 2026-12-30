@@ -1,0 +1,12 @@
+# python3 docs/evidence/m43/same.py fd8c971 0a536d1 --docstrings, 30 December 2026: before and after the comments were rewritten. Comments and docstrings are left out of the comparison.
+fd8c971 and 0a536d1
+  c     22 files with another text, 22 of them the same program, 0 not
+  css    1 files with another text, 1 of them the same program, 0 not
+  html   1 files with another text, 1 of them the same program, 0 not
+  js    11 files with another text, 11 of them the same program, 0 not
+  mjs   16 files with another text, 16 of them the same program, 0 not
+  py    44 files with another text, 44 of them the same program, 0 not
+  rs    30 files with another text, 30 of them the same program, 0 not
+  sh    22 files with another text, 22 of them the same program, 0 not
+  ts     1 files with another text, 1 of them the same program, 0 not
+exit 0

@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+cff-version: 1.2.0
+message: If you use Amoeba or its measurements, please cite it as below.
+title: "Amoeba: dividing a running virtual machine without dropping its connections"
+type: software
+authors:
+  - alias: 0xNoramiya
+version: 0.4.1
+date-released: "2026-12-29"
+license:
+  - Apache-2.0
+  - GPL-2.0-only
+repository-code: https://github.com/0xNoramiya/amoeba

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! One division, step by step as in `docs/divide.md`. Until the gate opens everything can be undone, after that
+//! One division, step by step as in `docs/design.md`. Until the gate opens everything can be undone, after that
 //! nothing.
 
 use std::collections::{BTreeMap, BTreeSet};
