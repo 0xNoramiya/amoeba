@@ -1,0 +1,41 @@
+# python3 e2e/broken.py often, on amoeba, 8 processors, virtax 0.1.26, 30 December 2026: the daemon dies eight times in a row
+
+===== with the service file before the repair
+  7.683s  mother mch_7a66d9e1c9376454f87c at 10.64.0.2, callers mch_e4775b86d8ae6e260f30
+  7.763s  mch_7a66d9e1c9376454f87c is the first of a family at 10.64.0.2
+ 14.242s  FAIL: the daemon came back after each of eight deaths: 5 times in 6.3 s
+ 14.242s  pass: and that took less than ten seconds, or it says nothing: 6.3 s
+ 15.712s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 15.712s  ms: estimated 96, searched 61, forgotten 0, written ahead 165, listed 40, gate 0, capture 2, point ready 42, disks 5, placed 2, running 296, born 10, admit 0, open 8, told 79, reap 627, release 26 | gate shut 358
+ 45.892s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1014782 ticks=22800 longest_silence=0.372s dialed=0 longest_dial=0.000s
+1 failed
+
+===== with the repaired one, run 1
+  7.521s  mother mch_2b3d7ef536154c3160b6 at 10.64.0.2, callers mch_fb6385681696441896ce
+  7.600s  mch_2b3d7ef536154c3160b6 is the first of a family at 10.64.0.2
+  9.744s  pass: the daemon came back after each of eight deaths: 8 times in 2.0 s
+  9.744s  pass: and that took less than ten seconds, or it says nothing: 2.0 s
+ 11.191s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 11.191s  ms: estimated 105, searched 41, forgotten 0, written ahead 140, listed 46, gate 0, capture 2, point ready 59, disks 3, placed 2, running 300, born 14, admit 0, open 3, told 82, reap 621, release 18 | gate shut 380
+ 45.748s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1023020 ticks=22725 longest_silence=0.397s dialed=0 longest_dial=0.000s
+pass
+
+===== with the repaired one, run 2
+  5.899s  mother mch_4432940c22cdc66805f3 at 10.64.0.2, callers mch_84b83095ee03130a3544
+  5.950s  mch_4432940c22cdc66805f3 is the first of a family at 10.64.0.2
+  8.052s  pass: the daemon came back after each of eight deaths: 8 times in 2.0 s
+  8.052s  pass: and that took less than ten seconds, or it says nothing: 2.0 s
+  9.564s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  9.565s  ms: estimated 96, searched 48, forgotten 0, written ahead 167, listed 46, gate 0, capture 2, point ready 52, disks 2, placed 2, running 311, born 13, admit 0, open 3, told 119, reap 626, release 16 | gate shut 382
+ 44.017s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=979876 ticks=22725 longest_silence=0.405s dialed=0 longest_dial=0.000s
+pass
+
+===== with the repaired one, run 3
+  5.830s  mother mch_34118a47edeca7547758 at 10.64.0.2, callers mch_9c34b0d19c1527818efb
+  5.894s  mch_34118a47edeca7547758 is the first of a family at 10.64.0.2
+  8.055s  pass: the daemon came back after each of eight deaths: 8 times in 2.0 s
+  8.055s  pass: and that took less than ten seconds, or it says nothing: 2.0 s
+  9.518s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+  9.518s  ms: estimated 80, searched 83, forgotten 0, written ahead 163, listed 44, gate 0, capture 2, point ready 39, disks 2, placed 1, running 280, born 19, admit 0, open 2, told 92, reap 621, release 24 | gate shut 345
+ 43.961s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=935173 ticks=22725 longest_silence=0.364s dialed=0 longest_dial=0.000s
+pass

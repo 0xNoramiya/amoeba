@@ -1,0 +1,96 @@
+# python3 e2e/deaths.py command FIRST EVERY, on amoeba, 8 processors, virtax 0.1.26, 30 December 2026, with the daemon as it is now (c9b40aad3e13, of 00af0e6)
+
+===== deaths.py command 1 4
+  5.939s  mother mch_1ff8ab18bc65ce693b0b at 10.64.0.2, callers mch_d4f026c6da8a659f75dc
+  6.001s  mch_1ff8ab18bc65ce693b0b is the first of a family at 10.64.0.2
+ 17.078s  ok 1: after "the order", call 1: send socket:[52948650]; killed; right after 0.1 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+ 30.089s  ok 5: after "the order", call 5: send socket:[52948650]; killed; right after 1.5 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+ 41.165s  ok 9: after "the order", call 9: send socket:[52948650]; killed; right after 0.1 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+ 53.747s  ok 13: after "the order", call 13: send socket:[52948650]; killed; right after 1.5 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+ 66.207s  ok 17: after "estimated", call 17: file 82; killed; right after 1.5 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+ 78.280s  ok 21: after "forgotten", call 21: send socket:[52948650]; killed; right after 1.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+ 90.764s  ok 25: after "forgotten", call 25: send socket:[52948650]; killed; right after 1.1 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+103.299s  ok 29: after "written ahead", call 29: send socket:[52948650]; killed; right after 1.1 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+115.838s  ok 33: after "listed", call 33: bpf 2 map 4445; killed; right after 1.1 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+128.316s  ok 37: after "listed", call 37: bpf 2 map 4445; killed; right after 1.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+141.400s  ok 41: after "listed", call 41: bpf 2 map 4445; killed; right after 1.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+154.396s  ok 45: after "listed", call 45: bpf 2 map 4445; killed; right after 1.1 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+166.465s  ok 49: after "listed", call 49: bpf 2 map 4445; killed; right after 1.1 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+178.989s  ok 53: after "listed", call 53: bpf 2 map 4445; killed; right after 1.1 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+190.991s  ok 57: after "listed", call 57: bpf 2 map 4445; killed; right after 1.1 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+203.508s  ok 61: after "listed", call 61: bpf 2 map 4445; killed; right after 1.1 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+216.612s  ok 65: after "capture", call 65: send socket:[52948650]; killed; right after 1.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+229.083s  ok 69: after "point ready", call 69: send socket:[52948650]; killed; right after 1.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+241.619s  ok 73: after "placed", call 73: send socket:[52948650]; killed; right after 1.1 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+254.155s  ok 77: after "placed", call 77: bpf 28 map 0; killed; right after 0.9 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+267.176s  ok 81: after "placed", call 81: send socket:[52948650]; killed; right after 0.9 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+279.683s  ok 85: after "running", call 85: send socket:[52948650]; killed; right after 0.9 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+292.217s  ok 89: after "admit", call 89: bpf 2 map 4445; killed; right after 0.9 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+305.277s  ok 93: after "admit", call 93: bpf 2 map 4445; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+317.802s  ok 97: after "admit", call 97: bpf 2 map 4445; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+330.805s  ok 101: after "admit", call 101: bpf 2 map 4445; killed; right after 0.9 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+343.839s  ok 105: after "admit", call 105: bpf 2 map 4445; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+356.875s  ok 109: after "admit", call 109: bpf 2 map 4445; killed; right after 0.9 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+369.440s  ok 113: after "admit", call 113: bpf 2 map 4445; killed; right after 0.9 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+382.444s  ok 117: after "admit", call 117: bpf 2 map 4445; killed; right after 0.9 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+394.973s  ok 121: after "admit", call 121: send socket:[52952554]; killed; right after 0.9 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+407.484s  ok 125: after "admit", call 125: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+420.044s  ok 129: after "admit", call 129: send socket:[52952554]; killed; right after 0.9 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+433.045s  ok 133: after "admit", call 133: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+445.580s  ok 137: after "admit", call 137: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+458.582s  ok 141: after "open", call 141: send socket:[52948650]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+471.159s  ok 145: after "open", call 145: send socket:[52948650]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+483.685s  ok 149: after "told", call 149: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+496.698s  ok 153: after "told", call 153: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+509.705s  ok 157: after "told", call 157: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+522.246s  ok 161: after "told", call 161: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+534.781s  ok 165: after "told", call 165: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+547.314s  ok 169: after "told", call 169: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+559.833s  ok 173: after "told", call 173: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+572.368s  ok 177: after "told", call 177: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+584.908s  ok 181: after "told", call 181: send socket:[52948650]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+597.438s  ok 185: after "told", call 185: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+609.953s  ok 189: after "told", call 189: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+622.949s  ok 193: after "told", call 193: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+635.522s  ok 197: after "told", call 197: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+647.987s  ok 201: after "told", call 201: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+660.534s  ok 205: after "told", call 205: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+673.568s  ok 209: after "told", call 209: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+686.095s  ok 213: after "told", call 213: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+699.123s  ok 217: after "told", call 217: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+712.190s  ok 221: after "told", call 221: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+724.701s  ok 225: after "told", call 225: send socket:[52952554]; killed; right after 0.9 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+737.213s  ok 229: after "told", call 229: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+749.762s  ok 233: after "told", call 233: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+762.801s  ok 237: after "told", call 237: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+775.813s  ok 241: after "told", call 241: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+788.836s  ok 245: after "told", call 245: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+801.394s  ok 249: after "told", call 249: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+814.363s  ok 253: after "told", call 253: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+826.946s  ok 257: after "told", call 257: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+839.978s  ok 261: after "told", call 261: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+852.519s  ok 265: after "told", call 265: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+865.050s  ok 269: after "told", call 269: send socket:[52952554]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+877.555s  ok 273: after "told", call 273: send socket:[52948650]; killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+890.093s  ok 277: after "told", call 277: send socket:[52948650]; killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+903.113s  ok 281: after "reap", call 281: send socket:[52948650]; killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+915.662s  ok 285: after "reap", call 285: send socket:[52948650]; killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+928.177s  ok 289: after "reap", call 289: send socket:[52948650]; killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+940.718s  ok 293: after "over", None; nobody was killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: divided
+940.718s  after "the order": 4 deaths, 0 callers lost and told, 0 rounds that failed
+940.718s  after "estimated": 1 deaths, 0 callers lost and told, 0 rounds that failed
+940.718s  after "forgotten": 2 deaths, 0 callers lost and told, 0 rounds that failed
+940.718s  after "written ahead": 1 deaths, 0 callers lost and told, 0 rounds that failed
+940.718s  after "listed": 8 deaths, 0 callers lost and told, 0 rounds that failed
+940.718s  after "capture": 1 deaths, 0 callers lost and told, 0 rounds that failed
+940.718s  after "point ready": 1 deaths, 0 callers lost and told, 0 rounds that failed
+940.718s  after "placed": 3 deaths, 0 callers lost and told, 0 rounds that failed
+940.718s  after "running": 1 deaths, 0 callers lost and told, 0 rounds that failed
+940.718s  after "admit": 13 deaths, 0 callers lost and told, 0 rounds that failed
+940.718s  after "open": 2 deaths, 0 callers lost and told, 0 rounds that failed
+940.718s  after "told": 33 deaths, 0 callers lost and told, 0 rounds that failed
+940.718s  after "reap": 3 deaths, 0 callers lost and told, 0 rounds that failed
+940.718s  pass: 73 deaths, and each connection ended up with one half or was reported as lost: 0 failed
+941.869s  pass: a division after all of them
+pass
+17:05:26 deaths.py command 1 4 at 00af0e6, daemon c9b40aad3e13, virtax 0.1.26: exit 0, 942 s, FAIL lines: 0

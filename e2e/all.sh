@@ -36,7 +36,7 @@ cat "$out"/[4-6]
 lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "room" "room later" \
 	"state lost" "state kept" "state died" \
 	"deaths daemon 3 60" "deaths command 5 100" "deaths daughter 90 40" "deaths both 90 40" "deaths late 90 40" \
-	"broken shut" "broken shut some" "broken deaf" \
+	"broken shut" "broken shut some" "broken deaf" "broken often" \
 	"divide killed" "divide stalled" "divide waits" "divide frozen" "address" "rooms trouble" \
 	"asked grow" "asked flood" "asked trouble" "asked lossy" "asked hard" "asked before" "asked turn" "asked late" \
 	"asked paused" "asked hibernated" \

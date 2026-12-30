@@ -56,11 +56,13 @@ With virtax 0.1.26, `VIRTAX_API` and `VIRTAX_API_KEY` set, the package `strace`,
 | Command | |
 |---|---|
 | `make install` | Builds the daemon and runs it as a service |
-| `make e2e` | The 61 tests, about an hour. They kill, stall and remove things on purpose: not for a server that others use |
+| `make e2e` | The 68 tests, about an hour. They kill, stall and remove things on purpose: not for a server that others use |
 | `make soak` | 1,000 divisions |
 | `make demo` | A game with 2,000 players that divides from one machine to eight, and a page that shows it. [How to see the page from elsewhere](numbers.md#seeing-the-demo) |
 
-Not among the 61, because they download images and programs of others: the examples with [Minecraft](minecraft.md) and [Etherpad](etherpad.md#run-it).
+Not among the 68, because they download images and programs of others: the examples with [Minecraft](minecraft.md) and [Etherpad](etherpad.md#run-it).
+
+`make e2e` has a few deaths of `e2e/deaths.py`. [All of them](deaths.md#run-it) take two hours.
 
 How to repeat a measurement is [in the evaluation](evaluation.md#how-to-repeat-it).
 

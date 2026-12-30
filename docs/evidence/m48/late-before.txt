@@ -1,0 +1,581 @@
+# python3 e2e/deaths.py, on amoeba, 8 processors, virtax 0.1.26, 30 December 2026: the daughter and the daemon die together
+
+===== 15:22 UTC, deaths.py both 85 12, with the daemon before the repairs (2bea3c244b7d). We stopped it after five deaths: systemd starts the daemon again before virtax has removed the daughter, and then nothing goes wrong
+  6.021s  mother mch_e9fb504ed162f42c5825 at 10.64.0.2, callers mch_fd9795a96a10379a1e6c
+  6.105s  mch_e9fb504ed162f42c5825 is the first of a family at 10.64.0.2
+ 15.870s  ok 85: after "placed", call 85: send socket:[51482702]; killed; right after 0.3 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 28.081s  ok 97: after "admit", call 97: bpf 2 map 4445; killed; right after 3.0 s, 1 members, 7 lost of 7 who had moved and 23 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 40.334s  ok 109: after "admit", call 109: bpf 2 map 4445; killed; right after 3.1 s, 1 members, 21 lost of 21 who had moved and 9 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 52.637s  ok 121: after "admit", call 121: send socket:[51496270]; killed; right after 3.1 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 64.869s  ok 133: after "admit", call 133: send socket:[51502749]; killed; right after 3.0 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 77.064s  ok 145: after "open", call 145: send socket:[51506771]; killed; right after 3.0 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 89.934s  ok 157: after "told", call 157: send socket:[51516846]; killed; right after 3.6 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+102.697s  ok 169: after "told", call 169: send socket:[51524864]; killed; right after 3.1 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+
+===== 15:24, deaths.py late 85 24, with the daemon before the repairs (2bea3c244b7d)
+  3.551s  mother mch_2fab9cf7fb8c976a895e at 10.64.0.4, callers mch_0e1210e2ca8120793ae5
+  3.609s  mch_2fab9cf7fb8c976a895e is the first of a family at 10.64.0.4
+ 17.115s  ok 85: after "disks", call 85: send socket:[51533789]; nobody was killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: divided
+ 31.451s  FAIL 109: after "admit", call 109: bpf 2 map 4445; killed; right after 0.2 s, 1 members, 6 lost of 16 who had moved and 14 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+      connection 1 hung: port 59602, talking, asked 441, waiting, 64 bytes to repeat
+      connection 3 hung: port 59618, talking, asked 439, waiting, 64 bytes to repeat
+      connection 5 hung: port 59648, talking, asked 434, waiting, 64 bytes to repeat
+      connection 7 hung: port 59668, talking, asked 434, waiting, 64 bytes to repeat
+      connection 9 hung: port 59686, talking, asked 431, waiting, 64 bytes to repeat
+      connection 11 hung: port 59704, talking, asked 426, waiting, 64 bytes to repeat
+        | dividing mch_2fab9cf7fb8c976a895e, generation 0, of the family mch_2fab9cf7fb8c976a895e
+        |   to write: 7 MB, about 0.0 s at 1081 MB a second
+        |   estimated: 33.6 ms
+        |   searched: 54.1 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 74.9 ms
+        |   listed: 51.6 ms
+        |   gate: 1.7 ms
+        |   capture: 2.9 ms
+        |   point ready: 69.2 ms
+        |   disks: 4.0 ms
+        |   placed: 2.8 ms
+        |   running: 303.0 ms
+        |   born: 10.9 ms
+        |   admit: 0.3 ms
+        | 14 connections of mch_2fab9cf7fb8c976a895e were behind a gate: they are the mother's again
+        | mch_acf5ae0957807cc31a43 is gone, and with her the connections she had
+        | amoeba 0.4.1 takes orders at /run/amoeba/amoeba.sock
+        | left behind and removed: ["mch_acf5ae0957807cc31a43", "pnt_e861b89b41cbe8e172f9", "pnt_fa528a11dacbab73cfdd"]
+ 62.364s  FAIL 133: after "admit", call 133: send socket:[51547917]; killed; right after 20.1 s, 1 members, 20 lost of 33 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+      copies in a half that does not own them: {'mch_2fab9cf7fb8c976a895e': [59602, 59618, 59648, 59668, 59686, 59704]}
+      connection 1 hung: port 33550, talking, asked 502, waiting, 64 bytes to repeat
+      connection 3 hung: port 33576, talking, asked 495, waiting, 64 bytes to repeat
+      connection 5 hung: port 33592, talking, asked 498, waiting, 64 bytes to repeat
+      connection 7 hung: port 33606, talking, asked 493, waiting, 64 bytes to repeat
+      connection 9 hung: port 33626, talking, asked 497, waiting, 64 bytes to repeat
+      connection 11 hung: port 33636, talking, asked 493, waiting, 64 bytes to repeat
+      connection 13 hung: port 33658, talking, asked 443, waiting, 64 bytes to repeat
+      connection 15 hung: port 33686, talking, asked 437, waiting, 64 bytes to repeat
+      connection 17 hung: port 33710, talking, asked 444, waiting, 64 bytes to repeat
+      connection 19 hung: port 33718, talking, asked 439, waiting, 64 bytes to repeat
+      connection 21 hung: port 33734, talking, asked 440, waiting, 64 bytes to repeat
+      connection 23 hung: port 33756, talking, asked 441, waiting, 64 bytes to repeat
+      connection 25 hung: port 33760, talking, asked 444, waiting, 64 bytes to repeat
+      connection 27 hung: port 33784, talking, asked 443, waiting, 64 bytes to repeat
+      connection 29 hung: port 33808, talking, asked 445, waiting, 64 bytes to repeat
+      connection 31 hung: port 33814, talking, asked 442, waiting, 64 bytes to repeat
+      connection 33 hung: port 33834, talking, asked 448, waiting, 64 bytes to repeat
+      connection 35 hung: port 33856, talking, asked 447, waiting, 64 bytes to repeat
+      connection 37 hung: port 33870, talking, asked 449, waiting, 64 bytes to repeat
+      connection 39 hung: port 33876, talking, asked 448, waiting, 64 bytes to repeat
+        | dividing mch_2fab9cf7fb8c976a895e, generation 0, of the family mch_2fab9cf7fb8c976a895e
+        |   to write: 6 MB, about 0.0 s at 1200 MB a second
+        |   estimated: 33.6 ms
+        |   searched: 90.9 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 88.4 ms
+        |   listed: 57.8 ms
+        |   gate: 4.6 ms
+        |   capture: 2.4 ms
+        |   point ready: 56.7 ms
+        |   disks: 4.6 ms
+        |   placed: 3.6 ms
+        |   running: 245.0 ms
+        |   born: 13.7 ms
+        |   admit: 0.3 ms
+        | mch_1653ef69470cb9f8e105 is gone, and with her the connections she had
+        | amoeba 0.4.1 takes orders at /run/amoeba/amoeba.sock
+        | left behind and removed: ["mch_1653ef69470cb9f8e105", "pnt_7fe551dcdba4c766d018", "pnt_45600bdd0733731505b1"]
+ 96.828s  FAIL 157: after "admit", call 157: send socket:[51561713]; killed; right after 20.2 s, 1 members, 20 lost of 43 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+      copies in a half that does not own them: {'mch_2fab9cf7fb8c976a895e': [33550, 33576, 33592, 33606, 33626, 33636, 33658, 33686, 33710, 33718, 33734, 33756, 33760, 33784, 33808, 33814, 33834, 33856, 33870, 33876, 59602, 59618, 59648, 59668, 59686, 59704]}
+      connection 1 hung: port 52198, talking, asked 511, waiting, 64 bytes to repeat
+      connection 3 hung: port 52226, talking, asked 505, waiting, 64 bytes to repeat
+      connection 5 hung: port 52246, talking, asked 506, waiting, 64 bytes to repeat
+      connection 7 hung: port 52268, talking, asked 502, waiting, 64 bytes to repeat
+      connection 9 hung: port 52280, talking, asked 504, waiting, 64 bytes to repeat
+      connection 11 hung: port 52290, talking, asked 502, waiting, 64 bytes to repeat
+      connection 13 hung: port 52318, talking, asked 501, waiting, 64 bytes to repeat
+      connection 15 hung: port 52332, talking, asked 497, waiting, 64 bytes to repeat
+      connection 17 hung: port 52354, talking, asked 496, waiting, 64 bytes to repeat
+      connection 19 hung: port 52362, talking, asked 492, waiting, 64 bytes to repeat
+      connection 21 hung: port 52388, talking, asked 497, waiting, 64 bytes to repeat
+      connection 23 hung: port 52402, talking, asked 498, waiting, 64 bytes to repeat
+      connection 25 hung: port 52428, talking, asked 497, waiting, 64 bytes to repeat
+      connection 27 hung: port 52438, talking, asked 487, waiting, 64 bytes to repeat
+      connection 29 hung: port 52466, talking, asked 490, waiting, 64 bytes to repeat
+      connection 31 hung: port 52478, talking, asked 497, waiting, 64 bytes to repeat
+      connection 33 hung: port 52498, talking, asked 499, waiting, 64 bytes to repeat
+      connection 35 hung: port 52512, talking, asked 499, waiting, 64 bytes to repeat
+      connection 37 hung: port 52520, talking, asked 503, waiting, 64 bytes to repeat
+      connection 39 hung: port 52530, talking, asked 503, waiting, 64 bytes to repeat
+        | dividing mch_2fab9cf7fb8c976a895e, generation 0, of the family mch_2fab9cf7fb8c976a895e
+        |   to write: 11 MB, about 0.0 s at 1124 MB a second
+        |   estimated: 36.5 ms
+        |   searched: 71.6 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 96.8 ms
+        |   listed: 54.3 ms
+        |   gate: 5.0 ms
+        |   capture: 3.1 ms
+        |   point ready: 49.8 ms
+        |   disks: 4.4 ms
+        |   placed: 2.5 ms
+        |   running: 316.7 ms
+        |   born: 21.7 ms
+        |   admit: 0.3 ms
+        | mch_7882ac51a30bc0dedcf6 is gone, and with her the connections she had
+        | amoeba 0.4.1 takes orders at /run/amoeba/amoeba.sock
+        | left behind and removed: ["mch_7882ac51a30bc0dedcf6", "pnt_5debc175401125888742", "pnt_ad1c441c897ca91a9ed3"]
+131.214s  FAIL 181: after "admit", call 181: send socket:[51587760]; killed; right after 20.2 s, 1 members, 20 lost of 53 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+      copies in a half that does not own them: {'mch_2fab9cf7fb8c976a895e': [33550, 33576, 33592, 33606, 33626, 33636, 33658, 33686, 33710, 33718, 33734, 33756, 33760, 33784, 33808, 33814, 33834, 33856, 33870, 33876, 52198, 52226, 52246, 52268, 52280, 52290, 52318, 52332, 52354, 52362, 52388, 52402, 52428, 52438, 52466, 52478, 52498, 52512, 52520, 52530, 59602, 59618, 59648, 59668, 59686, 59704]}
+      connection 1 hung: port 58818, talking, asked 481, waiting, 64 bytes to repeat
+      connection 3 hung: port 58834, talking, asked 477, waiting, 64 bytes to repeat
+      connection 5 hung: port 58856, talking, asked 475, waiting, 64 bytes to repeat
+      connection 7 hung: port 58876, talking, asked 474, waiting, 64 bytes to repeat
+      connection 9 hung: port 58884, talking, asked 469, waiting, 64 bytes to repeat
+      connection 11 hung: port 58896, talking, asked 466, waiting, 64 bytes to repeat
+      connection 13 hung: port 58918, talking, asked 468, waiting, 64 bytes to repeat
+      connection 15 hung: port 58926, talking, asked 465, waiting, 64 bytes to repeat
+      connection 17 hung: port 58936, talking, asked 468, waiting, 64 bytes to repeat
+      connection 19 hung: port 58954, talking, asked 464, waiting, 64 bytes to repeat
+      connection 21 hung: port 58982, talking, asked 469, waiting, 64 bytes to repeat
+      connection 23 hung: port 59000, talking, asked 463, waiting, 64 bytes to repeat
+      connection 25 hung: port 59016, talking, asked 466, waiting, 64 bytes to repeat
+      connection 27 hung: port 59034, talking, asked 467, waiting, 64 bytes to repeat
+      connection 29 hung: port 59048, talking, asked 466, waiting, 64 bytes to repeat
+      connection 31 hung: port 59064, talking, asked 407, waiting, 64 bytes to repeat
+      connection 33 hung: port 59084, talking, asked 407, waiting, 64 bytes to repeat
+      connection 35 hung: port 59112, talking, asked 459, waiting, 64 bytes to repeat
+      connection 37 hung: port 59136, talking, asked 459, waiting, 64 bytes to repeat
+      connection 39 hung: port 59152, talking, asked 456, waiting, 64 bytes to repeat
+        | dividing mch_2fab9cf7fb8c976a895e, generation 0, of the family mch_2fab9cf7fb8c976a895e
+        |   to write: 12 MB, about 0.0 s at 1032 MB a second
+        |   estimated: 38.7 ms
+        |   searched: 47.1 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 86.3 ms
+        |   listed: 57.8 ms
+        |   gate: 6.9 ms
+        |   capture: 3.5 ms
+        |   point ready: 58.4 ms
+        |   disks: 4.6 ms
+        |   placed: 2.2 ms
+        |   running: 287.9 ms
+        |   born: 11.9 ms
+        |   admit: 0.5 ms
+        | mch_106d74571d1862eb2912 is gone, and with her the connections she had
+        | amoeba 0.4.1 takes orders at /run/amoeba/amoeba.sock
+        | left behind and removed: ["mch_106d74571d1862eb2912", "pnt_5181ade0c463ea2dfe2f", "pnt_04a64f7d05bac8a85551"]
+165.563s  FAIL 205: after "admit", call 205: send socket:[51621386]; killed; right after 20.1 s, 1 members, 20 lost of 63 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+      copies in a half that does not own them: {'mch_2fab9cf7fb8c976a895e': [33550, 33576, 33592, 33606, 33626, 33636, 33658, 33686, 33710, 33718, 33734, 33756, 33760, 33784, 33808, 33814, 33834, 33856, 33870, 33876, 52198, 52226, 52246, 52268, 52280, 52290, 52318, 52332, 52354, 52362, 52388, 52402, 52428, 52438, 52466, 52478, 52498, 52512, 52520, 52530, 58818, 58834, 58856, 58876, 58884, 58896, 58918, 58926, 58936, 58954, 58982, 59000, 59016, 59034, 59048, 59064, 59084, 59112, 59136, 59152, 59602, 59618, 59648, 59668, 59686, 59704]}
+      connection 1 hung: port 47988, talking, asked 425, waiting, 64 bytes to repeat
+      connection 3 hung: port 48014, talking, asked 420, waiting, 64 bytes to repeat
+      connection 5 hung: port 48026, talking, asked 424, waiting, 64 bytes to repeat
+      connection 7 hung: port 48056, talking, asked 412, waiting, 64 bytes to repeat
+      connection 9 hung: port 48066, talking, asked 425, waiting, 64 bytes to repeat
+      connection 11 hung: port 48082, talking, asked 409, waiting, 64 bytes to repeat
+      connection 13 hung: port 48106, talking, asked 414, waiting, 64 bytes to repeat
+      connection 15 hung: port 48112, talking, asked 415, waiting, 64 bytes to repeat
+      connection 17 hung: port 48130, talking, asked 424, waiting, 64 bytes to repeat
+      connection 19 hung: port 48154, talking, asked 413, waiting, 64 bytes to repeat
+      connection 21 hung: port 48170, talking, asked 408, waiting, 64 bytes to repeat
+      connection 23 hung: port 48190, talking, asked 404, waiting, 64 bytes to repeat
+      connection 25 hung: port 48210, talking, asked 405, waiting, 64 bytes to repeat
+      connection 27 hung: port 48242, talking, asked 403, waiting, 64 bytes to repeat
+      connection 29 hung: port 48262, talking, asked 417, waiting, 64 bytes to repeat
+      connection 31 hung: port 48272, talking, asked 396, waiting, 64 bytes to repeat
+      connection 33 hung: port 48300, talking, asked 420, waiting, 64 bytes to repeat
+      connection 35 hung: port 48320, talking, asked 419, waiting, 64 bytes to repeat
+      connection 37 hung: port 48324, talking, asked 410, waiting, 64 bytes to repeat
+      connection 39 hung: port 48334, talking, asked 404, waiting, 64 bytes to repeat
+        | dividing mch_2fab9cf7fb8c976a895e, generation 0, of the family mch_2fab9cf7fb8c976a895e
+        |   to write: 12 MB, about 0.0 s at 981 MB a second
+        |   estimated: 42.7 ms
+        |   searched: 51.8 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 74.7 ms
+        |   listed: 55.0 ms
+        |   gate: 6.6 ms
+        |   capture: 2.8 ms
+        |   point ready: 50.0 ms
+        |   disks: 5.9 ms
+        |   placed: 1.4 ms
+        |   running: 287.4 ms
+        |   born: 13.6 ms
+        |   admit: 0.2 ms
+        | mch_d0ffbe55bc1f27f56c69 is gone, and with her the connections she had
+        | amoeba 0.4.1 takes orders at /run/amoeba/amoeba.sock
+        | left behind and removed: ["mch_d0ffbe55bc1f27f56c69", "pnt_e27b683a0f0867085556", "pnt_ee7e3e10f74ae98a874e"]
+199.852s  FAIL 229: after "open", call 229: send socket:[51648443]; killed; right after 20.2 s, 1 members, 20 lost of 73 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+      copies in a half that does not own them: {'mch_2fab9cf7fb8c976a895e': [33550, 33576, 33592, 33606, 33626, 33636, 33658, 33686, 33710, 33718, 33734, 33756, 33760, 33784, 33808, 33814, 33834, 33856, 33870, 33876, 47988, 48014, 48026, 48056, 48066, 48082, 48106, 48112, 48130, 48154, 48170, 48190, 48210, 48242, 48262, 48272, 48300, 48320, 48324, 48334, 52198, 52226, 52246, 52268, 52280, 52290, 52318, 52332, 52354, 52362, 52388, 52402, 52428, 52438, 52466, 52478, 52498, 52512, 52520, 52530, 58818, 58834, 58856, 58876, 58884, 58896, 58918, 58926, 58936, 58954, 58982, 59000, 59016, 59034, 59048, 59064, 59084, 59112, 59136, 59152, 59602, 59618, 59648, 59668, 59686, 59704]}
+      connection 1 hung: port 56788, talking, asked 452, waiting, 64 bytes to repeat
+      connection 3 hung: port 56814, talking, asked 445, waiting, 64 bytes to repeat
+      connection 5 hung: port 56832, talking, asked 446, waiting, 64 bytes to repeat
+      connection 7 hung: port 56854, talking, asked 446, waiting, 64 bytes to repeat
+      connection 9 hung: port 56868, talking, asked 450, waiting, 64 bytes to repeat
+      connection 11 hung: port 56892, talking, asked 443, waiting, 64 bytes to repeat
+      connection 13 hung: port 56912, talking, asked 446, waiting, 64 bytes to repeat
+      connection 15 hung: port 56922, talking, asked 445, waiting, 64 bytes to repeat
+      connection 17 hung: port 56934, talking, asked 449, waiting, 64 bytes to repeat
+      connection 19 hung: port 56940, talking, asked 444, waiting, 64 bytes to repeat
+      connection 21 hung: port 56956, talking, asked 458, waiting, 64 bytes to repeat
+      connection 23 hung: port 56974, talking, asked 454, waiting, 64 bytes to repeat
+      connection 25 hung: port 57004, talking, asked 460, waiting, 64 bytes to repeat
+      connection 27 hung: port 57010, talking, asked 448, waiting, 64 bytes to repeat
+      connection 29 hung: port 57022, talking, asked 453, waiting, 64 bytes to repeat
+      connection 31 hung: port 57040, talking, asked 444, waiting, 64 bytes to repeat
+      connection 33 hung: port 57052, talking, asked 445, waiting, 64 bytes to repeat
+      connection 35 hung: port 57056, talking, asked 434, waiting, 64 bytes to repeat
+      connection 37 hung: port 57068, talking, asked 441, waiting, 64 bytes to repeat
+      connection 39 hung: port 57080, talking, asked 438, waiting, 64 bytes to repeat
+        | dividing mch_2fab9cf7fb8c976a895e, generation 0, of the family mch_2fab9cf7fb8c976a895e
+        |   to write: 13 MB, about 0.0 s at 1135 MB a second
+        |   estimated: 36.3 ms
+        |   searched: 33.2 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 76.8 ms
+        |   listed: 58.9 ms
+        |   gate: 7.7 ms
+        |   capture: 3.5 ms
+        |   point ready: 53.0 ms
+        |   disks: 3.8 ms
+        |   placed: 4.3 ms
+        |   running: 293.9 ms
+        |   born: 6.9 ms
+        |   admit: 0.2 ms
+        |   open: 41.0 ms
+        | mch_1967e692272857dec77a is gone, and with her the connections she had
+        | amoeba 0.4.1 takes orders at /run/amoeba/amoeba.sock
+        | left behind and removed: ["mch_1967e692272857dec77a", "pnt_3b83285d6371141c085e", "pnt_19045b0d5ca66b99f311"]
+234.143s  FAIL 253: after "open", call 253: send socket:[51683874]; killed; right after 20.0 s, 1 members, 20 lost of 83 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+      copies in a half that does not own them: {'mch_2fab9cf7fb8c976a895e': [33550, 33576, 33592, 33606, 33626, 33636, 33658, 33686, 33710, 33718, 33734, 33756, 33760, 33784, 33808, 33814, 33834, 33856, 33870, 33876, 47988, 48014, 48026, 48056, 48066, 48082, 48106, 48112, 48130, 48154, 48170, 48190, 48210, 48242, 48262, 48272, 48300, 48320, 48324, 48334, 52198, 52226, 52246, 52268, 52280, 52290, 52318, 52332, 52354, 52362, 52388, 52402, 52428, 52438, 52466, 52478, 52498, 52512, 52520, 52530, 56788, 56814, 56832, 56854, 56868, 56892, 56912, 56922, 56934, 56940, 56956, 56974, 57004, 57010, 57022, 57040, 57052, 57056, 57068, 57080, 58834, 58876, 58896, 58926, 58954, 59000, 59034, 59064, 59084, 59112, 59152, 59602, 59618, 59648, 59668, 59686, 59704]}
+      connection 1 hung: port 44170, talking, asked 517, waiting, 64 bytes to repeat
+      connection 3 hung: port 44192, talking, asked 511, waiting, 64 bytes to repeat
+      connection 5 hung: port 44218, talking, asked 511, waiting, 64 bytes to repeat
+      connection 7 hung: port 44240, talking, asked 510, waiting, 64 bytes to repeat
+      connection 9 hung: port 44252, talking, asked 520, waiting, 64 bytes to repeat
+      connection 11 hung: port 44260, talking, asked 516, waiting, 64 bytes to repeat
+      connection 13 hung: port 44280, talking, asked 518, waiting, 64 bytes to repeat
+      connection 15 hung: port 44296, talking, asked 520, waiting, 64 bytes to repeat
+      connection 17 hung: port 44314, talking, asked 526, waiting, 64 bytes to repeat
+      connection 19 hung: port 44338, talking, asked 515, waiting, 64 bytes to repeat
+      connection 21 hung: port 44356, talking, asked 524, waiting, 64 bytes to repeat
+      connection 23 hung: port 44376, talking, asked 517, waiting, 64 bytes to repeat
+      connection 25 hung: port 44392, talking, asked 514, waiting, 64 bytes to repeat
+      connection 27 hung: port 44400, talking, asked 510, waiting, 64 bytes to repeat
+      connection 29 hung: port 44418, talking, asked 514, waiting, 64 bytes to repeat
+      connection 31 hung: port 44426, talking, asked 501, waiting, 64 bytes to repeat
+      connection 33 hung: port 44442, talking, asked 510, waiting, 64 bytes to repeat
+      connection 35 hung: port 44458, talking, asked 509, waiting, 64 bytes to repeat
+      connection 37 hung: port 44482, talking, asked 510, waiting, 64 bytes to repeat
+      connection 39 hung: port 44498, talking, asked 505, waiting, 64 bytes to repeat
+        | dividing mch_2fab9cf7fb8c976a895e, generation 0, of the family mch_2fab9cf7fb8c976a895e
+        |   to write: 13 MB, about 0.0 s at 1041 MB a second
+        |   estimated: 37.4 ms
+        |   searched: 69.9 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 79.6 ms
+        |   listed: 59.7 ms
+        |   gate: 11.0 ms
+        |   capture: 2.5 ms
+        |   point ready: 71.4 ms
+        |   disks: 5.7 ms
+        |   placed: 3.6 ms
+        |   running: 358.0 ms
+        |   born: 10.7 ms
+        |   admit: 0.3 ms
+        |   open: 31.8 ms
+        | mch_994d4deb11ae842eedfa is gone, and with her the connections she had
+        | amoeba 0.4.1 takes orders at /run/amoeba/amoeba.sock
+        | finishing what was under way in mch_2fab9cf7fb8c976a895e: a worker has not let the disk go yet (disk dsk_d3f90e0c550d49adeec9, worker worker-0)
+        | left behind and removed: ["pnt_c83a3c83d136f39d66e0", "pnt_a5bd88e40690ee8746bb", "dsk_d3f90e0c550d49adeec9"]
+268.519s  FAIL 277: after "told", call 277: send socket:[51715392]; killed; right after 20.1 s, 1 members, 20 lost of 85 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+      copies in a half that does not own them: {'mch_2fab9cf7fb8c976a895e': [44170, 44192, 44218, 44240, 44252, 44260, 44280, 44296, 44314, 44338, 44356, 44376, 44392, 44400, 44418, 44426, 44442, 44458, 44482, 44498, 48014, 48056, 48082, 48112, 48154, 48190, 48242, 48272, 48320, 48334, 52198, 52226, 52246, 52268, 52280, 52290, 52318, 52332, 52354, 52362, 52388, 52402, 52428, 52438, 52466, 52478, 52498, 52512, 52520, 52530, 56788, 56814, 56832, 56854, 56868, 56892, 56912, 56922, 56934, 56940, 56956, 56974, 57004, 57010, 57022, 57040, 57052, 57056, 57068, 57080, 58834, 58876, 58896, 58926, 58954, 59000, 59034, 59064, 59084, 59112, 59152]}
+      connection 1 hung: port 46604, talking, asked 500, waiting, 64 bytes to repeat
+      connection 3 hung: port 46624, talking, asked 497, waiting, 64 bytes to repeat
+      connection 5 hung: port 46640, talking, asked 501, waiting, 64 bytes to repeat
+      connection 7 hung: port 46658, talking, asked 498, waiting, 64 bytes to repeat
+      connection 9 hung: port 46666, talking, asked 498, waiting, 64 bytes to repeat
+      connection 11 hung: port 46680, talking, asked 495, waiting, 64 bytes to repeat
+      connection 13 hung: port 46706, talking, asked 495, waiting, 64 bytes to repeat
+      connection 15 hung: port 46726, talking, asked 496, waiting, 64 bytes to repeat
+      connection 17 hung: port 46740, talking, asked 500, waiting, 64 bytes to repeat
+      connection 19 hung: port 46758, talking, asked 499, waiting, 64 bytes to repeat
+      connection 21 hung: port 46776, talking, asked 502, waiting, 64 bytes to repeat
+      connection 23 hung: port 46808, talking, asked 497, waiting, 64 bytes to repeat
+      connection 25 hung: port 46838, talking, asked 499, waiting, 64 bytes to repeat
+      connection 27 hung: port 46856, talking, asked 495, waiting, 64 bytes to repeat
+      connection 29 hung: port 46870, talking, asked 494, waiting, 64 bytes to repeat
+      connection 31 hung: port 46894, talking, asked 490, waiting, 64 bytes to repeat
+      connection 33 hung: port 46906, talking, asked 494, waiting, 64 bytes to repeat
+      connection 35 hung: port 46924, talking, asked 491, waiting, 64 bytes to repeat
+      connection 37 hung: port 46952, talking, asked 494, waiting, 64 bytes to repeat
+      connection 39 hung: port 46968, talking, asked 492, waiting, 64 bytes to repeat
+        | dividing mch_2fab9cf7fb8c976a895e, generation 0, of the family mch_2fab9cf7fb8c976a895e
+        |   to write: 16 MB, about 0.0 s at 1153 MB a second
+        |   estimated: 34.3 ms
+        |   searched: 57.8 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 92.6 ms
+        |   listed: 69.8 ms
+        |   gate: 6.9 ms
+        |   capture: 3.0 ms
+        |   point ready: 64.9 ms
+        |   disks: 4.0 ms
+        |   placed: 3.0 ms
+        |   running: 345.7 ms
+        |   born: 13.5 ms
+        |   admit: 0.5 ms
+        |   open: 40.1 ms
+        |   told: 83.6 ms
+        | mch_1cb92f99592b33918415 is gone, and with her the connections she had
+        | amoeba 0.4.1 takes orders at /run/amoeba/amoeba.sock
+        | left behind and removed: ["mch_1cb92f99592b33918415", "pnt_4a90dcb5add1162919cf", "pnt_3b8ff9b309b95c9ba4af"]
+302.839s  FAIL 301: after "told", call 301: send socket:[51746251]; killed; right after 20.0 s, 1 members, 20 lost of 80 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+      copies in a half that does not own them: {'mch_2fab9cf7fb8c976a895e': [44170, 44192, 44218, 44240, 44252, 44260, 44280, 44296, 44314, 44338, 44356, 44376, 44392, 44400, 44418, 44426, 44442, 44458, 44482, 44498, 46604, 46624, 46640, 46658, 46666, 46680, 46706, 46726, 46740, 46758, 46776, 46808, 46838, 46856, 46870, 46894, 46906, 46924, 46952, 46968, 48014, 48056, 48082, 48112, 48154, 48190, 48242, 48272, 48320, 48334, 56814, 56854, 56892, 56922, 56940, 56974, 57010, 57040, 57056, 57080, 58834, 58876, 58896, 58926, 58954, 59000, 59034, 59064, 59084, 59112, 59152]}
+      connection 1 hung: port 51388, talking, asked 476, waiting, 64 bytes to repeat
+      connection 3 hung: port 51420, talking, asked 473, waiting, 64 bytes to repeat
+      connection 5 hung: port 51444, talking, asked 473, waiting, 64 bytes to repeat
+      connection 7 hung: port 51458, talking, asked 473, waiting, 64 bytes to repeat
+      connection 9 hung: port 51462, talking, asked 475, waiting, 64 bytes to repeat
+      connection 11 hung: port 51480, talking, asked 470, waiting, 64 bytes to repeat
+      connection 13 hung: port 51498, talking, asked 472, waiting, 64 bytes to repeat
+      connection 15 hung: port 51514, talking, asked 470, waiting, 64 bytes to repeat
+      connection 17 hung: port 51538, talking, asked 471, waiting, 64 bytes to repeat
+      connection 19 hung: port 51562, talking, asked 471, waiting, 64 bytes to repeat
+      connection 21 hung: port 51584, talking, asked 478, waiting, 64 bytes to repeat
+      connection 23 hung: port 51608, talking, asked 474, waiting, 64 bytes to repeat
+      connection 25 hung: port 51630, talking, asked 471, waiting, 64 bytes to repeat
+      connection 27 hung: port 51652, talking, asked 471, waiting, 64 bytes to repeat
+      connection 29 hung: port 51664, talking, asked 470, waiting, 64 bytes to repeat
+      connection 31 hung: port 51672, talking, asked 467, waiting, 64 bytes to repeat
+      connection 33 hung: port 51680, talking, asked 466, waiting, 64 bytes to repeat
+      connection 35 hung: port 51704, talking, asked 464, waiting, 64 bytes to repeat
+      connection 37 hung: port 51718, talking, asked 466, waiting, 64 bytes to repeat
+      connection 39 hung: port 51726, talking, asked 464, waiting, 64 bytes to repeat
+        | dividing mch_2fab9cf7fb8c976a895e, generation 0, of the family mch_2fab9cf7fb8c976a895e
+        |   to write: 17 MB, about 0.0 s at 947 MB a second
+        |   estimated: 57.5 ms
+        |   searched: 28.7 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 82.4 ms
+        |   listed: 78.7 ms
+        |   gate: 24.0 ms
+        |   capture: 3.1 ms
+        |   point ready: 58.9 ms
+        |   disks: 3.3 ms
+        |   placed: 2.4 ms
+        |   running: 346.6 ms
+        |   born: 14.1 ms
+        |   admit: 0.3 ms
+        |   open: 32.2 ms
+        |   told: 69.6 ms
+        | mch_09934e87c7126b802433 is gone, and with her the connections she had
+        | amoeba 0.4.1 takes orders at /run/amoeba/amoeba.sock
+        | finishing what was under way in mch_2fab9cf7fb8c976a895e: a worker has not let the disk go yet (disk dsk_6988789a01e25aa1e58a, worker worker-0)
+        | left behind and removed: ["pnt_32870687c0761ed74509", "pnt_691045c0d2e965e2add0", "dsk_6988789a01e25aa1e58a"]
+337.292s  FAIL 325: after "told", call 325: send socket:[51781014]; killed; right after 20.2 s, 1 members, 20 lost of 75 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+      copies in a half that does not own them: {'mch_2fab9cf7fb8c976a895e': [44170, 44192, 44218, 44240, 44252, 44260, 44280, 44296, 44314, 44338, 44356, 44376, 44392, 44400, 44418, 44426, 44442, 44458, 44482, 44498, 46604, 46624, 46640, 46658, 46666, 46680, 46706, 46726, 46740, 46758, 46776, 46808, 46838, 46856, 46870, 46894, 46906, 46924, 46952, 46968, 48014, 48056, 48082, 48112, 48154, 48190, 48242, 48272, 48320, 48334, 51388, 51420, 51444, 51458, 51462, 51480, 51498, 51514, 51538, 51562, 51584, 51608, 51630, 51652, 51664, 51672, 51680, 51704, 51718, 51726, 56814, 56854, 56892, 56922, 56940, 56974, 57010, 57040, 57056, 57080]}
+      connection 11 hung: port 35398, talking, asked 483, waiting, 64 bytes to repeat
+      connection 13 hung: port 35416, talking, asked 486, waiting, 64 bytes to repeat
+      connection 15 hung: port 35428, talking, asked 483, waiting, 64 bytes to repeat
+      connection 17 hung: port 35444, talking, asked 488, waiting, 64 bytes to repeat
+      connection 19 hung: port 35458, talking, asked 479, waiting, 64 bytes to repeat
+      connection 21 hung: port 35486, talking, asked 483, waiting, 64 bytes to repeat
+      connection 23 hung: port 35490, talking, asked 476, waiting, 64 bytes to repeat
+      connection 25 hung: port 35494, talking, asked 482, waiting, 64 bytes to repeat
+      connection 27 hung: port 35504, talking, asked 473, waiting, 64 bytes to repeat
+      connection 29 hung: port 35524, talking, asked 470, waiting, 64 bytes to repeat
+      connection 31 hung: port 35556, talking, asked 465, waiting, 64 bytes to repeat
+      connection 33 hung: port 35566, talking, asked 472, waiting, 64 bytes to repeat
+      connection 35 hung: port 35580, talking, asked 464, waiting, 64 bytes to repeat
+      connection 37 hung: port 35588, talking, asked 470, waiting, 64 bytes to repeat
+      connection 39 hung: port 35608, talking, asked 466, waiting, 64 bytes to repeat
+        | dividing mch_2fab9cf7fb8c976a895e, generation 0, of the family mch_2fab9cf7fb8c976a895e
+        |   to write: 17 MB, about 0.0 s at 1013 MB a second
+        |   estimated: 55.5 ms
+        |   searched: 36.4 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 111.0 ms
+        |   listed: 66.5 ms
+        |   gate: 8.9 ms
+        |   capture: 3.0 ms
+        |   point ready: 60.8 ms
+        |   disks: 3.5 ms
+        |   placed: 3.3 ms
+        |   running: 338.9 ms
+        |   born: 11.2 ms
+        |   admit: 0.4 ms
+        |   open: 34.0 ms
+        |   told: 88.7 ms
+        | mch_b43368eca311ec59450c is gone, and with her the connections she had
+        | amoeba 0.4.1 takes orders at /run/amoeba/amoeba.sock
+        | finishing what was under way in mch_2fab9cf7fb8c976a895e: a worker has not let the disk go yet (disk dsk_49b4361066349a29e8ed, worker worker-0)
+        | left behind and removed: ["pnt_d0e9249dbce60d3759cd", "pnt_0c8faed06501ab3c1e7d", "dsk_49b4361066349a29e8ed"]
+371.848s  FAIL 349: after "told", call 349: send socket:[51807909]; killed; right after 20.2 s, 1 members, 20 lost of 77 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+      copies in a half that does not own them: {'mch_2fab9cf7fb8c976a895e': [35398, 35428, 35458, 35490, 35504, 35556, 35580, 35608, 44170, 44192, 44218, 44240, 44252, 44260, 44280, 44296, 44314, 44338, 44356, 44376, 44392, 44400, 44418, 44426, 44442, 44458, 44482, 44498, 46604, 46624, 46640, 46658, 46666, 46680, 46706, 46726, 46740, 46758, 46776, 46808, 46838, 46856, 46870, 46894, 46906, 46924, 46952, 46968, 51388, 51420, 51444, 51458, 51462, 51480, 51498, 51514, 51538, 51562, 51584, 51608, 51630, 51652, 51664, 51672, 51680, 51704, 51718, 51726, 56814, 56854, 56892, 56922, 56940, 56974, 57010, 57040, 57056, 57080]}
+      connection 32 hung: port 37244, talking, asked 463, waiting, 64 bytes to repeat
+      connection 34 hung: port 37272, talking, asked 455, waiting, 64 bytes to repeat
+      connection 36 hung: port 37278, talking, asked 470, waiting, 64 bytes to repeat
+      connection 38 hung: port 37298, talking, asked 462, waiting, 64 bytes to repeat
+        | dividing mch_2fab9cf7fb8c976a895e, generation 0, of the family mch_2fab9cf7fb8c976a895e
+        |   to write: 16 MB, about 0.0 s at 948 MB a second
+        |   estimated: 64.0 ms
+        |   searched: 22.8 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 82.2 ms
+        |   listed: 61.1 ms
+        |   gate: 20.7 ms
+        |   capture: 3.7 ms
+        |   point ready: 53.2 ms
+        |   disks: 3.8 ms
+        |   placed: 8.1 ms
+        |   running: 371.2 ms
+        |   born: 9.3 ms
+        |   admit: 0.4 ms
+        |   open: 34.6 ms
+        |   told: 68.0 ms
+        | mch_c1299755801d764c5e99 is gone, and with her the connections she had
+        | amoeba 0.4.1 takes orders at /run/amoeba/amoeba.sock
+        | finishing what was under way in mch_2fab9cf7fb8c976a895e: a worker has not let the disk go yet (disk dsk_86d4a269f7753f035560, worker worker-0)
+        | left behind and removed: ["pnt_4869bf08e553f2003023", "pnt_5706fdefa0d08fa1c80d", "dsk_86d4a269f7753f035560"]
+406.171s  FAIL 373: after "told", call 373: send socket:[51841797]; killed; right after 20.1 s, 1 members, 20 lost of 71 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+      copies in a half that does not own them: {'mch_2fab9cf7fb8c976a895e': [35398, 35458, 35504, 35580, 37244, 37278, 44170, 44218, 44252, 44280, 44314, 44356, 44392, 44418, 44442, 44482, 46604, 46640, 46666, 46706, 46740, 46776, 46838, 46870, 46906, 46952]}
+        | dividing mch_2fab9cf7fb8c976a895e, generation 0, of the family mch_2fab9cf7fb8c976a895e
+        |   to write: 16 MB, about 0.0 s at 842 MB a second
+        |   estimated: 49.2 ms
+        |   searched: 31.3 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 84.6 ms
+        |   listed: 66.3 ms
+        |   gate: 8.6 ms
+        |   capture: 3.6 ms
+        |   point ready: 54.6 ms
+        |   disks: 2.7 ms
+        |   placed: 2.9 ms
+        |   running: 301.9 ms
+        |   born: 18.3 ms
+        |   admit: 0.2 ms
+        |   open: 20.2 ms
+        |   told: 75.3 ms
+        | mch_cff4d2a57241104adb7b is gone, and with her the connections she had
+        | amoeba 0.4.1 takes orders at /run/amoeba/amoeba.sock
+        | finishing what was under way in mch_2fab9cf7fb8c976a895e: a worker has not let the disk go yet (disk dsk_0149473120f4c20c831d, worker worker-0)
+        | left behind and removed: ["pnt_71abb0a014cb4683f4ed", "pnt_062cd91a596b500b9ea3", "dsk_0149473120f4c20c831d"]
+451.358s  FAIL 397: after "over", None; nobody was killed; right after 20.1 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: divided
+      copies in a half that does not own them: {'mch_2fab9cf7fb8c976a895e': [37244, 46604, 46666, 46740, 46838, 46906]}
+        | dividing mch_2fab9cf7fb8c976a895e, generation 0, of the family mch_2fab9cf7fb8c976a895e
+        |   to write: 16 MB, about 0.0 s at 944 MB a second
+        |   estimated: 40.4 ms
+        |   searched: 39.9 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 72.3 ms
+        |   listed: 77.4 ms
+        |   gate: 5.1 ms
+        |   capture: 3.9 ms
+        |   point ready: 54.4 ms
+        |   disks: 5.9 ms
+        |   placed: 2.1 ms
+        |   running: 329.5 ms
+        |   born: 14.9 ms
+        |   admit: 0.4 ms
+        |   open: 45.8 ms
+        |   told: 80.9 ms
+        |   reap: 651.6 ms
+        |   release: 31.0 ms
+        | divided: mch_630c51dd552cdfc4da01 has 43 of 86, the gate was shut for 424 ms, 0 strays left after 1 rounds
+        | mch_630c51dd552cdfc4da01 is retired
+451.374s  after "disks": 0 deaths, 0 callers lost and told, 0 rounds that failed
+451.374s  after "admit": 5 deaths, 86 callers lost and told, 5 rounds that failed
+451.374s  after "open": 2 deaths, 40 callers lost and told, 2 rounds that failed
+451.374s  after "told": 5 deaths, 100 callers lost and told, 5 rounds that failed
+451.374s  FAIL: 12 deaths, and each connection ended up with one half or was reported as lost: 13 failed
+452.563s  pass: a division after all of them
+1 failed
+15:32:06 deaths.py late 85 24 at 37fc87b, daemon 2bea3c244b7d, virtax 0.1.26: exit 1, 454 s, FAIL lines: 14
+
+===== 15:32, deaths.py late 85 24, with the daemon that looks at the carrier of the tap (68520da594dc, of ce1ad1f). We stopped it after three deaths
+  3.750s  mother mch_f966149005efea857f1c at 10.64.0.4, callers mch_aec1f410629d3d1ed120
+  3.828s  mch_f966149005efea857f1c is the first of a family at 10.64.0.4
+ 18.192s  ok 85: after "placed", call 85: bpf 6 map 0; killed; right after 0.2 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 45.338s  FAIL 109: after "admit", call 109: bpf 2 map 4445; killed; right after 12.9 s, 1 members, 6 lost of 16 who had moved and 14 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+      connection 3 hung: port 42722, talking, asked 332, waiting, 64 bytes to repeat
+      connection 7 hung: port 42764, talking, asked 331, waiting, 64 bytes to repeat
+      connection 9 hung: port 42786, talking, asked 330, waiting, 64 bytes to repeat
+      connection 11 hung: port 42802, talking, asked 334, waiting, 64 bytes to repeat
+        | dividing mch_f966149005efea857f1c, generation 0, of the family mch_f966149005efea857f1c
+        |   to write: 8 MB, about 0.0 s at 1107 MB a second
+        |   estimated: 35.3 ms
+        |   searched: 121.4 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 86.4 ms
+        |   listed: 57.4 ms
+        |   gate: 2.6 ms
+        |   capture: 3.4 ms
+        |   point ready: 57.8 ms
+        |   disks: 3.4 ms
+        |   placed: 2.8 ms
+        |   running: 281.9 ms
+        |   born: 11.7 ms
+        |   admit: 0.9 ms
+        | the programs of an earlier build stay until no family is left
+        | 14 connections of mch_f966149005efea857f1c were behind a gate: they are the mother's again
+        | mch_f966149005efea857f1c still had copies of what mch_ee60ee346da37fac4652 had: 16 left
+        | mch_ee60ee346da37fac4652 is gone, and with her the connections she had
+        | amoeba 0.4.1 takes orders at /run/amoeba/amoeba.sock
+ 72.554s  FAIL 133: after "admit", call 133: send socket:[51953009]; killed; right after 13.0 s, 1 members, 20 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+      connection 1 hung: port 52488, talking, asked 482, waiting, 64 bytes to repeat
+      connection 3 hung: port 52506, talking, asked 480, waiting, 64 bytes to repeat
+      connection 5 hung: port 52528, talking, asked 485, waiting, 64 bytes to repeat
+      connection 7 hung: port 52550, talking, asked 480, waiting, 64 bytes to repeat
+      connection 9 hung: port 52568, talking, asked 483, waiting, 64 bytes to repeat
+      connection 11 hung: port 52592, talking, asked 477, waiting, 64 bytes to repeat
+      connection 13 hung: port 52614, talking, asked 478, waiting, 64 bytes to repeat
+      connection 15 hung: port 52632, talking, asked 474, waiting, 64 bytes to repeat
+      connection 17 hung: port 52646, talking, asked 478, waiting, 64 bytes to repeat
+      connection 19 hung: port 52668, talking, asked 476, waiting, 64 bytes to repeat
+      connection 21 hung: port 52690, talking, asked 475, waiting, 64 bytes to repeat
+      connection 23 hung: port 52712, talking, asked 471, waiting, 64 bytes to repeat
+      connection 25 hung: port 52720, talking, asked 472, waiting, 64 bytes to repeat
+      connection 27 hung: port 52738, talking, asked 453, waiting, 64 bytes to repeat
+      connection 29 hung: port 52754, talking, asked 459, waiting, 64 bytes to repeat
+      connection 31 hung: port 52764, talking, asked 461, waiting, 64 bytes to repeat
+      connection 33 hung: port 52784, talking, asked 466, waiting, 64 bytes to repeat
+      connection 35 hung: port 52800, talking, asked 465, waiting, 64 bytes to repeat
+      connection 37 hung: port 52810, talking, asked 470, waiting, 64 bytes to repeat
+      connection 39 hung: port 52828, talking, asked 464, waiting, 64 bytes to repeat
+        | dividing mch_f966149005efea857f1c, generation 0, of the family mch_f966149005efea857f1c
+        |   to write: 8 MB, about 0.0 s at 1007 MB a second
+        |   estimated: 38.4 ms
+        |   searched: 79.9 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 97.2 ms
+        |   listed: 53.2 ms
+        |   gate: 2.3 ms
+        |   capture: 2.8 ms
+        |   point ready: 42.5 ms
+        |   disks: 3.1 ms
+        |   placed: 1.8 ms
+        |   running: 312.9 ms
+        |   born: 9.3 ms
+        |   admit: 1.1 ms
+        | the programs of an earlier build stay until no family is left
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | a packet that was held is lost: nobody has it
+        | mch_f966149005efea857f1c still had copies of what mch_dc6518bf0e88e3ae5741 had: 30 left
+        | mch_dc6518bf0e88e3ae5741 is gone, and with her the connections she had
+        | amoeba 0.4.1 takes orders at /run/amoeba/amoeba.sock

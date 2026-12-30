@@ -9,6 +9,7 @@ shut [some]  a division is called off, and the daemon cannot change the programs
 deaf         the task that holds packets ends, because it cannot write to the log. Without it no newcomer to a port with
              groups gets an answer. Needs the swarm:
              cargo build --release --target x86_64-unknown-linux-musl -p swarm
+often        the daemon dies eight times within a few seconds. systemd has to start it again each time
 """
 
 import contextlib, sys
@@ -120,5 +121,31 @@ if what == ['deaf']:
         time.sleep(5)
         lab.is_('and so are players', more.last and more.last['players'] == 40, more.last)
         lab.is_('those who were there before noticed nothing', players.well(), players.last)
+        sys.exit(lab.end())
+if what == ['often']:
+    with Lab('broken') as lab:
+        lab.adopt()
+        callers = lab.callers(150, 50, 30)
+        t, back = time.monotonic(), 0
+        try:
+            for back in range(8):
+                before = daemon()
+                sh('sudo', 'kill', '-9', before)
+                if not wait_for(lambda: daemon() not in ('0', before), 5)[0]:
+                    break
+                wait_for(lambda: not isinstance(amoeba('family', lab.mother, check=False), str), 5)
+            else:
+                back = 8
+            took = time.monotonic() - t
+        finally:
+            # systemd's own limit is five starts within ten seconds. After that it leaves the daemon dead.
+            if daemon() == '0':
+                sh('sudo', 'systemctl', 'reset-failed', 'amoeba')
+                sh('sudo', 'systemctl', 'start', 'amoeba')
+                wait_for(lambda: not isinstance(amoeba('family', lab.mother, check=False), str), 5)
+        lab.is_('the daemon came back after each of eight deaths', back == 8, f'{back} times in {took:.1f} s')
+        lab.is_('and that took less than ten seconds, or it says nothing', took < 10, f'{took:.1f} s')
+        lab.judged(amoeba('divide', lab.mother), 100)
+        lab.nothing_lost('nothing is lost', callers)
         sys.exit(lab.end())
 sys.exit(f'no such test: {what}')

@@ -2,6 +2,9 @@
 [Unit]
 Description=Amoeba, which divides running virtax machines
 After=virtax-worker.service
+# However often it dies, it is started again. systemd's own limit is five starts within ten seconds, and it reads this
+# line in this section only.
+StartLimitIntervalSec=0
 
 [Service]
 # Holds VIRTAX_API and VIRTAX_API_KEY
@@ -11,7 +14,6 @@ ExecStart=/usr/local/bin/amoeba serve
 # it.
 Restart=always
 RestartSec=100ms
-StartLimitIntervalSec=0
 RuntimeDirectory=amoeba
 RuntimeDirectoryMode=0700
 # The families are recorded there, and the record has to survive a restart of the daemon.

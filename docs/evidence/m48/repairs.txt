@@ -1,0 +1,130 @@
+# on amoeba, 8 processors, virtax 0.1.26, 30 December 2026: the runs between the repairs
+
+===== 15:09 UTC, state.py died, with the daemon after the first repair (5359d180b433, of 3426685)
+ 11.732s  the rooms are mch_ea742bd47ffd37916c5a, at 10.64.0.2
+ 11.789s  mch_ea742bd47ffd37916c5a is the first of a family at 10.64.0.2
+ 18.053s  pass: half of the rooms move, and every caller counts on without a step missing: {'r0': 57, 'r1': 57, 'r2': 57, 'r3': 54, 'r4': 54, 'r5': 53, 'r6': 53, 'r7': 56}
+ 18.146s  pass: each number is on the disk of one of them: ['r3', 'r4', 'r5', 'r6']
+ 18.209s  pass: newcomers find every room as it was left
+ 20.101s  pass: without --stateful nothing of her stays: []
+ 20.135s  mch_ea742bd47ffd37916c5a is a machine like any other again
+ 20.236s  mch_ea742bd47ffd37916c5a is the first of a family at 10.64.0.2
+ 26.483s  pass: half of the rooms move, and every caller counts on without a step missing: {'r0': 118, 'r1': 118, 'r2': 118, 'r3': 74, 'r4': 74, 'r5': 74, 'r6': 74, 'r7': 116}
+ 26.575s  pass: each number is on the disk of one of them: ['r3', 'r4', 'r5', 'r6']
+ 26.636s  pass: newcomers find every room as it was left
+ 30.121s  pass: newcomers find her rooms as they were at the division: {'r3': 37, 'r4': 37, 'r5': 37, 'r6': 37}
+ 33.131s  pass: with --stateful her machine and her disk stay
+ 33.393s  the daemon was 3378302 and is 3378933
+ 36.401s  pass: they stay when the daemon starts again
+ 42.369s  pass: half of the rooms move, and every caller counts on without a step missing: {'r0': 176, 'r1': 176, 'r2': 176, 'r3': 92, 'r4': 92, 'r5': 92, 'r6': 92, 'r7': 174}
+ 42.451s  pass: each number is on the disk of one of them: ['r3', 'r4', 'r5', 'r6']
+ 42.508s  pass: newcomers find every room as it was left
+ 44.439s  pass: they stay when the family divides again
+ 44.473s  mch_ea742bd47ffd37916c5a is a machine like any other again
+ 44.594s  mch_ea742bd47ffd37916c5a is the first of a family at 10.64.0.2
+ 50.561s  pass: half of the rooms move, and every caller counts on without a step missing: {'r0': 234, 'r1': 234, 'r2': 234, 'r3': 110, 'r4': 110, 'r5': 110, 'r6': 110, 'r7': 232}
+ 50.645s  pass: each number is on the disk of one of them: ['r3', 'r4', 'r5', 'r6']
+ 50.700s  pass: newcomers find every room as it was left
+ 50.708s  pass: they stay when the family is adopted anew and divides
+ 53.042s  pass: what her rooms wrote is on her disk: ({'r0': 78, 'r1': 78, 'r2': 78, 'r3': 74, 'r4': 74, 'r5': 74, 'r6': 74, 'r7': 76}, {'r0': 118, 'r1': 118, 'r2': 118, 'r3': 74, 'r4': 74, 'r5': 74, 'r6': 74, 'r7': 116})
+pass
+
+===== 15:10, deaths.py daughter 85 12, with the daemon after the first repair (5359d180b433, of 3426685). We stopped it after four deaths: the answer did not say that the daughter had died, and what it left stayed
+  6.016s  mother mch_cebe115f86a8a5575be3 at 10.64.0.2, callers mch_ac637768ba47ed484e39
+  6.071s  mch_cebe115f86a8a5575be3 is the first of a family at 10.64.0.2
+ 15.723s  ok 85: after "placed", call 85: send socket:[51134659]; killed; right after 0.1 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: asking the guest service of mch_181faa83471d053b2c93 to Report: the machine's worker, or init in the machine, does not answer (machine mch_181faa83471d053b2c93)
+ 45.814s  ok 97: after "admit", call 97: bpf 2 map 4436; killed; right after 20.2 s, 1 members, 30 lost of 9 who had moved and 21 just moving; answer: divided
+ 75.821s  ok 109: after "admit", call 109: bpf 2 map 4436; killed; right after 20.2 s, 1 members, 30 lost of 21 who had moved and 9 just moving; answer: divided
+106.400s  ok 121: after "admit", call 121: send socket:[51136575]; killed; right after 20.1 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+136.928s  FAIL 133: after "admit", call 133: send socket:[51136575]; killed; right after 20.2 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+      left over: ['dsk_2b36124f92b1e266d244']
+        | dividing mch_cebe115f86a8a5575be3, generation 0, of the family mch_cebe115f86a8a5575be3
+        |   to write: 8 MB, about 0.0 s at 1179 MB a second
+        |   estimated: 24.3 ms
+        |   searched: 39.1 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 588.5 ms
+        |   listed: 58.3 ms
+        |   gate: 3.7 ms
+        |   capture: 2.4 ms
+        |   point ready: 49.1 ms
+        |   disks: 3.7 ms
+        |   placed: 2.7 ms
+        |   running: 256.8 ms
+        |   born: 10.0 ms
+        |   admit: 0.5 ms
+        |   open: 165.1 ms
+        |   told: 45.0 ms
+        |   reap: 609.1 ms
+        |   release: 10.4 ms
+        | divided: mch_b4713d308149ab288ea5 has 30 of 60, the gate was shut for 334 ms, 0 strays left after 0 rounds
+        |   telling the daughter's program who moved: asking the guest service of mch_b4713d308149ab288ea5 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_b4713d308149ab288ea5)
+        |   the daughter's release: asking the guest service of mch_b4713d308149ab288ea5 to Release: the machine's worker, or init in the machine, does not answer (machine mch_b4713d308149ab288ea5)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_b4713d308149ab288ea5 to Settled: no such machine (machine mch_b4713d308149ab288ea5)
+        |   reaping: asking the guest service of mch_b4713d308149ab288ea5 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_b4713d308149ab288ea5)
+        | mch_b4713d308149ab288ea5 is gone, and with her the connections she had
+        | what she left stays until the next division: a worker has not let the disk go yet (disk dsk_2b36124f92b1e266d244, worker worker-0)
+
+===== 15:14, deaths.py daughter 85 12, with the daemon that looks at the carrier of the tap (68520da594dc, of ce1ad1f)
+  6.598s  mother mch_c5a99675d06adae3fc02 at 10.64.0.2, callers mch_b582fd3a9ba9b2f83010
+  6.650s  mch_c5a99675d06adae3fc02 is the first of a family at 10.64.0.2
+ 16.299s  ok 85: after "placed", call 85: send socket:[51282589]; killed; right after 0.1 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: asking the guest service of mch_b8a1557a5e32a56f7650 to Report: the machine's worker, or init in the machine, does not answer (machine mch_b8a1557a5e32a56f7650)
+ 26.797s  ok 97: after "admit", call 97: bpf 2 map 4436; killed; right after 0.6 s, 1 members, 30 lost of 9 who had moved and 21 just moving; answer: divided, and she died
+ 37.338s  ok 109: after "admit", call 109: bpf 2 map 4436; killed; right after 0.7 s, 1 members, 30 lost of 21 who had moved and 9 just moving; answer: divided, and she died
+ 47.875s  ok 121: after "admit", call 121: send socket:[51281397]; killed; right after 0.7 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided, and she died
+ 58.416s  ok 133: after "admit", call 133: send socket:[51281397]; killed; right after 0.4 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided, and she died
+ 68.432s  ok 145: after "open", call 145: send socket:[51282589]; killed; right after 0.1 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided, and she died
+ 79.056s  ok 157: after "told", call 157: send socket:[51281397]; killed; right after 0.6 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided, and she died
+ 89.634s  ok 169: after "told", call 169: send socket:[51281397]; killed; right after 0.6 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided, and she died
+100.214s  ok 181: after "told", call 181: send socket:[51282589]; killed; right after 0.7 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided, and she died
+110.728s  ok 193: after "told", call 193: send socket:[51281397]; killed; right after 0.7 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided, and she died
+121.337s  ok 205: after "told", call 205: send socket:[51281397]; killed; right after 0.7 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided, and she died
+131.826s  ok 217: after "told", call 217: send socket:[51281397]; killed; right after 0.7 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided, and she died
+142.432s  ok 229: after "told", call 229: send socket:[51281397]; killed; right after 0.7 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided, and she died
+152.334s  ok 241: after "told", call 241: send socket:[51281397]; killed; right after 0.2 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided, and she died
+162.552s  ok 253: after "told", call 253: send socket:[51281397]; killed; right after 0.4 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided, and she died
+172.452s  ok 265: after "told", call 265: send socket:[51281397]; killed; right after 0.1 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided, and she died
+183.519s  ok 277: after "told", call 277: send socket:[51282589]; killed; right after 1.2 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided, and she died
+198.719s  ok 289: after "reap", call 289: send socket:[51282589]; killed; right after 5.2 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided, and she died
+211.097s  ok 301: after "over", None; nobody was killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: divided
+211.097s  after "placed": 1 deaths, 0 callers lost and told, 0 rounds that failed
+211.097s  after "admit": 4 deaths, 120 callers lost and told, 0 rounds that failed
+211.097s  after "open": 1 deaths, 30 callers lost and told, 0 rounds that failed
+211.097s  after "told": 11 deaths, 330 callers lost and told, 0 rounds that failed
+211.097s  after "reap": 1 deaths, 30 callers lost and told, 0 rounds that failed
+211.097s  pass: 18 deaths, and each connection ended up with one half or was reported as lost: 0 failed
+212.246s  pass: a division after all of them
+pass
+15:17:51 deaths.py daughter 85 12 at ce1ad1f, daemon 68520da594dc, virtax 0.1.26: exit 0, 213 s, FAIL lines: 0
+
+===== 15:17, deaths.py both 85 12, with the same
+  7.556s  mother mch_05a57be9bdc661898e78 at 10.64.0.2, callers mch_f3720e561f2a92ec4fd4
+  7.649s  mch_05a57be9bdc661898e78 is the first of a family at 10.64.0.2
+ 17.609s  ok 85: after "placed", call 85: send socket:[51282589]; killed; right after 0.5 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 28.446s  ok 97: after "admit", call 97: bpf 2 map 4436; killed; right after 1.6 s, 1 members, 8 lost of 8 who had moved and 22 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 39.074s  ok 109: after "admit", call 109: bpf 2 map 4436; killed; right after 1.4 s, 1 members, 21 lost of 21 who had moved and 9 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 49.854s  ok 121: after "admit", call 121: send socket:[51384176]; killed; right after 1.6 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 60.455s  ok 133: after "admit", call 133: send socket:[51389260]; killed; right after 1.4 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 71.033s  ok 145: after "open", call 145: send socket:[51395360]; killed; right after 1.4 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 82.195s  ok 157: after "told", call 157: send socket:[51401538]; killed; right after 1.9 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 93.409s  ok 169: after "told", call 169: send socket:[51404417]; killed; right after 1.9 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+104.610s  ok 181: after "told", call 181: send socket:[51414411]; killed; right after 1.9 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+116.073s  ok 193: after "told", call 193: send socket:[51412911]; killed; right after 1.9 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+127.237s  ok 205: after "told", call 205: send socket:[51424875]; killed; right after 1.9 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+138.474s  ok 217: after "told", call 217: send socket:[51428125]; killed; right after 1.9 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+148.816s  ok 229: after "told", call 229: send socket:[51438593]; killed; right after 1.1 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+159.166s  ok 241: after "told", call 241: send socket:[51442846]; killed; right after 1.1 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+169.343s  ok 253: after "told", call 253: send socket:[51449934]; killed; right after 0.9 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+179.702s  ok 265: after "told", call 265: send socket:[51453294]; killed; right after 1.1 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+190.707s  ok 277: after "reap", call 277: send socket:[51459123]; killed; right after 1.1 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+206.185s  ok 289: after "reap", call 289: send socket:[51458918]; killed; right after 5.4 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+219.216s  ok 301: after "over", None; nobody was killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: divided
+219.216s  after "placed": 1 deaths, 0 callers lost and told, 0 rounds that failed
+219.216s  after "admit": 4 deaths, 89 callers lost and told, 0 rounds that failed
+219.216s  after "open": 1 deaths, 30 callers lost and told, 0 rounds that failed
+219.216s  after "told": 10 deaths, 300 callers lost and told, 0 rounds that failed
+219.216s  after "reap": 2 deaths, 60 callers lost and told, 0 rounds that failed
+219.216s  pass: 18 deaths, and each connection ended up with one half or was reported as lost: 0 failed
+220.384s  pass: a division after all of them
+pass
+15:21:32 deaths.py both 85 12 at ce1ad1f, daemon 68520da594dc, virtax 0.1.26: exit 0, 221 s, FAIL lines: 0
