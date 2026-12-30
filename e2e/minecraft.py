@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Four Minecraft servers in one machine, each with a world of its own, unmodified. The machine divides while people play.
-The players are programs, so the servers do not ask Mojang who they are (offline mode): nobody else can reach them.
+"""Tests the division of a machine with four unmodified Minecraft servers, each with a world of its own, during play.
   I_ACCEPT_THE_MINECRAFT_EULA=yes bash e2e/minecraft.sh      once
   . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/minecraft.py WHAT [PLAYERS [ANIMALS]]     (6 in each world, 0)
-                    ANIMALS is by how many cows at a time each world gets more work, until one machine is too slow for the four
-  ports    each world has a port of its own, and is a group by that
-  door     all are behind port 25565, and the group is the address a player has dialed. mc-router passes them on in the machine
-  point    nothing divides, and Amoeba has no part in it: virtax writes a point of the machine, once
-  join     MINECRAFT_NAME=... : a server in online mode for one person with their own client, and nobody else gets in. It
-           says when they can come, by port 30000 of this server. Beside it a world of programs, which stays where it is:
-           so it is the person's world that goes to the daughter, two minutes after they came
+                    ANIMALS cows at a time are added to each world, until one machine is too slow for the four worlds
+  ports    each world has a port of its own, and that port is its group
+  door     all worlds are behind port 25565, and the group is the host name a player dialed. In the machine mc-router
+           forwards the players to their worlds
+  point    nothing divides, and Amoeba is not involved: virtax writes one point of the machine
+  join     MINECRAFT_NAME=... : a server in online mode for one person with their own client, and nobody else is
+           admitted. The test prints when they can connect, at port 30000 of this server. A second world, with bots, is
+           pinned. So the person's world moves to the daughter, two minutes after they have joined
+The players are bots, so the servers do not verify them with Mojang (offline mode). Nobody else can reach these servers.
 """
 
 import statistics, sys
@@ -21,18 +22,18 @@ JAVA, FROM = (
     os.environ.get('MINECRAFT', os.path.expanduser('~/minecraft')),
 )
 WORLDS, DOOR = {'one': 25601, 'two': 25602, 'three': 25603, 'four': 25604}, 25565
-# A player's first packet: its length, its kind, a version, how long the address is, and the address. The group is its
-# first name.
+# A player's first packet contains its length, its type, a protocol version, the length of the host name and the host
+# name. The group is the first label of the host name.
 GROUP = r'(?s).\x00[\x80-\xff]*[\x00-\x7f].([A-Za-z0-9-]+)\.'
 what, PLAYERS, ANIMALS = sys.argv[1], *(int(it) for it in (sys.argv[2:] + ['6', '0'][len(sys.argv) - 2 :]))
 if what not in ('ports', 'door', 'point', 'join'):
     sys.exit(f'no such test: {what}')
 PERSON = os.environ.get('MINECRAFT_NAME', '')
-# What each server may have as its heap, in MiB. An eighth is for what is new, which Java goes through again and again.
+# The heap of each server, in MiB. An eighth of it is for new objects, which Java's collector goes through repeatedly.
 HEAP = int(os.environ.get('HEAP', '768'))
-# How many MB a second the server's disk writes at most, from the order to divide on. 0 for as many as it can.
+# The limit on what the server's disk writes, in MB a second, from the order to divide on. 0 means no limit.
 SLOW = int(os.environ.get('SLOW', '0'))
-# With this it becomes slow only when the daemon has looked at the disk and found it fast.
+# If this is set, the limit begins only after the daemon has measured the disk and found it fast.
 SUDDEN = 'SUDDEN' in os.environ
 if what == 'join':
     if not re.fullmatch(r'\w{3,16}', PERSON):
@@ -48,7 +49,7 @@ simulation-distance=4
 spawn-protection=0
 max-players=50
 '''
-# Mojang says who somebody is, and only one name is let in.
+# In online mode Mojang verifies the player's identity. The whitelist admits only one name.
 ONLINE = (
     PROPERTIES.replace('online-mode=false', 'online-mode=true').replace('enforce-secure-profile=false\n', '')
     + 'white-list=true\nenforce-whitelist=true\n'
@@ -118,7 +119,7 @@ class Minecraft(Lab):
         write(self.mother, f'{FROM}/server.jar', *([f'{FROM}/mc-router'] if door else []))
         write(self.outside, f'{FROM}/bots.tgz', 'e2e/bots.mjs')
         inside(self.outside, 'tar', 'xzf', '/bots.tgz', '-C', '/')
-        # Whoever fetched the server has accepted its licence.
+        # The licence was accepted when the server was downloaded: see e2e/minecraft.sh.
         for it, port in WORLDS.items():
             inside(
                 self.mother,
@@ -151,7 +152,7 @@ class Minecraft(Lab):
             time.sleep(1)
 
     def log(self, m, world, line, wait=0):
-        """What a server says of itself, as soon as this is in it."""
+        """Returns a server's log as soon as it contains `line`, or None after `wait` seconds."""
         t = time.monotonic()
         while line not in (text := inside(m, 'cat', f'/w/{world}/out', check=False)):
             if time.monotonic() - t > wait:
@@ -160,7 +161,7 @@ class Minecraft(Lab):
         return text
 
     def left(self, m, world):
-        """How often each of its players has left, as a server's log has it."""
+        """How often each player of a world has left it, according to the server's log."""
         text = self.log(m, world, 'Done (') or ''
         return [text.count(f'{world}_{nth} left the game') for nth in range(PLAYERS)]
 
@@ -196,7 +197,8 @@ class Minecraft(Lab):
         return built
 
     def clock(self, m):
-        """Our time and that in a machine, at the same moment. She may take long to answer: the quickest of a few says most."""
+        """Our time and the uptime of a machine at the same moment. The answer may take long, so the quickest of five is
+        used."""
         looks = []
         for _ in range(5):
             t = time.monotonic()
@@ -206,7 +208,9 @@ class Minecraft(Lab):
         return t + took / 2, it
 
     def caught_up(self, least):
-        """A server that was held up makes the ticks it owes as fast as it can, unless it gives up on them, which it says. That is no speed, so this waits until it is over. For how long, and how many a second at most."""
+        """Waits until no server is catching up. After a delay a server runs the missed ticks as fast as it can, unless
+        it gives up on them, which it logs. Such a rate says nothing about its speed. Returns how long this went on, and
+        the highest rate of each world."""
         t, last, fast = time.monotonic(), 0, {}
         while (now := time.monotonic() - t) < least or now - last < 12 and now < 120:
             for it, world in self.said()['worlds'].items():
@@ -243,8 +247,8 @@ class Minecraft(Lab):
             )
 
     def pace(self, rows, *phases):
-        """Ticks a second of each world, and for how long a player heard nothing at most, in each phase: its name, when it began and when it ended.
-        The server says every 20 ticks how old the world is. Between two of these it is taken to have gone on evenly."""
+        """Prints for each phase (name, begin, end) the ticks a second of each world and the longest time in which a
+        player received nothing. The server sends the age of the world every 20 ticks. In between it is interpolated."""
 
         def age(it, at):
             told = sorted({tuple(row['worlds'][it]['age']) for row in rows if 'age' in row['worlds'][it]})
@@ -269,14 +273,15 @@ class Minecraft(Lab):
             )
 
     def cut_off(self, rows, began, *members):
-        """Nobody may be, and the checks after this say so. Here is who it was, when, and why, by their own word and the servers'."""
+        """Prints which players were cut off, when, and why, as the bots and the servers' logs report it. Whether any
+        was cut off is checked later."""
         for it in WORLDS:
             if not (ended := rows[-1]['worlds'][it]['ended']):
                 continue
             first = next(row['at'] for row in rows if row['worlds'][it]['ended']) / 1000 - began
             say(f'cut off in {it}, the first {first:.0f} s after the order: {ended}')
-            # Minecraft ends a server whose tick takes a minute (`max-tick-time`). Then nobody's connection was lost on
-            # the way.
+            # Minecraft ends a server whose tick takes a minute (`max-tick-time`). In that case the network lost no
+            # connection.
             for m in members or self.members():
                 say(
                     f'  its server in {m}: {
@@ -292,7 +297,8 @@ class Minecraft(Lab):
                 )
 
     def divided(self, rows, began, steps):
-        """From the order to divide on: while she is searched, written down, behind the gate, and after it."""
+        """Prints the pace in each phase after the order: while the mother's memory is searched, while it is written,
+        from then until the gate is open, and afterwards."""
         self.cut_off(rows, began)
         at, phases = began, []
         for nth, (name, _) in enumerate(steps):
@@ -310,7 +316,7 @@ class Minecraft(Lab):
         return [(f'{nth * 10} to {nth * 10 + 10} s after it', at + nth * 10, at + nth * 10 + 10) for nth in range(4)]
 
     def memory(self):
-        """How much of the machine's memory is in use, and how much of it Java's."""
+        """Prints how much of the machine's memory is in use, and how much of that by Java."""
         of = {
             l.split()[0][:-1]: int(l.split()[1]) // 1024
             for l in inside(self.mother, 'cat', '/proc/meminfo').splitlines()
@@ -336,7 +342,8 @@ class Minecraft(Lab):
         )
 
     def load(self):
-        """More and more cows, away from the players, until one machine cannot make its 20 ticks a second any more. Java is slow at first, so that does not count."""
+        """Adds cows, away from the players, until the machine no longer reaches 20 ticks a second. Java is slow after
+        its start, so the first wait is longer."""
         rate, cows = 20, 0
         while rate > 14 and cows < 6000:
             for it in WORLDS:
@@ -352,7 +359,7 @@ class Minecraft(Lab):
         self.is_('one machine is too slow for its four worlds', rate <= 14, f'{rate:.1f}')
 
     def where(self):
-        """Which machines have players of a world, by the machines' own word."""
+        """The machines that have players of each world, as the machines themselves report it."""
         found = {it: [] for it in WORLDS}
         ports = {port: it for it, port in WORLDS.items()}
         for m in self.members():
@@ -409,7 +416,7 @@ with Minecraft('minecraft-' + what) as lab:
             )
         )
     if what == 'door':
-        # Who came before `adopt` has no group that anybody knows, and stays: so everybody comes once more.
+        # Connections from before `adopt` have no known group and stay with the first machine. So all players reconnect.
         inside(lab.outside, 'wget', '-qO-', 'http://127.0.0.1:8080/again')
         time.sleep(5)
     last, fast = lab.caught_up(12)
@@ -442,8 +449,8 @@ with Minecraft('minecraft-' + what) as lab:
     with slow_disk(SLOW):
         d = order.communicate(timeout=300)[0].strip() if SUDDEN else amoeba('divide', lab.mother, check=False)
         if isinstance(d, str):
-            # The disk was too slow for her. Then they have to go on as if nobody had asked, or, when it was found out
-            # only while she was written down, get over it.
+            # The disk was too slow for this machine. The worlds then have to continue as if no division had been
+            # ordered, or recover if the disk became slow only while the memory was being written.
             over = time.time()
             say(f'after {over - began:.1f} s: {d}')
             lab.is_('it says why there is no division', 'MB' in d and 'slow' in d)
@@ -477,8 +484,8 @@ with Minecraft('minecraft-' + what) as lab:
     if any(ended.values()):
         sys.exit(lab.end())
     if ANIMALS:
-        # The game itself stops a world that has had no players for a minute. Until then each half still has the work of
-        # all four.
+        # The game itself pauses a world that has had no players for a minute. Until then each half still does the work
+        # of all four worlds.
         both = lab.play('two machines, while the copies nobody is in still go on', 12)
         say(f'ticks a second: {both:.1f}')
         t = time.monotonic()

@@ -13,7 +13,7 @@ name = "amoeba"
 path = "src/main.rs"
 
 [features]
-# For a measurement: what was held at the gate is thrown away when it opens, so that callers wait for their timers.
+# For a measurement: packets held at the gate are dropped when it opens, so callers wait for their own timers.
 without-open = []
 
 [dependencies]

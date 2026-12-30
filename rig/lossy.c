@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// lossy LINK PERCENT: of the packets to and from the machine behind this tap so many are lost, each by chance, until
-// this program ends, and it ends when the tap is gone. For kernels without netem.
+// lossy LINK PERCENT: drops PERCENT of 100 packets to and from the machine behind this tap, each at random, until this
+// program ends. It ends when the tap is gone. For kernels without netem.
 #include <bpf/bpf.h>
 #include <linux/bpf.h>
 #include <net/if.h>

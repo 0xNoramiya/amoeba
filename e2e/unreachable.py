@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""A program in the mother draws random numbers, and the guest service cannot get at its memory: there is no division then.
+"""Tests that a division is called off if the guest service cannot access the memory of a program that draws random
+numbers.
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh
   bash e2e/install-service.sh ~/virtax-one $(UNREACHABLE=1 bash e2e/image.sh); python3 e2e/unreachable.py
-That guest service is newborn with something beside it that takes the memory out of its reach. It can also have it answer
-nobody, for `python3 e2e/helped.py silent` and `python3 e2e/asked.py silent`. Put the usual one back after."""
+The guest service of this test is newborn with a loop beside it that makes that memory inaccessible
+(e2e/unreachable.sh). The loop can also stop newborn, for `python3 e2e/helped.py silent` and `python3 e2e/asked.py
+silent`. Install the usual guest service again afterwards."""
 
 import sys
 from lab import *

@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""An arena of eight rooms, one at each port, divides, and no room is ever split. In every tick each player is told how
-many are in the room, and the swarm counts the players from whose room somebody was missing: `apart`.
-  . ~/virtax-one/env; bash deploy/install.sh; cargo build --release --target x86_64-unknown-linux-musl -p swarm; python3 e2e/rooms.py WHAT
-  split      the owner does not name the rooms: they are split, and the players notice. Without this the rest proves nothing
-  grow       the rooms are named as groups: 1 to 8 machines while players keep coming, then a daughter leaves
-  trouble    while players wait at the gate the division is called off, then the daemon is killed; then a daughter is removed
+"""Tests that no room is split when an arena of eight rooms, one at each port, divides. In every tick each player gets
+the number of players in the room, and the swarm counts the players in whose room somebody was missing: `apart`.
+  . ~/virtax-one/env; bash deploy/install.sh; cargo build --release --target x86_64-unknown-linux-musl -p swarm
+  python3 e2e/rooms.py WHAT
+  split      the rooms are not named as groups: they are split, and the players notice. This shows that the other cases
+             would detect a split
+  grow       the rooms are named as groups: grows from 1 to 8 members while players keep arriving, then retires a
+             daughter
+  trouble    while players wait at the gate the division is called off, then the daemon is killed; then a daughter is
+             removed
 """
 
 import sys, time
@@ -46,7 +50,7 @@ with Arena('rooms-' + what, ROOMS) as lab:
         lab.is_('every room is whole' + more, swarm.well(), swarm.last)
 
     def places():
-        """Who has the players of each room. Each room has to be with one member."""
+        """Checks that the players of each room are on one member, and returns that member for each room."""
         at = lab.where()
         lab.is_(
             'every room is in one machine',
@@ -65,7 +69,7 @@ with Arena('rooms-' + what, ROOMS) as lab:
             s,
         )
     if what == 'grow':
-        # They come all the while: 40 a second, five to each room.
+        # These players arrive during the divisions, 40 a second, which is five for each room.
         second = Swarm(lab, 480, '--ramp', '40', '--seats', str(SEATS + 480 // ROOMS))
         shut = []
         while len(members := lab.members()) < 8:
@@ -106,7 +110,7 @@ with Arena('rooms-' + what, ROOMS) as lab:
         third.all_there()
         whole(third, ' while a daughter is leaving: newcomers still find theirs with her')
         lab.is_('her room is with her', places()[room] == she)
-        # All of them first: whoever is left sees the others go.
+        # All swarms are checked before the first one leaves, because the players that remain see the others go.
         for swarm in (first, second, third):
             lab.is_('nobody was lost', swarm.well(), swarm.last)
         for swarm in (first, second, third):

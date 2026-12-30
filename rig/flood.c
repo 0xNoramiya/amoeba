@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// flood LINK ADDRESS PORT COUNT   COUNT SYNs to the machine at ADDRESS, put into its tap LINK, each from another
-// caller. There are no such callers: they are 10.64.240.0 to 10.64.247.255, which virtax has given to nobody here.
+// flood LINK ADDRESS PORT COUNT: sends COUNT SYNs into the tap LINK of the machine at ADDRESS, each from another
+// caller. These callers do not exist: their addresses are 10.64.240.0 to 10.64.247.255, which virtax has not given to
+// any machine here.
 #include <arpa/inet.h>
 #include <linux/if_ether.h>
 #include <linux/if_packet.h>

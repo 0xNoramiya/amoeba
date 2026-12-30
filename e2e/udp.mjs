@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-//   node udp.mjs serve PORT                        answers, and tells everybody who ever asked something twice a second
-//   node udp.mjs ask ADDRESS PORT SECONDS          one caller, who listens so long and says whom they heard, and how
-// often
-//   node udp.mjs silent ADDRESS PORT SECONDS...    after how long a silence an answer still arrives: to a caller's
-// first
-//                                                  words, and to one who had answers before
-//   node udp.mjs again ADDRESS PORT SECONDS...     whether who speaks again after such a silence is the same to the
-// server
+// A UDP server and its callers, for e2e/udp.py.
+//   node udp.mjs serve PORT                        answers, and sends a "beat" twice a second to all callers of `ask`
+//   node udp.mjs ask ADDRESS PORT SECONDS          one caller, which listens for SECONDS and prints which messages it
+//                                                  got, from which address, and how often
+//   node udp.mjs silent ADDRESS PORT SECONDS...    whether an answer still arrives after a silence of SECONDS: for a
+//                                                  new caller, and for one that had answers before
+//   node udp.mjs again ADDRESS PORT SECONDS...     whether a caller that sends again after a silence of SECONDS has the
+//                                                  same address and port at the server
 import { createSocket } from 'node:dgram';
 
 const [what, ...words] = process.argv.slice(2),
@@ -68,7 +68,7 @@ if (what === 'serve') {
     [0, 3].flatMap((before) =>
       waits.map(async (seconds) => {
         const one = createSocket('udp4');
-        // A wait of nothing would have the server tell this one everything from then on.
+        // Not 0: the server would then send this caller its beats from there on.
         for (let nth = 0; nth < before; nth++) await say(one, 0.1);
         return [`${seconds} s${before ? ', known' : ''}`, (await say(one, seconds)) ? 'arrives' : 'is lost'];
       }),

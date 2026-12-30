@@ -8,7 +8,7 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 
-/// Between the two pieces of a request.
+/// The pause between the two parts of a request.
 const PAUSE: Duration = Duration::from_millis(20);
 
 pub enum Said {
@@ -16,15 +16,15 @@ pub enum Said {
     Bytes(Vec<u8>),
 }
 
-/// How a request is said.
+/// How a request is sent.
 #[derive(Clone, Copy)]
 pub enum Way {
     AtOnce,
-    /// In two packets, the first of which does not get as far as the name of the room.
+    /// In two packets. The first ends before the name of the room.
     InPieces,
 }
 
-/// Asks for a WebSocket. The key is the one of the standard's own example: nothing here depends on it being secret.
+/// Opens a WebSocket. The key is the one of the standard's own example: nothing here depends on it being secret.
 pub async fn open(address: &str, path: &str, way: Way) -> Result<(BufReader<OwnedReadHalf>, OwnedWriteHalf)> {
     let stream = TcpStream::connect(address).await.context("connecting")?;
     stream.set_nodelay(true)?;
@@ -53,7 +53,7 @@ pub async fn open(address: &str, path: &str, way: Way) -> Result<(BufReader<Owne
     Ok((read, write))
 }
 
-/// The next thing the server says. It has no masks, and the arena never cuts a message.
+/// The next message from the server. The server does not mask its frames, and the arena never splits a message.
 pub async fn next(read: &mut BufReader<OwnedReadHalf>) -> Result<Said> {
     loop {
         let [first, second] = [read.read_u8().await?, read.read_u8().await?];
@@ -70,7 +70,7 @@ pub async fn next(read: &mut BufReader<OwnedReadHalf>) -> Result<Said> {
     }
 }
 
-/// Says a few bytes. What a client says is masked, here with a mask that changes nothing.
+/// Sends a few bytes. A client has to mask what it sends. The mask here changes nothing.
 pub async fn say(write: &mut OwnedWriteHalf, bytes: &[u8]) -> Result<()> {
     let head = [0x82, 0x80 | bytes.len() as u8, 0, 0, 0, 0];
     Ok(write.write_all(&[&head, bytes].concat()).await?)

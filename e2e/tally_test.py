@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""When a soak has failed. Needs no virtax: python3 e2e/tally_test.py"""
+"""Tests e2e/tally.py: when a soak counts as failed. Needs no virtax: python3 e2e/tally_test.py"""
 
 import unittest
 from tally import Tally

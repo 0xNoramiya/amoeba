@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// late LINK MS: every packet to the machine behind this tap arrives MS milliseconds later, until this program ends.
-// For kernels without netem. A program at the front of the tap sends each packet round by a pair of links, where we
-// wait with it; it goes back in with the daemon's mark, which every program lets through.
+// late LINK MS: delays every packet to the machine behind this tap by MS milliseconds, until this program ends. For
+// kernels without netem. An eBPF program at the front of the tap redirects each packet into a pair of links, and this
+// program holds it there. It then goes back to the tap with the daemon's mark, which every program lets through.
 #include <arpa/inet.h>
 #include <bpf/bpf.h>
 #include <linux/bpf.h>
@@ -23,7 +23,7 @@ static double now(void)
 	clock_gettime(CLOCK_MONOTONIC, &t);
 	return t.tv_sec + t.tv_nsec / 1e9;
 }
-// What a machine sends at once may be 64 KB, cut into packets only on its way out.
+// What a machine sends at once may be 64 KB, which is cut into packets only on its way out.
 static struct {
 	double due;
 	int length;
@@ -68,7 +68,8 @@ int main(int count, char **words)
 	struct sockaddr_ll at = { .sll_family = AF_PACKET, .sll_protocol = htons(ETH_P_ALL), .sll_ifindex = out },
 			   to = { .sll_family = AF_PACKET, .sll_ifindex = tap };
 	setsockopt(s, SOL_SOCKET, SO_MARK, &mark, sizeof mark);
-	// Before each packet, what is still to be done to it: a guest leaves its checksums to whoever sends it out.
+	// Before each packet comes a header with what is still to be done to it: a guest leaves its checksums to the
+	// sending device.
 	setsockopt(s, SOL_PACKET, PACKET_VNET_HDR, &one, sizeof one);
 	if (it < 0 || bind(s, (void *)&at, sizeof at) || bpf_link_create(it, tap, BPF_TCX_EGRESS, &front) < 0) {
 		perror("late");
@@ -99,5 +100,5 @@ int main(int count, char **words)
 				free(waiting[first % MOST].bytes);
 	}
 	snprintf(pair, sizeof pair, "ip link del late%d", tap);
-	return system(pair) != 0; // and its other end with it
+	return system(pair) != 0; // this removes its other end too
 }

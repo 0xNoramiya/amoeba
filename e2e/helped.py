@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""What a program gets that wants to help with its own division.
-. ~/virtax-one/env; bash deploy/install.sh; bash rig/images.sh; cargo build --release --target x86_64-unknown-linux-musl -p swarm; python3 e2e/helped.py WHAT
-hooks     a command before each division and one after it, in the mother: when it divides, when the first command fails or takes too long, when it is called off, and when the daemon dies
-captured  a command in the mother as soon as she is copied: never in a daughter, nor seen by one, in ten divisions; and when the division is called off after it, when it fails, takes too long, or the daemon dies
-slow      the family is looked after while a daughter takes long to settle; the first machine is let go of right after her last daughter, and hears that she is gone
-silent    the daemon dies during a division, and one member's guest service does not answer the next one: the new daughter settles all the same. It needs the guest service of e2e/unreachable.py
-pinned    a group that stays with the first machine however large it is, by its port and by its name
-moved     each half knows who went to the other one before their connections end in it, and the arena announces nobody as gone
-dial      whom a daughter reaches when she calls her mother
+"""Tests what Amoeba offers to a program that takes part in its own division.
+. ~/virtax-one/env; bash deploy/install.sh; bash rig/images.sh
+cargo build --release --target x86_64-unknown-linux-musl -p swarm; python3 e2e/helped.py WHAT
+hooks     a command in the mother before each division and one after it: when the mother divides, when the first command
+          fails or takes too long, when the division is called off, and when the daemon dies
+captured  a command in the mother right after the capture: in ten divisions it never runs in a daughter, and no daughter
+          sees its effect; also when the division is called off after it, when it fails or takes too long, or the daemon
+          dies
+slow      the daemon still manages the family while a daughter takes long to settle; the first machine is retired right
+          after its last daughter, and is told that this daughter is gone
+silent    the daemon dies during a division, and a member's guest service does not answer the next daemon: the new
+          daughter settles all the same. Needs the guest service of e2e/unreachable.py
+pinned    a group stays with the first machine however large it is, whether it is named by its port or by its name
+moved     each half gets the list of callers that went to the other half before their connections end in it, and the
+          arena reports nobody as gone
+dial      which machine a daughter reaches when it connects to its mother's addresses
 """
 
 import sys, time
@@ -128,8 +135,8 @@ if what == 'hooks':
         lab.nothing_lost('no caller noticed any of it', callers)
 
 if what == 'captured':
-    # The program of each half stands still while /run/wait is there. A daughter who does not find it when she is born
-    # would go on by herself.
+    # This stands for a program that pauses while /run/wait exists. A daughter that did not find the file at its birth
+    # would resume on its own.
     LOG = '/tmp/hooks'
     hook = lambda script, seconds: {'command': ['/bin/sh', '-c', script], 'seconds': seconds}
     config = {
@@ -167,8 +174,8 @@ if what == 'captured':
             for m in json.loads(vx('machine', 'list', '--label', f'amoeba.family={lab.mother}', '--json'))['machines']
             if m['id'] not in known
         ]
-        # It is asked for beside her start. When she is gone before it could begin, it is left out: then the last
-        # command does its work.
+        # `after_capture` is requested while the daughter is being started. If the daughter is removed before the
+        # command could begin, the command is left out, and `after_division` does its work.
         tries = []
         while len(tries) < 8 and not any('captured' in it for it in tries):
             known = lab.members()
@@ -382,7 +389,8 @@ if what == 'moved':
         lab.is_('nor when the daemon dies during a division', swarm.last['gone'] == was and swarm.well(), swarm.last)
 
 if what == 'dial':
-    # Each machine answers at port 9000 with what is in a file of hers. That server is copied with her, like any other.
+    # Each machine answers at port 9000 with the content of its own file /tmp/who. This server is copied with the
+    # machine, like any other program.
     settled = json.dumps(
         {
             'on_settled': {

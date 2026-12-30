@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""How long callers hear nothing while their machine divides, and how long they wait for an answer, apart for those who
-moved and those who stayed.
+"""Measures how long callers receive nothing while their machine divides, and how long they wait for an answer,
+separately for connections that moved and connections that stayed.
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/pause.py [RUNS [CALLERS [HOLDS]]]
-In each run new callers connect, the mother divides once, and every connection tells its longest silence and its longest wait.
-Before that come runs as long in which nothing divides: that is what the server and its callers do by themselves. The
-callers ask without a pause, and the server says something of its own four times a second on each connection.
-HOLDS is how many MiB of memory the server fills and keeps."""
+In each run new callers connect, the mother divides once, and every connection reports its longest silence and its
+longest wait. Runs of the same length without a division come first, to show what the server and the callers do by
+themselves. The callers send requests without a pause, and the server sends something unasked four times a second on
+each connection. HOLDS is the amount of memory, in MiB, that the server fills and keeps."""
 
 import collections, statistics, sys
 from lab import *
@@ -29,13 +29,13 @@ with Lab('pause', memory=f'{HOLDS + 1024}MiB', holds=HOLDS) as lab:
         collections.defaultdict(list),
         [],
         [],
-    )  # the first three: silence and wait
+    )  # the first three hold pairs of silence and wait
 
     def told(callers):
         inside(lab.outside, 'killall', '-USR2', 'callers')
         return [w.split(':') for w in callers.until(' told').split()[1:-1]]
 
-    # One division first, to know how long they take. It does not count.
+    # The first division only shows how long a run takes. Its result does not count.
     callers = lab.callers(CALLERS, 0, 600)
     t = time.monotonic()
     time.sleep(1)

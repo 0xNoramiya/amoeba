@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// A database for the server to call: checks that each caller's heartbeats count up by one.
+// upstream: a stand-in for a database that the server calls at port 9000. It checks that each caller's heartbeats count
+// up by one.
 #include <arpa/inet.h>
 #include <poll.h>
 #include <stdint.h>

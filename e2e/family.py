@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Families that grow and shrink.
+"""Tests families that grow and shrink.
 . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/family.py WHAT
-grow       1 to 2 to 4 to 8 with 2,000 connections, none lost; then 800 newcomers
-newcomers  they go to who has the fewest, closed connections are forgotten, "too big" errors reach who has the connection
-slow       a daughter whose packets take 700 ms gets newcomers: they must not be taken for closed connections
-again      callers hang up, and dial again from the same port just when the entry of the old connection is forgotten
-layers     one daughter stays while 80 others come and go: virtax takes at most 64 layers of memory (4 minutes)
-drain      a daughter leaves while her callers hang up and dial again
-watch      a busy family divides by itself, and shrinks when there is little to do
+grow       grows from 1 to 2 to 4 to 8 members with 2,000 connections, none lost, then gets 800 newcomers
+newcomers  go to the member with the fewest callers; closed connections are forgotten; ICMP "too big" errors reach the
+           owner
+slow       a daughter whose packets take 700 ms gets newcomers: their connections must not be taken for closed ones
+again      callers hang up, and dial again from the same port just when the entry of the old connection is removed
+layers     one daughter stays while 80 others come and go: virtax accepts at most 64 layers of memory (4 minutes)
+drain      a daughter is retired while its callers hang up and dial again
+watch      a busy family divides by itself, and shrinks when its load is low
 """
 
 import re, sys, time
@@ -27,7 +28,7 @@ def until(wait, sees):
 
 
 def too_big(m):
-    """How often this machine was told that a packet of hers was too big. Linux names a kind once it was seen."""
+    """How many ICMP "too big" errors this machine has received. Linux lists an ICMP type only once it has occurred."""
     names, counts = (
         l.split()[1:] for l in inside(m, 'grep', 'IcmpMsg', '/proc/net/snmp', check=False).splitlines() or ['x', 'x']
     )
@@ -137,8 +138,8 @@ with Lab('family-' + what, work=6000 if what == 'watch' else 0) as lab:
         d = lab.judged(amoeba('divide', lab.mother), 100)
         time.sleep(3)
         lab.is_('newcomers go to both', all(v > 60 for v in lab.spread().values()), lab.spread())
-        # Forty more never hang up. She has the fewest callers, so half a second after her birth newcomers go to her,
-        # and she cannot leave before they do.
+        # Forty more callers do not hang up before they end. The new daughter has the fewest callers, so from half a
+        # second after its birth newcomers go to it, and it cannot be retired before they have left.
         e = amoeba('divide', d)['daughter']
         say('callers:', lab.spread())
         t = time.monotonic()
@@ -163,7 +164,7 @@ with Lab('family-' + what, work=6000 if what == 'watch' else 0) as lab:
         )
         lab.is_('nothing is left over', lab.left_over() == [], lab.left_over())
     if what == 'watch':
-        # 300 requests a second wanted of 6 ms each are the work of 1.8 processors.
+        # The callers demand 300 requests a second of 6 ms each, which is the work of 1.8 processors.
         say(amoeba('watch', lab.mother, '--above', '80%', '--below', '40%', '--for', '3s', '--at-most', '4'))
         callers = lab.callers(150, 0, 36)
         most = 1

@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Callers from another computer, by a public port of this server and whatever lies before it. Here:
+"""Tests divisions with callers on another computer, which connect to public ports of this server. On this server:
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/outside.py [CALLERS | rooms [FIRST LATER]]
-It says when they can dial ports 30000 and 30002 of this server, divides the machine three times while they talk, and
-ends when they have hung up. What became of them only they can say. On the other computer:
+It prints when ports 30000 and 30002 of this server are open, divides the machine three times while the callers talk,
+and ends when they have hung up. Only the callers can tell what happened to them. On the other computer:
   bash e2e/call.sh ADDRESS 30000 30002
-or with whatever public ports lead to these two. The workflow `outside` does it on a runner of GitHub's. Both ends print
-the first sequence numbers of the connections: where they are the same, nothing in between has ended TCP.
-  rooms   sixteen rooms behind one port, divided three times in four minutes, with newcomers all the while. The callers
-          are those of  bash e2e/call.sh ADDRESS 30000 30002 rooms 370 30004 [FIRST LATER] . FIRST players are there from
-          the start (320), LATER come one after the other (740). Behind port 30004 is no machine, but the same server as
-          behind 30002 on this computer: what its callers meet too is not Amoeba's doing. Each player is told 30 times a
-          second where they are, and what the server's way out passes has a limit, so its packets are counted too"""
+or with other public ports that lead to these two. The workflow `outside` does this on a GitHub runner. Both ends print
+the initial sequence numbers of the connections: if they are the same, nothing in between has terminated TCP.
+  rooms   sixteen rooms behind one port are divided three times in four minutes, while newcomers keep arriving. The
+          callers are those of  bash e2e/call.sh ADDRESS 30000 30002 rooms 370 30004 [FIRST LATER] . FIRST players are
+          there from the start (320), LATER arrive one after the other (740). Port 30004 leads to the same program as
+          30002, but on this server itself and not in a machine: what its callers experience too is not caused by
+          Amoeba. Each player gets its position 30 times a second, and the server's uplink has a limit, so its packets
+          are counted too"""
 
 import sys, time
 from lab import *
@@ -24,7 +25,7 @@ utc = lambda: time.strftime('%T', time.gmtime()) + ' UTC'
 
 
 class Packets:
-    """What the server's own way out passes each second, both ways, and what its queue drops."""
+    """Counts the packets a second on the server's own uplink, in both directions, and the drops of its queue."""
 
     def __init__(self):
         self.card = re.search(r' dev (\S+)', sh('ip', '-4', 'route', 'get', '1.1.1.1'))[1]

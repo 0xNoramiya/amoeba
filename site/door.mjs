@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-// Answers while there is no machine: the same page, and how far the first machine is. As soon as one is there, virtax's
-// public port leads past this program and into her, and it is not asked any more.
+// Answers while there is no machine: serves the same page, and reports how far the start of the first machine is. As
+// soon as that machine is there, virtax's public port leads directly to it, and this program gets no more requests.
 //
 //   node door.mjs [PORT]
 //
-// It is the one part on the server itself that the whole world talks to. So it runs as a user of its own who may do
-// nothing, gives no orders, and passes on nothing but that somebody has come: the time of one empty file.
+// It is the only part on the server itself that can be reached from the internet. So it runs as a user of its own
+// without privileges, and gives no orders. It passes on only that a visitor has come, as the modification time of an
+// empty file.
 import { closeSync, openSync, readFileSync, utimesSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { page as whole } from './page.mjs';

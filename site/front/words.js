@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Where you are when you are in no machine: a heading, a sentence and what the button says.
+// The texts for a visitor who is in no machine: a heading, a sentence and the label of the button.
 export const instructions = {
   network: [
     'Your network went away',
@@ -20,7 +20,7 @@ export const instructions = {
   held: ['Your machine was closed', 'Your connection was ended on purpose.', 'Join again'],
   late: ['This is taking too long', 'There’s still no machine after two and a half minutes.', 'Try again'],
 };
-// Why Amoeba said no, by what its own words are about.
+// The texts for a refused division, by the kind of reason that Amoeba gave.
 const refusals = {
   disk: ['The disk was too slow.', 'Amoeba skipped the split. Nobody moved.'],
   room: ['The server is out of room.', 'Amoeba skipped the split. Nobody moved.'],

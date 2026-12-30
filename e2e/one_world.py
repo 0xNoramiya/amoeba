@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""One room, all of whose players go on in the same world when its machine divides. The program does that, not Amoeba:
-demo/arena/one-world.js. The swarm notices when two players are told of different worlds in the same tick (`disagree`).
+"""Tests a single room whose players all stay in the same world when its machine divides. The program does that, not
+Amoeba: demo/arena/one-world.js. The swarm detects when two players get different worlds in the same tick (`disagree`).
   . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/one_world.py WHAT
-  grow [PLAYERS [MACHINES [APART]]]     (2000, 8, 0) it divides until there are so many machines, with so many seconds between
-                                two divisions: virtax takes longer for a point soon after another, so times are compared with 20
-  late [PLAYERS [MACHINES [APART]]]     the same, but she who divides goes on only when the division is over, and not as soon as she is copied
-  trouble                       the call between two halves breaks for some seconds, then a daughter dies, and one retires
+  grow [PLAYERS [MACHINES [APART]]]     (2000, 8, 0) divides until there are MACHINES machines, with APART seconds
+                                        between two divisions. virtax needs longer for a point soon after another, so
+                                        times are compared with APART 20
+  late [PLAYERS [MACHINES [APART]]]     the same, but the dividing machine's world resumes only when the division is
+                                        over, not right after the capture
+  trouble                               the connection between two halves breaks for some seconds, then a daughter dies,
+                                        and another one is retired
 """
 
 import statistics, sys, time
@@ -49,7 +52,7 @@ with Arena('one-world-' + what, one_world=True, late=what == 'late') as lab:
         return swarm.said[now:]
 
     def one(what, lost=0, gone=0):
-        """Everybody is there, in one world. Whoever is lost was meant to be."""
+        """Checks that all players are in one world, and that exactly as many as expected are lost and reported gone."""
         s = swarm.last
         lab.is_(
             what,
@@ -85,7 +88,7 @@ with Arena('one-world-' + what, one_world=True, late=what == 'late') as lab:
             d = amoeba('divide', m)
             joined = until('she is in', lambda: (it := world(d['daughter']))['linked'] and it)
             said = swarm.said[first:] + look(3)
-            # Each player's longest wait for a new tick, by who has them now.
+            # Each player's longest wait for a new tick, grouped by the machine that has the player now.
             waits, hers = {}, lab.hers(d['daughter'])
             [waits.update({port: max(ms, waits.get(port, 0))}) for it in said for port, ms in it.get('waited', [])]
             longest = lambda ports: (lambda v: f'p50 {v[len(v) // 2]} ms, worst {v[-1]}' if v else 'nobody')(
@@ -126,7 +129,7 @@ with Arena('one-world-' + what, one_world=True, late=what == 'late') as lab:
         there = inside(her, 'cat', '/run/amoeba/born')
         there = json.loads(there)['first']
         before = world(lab.mother)
-        # Whatever she says to the first machine goes to herself.
+        # With this address on `lo`, the daughter's packets to the first machine go to the daughter itself.
         inside(her, 'ip', 'addr', 'add', f'{there}/32', 'dev', 'lo')
         time.sleep(4)
         apart = world(her)

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-//! What a machine does when it wakes up as a copy of another one.
+//! What a machine does when it starts as a copy of another one.
 //!
-//! `guest/newborn.c` is the reference: the same four things, in the same order. The order matters and [`links::hold`]
-//! says why.
+//! `guest/newborn.c` is the reference: it does the same four things in the same order. [`links::hold`] says why the
+//! order matters.
 
 pub mod cookies;
 pub mod fresh;

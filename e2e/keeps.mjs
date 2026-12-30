@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-// A server that remembers, and its callers. Each room has a number, in memory and in a file, and callers add to it.
+// A server with state, and its callers. Each room has a number, in memory and in a file, and callers add to it.
 //   node keeps.mjs serve PORT
-//   node keeps.mjs stay ADDRESS PORT ROOMS   a caller in each room, who adds 1 ten times a second until there is a file
-// /stop.
-//                                            Then what each was told last: {"room": number}
-//   node keeps.mjs ask ADDRESS PORT ROOMS    what a newcomer to each room is told: {"room": [in memory, in the file]}
+//   node keeps.mjs stay ADDRESS PORT ROOMS   a caller in each room adds 1 ten times a second until the file /stop
+//                                            exists. Prints the last number each caller got: {"room": number}
+//   node keeps.mjs ask ADDRESS PORT ROOMS    prints what a newcomer to each room gets:
+//                                            {"room": [in memory, in the file]}
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, writeSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
 import { createInterface } from 'node:readline';

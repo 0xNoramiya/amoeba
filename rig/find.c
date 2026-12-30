@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// find HEX: how often some bytes are in the files and in the memory of the processes of this machine, but for this one.
-// HEX is their complement, so that they are not in this program's words, nor in those of whoever starts it.
+// find HEX: counts how often some bytes are in the files of this machine and in the memory of its processes, except its
+// own. HEX is the complement of the bytes, so that they are neither in this program's arguments nor in those of the
+// program that starts it.
 #define _GNU_SOURCE
 #include <dirent.h>
 #include <fcntl.h>

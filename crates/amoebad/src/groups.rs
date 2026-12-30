@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Connections that belong together: the players of a room, the two channels of a call. A group is known by its ports,
-//! because the first packet of a newcomer says nothing else about where they belong. All of it is in one member, always.
+//! Connections that belong together: the players of a room, the two channels of a call. A group here is known by its
+//! ports, because a newcomer's first packet has nothing else to tell its group. It is always in one member as a whole.
 
 use std::cmp::Reverse;
 use std::collections::BTreeSet;
@@ -18,14 +18,14 @@ use crate::tend::Look;
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Group {
     pub ports: BTreeSet<u16>,
-    /// The tap of the member who has it.
+    /// The tap of the member that has the group.
     pub home: u32,
-    /// It stays with the first machine, always.
+    /// The group always stays with the first machine.
     #[serde(default)]
     pub pinned: bool,
 }
 
-/// As the owner named it.
+/// As the operator named it.
 impl Display for Group {
     fn fmt(&self, out: &mut Formatter) -> fmt::Result {
         let ports: Vec<String> = self.ports.iter().map(ToString::to_string).collect();
@@ -33,7 +33,7 @@ impl Display for Group {
     }
 }
 
-/// Groups as the owner names them: `7000`, `7000,7001` for one group at two ports, `7000-7007` for eight groups.
+/// Groups as the operator names them: `7000`, `7000,7001` for one group at two ports, `7000-7007` for eight groups.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Named(pub Vec<BTreeSet<u16>>);
 
@@ -51,16 +51,16 @@ impl FromStr for Named {
     }
 }
 
-/// Which of these groups go to the daughter, by their place in the list: as near to half of the callers as whole groups
-/// allow. Each is given by how many callers it has. `kept` callers stay whatever happens, and with them so many groups.
-/// One group alone stays if there are none of either.
+/// Which groups go to the daughter, by index: the largest are dealt out first, so that whole groups come near to half
+/// of the callers. `callers` has the callers of each group. `kept` is how many callers, and how many groups, stay in
+/// any case. One group alone stays if both are 0.
 pub fn share(callers: &[usize], kept: (usize, usize)) -> Vec<usize> {
     let mut order: Vec<usize> = (0..callers.len()).collect();
     order.sort_by_key(|at| Reverse(callers[*at]));
-    // How many callers and how many groups the mother and the daughter have so far.
+    // Callers and groups that the mother and the daughter have so far.
     let (mut stay, mut go, mut going) = (kept, (0, 0), Vec::new());
     for at in order {
-        // The empty ones are shared out by their number: newcomers will come to them.
+        // The empty groups are shared out by their number, because newcomers will come to them.
         let hers = if callers[at] > 0 { go < stay } else { go.1 < stay.1 };
         let side = if hers { &mut go } else { &mut stay };
         *side = (side.0 + callers[at], side.1 + 1);
@@ -73,13 +73,13 @@ pub fn share(callers: &[usize], kept: (usize, usize)) -> Vec<usize> {
 }
 
 impl Daemon {
-    /// Newcomers of these groups wait from here on.
+    /// Holds the newcomers of these groups from here on.
     pub fn halt(&self, family: &Family, groups: &[usize]) -> Result<()> {
         let mut programs = self.programs();
         groups.iter().try_for_each(|at| programs.send_newcomers(family.door(), &family.groups[*at].ports, WAIT))
     }
 
-    /// Sends the newcomers of these groups to where each group is, those who waited too.
+    /// Sends the newcomers of these groups to the member that has each group, those that were held too.
     pub fn settle(&self, family: &Family, groups: impl IntoIterator<Item = usize>) -> Result<()> {
         for group in groups.into_iter().map(|at| &family.groups[at]) {
             let waited = {
@@ -95,8 +95,8 @@ impl Daemon {
         Ok(())
     }
 
-    /// Has a group of a daughter who is leaving go to another member as soon as nobody is in it, and not before.
-    /// It takes two looks: at the first its newcomers are halted, and if it is still empty at the second it goes.
+    /// Moves a group of a daughter that is leaving to another member as soon as the group is empty, and not before.
+    /// This takes two looks: at the first its newcomers are held, and if it is still empty at the second it moves.
     pub fn rehome(&self, family: &Family, looks: &[Look]) -> Result<()> {
         let leaving: BTreeSet<u32> = family.members.iter().filter(|it| it.leaving).map(|it| it.tap).collect();
         let (mut emptied, mut halted) = (Vec::new(), Vec::new());

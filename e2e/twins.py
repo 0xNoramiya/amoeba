@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""What do two machines started from one point draw, on real virtax?
+"""Tests on real virtax whether two machines started from one point draw the same random numbers.
 
-A warm Node from public.ecr.aws/docker/library/node:22, unmodified, and a program with a real BoringSSL (`bash rig/boring.sh` builds
-it). On an Intel processor BoringSSL mixes the processor's random numbers into each draw, and copies differ by themselves.
-On any other it does not, so there are two of it here: one as it is, and one that is told this processor has none.
-  . ~/virtax-one/env; python3 e2e/twins.py              copies as virtax makes them, then `newborn fresh` by hand in one
+The machine runs an unmodified Node from public.ecr.aws/docker/library/node:22 that has already drawn some numbers, and
+a program with a real BoringSSL (`bash rig/boring.sh` builds it). On an Intel processor BoringSSL mixes the processor's
+random numbers into each draw, so copies differ without any help. On any other processor it does not. So the BoringSSL
+program runs twice here: once as it is, and once with a setting that tells it that this processor has no random numbers
+(RDRAND).
+  . ~/virtax-one/env; python3 e2e/twins.py              copies as virtax makes them, then with `newborn fresh` run by
+                                                        hand in one of them
   . ~/virtax-one/env; python3 e2e/twins.py --service    the machine has the guest service, and nothing is done by hand
 """
 

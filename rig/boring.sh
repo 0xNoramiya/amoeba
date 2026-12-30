@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# Builds rig/boring with a real BoringSSL, of one commit. Needs git, cmake and a C++ compiler.
+# Builds rig/boring with a real BoringSSL, at one fixed commit. Needs git, cmake and a C++ compiler.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 commit=f24cd3cd5e22fcfda0080cfe2da127db5b26e8d3 at=${XDG_CACHE_HOME:-$HOME/.cache}/amoeba/boringssl

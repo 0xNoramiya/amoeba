@@ -1,8 +1,8 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# Fetches what e2e/minecraft.py needs into a directory outside this repository: Minecraft's own server from Mojang,
-# players who are programs (mineflayer, MIT) and mc-router (MIT), which passes players on by the address they dialed.
-# Minecraft is not ours to pass on, and whoever fetches it has to accept its licence: https://aka.ms/MinecraftEULA
+# Downloads what e2e/minecraft.py needs into a directory outside this repository: the original Minecraft server from
+# Mojang, a library for bots (mineflayer, MIT) and mc-router (MIT), which forwards players by the host name they dialed.
+# We may not redistribute Minecraft. Each user has to download it and accept its licence: https://aka.ms/MinecraftEULA
 #   I_ACCEPT_THE_MINECRAFT_EULA=yes bash e2e/minecraft.sh [DIRECTORY [VERSION]]     (~/minecraft, 26.1)
 set -euo pipefail
 to=${1:-$HOME/minecraft} version=${2:-26.1} router=1.58.8 mineflayer=4.39.1

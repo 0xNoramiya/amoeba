@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""The demo, from nothing to eight machines and back to nothing: an arena with one thread, a swarm of players, and a
-daemon that divides the arena whenever it is too busy.
-  python3 demo/demo.py [PLAYERS [ROOMS [SECONDS]]]     SECONDS: how long to go on once there are eight
-With several rooms each is at a port of its own and a group of its own. With one all players are in it, and it is halved.
-With ?player=PORT behind its address the page joins as one more player, the red grain, when the arena answers at that
-port of the host the page came from. From outside the arena is at port 30000 of this server."""
+"""Runs the demo: an arena with one thread, a swarm of players, and a daemon that divides the arena whenever it is too
+busy. It creates the first machine, grows to eight, and removes everything at the end.
+  python3 demo/demo.py [PLAYERS [ROOMS [SECONDS]]]     SECONDS: how long to go on once there are eight machines
+With several rooms, each room has a port of its own and is a group of its own. With one room, all players are in it, and
+a division splits it. If ?player=PORT is added to its address, the demo page joins as one more player, shown as the red
+dot. For this the arena has to answer at that port of the host the page came from. From outside, the arena is at port
+30000 of this server."""
 
 import json, os, sys, time
 
@@ -19,7 +20,7 @@ MOST, OUTSIDE = 8, 30000
 
 
 def rate(swarm, seconds):
-    """Ticks a second over so long: from one second to the next it goes up and down."""
+    """The mean of the ticks a second over `seconds`, because the rate varies from one second to the next."""
     seen = []
     for _ in range(seconds):
         time.sleep(1)
@@ -35,10 +36,10 @@ with Arena('demo', ROOMS) as demo:
     alone = rate(swarm, 10)
     swarm.more = {'alone': alone}
     say(f"one machine makes {alone} ticks a second, and should make {swarm.last['wants']}")
-    # Above half a processor: 2,000 players are then too many for four machines, and eight have a third of one to do
-    # each.
+    # The limit is half a processor. With 2,000 players four machines are above it, and eight need a third of a
+    # processor each.
     say(amoeba('adopt', demo.mother, *(['--port', '7000'] if ROOMS == 1 else ['--group', f'7000-{6999 + ROOMS}'])))
-    time.sleep(int(os.environ.get('FILM', 0)))  # whoever films the page wants to see the first machine for longer
+    time.sleep(int(os.environ.get('FILM', 0)))  # a video of the page needs to show the first machine for longer
     say(amoeba('watch', demo.mother, '--above', '50', '--below', '10', '--for', '5', '--at-most', str(MOST)))
     known, since, full = 1, time.monotonic(), None
     swarm.longest = 0

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // node --test demo/arena/one-world.test.js
-// Two processes play two machines. What only a real division shows, a copied process, is in e2e/one_world.py.
+// Tests one-world.js with two processes in place of two machines. e2e/one_world.py tests what only a real division can
+// show: a process that is copied.
 import assert from 'node:assert';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -21,7 +22,7 @@ async function until(what, true_, seconds = 5) {
 test('players of two machines play in one world, also after the call between them was broken', async () => {
   const [a, b] = [0, 1].map((nth) => 20000 + Math.floor(Math.random() * 4000) + 5000 * nth),
     dir = mkdtempSync(join(tmpdir(), 'one-world-'));
-  // The call goes through here, so that it can be broken.
+  // The connection between the machines goes through this proxy, so that the test can break it.
   const calls = new Set();
   let broken = false;
   const between = createServer((from) => {
@@ -38,8 +39,8 @@ test('players of two machines play in one world, also after the call between the
     }
     from.pipe(to).pipe(from);
   }).listen(0, '127.0.0.1');
-  // The players of the second machine come from an address of their own. A player is known by address and port, and two
-  // who dial different ports from one address may get the same port. In a family all dial the same.
+  // The players of the second machine come from another address. A player is identified by address and port, and two
+  // connections from one address to different ports may get the same source port. In a family all connect to one port.
   const front = createServer((from) => {
     const to = connect({ port: b, host: '127.0.0.1', localAddress: '127.0.0.2' });
     for (const [it, its] of [
@@ -101,7 +102,7 @@ test('players of two machines play in one world, also after the call between the
     const players = await Promise.all(Array.from({ length: 40 }, (_, nth) => player(nth % 2 ? a : b)));
     await until('everybody sees everybody', () => players.every(({ many }) => many === 40));
     const paint = ({ socket }, tile) => socket.send(Buffer.from([1, tile >> 8, tile & 255]));
-    // Each a tile of their own, and all of them the last one.
+    // Each player paints a tile of its own, and all of them paint the last tile.
     players.forEach((one, at) => {
       paint(one, 100 + at);
       paint(one, ACROSS * ACROSS - 1);
@@ -124,7 +125,7 @@ test('players of two machines play in one world, also after the call between the
       await until('one world again', async () => (await world(b)).linked && (await alike()));
     }
     assert.equal((await world(a)).wholes, 1, 'the changes were enough');
-    // The first machine is about to be divided. That can take longer than a half waits for word of her.
+    // The first machine is about to be divided. That can take longer than the time a half waits for a tick.
     writeFileSync(join(dir, `still-${a}`), '');
     await until('she stands', () => existsSync(join(dir, `stands-${a}`)));
     await sleep(100);
@@ -170,7 +171,7 @@ test('between the commands around a division the world stands still, and a copy 
   const port = 30000 + Math.floor(Math.random() * 2000),
     dir = mkdtempSync(join(tmpdir(), 'one-world-')),
     [born, moved, still, stands] = ['born', 'moved', 'still', 'stands'].map((name) => join(dir, name));
-  // The first machine, who is slow to answer.
+  // The first machine. It accepts the connection, and never answers.
   const mother = createServer((socket) => socket.on('error', () => {})).listen(0, '127.0.0.1');
   await once(mother, 'listening');
   const machine = spawn(process.execPath, [new URL('one-world.js', import.meta.url).pathname, port, port + 1000], {
@@ -188,7 +189,7 @@ test('between the commands around a division the world stands still, and a copy 
     }
   };
   await once(socket, 'open');
-  // Whoever goes on by herself soon has another world, because players say something all the time.
+  // A machine that goes on by itself soon has a different world, because this player sends something all the time.
   const player = setInterval(() => {
     const heading = Math.floor(Math.random() * 65536);
     socket.send(Buffer.from([heading >> 8, heading & 255]));
@@ -214,8 +215,7 @@ test('between the commands around a division the world stands still, and a copy 
     await until('she is let go', () => !existsSync(stands));
     await sleep(300);
     assert.ok(told.at(-1)[0] > here[0] + 5, `she goes on: ${told.at(-1)[0] - here[0]} ticks in 0.3 s`);
-    // A machine that is copied sleeps while the copy is made, and knows that it is one only some time after it has
-    // woken.
+    // A machine stands still while it is copied, and the copy learns that it is one only some time after resuming.
     const last = await ask();
     machine.kill('SIGSTOP');
     await sleep(300);

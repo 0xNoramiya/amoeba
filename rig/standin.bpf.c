@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Stands in for the program virtax has at every machine's tap, for a rig without virtax:
-// the two rules of it that Amoeba has to live with, written after worker/ebpf/src/machine.rs
-// and arp.rs of boxd-sh/virtax: a machine speaks only from its own address and hardware
-// address, and an ARP question is answered only when it is asked in that name.
+// standin.bpf.c: stands in for the program that virtax has at every machine's tap, in a rig without virtax. rig/hostd.c
+// loads it. It has the two rules of that program that matter to Amoeba, written after worker/ebpf/src/machine.rs and
+// arp.rs of boxd-sh/virtax. A machine sends only from its own address and hardware address, and an ARP question is
+// answered only if it is asked from these.
 #include <linux/bpf.h>
 #include <linux/if_ether.h>
 #include <linux/ip.h>

@@ -1,8 +1,9 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# Which address a UDP server in a daughter answers from. Her own is on eth0, the family's on lo, and her caller asks at
-# the family's. Three servers: one bound to every address, one that answers from where it was asked (IP_PKTINFO), one
-# bound to the family's address. Then the same with a routing rule for what goes out from their ports.
+# Shows from which address a UDP server in a daughter answers. The daughter's own address is on eth0, the family address
+# on lo, and the caller asks at the family address. There are three servers: one bound to every address, one that
+# answers from the address it was asked at (IP_PKTINFO), and one bound to the family address. Then the same with a
+# routing rule for what they send from their ports.
 #   sudo unshare --net --mount bash rig/udp-source.sh
 set -eu
 mount -t tmpfs none /run
@@ -39,7 +40,11 @@ sleep 1
 callers() {
 	ip netns exec out python3 -c '
 import socket
-names = {5001: "bound to every address", 5002: "answers from where it was asked", 5003: "bound to the address of the family"}
+names = {
+    5001: "bound to every address",
+    5002: "answers from where it was asked",
+    5003: "bound to the address of the family",
+}
 for port, name in names.items():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(1); s.sendto(b"hello", ("10.64.0.3", port))
     print(f"  {name}: asked at 10.64.0.3, answers from {s.recvfrom(100)[1][0]}")'

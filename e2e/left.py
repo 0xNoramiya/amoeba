@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""How long virtax leaves a machine alone when a point of hers was removed while it was being taken. Nothing of Amoeba has a part in this.
-Of each of eight machines a point is ordered, virtax's worker is stopped at once, and the points are removed before it goes on. Then each
-machine's next point is ordered, and it is said how many seconds later that one was ready.
+"""Measures how long virtax leaves a machine alone after one of its points was removed while it was being taken. Amoeba
+is not involved.
   . ~/virtax-one/env; python3 e2e/left.py [ROUNDS [SECONDS-STOPPED]]
+In each round a point of each of eight machines is ordered, virtax's worker is stopped at once, and the points are
+removed before it continues. Then the next point of each machine is ordered, and the program prints after how many
+seconds it was ready.
 """
 
 import threading

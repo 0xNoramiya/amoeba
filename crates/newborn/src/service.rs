@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-//! The guest service: virtax's init tells it that the machine started from a point, `amoebad` tells it which family.
+//! The guest service. virtax's init tells it that the machine was started from a point, and `amoebad` tells it for
+//! which family.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::Ipv4Addr;
@@ -25,34 +26,34 @@ use crate::proto::init::guest_server::{Guest, GuestServer};
 use crate::proto::init::{ConfigureAnswer, ConfigureRequest, HookAnswer, HookRequest, Moment};
 use crate::{cookies, fresh, links, program, sockets, swap};
 
-/// How long a note is good for when `amoebad` does not say.
+/// How long a note is valid if `amoebad` does not say.
 const NOTE: Duration = Duration::from_secs(60);
-/// How long a birth waits for the program's own command. virtax waits five seconds for all of the hook.
+/// How long a birth waits for the `on_born` command. virtax waits five seconds for the whole hook.
 const ON_BORN: Duration = Duration::from_secs(2);
 const PROC: &str = "/proc";
-/// What is said of a division when nobody came back to say how it ended.
+/// The outcome of a division if no daemon has reported how it ended.
 const UNKNOWN: &str = "unknown";
 
-/// What a machine may set for itself, as JSON.
+/// The configuration of this service in a machine, as JSON.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 struct Config {
-    /// A command to run where the program runs, once a daughter is born.
+    /// A command to run in the namespaces of the program once a daughter is born.
     #[serde(default)]
     on_born: Vec<String>,
-    /// And one to run there once she can call her mother.
+    /// A command to run there once the daughter can call its mother.
     #[serde(default)]
     on_settled: Option<Hook>,
-    /// A command to run in the mother before a division. If it fails, or takes longer than it may, there is none.
+    /// A command to run in the mother before a division. If it fails or takes too long, there is no division.
     #[serde(default)]
     before_division: Option<Hook>,
-    /// One to run in her as soon as she is copied: what it does is not in the daughter.
+    /// A command to run in the mother as soon as it is captured: the daughter has nothing of what it does.
     #[serde(default)]
     after_capture: Option<Hook>,
-    /// And one to run in her when the division is over or was called off, also when the command before it failed.
+    /// A command to run in the mother when the division is over or was called off, also if `before_division` failed.
     #[serde(default)]
     after_division: Option<Hook>,
-    /// And one to run in her when a daughter of hers is gone.
+    /// A command to run in the mother when one of its daughters is gone.
     #[serde(default)]
     on_gone: Option<Hook>,
 }
@@ -68,14 +69,14 @@ impl Config {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Division {
     family: Ipv4Addr,
-    /// The daughter's.
+    /// The daughter's generation.
     generation: u32,
-    /// No other division of the family has it.
+    /// No other division of the family has this number.
     number: u64,
 }
 
 impl Division {
-    /// What each of the owner's commands is told.
+    /// The environment variables that each of the operator's commands gets.
     fn told(&self) -> Vec<(&'static str, String)> {
         vec![
             ("AMOEBA_FAMILY", self.family.to_string()),
@@ -94,16 +95,16 @@ struct After<'a> {
     address: &'a str,
 }
 
-/// A division whose command for afterwards has not run yet, or only for want of anybody who knew how it ended.
+/// A division whose `after_division` command has not run yet, or has run only with the outcome `unknown`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Under {
     division: Division,
-    /// The command for after the capture has run, or begun to.
+    /// The `after_capture` command has run, or has started to.
     captured: bool,
     given_up: bool,
 }
 
-/// What the mother was told. Her daughter wakes up knowing it, being a copy.
+/// What `amoebad` told the mother. The daughter knows it too, because it is a copy.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Note {
     division: Division,
@@ -114,31 +115,31 @@ struct Note {
 struct State {
     config: Config,
     note: Option<Note>,
-    /// Where the mother's programs keep their generators, found before her callers had to wait.
+    /// Where the mother's programs keep their generators, found before its callers had to wait.
     found: Option<fresh::Found>,
     born: Option<ReportAnswer>,
-    /// Who a daughter is, from her birth until she has settled.
+    /// What a daughter knows about itself, from its birth until it has settled.
     unsettled: Option<Note>,
     under: Option<Under>,
-    /// What was set for SYN cookies before we set it, by network namespace.
+    /// The settings for SYN cookies before we changed them, by network namespace.
     before: BTreeMap<PathBuf, cookies::Before>,
 }
 
 impl State {
-    /// Whether a copy made now is made between the two commands.
+    /// Whether a copy made now is made between the commands before and after the division.
     fn is_under(&self) -> bool {
         self.under.is_some_and(|under| !under.given_up)
     }
 
-    /// Takes the note, if there is one and it is still good: what is left without one is a copy somebody else made.
-    /// The command for after the division is her mother's to run.
+    /// Takes the note, if there is one and it is still valid. A copy without one was not made by Amoeba. The
+    /// `after_division` command is left to the mother.
     fn wake(&mut self, now: SystemTime) -> Option<Note> {
         (self.born, self.under, self.unsettled) = (None, None, None);
         self.note.take().filter(|note| now <= note.good_until)
     }
 
-    /// How the birth went. A daughter whose hook has not run yet still has her mother's report, and her mother's note
-    /// too: with a note there is no report.
+    /// How the birth went. Before its hook has run, a daughter still has the mother's report, and the mother's note
+    /// too. So as long as there is a note, there is no report.
     fn report(&self) -> ReportAnswer {
         match (&self.note, &self.born) {
             (None, Some(born)) => born.clone(),
@@ -150,11 +151,11 @@ impl State {
 #[derive(Clone)]
 pub struct Service {
     state: Arc<Mutex<State>>,
-    /// Held by whoever runs one of the two commands around a division. One that began does not end after the next.
+    /// Held while one of the commands around a division runs, so that each ends before the next one starts.
     commands: Arc<tokio::sync::Mutex<()>>,
-    /// Where the machine's program is looked for.
+    /// The `/proc` in which the machine's program is searched for.
     proc: PathBuf,
-    /// Where word is left for the program, as she sees it.
+    /// The directory for the files we leave for the program, as the program sees it.
     words: String,
 }
 
@@ -175,7 +176,7 @@ impl Service {
             let prepared = state.is_under();
             (prepared, state.wake(SystemTime::now()), state.config.clone(), std::mem::take(&mut state.found))
         };
-        // Without a note they can be from long ago.
+        // Without a note these places can be from long ago.
         let found = found.filter(|_| note.is_some());
         let search_again = found.is_some();
         let family = note.clone();
@@ -199,13 +200,13 @@ impl Service {
         println!("born: {report:?}");
         self.state().born = Some(report);
         if search_again {
-            // For what was made between the search and the capture.
+            // For generators made between the search and the capture.
             aside(SOME_TIME, || println!("searched again: {:?}", fresh::fresh(Path::new(PROC))));
         }
     }
 
-    /// Runs the command for before a division. The one for afterwards runs once from here on, whatever happens: when
-    /// nobody asks for it, `patience` after this one has ended.
+    /// Runs the `before_division` command. From here on the `after_division` command runs once, whatever happens:
+    /// `patience` after this one has ended, if nothing asks for it earlier.
     async fn before(&self, division: Division, patience: Duration) -> io::Result<bool> {
         let alone = self.commands.lock().await;
         let before = {
@@ -231,9 +232,9 @@ impl Service {
         done.map(|()| true)
     }
 
-    /// Runs the command for after the capture of this division, unless the division is over already.
+    /// Runs the `after_capture` command of this division, unless the division is over already.
     async fn captured(&self, number: u64) -> io::Result<bool> {
-        // The one for after the division waits for it.
+        // The `after_division` command waits for this one.
         let _alone = self.commands.lock().await;
         let (hook, division) = {
             let mut state = self.state();
@@ -249,9 +250,10 @@ impl Service {
         done.map(|()| true)
     }
 
-    /// Runs the command for after this division: once, and once more if the first time nobody knew how it ended.
+    /// Runs the `after_division` command of this division: once, and once more if the outcome was unknown the first
+    /// time.
     async fn after(&self, After { number, outcome, daughter, address }: After<'_>) -> io::Result<bool> {
-        // A daemon that has just started may ask while the first one still runs.
+        // A daemon that has just started may ask while the `before_division` command still runs.
         let _alone = self.commands.lock().await;
         let (hook, division) = {
             let mut state = self.state();
@@ -275,7 +277,7 @@ impl Service {
         done.map(|()| true)
     }
 
-    /// Runs the command for when a daughter is gone.
+    /// Runs the `on_gone` command.
     async fn gone(&self, division: Division, daughter: &str) -> io::Result<bool> {
         let Some(hook) = self.state().config.on_gone.clone() else { return Ok(false) };
         let mut told = division.told();
@@ -285,7 +287,7 @@ impl Service {
         done.map(|()| true)
     }
 
-    /// Leaves `/run/amoeba/NAME` for the program, whole at once.
+    /// Writes `/run/amoeba/NAME` for the program, all at once.
     fn leave_word(&self, name: &str, word: &serde_json::Value) -> io::Result<()> {
         let place = program::sees(program::find(&self.proc), &self.words);
         let unfinished = place.join(format!(".{name}"));
@@ -316,20 +318,21 @@ impl Service {
     }
 }
 
-/// How much the program goes first. With 5 it keeps three quarters of a processor both want, with 19 nearly all of it:
-/// then something long never ends while the program is busy, which is just when machines divide.
+/// Nice values that let the program go first. With 5 it keeps three quarters of a processor that both want, and with 19
+/// nearly all of it. With 19 a long job never ends while the program is busy, and that is just when machines divide.
 const SOON: i32 = 5;
 const SOME_TIME: i32 = 19;
 
 fn aside(nice: i32, work: impl FnOnce() + Send + 'static) {
     std::thread::spawn(move || {
-        // SAFETY: a call without pointers. 0 is the thread that calls.
+        // SAFETY: a call without pointers. 0 is the calling thread.
         unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, nice) };
         work();
     });
 }
 
-/// The four things, in their order: the ARP rule, the family address, the borrowed ones, fresh randomness.
+/// The four things a daughter does first, in this order: the ARP rule, the family address, the borrowed addresses,
+/// fresh randomness.
 fn first_things(note: Option<&Note>, found: Option<&fresh::Found>) -> ReportAnswer {
     let mut report = ReportAnswer::default();
     let ms = |since: Instant| since.elapsed().as_secs_f64() * 1e3;
@@ -360,7 +363,7 @@ fn first_things(note: Option<&Note>, found: Option<&fresh::Found>) -> ReportAnsw
     report
 }
 
-/// What the program finds in `/run/amoeba/moved`. Callers are ADDRESS:PORT.
+/// The content of `/run/amoeba/moved`. Callers are ADDRESS:PORT.
 fn moved(family: Ipv4Addr, request: &MovedRequest) -> serde_json::Value {
     let callers: Vec<String> =
         request.callers.iter().map(|it| format!("{}:{}", Ipv4Addr::from_bits(it.there), it.there_port)).collect();
@@ -381,7 +384,7 @@ async fn on_born(program: Option<i32>, words: &[String], note: &Note) -> io::Res
     }
 }
 
-/// virtax passes on the words of this status. Of an unknown error it says that nobody answers.
+/// virtax passes on the message of this status. An unknown error it reports as a service that does not answer.
 fn ended(ran: Result<io::Result<bool>, tokio::task::JoinError>) -> Result<bool, Status> {
     ran.map_err(|error| Status::internal(error.to_string()))?
         .map_err(|error| Status::failed_precondition(error.to_string()))
@@ -460,7 +463,7 @@ impl Newborn for Service {
     }
 
     async fn release(&self, _: Request<ReleaseRequest>) -> Result<Response<ReleaseAnswer>, Status> {
-        // Only what was borrowed at her own birth: a machine may have addresses of its own on `lo`.
+        // Only what was borrowed at this machine's birth: it may have addresses of its own on `lo`.
         let borrowed = {
             let mut state = self.state();
             (state.note, state.found) = (None, None);
@@ -477,10 +480,11 @@ impl Newborn for Service {
         if off {
             cookies::off(Path::new(PROC), &std::mem::take(&mut state.before))?;
         } else {
-            // virtax passes on the words of this status. Of an unknown error it says that nobody answers.
+            // virtax passes on the message of this status. An unknown error it reports as a service that does not
+            // answer.
             let refused = |error: std::io::Error| Status::failed_precondition(error.to_string());
             for (space, before) in cookies::on(Path::new(PROC), &ports).map_err(refused)? {
-                // Asked twice, the second time finds what we set ourselves.
+                // If this is asked twice, the second time finds what we set ourselves.
                 state.before.entry(space).or_insert(before);
             }
         }
@@ -490,7 +494,7 @@ impl Newborn for Service {
     async fn before(&self, request: Request<BeforeRequest>) -> Result<Response<BeforeAnswer>, Status> {
         let BeforeRequest { family: of, generation, seconds, division: number } = request.into_inner();
         let (service, division) = (self.clone(), Division { family: family(&of)?, generation, number });
-        // It is run to its end, whether or not whoever asked still waits.
+        // The command runs to its end, even if the daemon no longer waits.
         let ran = tokio::spawn(async move { service.before(division, Duration::from_secs(seconds.into())).await });
         Ok(Response::new(BeforeAnswer { ran: ended(ran.await)? }))
     }
@@ -547,7 +551,7 @@ impl Newborn for Service {
     }
 }
 
-/// Serves on the socket init names.
+/// Serves on the socket that init names.
 pub async fn serve(socket: &Path) -> anyhow::Result<()> {
     match fs::remove_file(socket) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error.into()),
@@ -626,7 +630,7 @@ mod tests {
         After { number, outcome, daughter, address: "" }
     }
 
-    /// A service whose two commands write down that they ran.
+    /// A service whose commands write down that they ran.
     fn noting(name: &str, before: &str) -> (Service, impl Fn() -> String + use<>) {
         let path = std::env::temp_dir().join(format!("amoeba-{name}-{}", std::process::id()));
         let _ = fs::remove_file(&path);
@@ -686,7 +690,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_command_for_afterwards_waits_for_the_one_before() {
-        // The daemon dies while the first one runs, and the next one says at once that there was no division.
+        // The daemon dies while the first command runs, and the next daemon reports at once that there was no division.
         let (service, said) = noting("in-order", "sleep 0.5; echo paused >> $0");
         let path = std::env::temp_dir().join(format!("amoeba-in-order-{}", std::process::id()));
         service.state().config.before_division.as_mut().unwrap().command.push(path.display().to_string());
@@ -742,7 +746,8 @@ mod tests {
 
     #[tokio::test]
     async fn after_the_capture_is_never_after_the_division() {
-        // Called off while the word of the capture is still on its way: the next division may have begun when it comes.
+        // Called off while the message about the capture is on its way: the next division may have begun when it
+        // arrives.
         let (service, said) = noting("late", "true");
         assert!(service.before(division(5), LONG).await.unwrap());
         assert!(service.after(over(5, "called-off", "")).await.unwrap());
@@ -750,7 +755,7 @@ mod tests {
         assert!(service.before(division(6), LONG).await.unwrap());
         assert!(!service.captured(5).await.unwrap());
         assert_eq!(said(), "5 before,5 called-off,6 before,");
-        // Called off while the command runs: the one for afterwards waits for its end.
+        // Called off while the command runs: the one for after the division waits for its end.
         let (service, said) = noting("overtaken", "true");
         let path = std::env::temp_dir().join(format!("amoeba-overtaken-{}", std::process::id()));
         let slow = format!("sleep 0.5; echo captured >> {}", path.display());

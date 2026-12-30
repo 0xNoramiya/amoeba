@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// The programs that play along, so that a visitor who is alone has company, and a machine always has somebody to
-// divide. They are callers like everybody else, by TCP connections of their own, which are divided too. They say that
-// they are programs, and the page shows them so.
+// The programs that play along. They keep a lone visitor company, and give every machine enough callers to divide. They
+// are callers like all others, with TCP connections of their own, which are divided too. They identify themselves as
+// programs, and the page shows them as such.
 //
-//   node programs.mjs FILE FROM     what the keeper wants of them is in FILE, and they call from the address FROM
+//   node programs.mjs FILE FROM     FILE has the keeper's instructions, FROM is the address the programs connect from
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { connect } from 'node:net';
@@ -44,7 +44,7 @@ class Program {
     this.socket.write(Buffer.concat([head, mask, payload.map((byte, at) => byte ^ mask[at & 3])]));
   }
   read(bytes) {
-    // They hear the machines without any network of the world in between, so this tells whose pause it was.
+    // There is no internet between these programs and the machines, so a pause logged here arose on the server.
     const paused = Date.now() - this.heard;
     if (this.id && paused > 500)
       console.log(JSON.stringify({ paused, letter: this.letter, until: new Date().toISOString() }));
@@ -79,7 +79,7 @@ class Program {
       }
     }
   }
-  /** Swims to a crumb that is near, and not each time to the nearest: some are to be left. */
+  /** Swims to one of the three nearest crumbs, not always to the nearest, so that some are left for the visitors. */
   look(news) {
     if (Date.now() < (this.until ?? 0)) return;
     this.until = Date.now() + 700 + 900 * this.lazy;
@@ -115,7 +115,7 @@ setInterval(() => {
     wanted = { at: null, want: 0, hold: true };
   }
   for (const it of all) if (it.address !== wanted.at || Date.now() - it.heard > 30_000) it.socket.destroy();
-  // Nobody comes while a machine is divided: who moves has been worked out by then.
+  // No program joins while a machine is divided, because the keeper has already worked out which callers move.
   if (wanted.at && !wanted.hold && all.size < wanted.want && Date.now() > next) {
     all.add(new Program(wanted.at));
     next = Date.now() + (all.size < wanted.want / 2 ? 20 : 400);

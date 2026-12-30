@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// What the page is served with, by the machines and by the server while there is no machine.
+// Serves the page over HTTP. The machines use this, and the server itself while there is no machine.
 import { createHash } from 'node:crypto';
 
 const hash = (page, tag) =>
@@ -14,12 +14,13 @@ export function headers(page) {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
     'Cache-Control': 'no-store',
-    // Whoever has only asked for the page is no caller any more, and is not divided.
+    // The connection closes after each answer, so that a division does not have to handle idle connections of browsers.
     Connection: 'close',
   };
 }
 
-/** `now` says how things are. Only three paths exist, and nothing that is sent with a request is read. */
+/** `now` returns the site's state, and `come` records that a visitor has come. Only the paths /, /now, /come and
+ * /robots.txt exist, and the body of a request is never used. */
 export function serve(page, now, come = () => {}) {
   const same = headers(page);
   return (request, response) => {
@@ -42,7 +43,7 @@ export function serve(page, now, come = () => {}) {
   };
 }
 
-/** Nobody keeps a place by asking slowly. */
+/** Sets short timeouts, so that slow requests cannot occupy the server's connections. */
 export function strict(server) {
   Object.assign(server, {
     headersTimeout: 5000,

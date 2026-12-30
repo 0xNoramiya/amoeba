@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-// asks PORT...   a server who reads one request line, says it back with 20000 bytes behind it, and hangs up. Every
-// connection for itself, all at once, and nothing in it knows about Amoeba. Whoever takes longer than 40 seconds for
-// the line gets back what there is of it. The 20000 bytes begin with how long the kernel would wait now before it said
-// something again that got lost, in milliseconds.
+// asks PORT...: a server that reads one request line, sends it back with 20000 bytes behind it, and closes. It serves
+// all connections at once, each by itself, and knows nothing about Amoeba. If the line is not complete after 40
+// seconds, the part that has come is sent back. The 20000 bytes begin with the time after which the kernel would now
+// repeat a lost packet (the retransmission timeout), in milliseconds.
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <errno.h>
@@ -38,7 +38,7 @@ static void answer(int c, char *in)
 	socklen_t size = sizeof it;
 	if (!getsockopt(c, IPPROTO_TCP, TCP_INFO, &it, &size))
 		out[all + sprintf(out + all, "again=%u ", it.tcpi_rto / 1000)] = 'x';
-	// All of it fits in what a socket holds.
+	// All of it fits in the send buffer of the socket.
 	if (write(c, out, all + 20000) < all + 20000)
 		fprintf(stderr, "said in part\n");
 	close(c);

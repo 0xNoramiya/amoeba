@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""A measurement that needs two quiet servers at once: e2e/quiet.py runs on each, and this ties the two together.
+"""Runs a measurement that needs two quiet servers at once. e2e/quiet.py runs on each server, and this program connects
+the two.
   on the one:    python3 e2e/quiet.py 0.96 python3 e2e/both.py listen ADDRESS
   on the other:  python3 e2e/quiet.py 0.96 python3 e2e/both.py with ADDRESS COMMAND...
-ADDRESS is one of the first server's own. COMMAND starts once both were found quiet, and is stopped as soon as either turns
-busy. It exits as the command does, or with 75 when the other server was or turned busy."""
+ADDRESS is an address of the first server. COMMAND starts once both servers are quiet, and is stopped as soon as either
+becomes busy. The exit code is that of COMMAND, or 75 if the other server was or became busy."""
 
 import os, select, signal, socket, subprocess, sys, time
 
@@ -33,8 +34,8 @@ it = subprocess.Popen(sys.argv[3:], start_new_session=True)
 
 def stop(*_):
     os.killpg(it.pid, signal.SIGTERM)
-    it.wait(80)
-    sys.exit(75)  # a test removes its machines then
+    it.wait(80)  # a test removes its machines before it exits
+    sys.exit(75)
 
 
 signal.signal(signal.SIGTERM, stop)

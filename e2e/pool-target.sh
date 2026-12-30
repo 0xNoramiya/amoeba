@@ -1,8 +1,9 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# On a server: a pool for virtax that other servers reach too, an NVMe namespace over TCP out of a file on this server's
-# disk. The kernels of boxd's machines have no NVMe target, so it is SPDK's, which is a program like any other. It keeps
-# one processor busy all the time. One server and one disk hold it: it is for trying things out, not for keeping them.
+# Run on a server: sets up a pool for virtax that other servers can reach too, an NVMe namespace over TCP, backed by a
+# file on this server's disk. The kernels of boxd's machines have no NVMe target, so this uses SPDK's, a user-space
+# program. It keeps one processor busy all the time. The pool depends on one server and one disk: use it for tests, not
+# to keep data.
 #   pool-target.sh ADDRESS [GIB]     prints what cluster.toml needs
 # SPDK v25.09 is expected built in ~/spdk:
 #   sudo scripts/pkgdep.sh; sudo apt-get install meson ninja-build python3-pyelftools

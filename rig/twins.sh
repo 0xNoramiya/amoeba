@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# Builds the image twins.py boots: Node, unmodified, already warm when the machine is copied.
+# Builds the image that twins.py boots: an unmodified Node, already warm when the machine is copied.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 node=$(command -v node) || {

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""What the video shows beside the page. Each scene is prepared out of sight, says that it is ready, and begins when you
-press Enter: nothing has to be waited for while the camera runs. Use a large font and 100 columns.
+"""Shows the terminal scenes of the video. Each scene is prepared first, prints that it is ready, and begins when you
+press Enter, so there is no waiting while the camera runs. Use a large font and 100 columns.
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 demo/scenes.py SCENE
-  connection   one connection, while the machine it was opened to divides three times
-  secret       many rooms behind one port: one half answers a newcomer, and the other goes on. Read at both machines' taps
-  programs     our programs at a tap, in front of virtax's own
-  gate         a division without the gate beside one with it
+  connection   one connection, while the machine it belongs to divides three times
+  secret       many rooms behind one port: one half answers a newcomer's SYN, and the other half serves the connection.
+               Captured at the taps of both machines
+  programs     Amoeba's BPF programs at a tap, in front of virtax's own
+  gate         a division without the gate, compared with one with it
   shell        a terminal session that is moved to a machine of its own while a command runs in it"""
 
 import json, os, re, subprocess, sys, tempfile, time
@@ -45,8 +46,8 @@ def connection():
         lab.callers(60, 20, 1800)
         time.sleep(1)
         here = address(lab.outside)
-        # A division moves every second connection in the order of the callers' ports, those at the server's other port
-        # too. One at the eighth place moves three times.
+        # A division moves every second connection, in the order of the callers' ports and counting those at the
+        # server's other port too. So the eighth connection moves three times.
         there = sorted(
             (int(l.split()[3].rsplit(':', 1)[1]), l.split()[4])
             for l in inside(lab.outside, 'netstat', '-tn').splitlines()
@@ -88,8 +89,8 @@ def secret():
         names = {lab.mother: 'mother', daughter: 'daughter'}
         at = {r: names[next(iter(m))] for r, m in lab.where().items()}
         taps = {names[m['machine']]: m['tap'] for m in lab.family()['family']['members']}
-        # All members answer, and the programs let one of them through: the first in this list. The room to ask for is
-        # the other's.
+        # All members answer a SYN, and the BPF programs let only one answer through, that of the first member in this
+        # list. The newcomer asks for a room of the other member.
         hears = json.loads(sh('sudo', 'bpftool', '-j', 'map', 'dump', 'pinned', '/sys/fs/bpf/amoeba/HEARING'))
         whole = lambda it: it if isinstance(it, int) else int.from_bytes(bytes(int(x, 16) for x in it[:4]), 'little')
         first = next(whole(it['value']) for it in hears if whole(it['key']) == taps['mother'])
@@ -111,7 +112,7 @@ def secret():
         ran(f'tcpdump at the taps of all three, while a newcomer asks for room {room}')
         logs = {
             who: tempfile.NamedTemporaryFile('w+', errors='replace') for who in taps
-        }  # a pipe that nobody reads for a while would fill
+        }  # files, because a pipe that is not read for a while would fill up
         ears = [
             subprocess.Popen(
                 [
@@ -163,7 +164,7 @@ def secret():
             f"{said['ack']}"
         )
         next_()
-        # What each says on this connection from then on.
+        # What each half sends on this connection from then on.
         for who in ('mother', 'daughter'):
             print(
                 f"  {who:<9} said "
@@ -177,7 +178,7 @@ def secret():
 
 
 def packets(said):
-    """What tcpdump printed, one dict for each packet."""
+    """Parses the output of tcpdump into one dict for each packet."""
     them = []
     for l in said.splitlines():
         if it := re.match(r'(\d+\.\d+) IP [\d.]+\.(\d+) > [\d.]+\.(\d+): Flags \[(\S+)\](.*) length (\d+)', l):

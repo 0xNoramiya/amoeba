@@ -1,29 +1,24 @@
 // SPDX-License-Identifier: Apache-2.0
-// Callers of rig/asks, who say the room they want in every way a caller may. One line of JSON for each call: from which
+// Callers of rig/asks that send the name of a room in every way a caller may. Prints a line of JSON for each call: its
 // port, what came back and how it ended.
-//   node words.mjs ADDRESS PORT each                    every way once, and one who never finishes: takes half a minute
-//   node words.mjs ADDRESS PORT many ROOMS              one call for each room, from ports 30000 on, and before them
-// one that names none
-//   node words.mjs ADDRESS PORT steady A-SECOND SECONDS [LONG [FROM]]  calls all the while, for 50 rooms, and exactly
-//                                                       so many: whoever falls behind makes the rest later. Only the
-// sum is
-//                                                       said. With LONG every other one has so many bytes behind the
-// name,
-//                                                       with FROM they come from the ports after that, one after the
-// other.
-//                                                       `late` is when those who took over 150 ms dialed, were answered
-// and were served
-//                                                       `behind` is how late this program itself was with a call at
-// most: when it
-//                                                       stands still, whoever is served meanwhile looks late too
-//   node words.mjs ADDRESS PORT through A-SECOND SECONDS ROOMS [PATIENCE]  the same through something that may take
-// longer than a minute,
-//                                                       with a line for each call: the room, when it dialed, was
-// answered
-//                                                       and was over, and whether it was served. It has 150 s, or
-// PATIENCE
-//   node words.mjs ADDRESS PORT never MANY SECONDS      so many callers with a name of 7,900 letters that does not end
-//   node words.mjs ADDRESS PORT busy MANY               so many callers at once, and one who says it slowly after them
+//   node words.mjs ADDRESS PORT each
+//       makes one call in every way, one of which never finishes its request. Takes half a minute.
+//   node words.mjs ADDRESS PORT many ROOMS
+//       makes a call that names no room, then one for each room, from ports 30000 on.
+//   node words.mjs ADDRESS PORT steady A-SECOND SECONDS [LONG [FROM]]
+//       makes A-SECOND calls a second for 50 rooms. The number of calls is exact: if one is late, so are the rest.
+//       Prints only the totals. With LONG every other call has that many bytes after the name. With FROM the calls come
+//       from consecutive ports, beginning there. `late` lists the calls that took over 150 ms: when each dialed, was
+//       answered and was served. `behind` is the longest delay of a call by this program itself: while the program
+//       stalls, calls that are served meanwhile appear late too.
+//   node words.mjs ADDRESS PORT through A-SECOND SECONDS ROOMS [PATIENCE]
+//       makes the same calls during an interruption that may last longer than a minute. Prints a line for each call:
+//       the room, when it dialed, was answered and was over, and whether it was served. A call may take PATIENCE
+//       seconds (150).
+//   node words.mjs ADDRESS PORT never MANY SECONDS
+//       opens MANY connections that send a name of 7,900 letters without an end.
+//   node words.mjs ADDRESS PORT busy MANY
+//       makes MANY calls at once, and after them one that sends its request slowly.
 import { connect } from 'node:net';
 const [address, port, what, ...more] = process.argv.slice(2);
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -44,7 +39,7 @@ function call(way, pieces, { from, wait = 0, hangs = false, silent = 0, patience
     it.on('connect', async () => {
       local = it.localPort;
       answered = Date.now();
-      // Meanwhile their kernel shows once a second that they are still there.
+      // Meanwhile the caller's kernel sends a keepalive probe every second.
       if (silent) {
         it.setKeepAlive(true, 1000);
         await pause(silent);
@@ -101,13 +96,13 @@ if (what === 'each') {
     call('silent at first', [one], { from: 41010, silent: 4500 }),
     call('ends with the name', ['GET /room/one'], { from: 41008, hangs: true }),
   ];
-  // As soon as the server has hung up, from the same port.
+  // Each of these calls uses the same port, as soon as the server has closed the one before.
   calls.push(
     (async () => {
       const all = [];
       while (all.length < 20) {
         const it = await call('again', [ask('one')], { from: 41009 });
-        // The caller's own kernel is not done with the connection before: that was no call.
+        // The caller's own kernel has not released the previous connection yet: this does not count as a call.
         if (it.end === 'EADDRNOTAVAIL') await pause(1);
         else all.push(it);
       }
@@ -133,7 +128,7 @@ if (what === 'each') {
 } else if (what === 'never') {
   const [many, seconds] = more.map(Number),
     sum = { callers: 0, refused: 0 };
-  // The short ones fill what is left when no long one fits.
+  // The 300 short ones fill the space that is left when no long one fits.
   const all = Array.from(
     { length: many + 300 },
     (_, at) =>
@@ -169,7 +164,7 @@ if (what === 'each') {
 } else if (what === 'busy') {
   const many = Array.from({ length: Number(more[0]) }, () => call('at once', [ask('one')]));
   await pause(1500);
-  // Longer than their kernel waits before it says something again: they are told that they were heard.
+  // 700 ms is longer than the caller's kernel waits before it retransmits, so the first piece has to be acknowledged.
   const slow = await call('slowly', ['GET /ro', 'om/one HTTP/1.1\r\n\r\n'], { from: 41011, wait: 700 }),
     all = await Promise.all(many);
   say(slow);

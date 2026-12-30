@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-//! The dish: one page that shows the families as they are, for anybody who may see it. It takes no orders and knows no
-//! addresses: a connection is a number there, made with a key that nobody is told.
+//! The dish: one page that shows the families as they are, to everyone who can reach it. It takes no orders and shows
+//! no addresses: a connection is a number there, made with a key that is never sent.
 
 use std::collections::{BTreeMap, HashMap};
 use std::hash::{BuildHasher, RandomState};
@@ -20,18 +20,18 @@ use crate::programs::Flow;
 use crate::tend::Tended;
 
 const PAGE: &str = include_str!("../../../demo/dish/index.html");
-/// Everybody is shown everything this often, and a division step by step as it happens.
+/// How often every viewer is sent everything. The steps of a division are sent as they happen.
 const LOOK: Duration = Duration::from_millis(500);
 const MOST_WATCHERS: usize = 200;
 /// A request is one line and a few headers.
 const LONGEST_REQUEST: usize = 4096;
-/// Who takes longer than this to ask, or to take what is sent, is gone.
+/// A viewer that takes longer than this to ask, or to take what is sent, is disconnected.
 const SLOW: Duration = Duration::from_secs(10);
 
 pub struct Dish {
     news: broadcast::Sender<Arc<str>>,
     key: RandomState,
-    /// What the callers said last, and when.
+    /// What the callers reported last, and when.
     heard: Mutex<Option<(Instant, Value)>>,
 }
 
@@ -47,7 +47,7 @@ impl Dish {
         self.key.hash_one(flow) as u32
     }
 
-    /// Who called `flow.at` from this address is this number. Nobody can ask for more than a number.
+    /// The numbers of the connections that `me` may have to the families. A viewer can ask for no more than a number.
     fn who(&self, families: &[Family], me: SocketAddr) -> Vec<u32> {
         let SocketAddr::V4(me) = me else { return Vec::new() };
         let flow = |family: &Family, port: &u16| Flow {
@@ -62,9 +62,9 @@ impl Dish {
             .collect()
     }
 
-    /// Shows a step of a division, or whatever else happened, at once.
+    /// Shows a step of a division, or another event, at once.
     pub fn tell(&self, what: &str, mother: &str, more: Value) {
-        // Without anybody at the page there is nobody to tell.
+        // Without viewers this fails, and nothing is lost.
         let _ = self.news.send(json!({ "step": what, "mother": mother, "more": more }).to_string().into());
     }
 
@@ -72,23 +72,23 @@ impl Dish {
         flows.iter().map(|flow| self.number(flow)).collect()
     }
 
-    /// The callers' own account of how they fare.
+    /// Takes the callers' own report of how they fare.
     pub fn hear(&self, said: Value) {
         *self.heard.lock().unwrap_or_else(PoisonError::into_inner) = Some((Instant::now(), said));
     }
 }
 
 impl Daemon {
-    /// Everything the page shows, but for the division under way.
+    /// Everything the page shows, except for the division under way.
     fn shown(&self, tended: &HashMap<String, Tended>) -> Value {
         let family = |family: &Family| {
             let of = tended.get(family.id());
-            // One who is not born yet has no callers written down, not even none.
+            // A daughter whose gate has not opened has no entry in `callers`, not even an empty one.
             let members = family.members.iter().filter_map(|member| {
                 let of = of?;
                 let mut callers = of.callers.get(&member.tap)?.clone();
-                // Those of a group next to each other, and whoever is in none at the end.
-                // A page counts in fewer bits than the number of a group has that was asked for.
+                // The callers of a group are next to each other, and those without one at the end. The number of a
+                // group that was asked for has more bits than a page can count in.
                 let asked = |flow: &Flow| of.asked.get(flow).map(|group| (*group & 0xffff_ffff) as usize);
                 let group = |flow: &Flow| family.group_of(flow).or_else(|| asked(flow));
                 callers.sort_by_key(|flow| group(flow).unwrap_or(usize::MAX));
@@ -101,7 +101,7 @@ impl Daemon {
                     "leaving": member.leaving,
                     "load": of.loads.get(&member.tap).map(|load| load.round()),
                     "callers": self.dish.numbers(&callers),
-                    // Which groups she has callers of, and how many: the callers above, in this order.
+                    // The groups the member has callers of, and how many: the callers above, in this order.
                     "groups": groups.into_iter().collect::<Vec<_>>(),
                 }))
             });
@@ -113,7 +113,7 @@ impl Daemon {
         json!({ "families": families, "callers_say": heard })
     }
 
-    /// Serves the page to whoever can reach `address`, for ever.
+    /// Serves the page at `address`, for ever.
     pub async fn serve_dish(self: Arc<Self>, address: SocketAddr) -> Result<()> {
         let listener = TcpListener::bind(address).await.with_context(|| format!("the dish at {address}"))?;
         println!("the dish is at http://{address}/");
@@ -122,7 +122,7 @@ impl Daemon {
             loop {
                 tokio::time::sleep(LOOK).await;
                 if daemon.dish.news.receiver_count() > 0 {
-                    // Sent under the same lock as the opening of a gate, or an old look could overtake it.
+                    // Sent under the lock that the opening of a gate takes too, or an older look could overtake it.
                     let tended = daemon.tended();
                     let _ = daemon.dish.news.send(daemon.shown(&tended).to_string().into());
                 }
@@ -134,7 +134,7 @@ impl Daemon {
             let Ok(place) = places.clone().try_acquire_owned() else { continue };
             let daemon = self.clone();
             tokio::spawn(async move {
-                // Whoever goes away in the middle needs no log.
+                // A viewer that disconnects needs no log.
                 let _ = daemon.show_to(stream).await;
                 drop(place);
             });
@@ -156,12 +156,12 @@ impl Daemon {
                 loop {
                     let news = match news.recv().await {
                         Ok(news) => news,
-                        // Too slow for some of it. The next look shows everything again.
+                        // The viewer was too slow for some of it. The next look shows everything again.
                         Err(broadcast::error::RecvError::Lagged(_)) => continue,
                         Err(broadcast::error::RecvError::Closed) => return Ok(()),
                     };
                     let mut said = format!("data: {news}\n\n");
-                    // Whoever called before there was a family is told once there is one.
+                    // A caller that connected before there was a family gets its numbers once there is one.
                     let numbers = me.map(|me| self.dish.who(&self.families(), me)).unwrap_or_default();
                     if numbers != known {
                         said.insert_str(0, &format!("data: {}\n\n", json!({ "you": numbers })));
@@ -175,7 +175,7 @@ impl Daemon {
     }
 }
 
-/// What is asked for in a GET request. Its headers are read and ignored.
+/// The path and query of a GET request. Its headers are read and ignored.
 async fn request(stream: &mut TcpStream) -> Result<String> {
     let mut read = Vec::new();
     while !read.windows(4).any(|end| end == b"\r\n\r\n") {
@@ -196,7 +196,7 @@ fn asked_for(request: &[u8]) -> Option<String> {
 }
 
 async fn answer(stream: &mut TcpStream, status: &str, kind: &str, body: &str) -> Result<()> {
-    // The page is one file: it needs nothing from anywhere, but for what is said here and at the arena.
+    // The page is one file. It connects only to this server and, by WebSocket, to the arena.
     let answer = format!(
         "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\n\
          Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; \

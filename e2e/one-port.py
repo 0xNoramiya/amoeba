@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""One member answers a caller's SYN, and another takes the connection from the first data on: by hand, on real virtax.
+"""Tests on real virtax that one member can answer a caller's SYN and another can serve the connection from the first
+data on.
 
-Copies share the kernel's secret for SYN cookies. The daemon divides a machine here, and then this script plays both the
-caller and our programs: it puts the caller's packets into the taps it chooses, past the programs, and reads each member's
-answers at her own tap. No byte of an answer is changed.
+Machines copied from each other share the kernel's secret for SYN cookies. The daemon divides a machine, and then this
+script takes the place of both the caller and Amoeba's BPF programs. It sends the caller's packets directly into the
+taps it chooses, past the programs, and reads each member's answers at that member's tap. It changes no byte of an
+answer.
   . ~/virtax-one/env; bash rig/images.sh; python3 e2e/one-port.py          two members, and then four
   . ~/virtax-one/env; bash rig/images.sh; python3 e2e/one-port.py cold     divided before the first cookie was made
-  . ~/virtax-one/env; bash rig/images.sh; python3 e2e/one-port.py again    callers who hang up last dial again from the same port at
-                                                                           once, first as the kernel has it, then without TIME_WAIT
+  . ~/virtax-one/env; bash rig/images.sh; python3 e2e/one-port.py again    callers that close last dial again from the
+                                                                           same port at once, first with the kernel's
+                                                                           default settings, then without TIME_WAIT
 """
 
 import json, random, re, select, socket, struct, subprocess, sys, time
@@ -17,7 +20,7 @@ from collections import Counter
 PORT, QUIET, FOR = 8080, 8081, 150
 
 
-# What runs as root: the caller, at the taps.
+# The code down to `play` runs as root and takes the place of the callers at the taps.
 def total(b):
     b += b'\0' * (len(b) % 2)
     s = sum(struct.unpack(f'!{len(b) // 2}H', b))
@@ -32,14 +35,14 @@ class Tap:
         name = socket.if_indextoname(self.tap)
         self.wire = socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.htons(3))
         self.wire.bind((name, 3))
-        self.wire.setsockopt(263, 20, 1)  # PACKET_QDISC_BYPASS: past every program on the way in
+        self.wire.setsockopt(263, 20, 1)  # PACKET_QDISC_BYPASS: packets into the machine skip every program
 
     def say(self, segment):
         self.wire.send(self.hardware + bytes([2, 0, 10, 64, 0, 1, 8, 0]) + segment)
 
 
 class Callers:
-    """`family` is the address all members hold, `me` one nobody has."""
+    """`family` is the address that all members hold, `me` an address that no machine has."""
 
     def __init__(self, family, me, first=20000):
         self.at, self.me, self.port = socket.inet_aton(family), socket.inet_aton(me), first
@@ -73,7 +76,8 @@ class Callers:
         return ip[:10] + struct.pack('!H', total(ip)) + ip[12:] + head
 
     def heard(self, taps, wait):
-        """The next segment a machine says to this caller: whose it is, its numbers, flags, clock and bytes."""
+        """The next segment a machine sends to this caller: tap, sequence and acknowledgment number, flags, timestamp,
+        data."""
         end = time.monotonic() + wait
         while (left := end - time.monotonic()) > 0:
             for tap in taps:
@@ -99,7 +103,8 @@ class Callers:
                 return tap, seq, ack, flags, clock, tcp[off:]
 
     def call(self, asked, answers, serves, room, to=PORT):
-        """A SYN to all of `asked`. The answer of `answers` is the one the caller hears, and `serves` gets the first data."""
+        """Sends a SYN to all of `asked`. The caller accepts the answer of `answers`, and `serves` gets the first
+        data."""
         self.port, self.late = self.port + 1 if self.port < 60000 else 20000, []
         first = random.getrandbits(32)
         now = lambda: int(time.time() * 1000) & 0xFFFFFFFF
@@ -118,7 +123,7 @@ class Callers:
             *self.at,
             *self.me,
             *struct.pack('!HH', self.port, to),
-        ]  # so that the daemon does not take her connection for a stray
+        ]  # without this entry the daemon would take the connection for a stray
         subprocess.run(
             [
                 'bpftool',
@@ -155,7 +160,7 @@ class Callers:
                 return 'reset', said
             if stamp is not None:
                 self.late.append(now() - stamp & 0xFFFFFFFF)
-            # A real caller drops a segment whose clock runs backwards.
+            # A real caller discards a segment whose timestamp goes backwards.
             if stamp is not None and clock is not None and (stamp - clock & 0xFFFFFFFF) >> 31:
                 back = True
             elif stamp is not None:
@@ -193,8 +198,9 @@ def behind(said, one, other):
 
 
 def clocks(callers, taps):
-    """How many ms each clock is behind the first one's, by what they say once a connection stands: the answer to a SYN tells the
-    time in steps of 64 ms. The same port for all of them, since a kernel may begin to count elsewhere for each."""
+    """How many ms each member's clock is behind the first one's, by the timestamps on an established connection: the
+    answer to a SYN contains the time only in steps of 64 ms. All members are measured from the same port, because a
+    kernel may start its timestamps at another value for each connection."""
     rows = []
     for n in range(9):
         port, row = callers.port, []

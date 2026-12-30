@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
-// Tries the site as visitors do, with real browsers, from wherever this runs.
+// Tests the site from outside, as visitors use it, with real browsers.
 //
 //   SITE=https://... PLAYWRIGHT=/path/to/playwright-core node try.mjs WHAT [BROWSER] [SECONDS]
 //
-//   visit     one visitor cuts twice, with pictures in $SHOTS             desk or phone size with SIZE=390x844
+//   visit     one visitor cuts twice. Screenshots go to $SHOTS. The page has desktop size, or phone size with
+//             SIZE=390x844
 //   many      twenty visitors at once, who all cut whenever they can
-//   frantic   one who presses everything as fast as possible, next to two who play calmly
-//   lost      one who hears nothing of the network for ten seconds: OFF and ON are the commands that do that
-//   rude      connections that no browser makes: false addresses, long frames, too many
-//   states    everything local.mjs can play, with SITE=http://127.0.0.1:8080 and LOCAL=http://127.0.0.1:8081. Instead
-// of
-//             SECONDS a list of them can be given, and nothing here is a number of the real site
+//   frantic   one visitor who presses everything as fast as possible, next to two who play calmly
+//   lost      one visitor without a network for ten seconds. OFF and ON are the commands that turn it off and on
+//   rude      connections that no browser makes: forged addresses, invalid frames, too many connections
+//   states    all states that local.mjs can produce, with SITE=http://127.0.0.1:8080 and LOCAL=http://127.0.0.1:8081. A
+//             list of states can be given in place of SECONDS. No number from this case is one of the real site
 //
-// It ends with 1 if a connection broke, a message was missing, or somebody was in no machine at the end.
+// It exits with 1 if a connection broke, a message was missing, or a visitor was in no machine at the end.
 import { execSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { connect } from 'node:tls';
@@ -30,7 +30,7 @@ const wrong = (...words) => {
   say('WRONG', ...words);
 };
 
-/** What is looked at in the page. */
+/** Functions for reading the page. */
 const eyes = () => {
   const el = (id) => document.getElementById(id),
     mode = () => el('app')?.dataset.mode,
@@ -45,7 +45,7 @@ const eyes = () => {
   globalThis.eye = {
     mode,
     inside: () => Boolean(globalThis.amoeba) && ['playing', 'copying', 'silence'].includes(amoeba.frame().phase),
-    /** The button as the visitor has it before them. */
+    /** Whether the visitor can see and press the button. */
     mayCut: () =>
       el('split').getAttribute('aria-disabled') === 'false' &&
       el('split').checkVisibility() &&
@@ -67,7 +67,7 @@ const eyes = () => {
       ),
     facts: () => '#proof',
     dish: () => amoeba.dish,
-    /** Where a crumb is on the screen: the nearest one. */
+    /** The position of the nearest crumb on the screen. */
     near: () => {
       const world = amoeba.frame().world,
         self = world?.players.find((it) => it.id === world.you);
@@ -87,7 +87,7 @@ const eyes = () => {
         new PointerEvent('pointermove', { pointerType: 'mouse', clientX: at[0], clientY: at[1], bubbles: true }),
       );
     },
-    /** What the page says happened to its own connection. */
+    /** What the page reports about its own connection. */
     tale: () => {
       const more = {
         silent: [...silent, ...(Date.now() - lastHeard > 1500 ? [`${Date.now() - lastHeard} ms and still`] : [])],
@@ -130,13 +130,13 @@ const play = (cuts) => {
     if (!eye.inside()) return;
     eye.swim();
     if (cuts && eye.mayCut()) document.querySelector(eye.button()).click();
-    // Whoever plays on doesn't look at the two halves for long.
+    // After a while the visitor closes the view of the two halves and plays on.
     if (cuts && eye.mode() === 'result' && Math.random() < 0.1) document.getElementById('again').click();
   }, 250);
 };
 const tale = () => eye.tale();
-/** Beside what the page says, and below its own code: when each message came and from which machine. So the pause it
- * shows, and the moment in which it moves you, are looked at from outside. */
+/** Records when each message came and from which machine, below the page's own code. So the pause that the page shows,
+ * and the moment in which it shows the move, can be checked independently. */
 const below = () => {
   const Real = WebSocket;
   globalThis.silent = [];
@@ -158,7 +158,7 @@ const below = () => {
         lastHeard = last = now;
         came = [...came.filter((it) => at - it.at < 6000), { at, from, number }];
         const it = moments.at(-1);
-        // Another message came, and the page has not said yet that it moved.
+        // Another message came, and the page has not shown the move yet.
         if (it && it.after === null && document.getElementById('app')) it.behind++;
         if (it && at - it.at < 3000 && came.length > 1 && came.at(-2).at < it.at + 1000)
           it.pause = Math.max(it.pause, Math.round(at - came.at(-2).at));
@@ -182,7 +182,7 @@ const below = () => {
       });
     }
   };
-  // The page has moved you when it says so. That is to be with the first message of the new machine.
+  // The page has to show the move with the first message of the new machine.
   addEventListener('DOMContentLoaded', () =>
     new MutationObserver(() => {
       const it = moments.at(-1);
@@ -201,7 +201,7 @@ function judge(name, it, opened = 1) {
   if (it.broke || it.missing || it.odd) wrong(name, 'broke, missing or odd');
   if (it.here === null || it.over) wrong(name, 'is not playing');
   if (it.cuts.some((one) => one.lost)) wrong(name, 'somebody was cut off');
-  // What it shows is what was measured beside it, and it shows it at once.
+  // The page has to show what was measured independently, and at once.
   const moved = it.cuts.filter((one) => one.moved);
   if (opened === 1 && moved.length !== it.moments.length)
     wrong(name, `says it moved ${moved.length} times, and did ${it.moments.length} times`);
@@ -209,7 +209,7 @@ function judge(name, it, opened = 1) {
     it.moments.forEach((one, at) => {
       if (Math.abs(one.pause - moved[at].gap) > 20) wrong(name, `says ${moved[at].gap} ms, and it was ${one.pause}`);
     });
-  // A cut takes longer than 30 messages, so nobody can be in a third machine sooner.
+  // A cut takes longer than 30 messages, so a visitor cannot be in a third machine sooner.
   it.moments.forEach((one, at) => {
     if (at && one.number - it.moments[at - 1].number < 30 && one.number > it.moments[at - 1].number)
       wrong(name, `was in ${one.from} for only ${one.number - it.moments[at - 1].number} messages`);
@@ -233,7 +233,7 @@ async function browser() {
     it.on('console', (said) => said.type() === 'error' && say('console:', said.text().slice(0, 200)));
     await it.addInitScript(below);
     await it.addInitScript(eyes);
-    // Twenty pictures at sixty a second would measure this computer and not the site.
+    // Twenty pages drawn sixty times a second would measure this computer and not the site.
     if (slow)
       await it.addInitScript(() => {
         globalThis.requestAnimationFrame = (draw) => setTimeout(() => draw(performance.now()), 500);
@@ -286,7 +286,8 @@ const doings = {
       }),
     );
     say('twenty are inside');
-    // In a machine that gets no newcomers any more, some people take the offer to go. They count as new visitors.
+    // In a machine that gets no more newcomers, some visitors accept the offer to go to another one. They reconnect,
+    // and count as new visitors.
     const went = Array(20).fill(0);
     await Promise.all(
       all.map((it, at) =>
@@ -334,7 +335,7 @@ const doings = {
     say(
       `shown ${after[0]} to ${after.at(-1)} ms after the new machine's first message, half below ${after[after.length >> 1]} ms; nineteen of twenty messages came within ${usual[0]} to ${usual.at(-1)} ms`,
     );
-    // Everybody in the machines is one of these pages, unless somebody else is there too.
+    // All visitors in the machines are these pages, unless the site has other visitors too.
     say('people', Math.max(...tales.map((it) => it.people)), 'on', tales.length, 'pages');
     await close();
   },
@@ -376,7 +377,7 @@ const doings = {
     const end = await it.evaluate(tale);
     say('frantic', await it.evaluate(() => pressed()), 'presses', JSON.stringify(end));
     if (end.broke) wrong('the frantic one was cut off without wanting it');
-    // Whatever was pressed, whoever stops is playing again.
+    // Whatever was pressed, the page has to play again once the pressing stops.
     await it.evaluate(() => clearInterval(pressing));
     const stopped = Date.now();
     let plays = false;
@@ -420,7 +421,7 @@ const doings = {
 
   async rude() {
     const { host } = new URL(SITE);
-    // As the page does: somebody has come, and then it waits for a machine. Without one there is nobody to be rude to.
+    // Like the page, this reports a visitor and then waits for a machine, because the case needs one.
     await fetch(new URL('/come', SITE), { method: 'POST' });
     for (
       const until = Date.now() + 60_000;
@@ -489,7 +490,7 @@ const doings = {
     for (const it of [...crowd, calm]) it.socket.destroy();
   },
 
-  /** Every situation, as local.mjs plays it: what the page then says, and a picture of it. */
+  /** Every state that local.mjs can produce: checks what the page says in it, and takes a screenshot. */
   async states() {
     const { page, close } = await browser(),
       it = await page(),
@@ -499,7 +500,7 @@ const doings = {
       still = () => it.evaluate(() => clearInterval(globalThis.playing));
     const swim = () => it.evaluate(play, false),
       read = () => it.evaluate(() => eye.say());
-    /** Presses as soon as it can be pressed, and waits until the page is in one of these. */
+    /** Presses the button as soon as possible, and waits until the page is in one of these modes. */
     const press = async (...then) => {
       await until(() => eye.mayCut());
       await (phone && kind !== 'firefox' ? it.tap('#split') : it.click('#split'));
@@ -542,7 +543,7 @@ const doings = {
         await see('ready', 'It’s full!');
       },
       async cut() {
-        // A picture takes about as long as the silence, so each of the two has a cut of its own.
+        // A screenshot takes about as long as the silence, so copying and silence each get a cut of their own.
         await back();
         await press('copying');
         await it.waitForTimeout(500);
@@ -579,7 +580,7 @@ const doings = {
         await shot(it, `${width}-machines`);
         await it.click('#close');
       },
-      /** As from another continent. The silence is hardly longer than the usual pauses, and is to be seen all the same. */
+      /** A visitor far away. The silence is hardly longer than the usual pauses, but the page has to show it. */
       async far() {
         await back();
         await order('far');
@@ -597,12 +598,12 @@ const doings = {
           held = said.at(-1)?.match(/([\d.]+) s without a message/),
           told = await it.evaluate(() => amoeba.history[0].edge.pauseMs);
         say('the last of', said.length, 'silences shown:', said.at(-1), '; measured', Math.round(told));
-        // What is held at the end is what was measured. Here the new machine speaks in the first bunch, so mostly
-        // nothing is held.
+        // The length that the page shows at the end of the silence has to be the measured one. Here the first bunch
+        // already contains messages of the new machine, so mostly no such length is shown.
         if (!said.length || (held && Math.abs(held[1] * 1000 - told) > 10)) wrong('far', said.at(-1), told);
       },
-      /** A phone's address bar slides away, or the page says something else, and the canvas gets another size, which
-       * empties it. Nobody is to see it empty. */
+      /** The canvas gets another size when a phone's address bar slides away or a text on the page changes. That
+       * empties the canvas. A visitor must never see it empty. */
       async size() {
         await back();
         await it.waitForTimeout(500);
@@ -617,10 +618,10 @@ const doings = {
               [0.7, 0.5],
               [0.5, 0.4],
             ].some(([x, y]) => pen.getImageData(canvas.width * x, canvas.height * y, 1, 1).data[3] > 0);
-          // This one is asked after the page's own, just before the browser shows the picture.
+          // This observer runs after the page's own, just before the browser shows the frame.
           new ResizeObserver(() => sizes.push(full())).observe(canvas);
         });
-        // Whoever gives it a size leaves it full.
+        // The code that sets the size has to paint the canvas again right away.
         await it.evaluate(() => {
           const canvas = document.getElementById('arena'),
             width = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width');
@@ -710,8 +711,9 @@ const doings = {
         await it.waitForTimeout(300);
         await see('limit', 'All eight', 'No room for a split', 'Waiting for a free machine.');
       },
-      /** One picture is one moment. Here every look at the clock is 20 ms later than the one before, as if the page
-       * were very slow: what a picture says must not contradict itself, and the page has to go on drawing. */
+      /** A frame has to show a single moment. Here every reading of the clock is 20 ms later than the one before, as if
+       * the page were very slow. The parts of a frame must not contradict each other, and the page has to go on
+       * drawing. */
       async moment() {
         await back();
         await order('eight');
@@ -723,8 +725,8 @@ const doings = {
             odd = 0,
             tried = 0;
           performance.now = () => real() + (more += step);
-          // The wish turns into waiting for a free machine 1.5 s after it was made. Every picture here is drawn at that
-          // moment.
+          // A request for a cut turns into waiting for a free machine 1.5 s after it was made. Every frame here is
+          // computed around that moment.
           for (; tried < 100 && amoeba.asked; tried++) {
             amoeba.asked.at = performance.timeOrigin + performance.now() - 1500 + (tried % 10) * 20;
             try {

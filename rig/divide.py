@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Divides a running machine twice while callers stay connected, and says what became of every connection.
+"""Divides a running machine twice while callers stay connected, and reports what became of every connection.
 
 Three or four emulated machines: a host with Amoeba's eBPF on its taps, and guests that are real copies of one
-another's memory (a QEMU snapshot restored beside its source). No KVM needed; it is slow, and its times mean nothing.
+another's memory (a QEMU snapshot restored beside its source). It needs no KVM. It is slow, and its times mean nothing.
 
-  divide.py                      divide, then divide the daughter, then send newcomers to the youngest
+  divide.py                      divide, then divide the daughter, then send newcomers to the youngest member
   divide.py --once --skip STEP   leave one step out, to see what it is for: gate, address, arp or reap
-  divide.py --abort              the daughter dies before the gate opens: every caller goes on with her mother
+  divide.py --abort              the daughter dies before the gate opens: every caller stays with the mother
 """
 
 import argparse, os, re, shutil, socket, subprocess, sys, time
@@ -57,8 +57,8 @@ def boot(name, image, links, memory, point=None):
         '-monitor',
         f'unix:{name}.mon,server,nowait',
     ]
-    # guest_announce=off: QEMU would ask a restored guest to announce itself, and Linux 7.0 can hang for ever when its
-    # network is taken down at that moment (docs/evidence/m10/rig-hang.txt). virtax does not offer it either.
+    # guest_announce=off: QEMU would otherwise ask a restored guest to announce itself, and Linux 7.0 can hang forever
+    # if its network is taken down at that moment (docs/evidence/m10/rig-hang.txt). virtax does not offer it either.
     for i, (mine, other, mac) in enumerate(links):
         cmd += [
             '-netdev',
@@ -144,7 +144,7 @@ def ready(name):
                 except socket.timeout:
                     pass
         except OSError:
-            time.sleep(0.2)  # QEMU sometimes drops the line of a machine that is still starting: ask again
+            time.sleep(0.2)  # QEMU sometimes drops the serial line of a machine that is still starting: ask again
         s.close()
         if b'UP-42' in b:
             return
@@ -192,7 +192,7 @@ def divide(mother, mother_tap, daughter, tap, own, was, fake):
     monitor(daughter, 'cont')
     ready(daughter)
     say(f'{daughter} runs from a point of {mother}')
-    # What virtax's init does to a machine started from a point, before it tells the guest services.
+    # What virtax's init does in a machine started from a point, before it calls the guest services.
     run(
         daughter,
         (

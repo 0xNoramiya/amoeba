@@ -1955,7 +1955,7 @@ dialog::backdrop {
     font-size: 10px;
   }
 }
-/* The colours of art.js. The page may set no style in its markup, so a letter says which one it has. */
+/* The colours of art.js. The security policy forbids styles in the markup, so an attribute selects the colour. */
 [data-letter='A'] {
   --color: #96dbfc;
 }

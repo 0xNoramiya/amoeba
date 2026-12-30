@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""One caller, in a shell with a command running, is moved to a machine of their own.
+"""Tests `isolate`: one caller, in a shell with a running command, is moved to a machine of its own.
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/isolate.py
-The terminal shows no break, the secret is a fake there and stays one when the real one is changed, nothing else can be
-reached from it, and all of it is recorded."""
+The terminal must show no interruption. In the isolated machine the secret is replaced by a fake, and stays replaced
+when the real one changes. No other machine can be reached from there, and all of the caller's traffic is recorded."""
 
 import re, sys, tempfile
 from lab import *
@@ -17,7 +17,7 @@ SECRET, FAKE, CHANGED, OTHER = (
 
 
 class Shell:
-    """A telnet session from the callers' machine, and all that its terminal shows."""
+    """A telnet session from the callers' machine, and everything its terminal shows."""
 
     def __init__(self, lab):
         self.m = lab.outside
@@ -37,7 +37,8 @@ class Shell:
         return [int(l.split()[1]) for l in self.shown.read() if re.fullmatch(r'tick \d+', l.strip())]
 
     def ran(self, command, wait=15):
-        """What a command said. It ends with a word that is not in the line as it is typed."""
+        """Runs a command in the shell and returns its output, up to an end marker. The marker is typed with two quotes
+        in it, so the terminal's echo of the line does not match."""
         n = f'{time.monotonic_ns()}'
         had = len(self.shown.read())
         self.type(f'{command}; echo en""d{n}\\n')
@@ -51,8 +52,8 @@ def search(m):
     )
 
 
-# One secret comes from virtax, which writes the file itself, and again when the secret changes or its worker starts
-# anew.
+# These secrets come from virtax, which writes their files itself, and writes them again when a secret changes or when
+# virtax's worker restarts.
 for left in json.loads(vx('secret', 'store', 'list', '--label', 'amoeba.family=isolate', '--json'))['stores']:
     vx('secret', 'store', 'remove', left['id'])
 store = json.loads(

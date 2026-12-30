@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""One room that thousands watch. Its players stay with the first machine, and each division sends half of a machine's
-watchers to a daughter. Her arena watches the first machine's game as one caller, and passes on what she hears.
+"""Tests one room that thousands watch. Its players stay with the first machine, and each division moves half of a
+machine's watchers to a daughter. The daughter's arena watches the first machine's game as a single caller, and passes
+on what it gets.
   . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/watched.py [PLAYERS [WATCHERS [DAUGHTERS]]]     (50, 2000, 3)
-The swarm compares what each watcher is told with what the players themselves are told in the same tick."""
+The swarm compares what each watcher receives with what the players themselves receive in the same tick."""
 
 import statistics, sys, time
 from lab import *
 
 PLAYERS, WATCHERS, DAUGHTERS = (int(it) for it in (sys.argv[1:] + ['50', '2000', '3'][len(sys.argv) - 1 :]))
-LONGEST = 5000  # ms a watcher may hear nothing while her machine finds the first one
+LONGEST = 5000  # ms that a watcher may receive nothing while its machine connects to the first one
 
 
 def ends(m, port, column=1):
-    """How many connections this machine has at a port of its own (1) or to one of another's (2)."""
+    """The number of this machine's connections at its own port `port` (column 1) or to another machine's (column 2)."""
     return sum(
         w[3] == '01' and w[column].endswith(f':{port:04X}') and not w[1].startswith('0100007F')
         for w in map(str.split, inside(m, 'cat', '/proc/net/tcp').splitlines())
@@ -26,7 +27,7 @@ with Arena('watched', watched=True) as lab:
     seen = []
 
     def look(seconds, since=None):
-        """The swarm's words of so many seconds from now, and those before that from the one at `since` on."""
+        """Waits for `seconds` more reports of the swarm, one a second. Returns those, or all from index `since` on."""
         now = len(swarm.said)
         while len(swarm.said) < now + seconds:
             time.sleep(0.05)
@@ -57,7 +58,7 @@ with Arena('watched', watched=True) as lab:
         most = max(lab.members(), key=lambda m: ends(m, 7100))
         wrong = swarm.last['watchers']['wrong_ticks']
         first = len(swarm.said)
-        # A silence may have ended before the order returns.
+        # A silence may have ended before this call returns, so the reports are read from `first` on.
         d = amoeba('divide', most)
         said = look(8, first)
         w = said[-1]['watchers']

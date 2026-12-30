@@ -6,7 +6,7 @@ import { effect, toggleSound } from './sound.js';
 import { mountSheets } from './sheets.js';
 import { instructions, refusal } from './words.js';
 
-// What was heard between the two messages that are shown. Without it, their numbers would look as if some were missing.
+// The numbers received between the two messages that are shown. Without them it would look as if some were missing.
 function between({ before, after, missing }) {
   const [from, to] = [before.number + 1, after.number - 1];
   return missing || to < from ? '' : ', #' + (from === to ? from : from + ' to #' + to) + ' between';
@@ -42,7 +42,8 @@ function getMode(s) {
   if (leftToEat(s) > 0) return 'play';
   return isLast(s) ? 'last' : 'ready';
 }
-// Eight machines are the most. This one takes no newcomers any more and isn't split again.
+// Whether the visitor's machine is closing to make room, because eight machines are the most. It gets no more newcomers
+// and isn't split again.
 const isLast = (s) => s.machines.some((m) => m.id === s.world.machine && m.closing);
 export function mountAmoeba(sendAction) {
   drawIcons();
@@ -199,7 +200,7 @@ export function mountAmoeba(sendAction) {
     if (!liveGame) pressed.clear();
     arena.resize();
   }
-  // What there is to say beside the game. The first one that is true is shown, until it is dismissed.
+  // The notice beside the game. The first one that applies is shown, until it is dismissed.
   function noticeFor(s) {
     if (!live.includes(s.phase)) return null;
     if (mode === 'limit')
@@ -297,7 +298,8 @@ export function mountAmoeba(sendAction) {
         icon('person') + plural(here.humans, 'player') + '<b></b>' + icon('bot') + plural(here.bots, 'bot');
     }
     const meter = $('meter');
-    // With many people a machine needs up to 84 stars. The meter keeps its width, so each part then stands for several.
+    // With many people a machine needs up to 84 stars. The meter keeps its width, so each part then stands for several
+    // stars.
     const parts = w.capacity > 24 ? 12 : w.capacity;
     if (meter.childElementCount !== parts) meter.innerHTML = '<span></span>'.repeat(parts);
     if (meter.getAttribute('aria-valuemax') !== String(w.capacity)) {
@@ -411,7 +413,7 @@ export function mountAmoeba(sendAction) {
         const dx = +(pressed.has('ArrowRight') || pressed.has('d')) - (pressed.has('ArrowLeft') || pressed.has('a'));
         const dy = +(pressed.has('ArrowDown') || pressed.has('s')) - (pressed.has('ArrowUp') || pressed.has('w'));
         const p = s.world.players.find((p) => p.id === s.world.you);
-        // Far enough ahead that the machine never reaches it before it hears the next one.
+        // The target is far enough ahead that the player never reaches it before the machine gets the next one.
         if (p) sendAction({ type: 'swim', x: p.x + dx * 0.42, y: p.y + dy * 0.42 });
       }
       if (!$('playfield').hidden) arena.paint(s, minimal.matches);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// What goes between live.js, which speaks with the server, and game.js. Times are
-// epoch milliseconds on one clock, including now. Positions use the unit disk
-// with +y pointing down.
+// The data exchanged between live.js, which talks to the server, and game.js.
+// Times are epoch milliseconds on one clock, including now. Positions use the
+// unit disk with +y pointing down.
 type MachineId = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H';
 type Point = { x: number; y: number };
 type Player = Point & {
@@ -46,7 +46,7 @@ interface Connection {
   latest: Message[]; // oldest first, include each message, retain the last 300
   usualMs: number | null;
   lastGap: Gap | null;
-  // what the machine says it has heard of them, in how many ms, and how many came in the wrong order
+  // heard: how many of them the machine reports as received. took: in how many ms. odd: how many were out of order
   burst: { at: number; sent: number; heard: number; odd: number; took: number | null } | null;
 }
 interface Cut {
@@ -73,18 +73,18 @@ export interface Frame {
     | 'waking'
     | 'playing'
     | 'copying'
-    | 'silence' // with a cut it is the gate, and without one the way to the server
+    | 'silence' // caused by the gate if there is a cut, and by the network or the server if there is none
     | 'idle'
-    | 'network' // the browser says that there is none
-    | 'broke' // it broke, and nobody meant it to
+    | 'network' // the browser reports that there is no network
+    | 'broke' // the connection broke unexpectedly
     | 'full'
     | 'crowded' // too many from one address
-    | 'held' // closed for others, see reason
+    | 'held' // closed to make room for others, see reason
     | 'ended' // closed on purpose, see reason
     | 'closed'
     | 'money'
     | 'late'; // no machine after 150 s
-  silence: { ms: number; over: boolean } | null; // over: messages come again, but nobody has said which machine is ours
+  silence: { ms: number; over: boolean } | null; // over: messages arrive again, but none from a new machine yet
   reason: string | null;
   again: boolean; // the page has called more than once
   startup: Array<{ label: string; at?: number; took?: number | null; note?: string | null; bad?: boolean }>;
@@ -93,16 +93,16 @@ export interface Frame {
   machines: Machine[];
   connection: Connection | null;
   cut: Cut | null; // present during copying and the silence of a cut
-  waiting: { for: 'turn' | 'room'; machine: MachineId | null } | null; // asked, and not begun yet
+  waiting: { for: 'turn' | 'room'; machine: MachineId | null } | null; // a cut was asked for and has to wait
   outcome: Outcome | null; // keep until dismissed or the result display expires
   history: Outcome[]; // newest first, includes refused attempts
-  idleUntil: number | null; // asked whether you are there
+  idleUntil: number | null; // set while the visitor is asked whether they are still there
   closes: number | null;
   stats: { splits: number; refused: number; lost: number; since: string };
 }
 export type Action =
   | ({ type: 'swim' } & Point)
-  | { type: 'halt' } // the keys were let go
+  | { type: 'halt' } // the keys were released
   | { type: 'split' }
   | { type: 'burst' } // 2,000 outgoing messages
   | { type: 'reconnect' }

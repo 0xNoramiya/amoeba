@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //! The machine's own program, which virtax's init runs in a pid and a mount namespace of its own. A guest service is
-//! outside both: it finds the program, leaves it a file, and runs a command where the program would.
+//! outside both. It finds the program, leaves files for it, and runs commands in its namespaces.
 
 use std::ffi::OsString;
 use std::fs::{self, File};
@@ -12,7 +12,7 @@ use std::process::Command;
 
 use crate::sockets::processes;
 
-/// The first process of the namespace right below ours, going by the text of its `/proc/PID/status`.
+/// Whether this is the first process of the pid namespace directly below ours, from its `/proc/PID/status`.
 fn is_first_below(status: &str) -> bool {
     status.lines().find_map(|line| line.strip_prefix("NSpid:")).is_some_and(|pids| {
         let pids: Vec<_> = pids.split_ascii_whitespace().collect();
@@ -20,7 +20,7 @@ fn is_first_below(status: &str) -> bool {
     })
 }
 
-/// The pid of the machine's program, as we see it.
+/// The pid of the machine's program in our namespace.
 pub fn find(proc: &Path) -> Option<i32> {
     let mut pids = processes(proc).ok()?;
     pids.sort_unstable();
@@ -28,7 +28,7 @@ pub fn find(proc: &Path) -> Option<i32> {
         .find(|pid| fs::read_to_string(proc.join(format!("{pid}/status"))).is_ok_and(|status| is_first_below(&status)))
 }
 
-/// Where the program sees `path`, which is absolute.
+/// Where we find `path`, an absolute path as the program sees it.
 pub fn sees(program: Option<i32>, path: &str) -> PathBuf {
     match program {
         Some(pid) => PathBuf::from(format!("/proc/{pid}/root{path}")),
@@ -36,13 +36,13 @@ pub fn sees(program: Option<i32>, path: &str) -> PathBuf {
     }
 }
 
-/// Runs `words` in the pid and mount namespaces of `pid`, and returns the exit code. For a process of its own: it moves
-/// the caller there for good.
+/// Runs `words` in the pid and mount namespaces of `pid`, and returns the exit code. Call it only in a process made for
+/// this: the process stays in these namespaces.
 pub fn within(pid: i32, words: &[OsString]) -> io::Result<i32> {
     let (command, rest) = words.split_first().ok_or_else(|| io::Error::other("no command"))?;
     let root = File::open(format!("/proc/{pid}/root"))?;
     let done = |result: libc::c_int| if result < 0 { Err(io::Error::last_os_error()) } else { Ok(()) };
-    // SAFETY: descriptors of our own, a constant path, and no memory given.
+    // SAFETY: the descriptors are our own, the path is constant, and no memory is passed.
     unsafe {
         let space = libc::syscall(libc::SYS_pidfd_open, pid, 0) as libc::c_int;
         done(space)?;
@@ -51,7 +51,7 @@ pub fn within(pid: i32, words: &[OsString]) -> io::Result<i32> {
         done(libc::fchdir(root.as_raw_fd()))?;
         done(libc::chroot(c".".as_ptr()))?;
     }
-    // Only a child is in the new pid namespace, so this is a child and not an exec.
+    // Only a child gets into the new pid namespace, so this starts a child instead of calling exec.
     let status = Command::new(command).args(rest).status()?;
     Ok(status.code().unwrap_or_else(|| 128 + status.signal().unwrap_or(0)))
 }

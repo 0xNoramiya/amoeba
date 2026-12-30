@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-// Keeps the site: makes the first machine when somebody comes, divides on their wish, removes what nobody plays in, and
-// lets the server sleep when nobody is there. It is the only part that may give orders to Amoeba, virtax and boxd, and
-// it listens to nobody: it asks the machines how they are (cell.mjs), and looks at one file's time to see whether
-// somebody has come while there was no machine (door.mjs).
+// Runs the site: creates the first machine when a visitor comes, divides machines when visitors ask for it, removes
+// machines without visitors, and lets the server sleep when there are none at all. It is the only part that may give
+// orders to Amoeba, virtax and boxd, and it accepts no connections. It asks the machines for their state (cell.mjs),
+// and reads the time of one file to see whether a visitor has come while there was no machine (door.mjs).
 import { execFile } from 'node:child_process';
 import { appendFileSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
@@ -22,8 +22,8 @@ const PORT = env('SITE_PORT', '30000'),
   PROGRAMS = Number(env('SITE_PROGRAMS', USUAL)),
   HOURS = Number(env('SITE_HOURS', '8')),
   FLOOR = Number(env('SITE_FLOOR', '5'));
-// Seconds: how long everything stays when nobody is there, how long a half without people, and how long the server is
-// awake for somebody who woke it and never came in.
+// Seconds. EMPTY: how long everything stays when there are no visitors. LONELY: how long a half without visitors stays.
+// IDLE: how long the server stays awake for a visitor who woke it and never came in.
 const EMPTY = Number(env('SITE_EMPTY', '600')),
   LONELY = Number(env('SITE_LONELY', '25')),
   IDLE = Number(env('SITE_IDLE', '75'));
@@ -42,7 +42,7 @@ function write(path, it, mode = 0o644) {
   writeFileSync(`${path}.new`, JSON.stringify(it), { mode });
   renameSync(`${path}.new`, path);
 }
-/** What happened, for whoever keeps the site. No address of a visitor is in it. */
+/** Logs an event for the operator of the site. The log contains no address of a visitor. */
 function log(what, more = {}) {
   const line = JSON.stringify({ at: stamp(), what, ...more });
   console.log(line);
@@ -69,7 +69,7 @@ const amoeba = async (seconds, ...words) =>
 const ids = async (kind, label) => (await vxj(kind, 'list', '--label', label))[`${kind}s`].map((it) => it.id);
 const made = async (kind, verb, ...words) => (await vxj(kind, verb, '--label', LIVE, ...words)).id;
 
-/** Everything that is known of now. `machines` begins with the first one. */
+/** The current state. `machines` begins with the first machine. */
 let short = false,
   machines = [],
   phase = 'empty',
@@ -119,12 +119,12 @@ function shown() {
     salt,
   };
 }
-/** When today's hours are over, once that is near. */
+/** The time at which today's hours are used up, once that is less than 5 minutes away. */
 function closes() {
   const rest = HOURS * 3600 - (day?.awake ?? 0);
   return rest < 300 && phase === 'open' ? Math.round((Date.now() + rest * 1000) / 10_000) * 10_000 : null;
 }
-/** For the door, which shows it to whoever comes while there is no machine, and for the programs. */
+/** Writes the state for the door, which shows it to visitors while there is no machine, and for the programs. */
 function publish() {
   write(`${RUN}/now.json`, {
     phase: closed ? 'closed' : phase,
@@ -134,7 +134,7 @@ function publish() {
     slept: Date.now() - woke < 30_000,
     opens: closed === 'day' ? rules.midnight(Date.now()) : null,
   });
-  // How many would be cut off if this ended now. Whoever comes after it counts them.
+  // How many callers would be cut off if this process ended now. The next keeper counts them as lost.
   write(`${RUN}/live.json`, {
     callers: phase === 'open' ? machines.reduce((all, it) => all + it.people.length + it.programs.length, 0) : 0,
   });
@@ -145,7 +145,7 @@ function publish() {
   });
 }
 
-/** One look at a machine, and what she is to know. */
+/** Sends a machine what it has to know, and reads its state from the answer. */
 function ask(it, more = {}) {
   const body = JSON.stringify({ ...shown(), letter: it.letter, forget, ...more });
   return new Promise((done, fail) => {
@@ -215,7 +215,7 @@ async function step(what, work) {
   return result;
 }
 
-/** The server must not sleep while virtax runs machines: they would not come back. */
+/** The server must not sleep while virtax runs machines: they would not come back afterwards. */
 const setSleep = (seconds) => run('boxd', ['machine', 'config', 'set', 'auto-hibernate.timeout', String(seconds)], 30);
 
 async function open() {
@@ -225,7 +225,7 @@ async function open() {
   publish();
   const began = clock();
   await step('awake', () => setSleep(0));
-  // A copy of a disk is there at once. The image itself has to be fetched only once in the site's life.
+  // A copy of a disk is ready at once. The image itself has to be downloaded only once in the site's life.
   const disk = await step('disk', async () => {
     let [base] = await ids('disk', BASE);
     if (!base) {
@@ -300,7 +300,7 @@ async function open() {
   log('open', { ms: Math.round(clock() - began), steps: steps.map((one) => [one.what, one.took]) });
 }
 
-/** Removes every machine of the site's, whoever made it and whatever state it is in. */
+/** Removes every machine of the site, whether the keeper or the daemon created it, and whatever state it is in. */
 async function clean() {
   for (const port of await ids('port', LIVE)) await vx('port', 'release', port).catch(() => {});
   const first = await ids('machine', LIVE),
@@ -309,7 +309,7 @@ async function clean() {
       await vx('machine', 'remove', id).catch(() => {});
     };
   for (const mother of first) {
-    // The daemon has labelled her daughters, and all that it made for them, with her.
+    // The daemon has labelled the daughters, and everything it created for them, with this machine's id.
     const label = `amoeba.family=${mother}`;
     await Promise.all((await ids('machine', label)).map(remove));
     for (const kind of ['point', 'disk', 'network'])
@@ -327,7 +327,7 @@ async function close(why, words) {
   phase = 'closing';
   busy = null;
   publish();
-  // First the goodbye, and time for it to arrive: without the port nothing reaches anybody any more.
+  // The closing message goes first and gets time to arrive: without the port, nothing reaches the visitors any more.
   await Promise.all(machines.map((it) => ask(it, { closing: words }).catch(() => {})));
   await sleep(1200);
   await clean();
@@ -356,7 +356,7 @@ async function cut(mother) {
   await askAll();
   const it = { at: Date.now(), from: mother.letter, to: next, ok: false };
   try {
-    // While it runs, nobody talks to the machine about anything else than how she is.
+    // While the division runs, the keeper only goes on asking the machines for their state.
     let over = false;
     const divided = amoeba(60, 'divide', mother.id, '--written-within', '5').finally(() => {
       over = true;
@@ -415,8 +415,8 @@ async function cut(mother) {
   forget = null;
 }
 
-/** A daughter goes when nobody plays in her. She gets no newcomers from here on, and the daemon removes her as soon as
- * she has no caller. Nothing waits for that. */
+/** Retires a daughter. It gets no newcomers from here on, and the daemon removes it as soon as it has no callers. The
+ * keeper does not wait for that. */
 async function retire(it, people = false) {
   it.leaving = true;
   amoeba(3600, 'retire', it.id, '--drain').then(
@@ -450,7 +450,7 @@ async function isWellKept() {
   }
 }
 
-/** Sleep is only for a server on which nobody has a machine and nobody is logged in. */
+/** Lets the server sleep, but only if there is no machine on it and nobody is logged in. */
 async function goToSleep() {
   const running = (await vxj('machine', 'list')).machines.length,
     guests = (await run('who', [])).split('\n').filter(Boolean).length;
@@ -466,7 +466,7 @@ async function goToSleep() {
   await run('boxd', ['machine', 'hibernate', '-y'], 60).catch((error) => {
     if (Date.now() - since < 60_000) ((slept = false), log('did not sleep', { why: error.message.slice(0, 200) }));
   });
-  // From here on it is later, by as much as it slept.
+  // Waits for the sleep to be over. The wall clock then jumps ahead by the time that the server slept.
   for (const until = clock() + 20_000; clock() < until && Date.now() - since < 25_000 && comes() < since;)
     await sleep(50);
   awakeSince = last = clock();
@@ -481,7 +481,7 @@ const comes = () => statSync(COME, { throwIfNoEntry: false })?.mtimeMs ?? 0;
 async function look() {
   const now = clock();
   day = rules.count(day, Date.now(), now - last);
-  // It slept, and not by our order: whoever woke it has a minute to come in.
+  // The server slept without an order of the keeper. The visitor who woke it has IDLE seconds to come in.
   if (Date.now() - wall > now - last + 10_000) {
     awakeSince = now;
     woke = Date.now();
@@ -507,7 +507,7 @@ async function look() {
   for (const it of machines.slice(1))
     if (now - it.seen > 8000 && !it.leaving) {
       machines = machines.filter((one) => one !== it);
-      // If she is only silent, those who are in her may stay, and nobody comes any more.
+      // If the machine only fails to answer the keeper, its visitors may stay, but it gets no newcomers.
       amoeba(3600, 'retire', it.id, '--drain').catch(() => {});
       sums = { ...sums, lost: sums.lost + it.people.length + it.programs.length };
       cuts.push({
@@ -575,7 +575,7 @@ try {
     log('cut off when the keeper died', { callers });
   }
 } catch {
-  /* the first time */
+  /* The file does not exist at the first start. */
 }
 await clean().catch((error) => log('failed', { why: error.message }));
 came = comes() > Date.now() - 20_000 ? 0 : comes();

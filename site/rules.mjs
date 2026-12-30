@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
-// What the keeper decides, without doing any of it, so that it can be tried without a server.
+// The decisions of the keeper, separate from their execution, so that they can be tested without a server.
 
-/** So many machines at once, and so many visitors in all of them and from one address. */
+/** The most machines at once, the most visitors in all of them together, and the most visitors from one address. */
 export const MOST_MACHINES = 8,
   MOST_PEOPLE = 72,
   MOST_FROM_ONE = 24;
 
-/** An address, as the machines name it: a part of a salted hash. */
+/** An address as the machines report it: part of a salted hash. */
 const FROM = /^[0-9a-f]{12}$/;
 
-/** The answer of a machine, as the keeper takes it. She runs what the whole world talks to, so whatever is not a number
- * where one belongs is left out, and nothing in it is ever a word for a command. */
+/** Reads the answer of a machine. The machine runs a program that anyone on the internet can talk to, so its answer is
+ * not trusted: values of the wrong type are left out, and no part of the answer is ever used in a command. */
 export function report(said) {
   const number = (it) => (Number.isSafeInteger(it) && it >= 0 ? it : null),
     numbers = (it) =>
@@ -36,20 +36,20 @@ export function report(said) {
   };
 }
 
-/** The letter that has not been used for the longest time. */
+/** The free letter that has not been used for the longest time. */
 export function nextLetter(taken, last) {
   const free = Array.from({ length: MOST_MACHINES }, (_, at) => at).filter((at) => !taken.includes(at));
   return free.sort((one, other) => (last[one] ?? 0) - (last[other] ?? 0) || one - other)[0] ?? null;
 }
 
-/** Who was there before a division, is in neither half after it, and did not hang up. */
+/** The callers that were there before a division, are in neither half after it, and did not hang up themselves. */
 export function cutOff(before, halves, left) {
   const there = new Set(halves.flat()),
     bye = new Set(left.filter((it) => it.how === 'bye').map((it) => it.id));
   return before.filter((id) => !there.has(id) && !bye.has(id));
 }
 
-/** The daemon's reason without anything that names a machine or an address. */
+/** The daemon's reason without ids, addresses and paths. */
 export const plain = (why) =>
   String(why)
     .replace(/\b(mch|dsk|net|pnt|prt)_[0-9a-f]+/g, 'she')
@@ -68,12 +68,13 @@ export function reason(why) {
   return 'other';
 }
 
-/** Which machine goes to make room, when all places are taken and somebody wants to cut: one without people, never the
- * first. When there are people in all of them the cut has to wait, because nobody is cut off for another's wish. */
+/** The machine that is removed to make room, when all places are taken and a visitor wants to cut: one without people,
+ * and never the first. If all machines have people the cut has to wait, because no visitor is cut off for another's
+ * wish. */
 export const makesRoom = (machines) => machines.slice(1).find((it) => !it.leaving && it.people.length === 0) ?? null;
 
-/** Otherwise the one with the fewest people gets no newcomers any more. Hers play on for as long as they like, and when
- * the last of them has gone, she goes too. One at a time. */
+/** Otherwise the machine with the fewest people gets no more newcomers. Its people play on for as long as they like,
+ * and the machine is removed when the last of them has left. This is done to one machine at a time. */
 export const lastsLeast = (machines, waits) =>
   machines.some((it) => it.leaving)
     ? null
@@ -82,9 +83,10 @@ export const lastsLeast = (machines, waits) =>
         .filter((it) => it !== waits)
         .sort((one, other) => one.people.length - other.people.length)[0] ?? null);
 
-/** The exception. Somebody has waited for a minute, and at least six machines are held by one address each time alone,
- * which is not their own: that is one visitor with many connections, who would keep everybody else from cutting. The
- * smallest of those machines is closed. People who share an address never lose their place to each other by this. */
+/** The exception: a visitor has waited for a minute, and in at least six machines all people come from one address,
+ * which is not the visitor's own. That is one visitor with many connections, who would keep all others from cutting.
+ * The smallest of those machines is closed. People who share an address never lose their place to each other by this
+ * rule. */
 export function heldByOne(machines, waits) {
   const held = {};
   for (const it of machines) {
@@ -99,7 +101,7 @@ export function heldByOne(machines, waits) {
   );
 }
 
-/** Seconds the server was awake today, by the days of UTC. A gap is time it slept. */
+/** Counts the seconds for which the server was awake today (UTC). A gap of two minutes or more counts as sleep. */
 export function count(day, now, passed) {
   const today = new Date(now).toISOString().slice(0, 10);
   const same = day?.day === today ? day : { day: today, awake: 0 };

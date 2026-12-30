@@ -146,14 +146,14 @@ test('the page may do nothing but what is in it, and names nothing it should not
   assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(whole), 'an address in the page');
   const words = whole.replace(/base64,[^)"]*/g, '');
   assert.ok(!/\u2014/.test(words));
-  // Nothing of the made-up data that the page was drawn with.
+  // The page must not contain any of the sample data that it was designed with.
   assert.ok(
     !/simulat|scenario|demo|preview|mock|fake/i.test(words),
     words.match(/.{40}(simulat|scenario|demo|preview|mock|fake).{40}/i)?.[0],
   );
 });
 
-/** The program of a machine, and a browser's side of its WebSocket. */
+/** Starts the program of a machine. `keeper` sends it a message as the keeper does. */
 async function cell(t, port) {
   const dir = mkdtempSync(join(tmpdir(), 'cell-'));
   for (const name of ['cell.mjs', 'world.mjs', 'socket.mjs', 'web.mjs'])
@@ -221,7 +221,7 @@ async function caller({ port }, more = '', path = '/play') {
     body.writeUInt32LE(++number, 1);
     socket.write(Buffer.concat([Buffer.from([0x82, 0x80 | body.length, 0, 0, 0, 0]), body]));
   };
-  // Until it is inside, turned away or hung up on, and what was said at once has been read.
+  // Waits until the caller is let in, refused or disconnected, and the first messages have been read.
   for (let i = 0; i < 200 && !it.ended && !it.numbers.length && it.code === null; i++) await sleep(20);
   await sleep(100);
   return it;
@@ -253,13 +253,13 @@ test('a machine is born once, even when Amoeba writes it down twice', async (t) 
   await it.keeper({ busy: { from: 0, next: 2, by: one.texts[0].you, ready: true } });
   born({ family: 'f', generation: 1 });
   await sleep(200);
-  // About a second later the addresses of the mother and of the first machine are written there too. By then another
-  // machine may be being cut.
+  // About a second later Amoeba adds the addresses of the mother and of the first machine to the file. By then the cut
+  // of another machine may have begun.
   await it.keeper({ letter: 2, busy: { from: 1, next: 3, by: 99, ready: true } });
   born({ family: 'f', generation: 1, mother: 'm', first: 'a' });
   await sleep(200);
   assert.deepEqual([...new Set(one.letters)], [0, 2]);
-  // Her own daughter is the next generation.
+  // A daughter of this machine is the next generation.
   await it.keeper({ letter: 2, busy: { from: 2, next: 4, by: one.texts[0].you, ready: true } });
   born({ family: 'f', generation: 2 });
   await sleep(200);

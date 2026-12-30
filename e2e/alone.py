@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""An isolated daughter reaches no other machine, also when our programs are not at her tap.
+"""Tests that an isolated daughter reaches no other machine, even while Amoeba's programs are not attached to its tap.
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/alone.py
-A program in the mother, and so in each daughter, says a datagram every millisecond to the callers' machine, which writes
-down whom it hears. That is to be the mother and nobody else: when the daemon stands still while the daughter starts, when
-a division is called off and virtax does not answer it, and when the daughter is retired."""
+A program in the mother, and so in each daughter, sends a datagram every millisecond to the callers' machine, which
+records the source addresses. Only the mother's may appear: when the daemon is stopped while the daughter starts, when a
+division is called off and virtax does not answer the daemon, and when the daughter is retired."""
 
 import sys
 from lab import *
 
 
 def taps():
-    """The taps our programs have a member for."""
+    """The taps that have an entry in the BPF map MEMBERS."""
     return {
         int.from_bytes(bytes(int(x, 16) for x in e['key']), 'little')
         for e in json.loads(sh('sudo', 'bpftool', '-j', 'map', 'dump', 'pinned', '/sys/fs/bpf/amoeba/MEMBERS'))
@@ -19,7 +19,7 @@ def taps():
 
 
 class Log:
-    """What the daemon prints from here on."""
+    """The daemon's log from now on."""
 
     def __init__(self):
         self.it = follow_journal()
@@ -31,7 +31,8 @@ class Log:
 
 
 class Unheard:
-    """virtax's API does not answer the daemon. It answers us and virtax's own parts, which are other services."""
+    """Within this context virtax's API is unreachable for the daemon. The rule matches the daemon's service only, so
+    this test and virtax's own services still reach it."""
 
     RULE = (
         'add rule inet amoeba_e2e out socket cgroupv2 level 2 "system.slice/amoeba.service" tcp dport 7400 '
@@ -51,7 +52,8 @@ class Unheard:
 
 
 class Halted:
-    """The daemon stands still from the moment there is one more tap. It looks for one every 2 ms, this without a pause."""
+    """Stops the daemon as soon as a new tap appears. The daemon looks for a new tap every 2 ms, this program without a
+    pause."""
 
     CODE = (
         "import os, sys; there = set(os.listdir('/sys/class/net')); print('ready', flush=True)\nwhile "
@@ -79,7 +81,7 @@ with Lab('alone') as lab:
     here = address(lab.outside)
 
     def listens():
-        """Forgets whom it heard, and listens again."""
+        """Starts the receiver again, with an empty list of senders."""
         inside(lab.outside, 'sh', '-c', 'pkill -f "^/knock hear"', check=False)
         ear = Said(lab.outside, '/knock', 'hear', '9999')
         ear.until(f'heard {lab.address}')
@@ -99,7 +101,7 @@ with Lab('alone') as lab:
     daughters = lambda: [m['id'] for m in json.loads(vx('machine', 'list', *label))['machines']]
 
     def caller():
-        """One more, to be isolated."""
+        """Opens one more connection, to be isolated, and returns its port too."""
         before = ports()
         one = Said(lab.outside, '/callers', '1', '0', '600', lab.address, '7000')
         one.until('connected ')
@@ -119,13 +121,13 @@ with Lab('alone') as lab:
         lab.is_(what, heard == {lab.address}, f'heard {sorted(heard)}, the mother is {lab.address}')
 
     def hangs_up(one, what, who='1 0'):
-        """The caller who was isolated leaves in good order, and whoever is left of the daughters goes."""
+        """Lets the given callers end in good order, then retires every daughter that is left."""
         inside(lab.outside, 'sh', '-c', f'kill -USR1 $(pgrep -f "^/callers {who}")')
         lab.nothing_lost(what, one)
         for m in lab.members()[1:]:
             amoeba('retire', m, '--drain')
 
-    # 1. She runs, and the daemon stands still before it can put our programs at her tap.
+    # 1. The daughter runs, and the daemon is stopped before it can attach Amoeba's programs to the daughter's tap.
     one, port = caller()
     known, still = taps(), Halted()
     it = isolate(port)
@@ -142,8 +144,8 @@ with Lab('alone') as lab:
     lab.is_('and the division is called off', 'called off' in said and lab.members() == [lab.mother])
     hangs_up(one, 'her caller lost nothing')
 
-    # 2. The division is called off, and virtax does not answer when the daemon wants to remove her. So she goes on
-    # running, until the next division takes her away, or the daemon as it starts.
+    # 2. The division is called off, and virtax does not answer when the daemon tries to remove the daughter. So the
+    # daughter keeps running, until the next division removes it, or the daemon when it starts.
     for again in (False, True):
         one, port = caller()
         known, still = taps(), Halted()
@@ -151,7 +153,7 @@ with Lab('alone') as lab:
         still.wait()
         (d,) = daughters()
         vx('machine', 'wait', d, 'running')
-        # Until virtax's answer to her start has come too.
+        # Long enough for virtax to answer the request that started the daughter.
         time.sleep(1)
         with Unheard():
             still.go_on()
@@ -189,7 +191,7 @@ with Lab('alone') as lab:
             (lab.left_over(), taps() & kept),
         )
 
-        # 3. The new one is on a network of her own, and is retired.
+        # 3. The next daughter is on a network of its own, and is retired.
         net = lambda m: next(x['network'] for x in machine(m)['shape']['devices'] if x['kind'] == 'net')
         lab.is_('the new one is on a network of her own', networks() == [net(d)] != [net(lab.mother)], networks())
         hangs_up(one, 'her caller lost nothing')

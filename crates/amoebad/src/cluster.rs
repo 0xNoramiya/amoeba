@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! What the daemon asks of virtax, and of the guest service in a machine.
+//! Requests to virtax, and to the guest service in a machine.
 
 use std::collections::BTreeSet;
 use std::net::Ipv4Addr;
@@ -20,20 +20,20 @@ use prost::Message;
 use tokio_stream::StreamExt;
 use virtax::{Block, Client, Device, Egress, EnvValue, Machine, Net, Phase, Point};
 
-/// On every machine, disk, point and network the daemon makes: the first machine's id.
+/// Label on every machine, disk, point and network the daemon makes. Its value is the first machine's id.
 pub const FAMILY: &str = "amoeba.family";
 const MOTHER: &str = "amoeba.mother";
 const SERVICE: &str = "amoeba";
-/// How long a guest service has to answer.
+/// How long a guest service may take to answer.
 const ANSWER: Duration = Duration::from_secs(5);
-/// How long a guest service may search its machine's memory. Nobody waits for that but us.
+/// How long a guest service may search its machine's memory. Only the daemon waits for that.
 const SEARCH: Duration = Duration::from_secs(300);
-/// How long the owner's command may run in a machine, before a division or after it, and be answered for.
+/// How long the daemon waits for one of the operator's commands: the longest it may run, and the time to answer.
 const HOOK: Duration = LONGEST.saturating_add(ANSWER);
-/// And to look for secrets, in all files and all memory.
+/// How long a guest service may take to replace secrets, in all files and all memory.
 pub const SWAP: Duration = Duration::from_secs(60);
 
-/// A division that is about to be: of which family, and what is known of the daughter.
+/// A division that is about to start: its family, its number and the generation of the daughter.
 #[derive(Clone, Copy)]
 pub struct Which {
     pub family: Ipv4Addr,
@@ -53,7 +53,7 @@ impl Cluster {
         Ok(self.0.machines().get(id).await?)
     }
 
-    /// The same, or nothing when there is no such machine.
+    /// Like `machine`, but `None` when there is no such machine.
     pub async fn look_up(&self, id: &str) -> Result<Option<Machine>> {
         match self.0.machines().get(id).await {
             Err(virtax::Error::Missing(_)) => Ok(None),
@@ -69,7 +69,7 @@ impl Cluster {
         Ok(self.0.point(&point.id).ready().await?)
     }
 
-    /// A copy of each of the point's disks, by the names the machine has them under.
+    /// Copies each of the point's disks. The copies keep the names under which the machine has them.
     pub async fn copy_disks(&self, point: &Point, family: &str) -> Result<Vec<Block>> {
         let mut copies = Vec::new();
         for device in point.shape.blocks() {
@@ -84,9 +84,9 @@ impl Cluster {
         Ok(copies)
     }
 
-    /// Has a daughter started from the point, on her mother's networks. Her address is known at once. One who is
-    /// isolated is on a network nobody else is on, with no way to the outside: she can start before our programs are at
-    /// her tap, and run on after they are gone.
+    /// Starts a daughter from the point, on its mother's networks. Its address is known at once. An isolated daughter
+    /// is alone on a network with no way to the outside: it can start before our programs are at its tap, and run on
+    /// after they are gone.
     pub async fn birth(
         &self,
         mother: &Machine,
@@ -118,7 +118,7 @@ impl Cluster {
         Ok(daughter.await?)
     }
 
-    /// Waits until she runs. Her hook has run by then.
+    /// Waits until the daughter runs. virtax has run its hook by then, unless the guest service was too slow for it.
     pub async fn running(&self, daughter: &Machine) -> Result<Machine> {
         let mut changes = self.0.machine(&daughter.id).watch();
         while let Some(now) = changes.next().await {
@@ -138,12 +138,12 @@ impl Cluster {
         Ok(())
     }
 
-    /// Stops and removes a machine the daemon made, and the disks and the network it made for her. A disk somebody else
-    /// gave her stays.
+    /// Stops and removes a machine the daemon made, with the disks and the network it made for it. A disk that
+    /// something else gave the machine stays.
     pub async fn destroy(&self, machine: &str) -> Result<()> {
         let machine = self.0.machines().get(machine).await?;
         let family = machine.labels.get(FAMILY).with_context(|| format!("{} was not made by Amoeba", machine.id))?;
-        // One that is still being started counts as stopped, and cannot be removed.
+        // A machine that is still being started counts as stopped, and cannot be removed.
         if machine.phase != Phase::Stopped || machine.wanted != Phase::Stopped {
             self.0.machine(&machine.id).stop().force().wait().await?;
         }
@@ -160,7 +160,7 @@ impl Cluster {
         Ok(())
     }
 
-    /// Removes what a division that was called off left behind: whatever carries the family's label and belongs to
+    /// Removes what a division that was called off left behind: everything that has the family's label and belongs to
     /// none of `members`. Returns what it removed.
     pub async fn sweep(&self, family: &str, members: &BTreeSet<String>) -> Result<Vec<String>> {
         let mut removed = Vec::new();
@@ -222,8 +222,8 @@ impl Cluster {
         self.ask_for(SEARCH, mother, "Prepare", request).await
     }
 
-    /// Runs the owner's command for before a division, and returns whether there is anything to run after it. That is
-    /// run by her guest service itself when nobody asks for it within `patience`.
+    /// Runs the operator's command for before a division. False if the machine has none for before it, after the
+    /// capture or after the division. The guest service runs the last one by itself if not asked to within `patience`.
     pub async fn before(&self, mother: &str, which: Which, patience: Duration) -> Result<bool> {
         let Which { family, generation, division } = which;
         let seconds = patience.as_secs() as u32;
@@ -231,15 +231,15 @@ impl Cluster {
         Ok(unless_older(self.ask_for::<_, BeforeAnswer>(HOOK, mother, "Before", request).await)?.ran)
     }
 
-    /// Runs the owner's command for after the capture. The point has to be ready: virtax answers a capture as soon as it is
-    /// agreed that there shall be one, and what the command does before it is taken would be in the daughter too.
+    /// Runs the operator's command for after the capture. The point has to be ready: virtax answers a capture before
+    /// the point is taken, and what the command does until then would be in the daughter too.
     pub async fn captured(&self, mother: &str, division: u64) -> Result<()> {
         let request = CapturedRequest { division };
         unless_older(self.ask_for::<_, CapturedAnswer>(HOOK, mother, "Captured", request).await).map(drop)
     }
 
-    /// Runs the owner's command for after a division: with a `daughter`, or without one if it was called off.
-    /// Does nothing if that was not her last one.
+    /// Runs the operator's command for after a division: with a `daughter`, or without one if it was called off. Does
+    /// nothing if that was not the machine's last division.
     pub async fn after(&self, mother: &str, division: u64, daughter: Option<&Member>) -> Result<()> {
         let request = match daughter {
             Some(she) => AfterRequest {
@@ -253,7 +253,7 @@ impl Cluster {
         unless_older(self.ask_for::<_, AfterAnswer>(HOOK, mother, "After", request).await).map(drop)
     }
 
-    /// Tells a daughter where she can call her mother and the first machine, and runs the owner's command for that.
+    /// Tells a daughter where it can call its mother and the first machine, and runs the operator's command for that.
     pub async fn settled(&self, daughter: &str, mother: Option<Alone>, first: Option<Alone>) -> Result<bool> {
         let text = |it: &Option<Alone>| it.as_ref().map(|it| it.address.to_string()).unwrap_or_default();
         let (mother, at) = (text(&mother), text(&first));
@@ -261,14 +261,14 @@ impl Cluster {
         Ok(unless_older(self.ask_for::<_, SettledAnswer>(HOOK, daughter, "Settled", request).await)?.ran)
     }
 
-    /// Tells a mother, or whoever hears it for her, that a daughter is gone, and runs the owner's command for that.
+    /// Tells a mother, or the first machine for it, that a daughter is gone. Runs the operator's command for that.
     pub async fn gone(&self, mother: &str, family: Ipv4Addr, she: &Member) -> Result<bool> {
         let (family, daughter) = (family.to_string(), she.machine.clone());
         let request = GoneRequest { family, generation: she.generation, division: she.division, daughter };
         Ok(unless_older(self.ask_for::<_, GoneAnswer>(HOOK, mother, "Gone", request).await)?.ran)
     }
 
-    /// Leaves word for the program of which half of a division it is in, and which `callers` the other half has.
+    /// Leaves a note for the program: which half of a division it is in, and which `callers` the other half has.
     pub async fn moved(
         &self,
         machine: &str,
@@ -292,7 +292,7 @@ impl Cluster {
         self.ask(daughter, "Report", ReportRequest {}).await
     }
 
-    /// Has the kernel of a first machine answer with SYN cookies, or as before.
+    /// Makes the kernel of a first machine answer with SYN cookies, or restores its earlier settings.
     pub async fn cookies(&self, machine: &str, ports: &BTreeSet<u16>, off: bool) -> Result<CookiesAnswer> {
         let request = CookiesRequest { ports: ports.iter().map(|port| (*port).into()).collect(), off };
         self.ask(machine, "Cookies", request).await
@@ -302,7 +302,7 @@ impl Cluster {
         self.ask(machine, "Release", ReleaseRequest {}).await
     }
 
-    /// Has every secret in her files and in the memory of her processes replaced.
+    /// Replaces every secret in the daughter's files and in the memory of its processes.
     pub async fn swap(&self, daughter: &str, pairs: &[Pair]) -> Result<Swapped> {
         let pair = |it: &Pair| newborn::proto::amoeba::Pair {
             mask: it.mask.clone(),
@@ -314,8 +314,8 @@ impl Cluster {
         Ok(Swapped { in_files, in_memory, passes, left })
     }
 
-    /// Takes the secrets virtax gives her mother off her. virtax writes a machine's secret files anew whenever something
-    /// it tells her has changed: over the fakes, and with the value a secret has by then.
+    /// Takes from the daughter the secrets that virtax gives its mother. virtax rewrites a machine's secret files
+    /// whenever something it passes to the machine has changed: over the fakes, and with the secrets' current values.
     pub async fn without_secrets(&self, daughter: &Machine) -> Result<()> {
         let Some(inside) = &daughter.inside else { return Ok(()) };
         let mut environment = inside.environment.clone();
@@ -328,7 +328,7 @@ impl Cluster {
         Ok(())
     }
 
-    /// Her live connections.
+    /// The live connections of a machine.
     pub async fn sockets(&self, machine: &str) -> Result<Vec<Socket>> {
         Ok(self.seen(machine).await?.live.into_iter().collect())
     }
@@ -337,7 +337,7 @@ impl Cluster {
         self.look(machine, false).await
     }
 
-    /// The connections her programs are done with, and that her kernel still remembers.
+    /// The connections that the machine's programs have closed, and that its kernel still remembers.
     pub async fn closed(&self, machine: &str) -> Result<BTreeSet<Socket>> {
         Ok(self.look(machine, true).await?.closed)
     }
@@ -346,7 +346,7 @@ impl Cluster {
         let asked = sockets::clock();
         let answer: SocketsAnswer = self.ask(machine, "Sockets", SocketsRequest { closed }).await?;
         let took = (sockets::clock() - asked) as i64;
-        // One of before it was asked for says 0. She told the time at some moment while we waited.
+        // A guest service that is too old to have a clock answers 0. The clock was read at some moment while we waited.
         let clock = (answer.clock > 0)
             .then(|| Clock { behind: asked as i64 + took / 2 - answer.clock as i64, unsure: took / 2 });
         let socket = |it: newborn::proto::amoeba::Socket| Socket {
@@ -364,14 +364,14 @@ impl Cluster {
     }
 }
 
-/// An address that is one machine's and no other's, and the net it is on when that is not the family's.
+/// An address that belongs to one machine only, and the net it is on when that is not the family's.
 pub struct Alone {
     pub address: Ipv4Addr,
     pub net: Option<String>,
 }
 
-/// A guest service from before there was help for programs knows of no commands and of no word to leave. A machine that
-/// has it divides as she did then.
+/// Takes the default answer where a guest service is too old to know the call. Such a service has no commands and
+/// leaves no notes for programs, and its machine divides without them.
 fn unless_older<A: Default>(answer: Result<A>) -> Result<A> {
     let older = |error: &anyhow::Error| {
         matches!(error.downcast_ref(), Some(virtax::Error::Unavailable(virtax::error::Unavailable::NotInApi)))
@@ -379,7 +379,7 @@ fn unless_older<A: Default>(answer: Result<A>) -> Result<A> {
     answer.or_else(|error| if older(&error) { Ok(A::default()) } else { Err(error) })
 }
 
-/// The net of `machine` a family lives on: the one named, or her only one. Its name and address.
+/// The net of `machine` that a family uses: the one named, or the only one. Returns its name and address.
 pub fn net_of(machine: &Machine, named: Option<&str>) -> Result<(String, Ipv4Addr)> {
     let nets: Vec<&Net> = machine
         .shape

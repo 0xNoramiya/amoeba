@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-// The server that divides. Nothing in it knows about Amoeba.
-//   7000  every connection has a running hash of all it ever received, and is pushed numbered ticks
-//   7002  the same, but the server never speaks first: connections there can be silent for ever
-//   7001  prints its counts and closes
-// It also keeps one call out, to UPSTREAM:9000, with a numbered heartbeat, and calls again when it breaks.
-//   server [UPSTREAM [WORK [MIB [LIMIT]]]]   10.64.0.1 unless given, - for no call out; WORK is processor time for each
-//   request, in us; MIB is memory it fills and keeps, for a program that holds a lot. With LIMIT it works on that
-// memory:
-//   every 250 ms a turn that writes to each page four times. When one turn has taken more than LIMIT seconds, or as
-// many
-//   as the file /limit says, it ends itself, as game servers do. It says how long every turn of half a second or more
-// took
+// server [UPSTREAM [WORK [MIB [LIMIT]]]]: the server in the machine that is divided. It knows nothing about Amoeba.
+//   7000  each connection has a running hash of everything it received, and is sent numbered ticks
+//   7002  the same, but the server never sends first: connections there can be silent forever
+//   7001  prints the server's counts and closes
+// It also keeps one connection to UPSTREAM:9000, with a numbered heartbeat, and calls again when it breaks. UPSTREAM is
+// 10.64.0.1 unless given, and - for no such connection. WORK is processor time for each request, in us. MIB is memory
+// that it fills and keeps, for a program that holds a lot.
+// With LIMIT it works on that memory: every 250 ms it takes a turn that writes to each page four times. If the next
+// turn has not begun LIMIT seconds later, or as many as the file /limit says, the server ends itself, as game servers
+// do. It prints how long every turn of half a second or more took.
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <errno.h>
@@ -92,7 +90,7 @@ static void watch(int fd, void *p, int what)
 }
 static int U;
 static long work;
-// Processor time, not time: a machine that gets less of the processor must not do less work.
+// Processor time and not elapsed time: a machine that gets less of the processor must not do less work.
 static void toil(void)
 {
 	struct timespec a, b;

@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Divides a machine on real virtax by hand, with the C tools and vx, and says what became of every caller.
+"""Divides a machine on real virtax without the daemon, step by step with the C tools and vx, and reports what happened
+to every caller.
 
 . ~/virtax-one/env; bash rig/images.sh; python3 e2e/by-hand.py
---twice           then divide the daughter
---public          callers come through the ingress node, by the server's public address
---skip STEP       leave one step out: gate, address, arp or reap
---abort           the daughter dies before the gate opens
---capture         no division: capture the mother twice in a row while four callers talk without a pause
---restart-worker  restart virtax's worker after the division, with everyone connected
---bulk MB         also move one connection that then carries this much each way, checked by hash
+--twice           divides the daughter afterwards
+--public          the callers connect to the server's public address, through the ingress node
+--skip STEP       leaves one step out: gate, address, arp or reap
+--abort           stops the daughter before the gate opens
+--capture         no division: captures the mother twice in a row while the callers talk without a pause
+--restart-worker  restarts virtax's worker after the division, while all callers are connected
+--bulk MB         also moves one connection that then carries MB megabytes each way, checked by hash
 """
 
 import argparse, json, os, re, socket, subprocess, sys, time
@@ -66,7 +67,7 @@ def address(m):
 
 
 def tap(ip):
-    """The tap of an address, from virtax's own map: value network u64, at u64, place u32, kind u8."""
+    """The tap of an address, from virtax's own map. Its value is: network u64, at u64, place u32, kind u8."""
     out = json.loads(
         sh(
             'sudo',
@@ -111,7 +112,7 @@ class Hostd:
         return open(LOG).read()
 
     def order(self, lines):
-        """Gives orders and waits until the last has been carried out."""
+        """Sends commands to rig/hostd and waits until the last one has been carried out."""
         self.n += 1
         self.p.stdin.write('\n'.join(lines) + f'\nmark m{self.n}\n')
         self.p.stdin.flush()
@@ -224,7 +225,8 @@ def divide(mother, daughters_name):
 
 
 class Said:
-    """A command inside a machine that outlives the worker's restart, and all it says."""
+    """A command inside a machine, and its output so far. It runs detached, so it survives a restart of virtax's
+    worker."""
 
     n = 0
 

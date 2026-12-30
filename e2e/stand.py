@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""How long a program stands still when virtax takes a point of its machine. Nothing of Amoeba has a part in this. The program (rig/ticks.c)
-writes to every page of MIB of memory each 250 ms, and says how long each time took. After a point it takes long, once.
+"""Measures how long a program stalls when virtax takes a point of its machine. Amoeba is not involved. The program
+(rig/ticks.c) writes to every page of MIB MiB of memory every 250 ms, and prints how long each pass took. After a point
+one pass takes long.
   . ~/virtax-one/env; bash rig/images.sh; python3 e2e/stand.py MIB WHAT
-  disk SLOW...  one point, with the server's disk slowed to SLOW MB a second, 0 for as it is
-  copy ROUNDS   one point, two one after the other, and each of these with a copy started from the last that goes on with the same work, as in a division
+  disk SLOW...  one point for each SLOW, with the server's disk limited to SLOW MB a second, or not limited if SLOW is 0
+  copy ROUNDS   one point and two points in a row, each without and with a copy that is started from the last point and
+                goes on with the same work, as in a division
 """
 
 import statistics
@@ -15,7 +17,7 @@ LOG = '/tmp/ticks'
 
 
 class One(Lab):
-    """A machine with that program, and nobody who calls it."""
+    """A machine that runs this program, without any callers."""
 
     def __init__(self):
         self.name, self.label, self.bad = 'stand', ['--label', 'amoeba.family=stand'], 0
@@ -46,12 +48,13 @@ class One(Lab):
             time.sleep(0.5)
 
     def turns(self, m):
-        """When each of the last turns began, and how long it took, in seconds."""
+        """The start and the duration of each of the last passes, in seconds."""
         rows = [l.split() for l in inside(m, 'tail', '-n', '400', LOG, check=False).splitlines()]
         return [(float(r[0]), float(r[2]) / 1000) for r in rows if len(r) == 4 and r[0][:1].isdigit()]
 
     def slow(self, m, since):
-        """The turns of over a second since then, once they are over. A turn that still stands has said nothing yet."""
+        """The passes since then that took over a second, once they are complete. A pass still running has printed
+        nothing."""
         t = time.monotonic()
         while time.monotonic() - t < 180:
             it = self.turns(m)

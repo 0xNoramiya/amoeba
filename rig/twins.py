@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Copies a running machine that has a warm Node in it, and compares what the two draw afterwards."""
+"""Copies a running machine that has a warm Node in it, and compares the random numbers that the two draw afterwards."""
 
 import os, re, shutil, socket, subprocess, sys, time
 

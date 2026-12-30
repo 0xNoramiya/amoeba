@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# Formats every program here, or with --check only says what is not formatted. The versions are fixed: another one would
-# want other changes. uvx (of uv) and npx fetch the formatters the first time.
+# Formats all code in this repository, or with --check only reports what is not formatted. The versions are fixed,
+# because other versions format differently. uvx (part of uv) and npx download the formatters on first use.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 check=${1:-}

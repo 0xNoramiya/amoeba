@@ -1,25 +1,26 @@
 // SPDX-License-Identifier: Apache-2.0
-// Game rooms: one at each port, and as many more at any port as players ask for by name. One thread, 30 ticks a second
-// for all of them, and every player can bump into every other in the same room, so the more players there are the
-// longer a tick takes. It would divide without knowing anything of it, and then half its players hanging up at once is
-// a bad day like any other. All it does for it is not to call them gone: see isElsewhere.
+// A game server with several rooms: one at each port, and any number of further rooms that players ask for by name at
+// any port. One thread runs 30 ticks a second for all rooms. Every player can collide with every other in the same
+// room, so a tick takes longer the more players there are. The program needs no knowledge of divisions: to it, a
+// division looks as if half of its players had hung up at once. Its only concession is that it does not report the
+// players who moved as gone: see isElsewhere.
 //
 //   node arena.js [PORT [ROOMS [WATCHERS]]]     the first room is at PORT, the next at the port after it
 //
-// Whoever calls at port WATCHERS plays no part, and is told of the first room. For this one the program does help: a
-// room that is watched cannot be halved with its watchers, so in a daughter it stands still, and she watches the first
-// machine's herself, as one caller, and passes on what she hears. Its players must stay with the first machine (--pin).
+// Callers at port WATCHERS do not play. They get the state of the first room. Here the program does take part in a
+// division: a watched room cannot be halved together with its watchers. So a daughter stops this room, connects to the
+// first machine as a single watcher, and relays what it receives. The room's players must stay with the first machine
+// (--pin).
 //
-// Whoever asks for /room/NAME is let into the room of that name, and whoever asks for anything else into the port's
-// own.
-// /rooms says how many are in each room that has a name.
-// Speaks WebSocket. First a text: {"you": "ADDRESS:PORT", "ticks": 30}, the number it wants to make a second. Then,
-// each tick, 14 bytes: the tick's number and how many players are in this room (32 bits each, the highest byte first),
-// and where you are (x, y, heading, 16 bits each). And when somebody in this room is gone, before that a text:
-// {"gone": ["ADDRESS:PORT"]}, by what they are called in their own first text.
-// A player may steer by sending a heading, 2 bytes.
-// A watcher gets the same texts, and each tick its number and how many players there are (32 bits each), and where each
-// of them is (x and y, 16 bits each).
+// A request for /room/NAME enters the room of that name, any other request the port's own room.
+// /rooms returns the number of players in each named room.
+// The protocol is WebSocket. First comes a text, {"you": "ADDRESS:PORT", "ticks": 30}, with the intended ticks per
+// second. Then each tick sends 14 bytes: the tick's number and the number of players in this room (32 bits each, big
+// endian), and the player's own x, y and heading (16 bits each). If players have left this room, a text precedes it:
+// {"gone": ["ADDRESS:PORT"]}, with the names from their own first texts.
+// A player steers by sending a heading, 2 bytes.
+// A watcher gets the same texts. Each tick it gets the tick's number and the number of players (32 bits each), and the
+// position of each player (x and y, 16 bits each).
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -33,7 +34,8 @@ const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const MOST_UNSENT = 1 << 20;
 let tick = 0;
 
-// A machine that divides finds word of whom its other half has, before their connections end here. They play on there.
+// After a division each half finds a file that lists the callers of the other half, before their connections end here.
+// Those players continue there.
 const WORD = process.env.AMOEBA_MOVED ?? '/run/amoeba/moved';
 let elsewhere = new Set(),
   read;
@@ -44,12 +46,12 @@ function isElsewhere(name) {
     read = which;
     elsewhere = new Set(JSON.parse(readFileSync(WORD)).callers);
   }
-  // Only once: later somebody may call from the same address again.
+  // Each entry counts once: later another caller may have the same address and port.
   return elsewhere.delete(name);
 }
 
-// A daughter finds word of being one before anybody hears her, and of where the first machine is once she can call
-// there.
+// This file tells a machine that it is a daughter. It is there before any packet of the daughter reaches a caller. The
+// first machine's address is added as soon as the daughter can connect to it.
 const BORN = process.env.AMOEBA_BORN ?? '/run/amoeba/born';
 let born, source;
 function isDaughter() {
@@ -64,19 +66,19 @@ function isDaughter() {
   return Boolean(word);
 }
 
-// Until she is somebody else's daughter.
+// Reconnects until the machine is a daughter of another division (`born` has changed).
 function watch(first, which) {
   if (which !== born) return;
   source = new WebSocket(`ws://${first}:${watchersAt}/`);
   source.binaryType = 'arraybuffer';
-  // The first text is for her, and says who she is.
+  // The first text is for this connection only: it contains this machine's own name.
   source.onmessage = () => {
     source.onmessage = ({ data }) => pass(typeof data === 'string' ? 1 : 2, Buffer.from(data));
   };
   source.onclose = () => setTimeout(watch, 200, first, which);
 }
 
-// The same to every watcher, so it is put together once.
+// Every watcher gets the same bytes, so the frame is built once.
 function pass(opcode, payload) {
   const bytes = frame(opcode, payload);
   for (const watcher of [...watchers]) watcher.send(bytes);
@@ -117,17 +119,17 @@ class Player {
 
   send(bytes) {
     this.socket.write(bytes);
-    // Whoever does not listen for this long is not playing.
+    // A player that leaves this much unread is no longer playing.
     if (this.socket.writableLength > MOST_UNSENT) this.leave();
   }
 
-  // Frames may come in pieces, or several at once.
+  // A chunk may contain part of a frame, or several frames.
   hear(bytes) {
     this.unread = Buffer.concat([this.unread, bytes]);
     while (this.unread.length >= 6) {
       const [first, second] = this.unread;
       const length = second & 127;
-      // Nothing a player has to say is longer, and a browser always masks it.
+      // No message of a player is longer, and a browser always masks its frames.
       if (length > 125 || !(second & 128)) return this.leave();
       if (this.unread.length < 6 + length) return;
       const mask = this.unread.subarray(2, 6);
@@ -164,7 +166,7 @@ function move(players) {
 }
 
 function tell(players) {
-  // A thousand names fit in 16 bits of length. Should more go at once, the others are told of in the next tick.
+  // A thousand names fit into a frame with a 16-bit length. If more leave at once, the rest follow in the next tick.
   const gone = players.gone.splice(0, 1000),
     bad = gone.length ? Buffer.from(JSON.stringify({ gone })) : null;
   for (const player of [...players]) {
@@ -172,7 +174,7 @@ function tell(players) {
     const news = Buffer.allocUnsafe(14);
     news.writeUInt32BE(tick, 0);
     news.writeUInt32BE(players.length, 4);
-    // 65535.5 is a place in the arena, and does not fit in 16 bits.
+    // A coordinate can be 65535.5, which does not fit in 16 bits.
     news.writeUInt16BE(Math.floor(player.x), 8);
     news.writeUInt16BE(Math.floor(player.y), 10);
     news.writeUInt16BE(Math.floor(player.heading), 12);
@@ -199,12 +201,12 @@ function play() {
     move(room);
     tell(room);
   }
-  // Late is late: a tick that took too long is not made up for.
+  // A tick that took too long is not made up for.
   due = Math.max(due + 1000 / TICKS, performance.now());
   setTimeout(play, due - performance.now());
 }
 
-// Its players, and the names of those who left since the last tick.
+// A room: the array of its players, and in `gone` the names of those who left since the last tick.
 const empty = () => Object.assign([], { gone: [] });
 const named = new Map();
 function roomOf(path) {
@@ -221,7 +223,7 @@ function open(port, own = empty()) {
   });
   server.on('upgrade', (request, socket) => {
     const key = request.headers['sec-websocket-key'];
-    // Whoever has hung up since they asked has no address any more.
+    // If the caller has hung up since its request, the socket has no address any more.
     const { remoteAddress: address, remotePort } = socket;
     if (!key || !address) return socket.destroy();
     const accept = createHash('sha1')

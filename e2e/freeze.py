@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Watches the server beside a long test, and writes down what it looked like whenever it stood still.
+"""Watches the server during a long test, and records its state whenever it stalls.
   sudo python3 e2e/freeze.py DIRECTORY [--at PLACE] [--seconds N]      until N seconds are over, or its input ends
-Ten times a second it writes 4 KiB at PLACE (/var/tmp) and waits for the disk, reads 4 KiB from the disk itself, and
-sleeps. Once a second it asks virtax's control node something small. The daemon's journal says when a division was called
-off or its gate was shut for long. Whenever one of these takes too long, that is a freeze. Until it is over it notes four
-times a second: dirty pages, pages being written back, the disk's queue, the processors, and every task that waits
-without a way to interrupt it, with the kernel functions it waits in. Tasks inside virtax's kernel module are marked, and
-are looked for once a second also when nothing is slow.
-DIRECTORY gets log.txt, and for each freeze the journal of virtax, the daemon and the kernel, copied at once: it rotates.
-It only reads, except for its own files."""
+Ten times a second it writes 4 KiB at PLACE (/var/tmp) with fsync, reads 4 KiB from the disk past the page cache, and
+sleeps. Once a second it sends a small request to virtax's control node. From the daemon's journal it learns when a
+division was called off or its gate was shut for long. If any of these takes too long, that counts as a freeze. During a
+freeze it records four times a second: dirty pages, pages in writeback, the disk's queue, the processors, and every task
+in uninterruptible sleep with its kernel stack. Tasks inside virtax's kernel module are marked. It looks for those once
+a second even when nothing is slow.
+DIRECTORY gets log.txt, and for each freeze the journal of virtax, the daemon and the kernel. The journal is copied at
+once, because it rotates. The program changes nothing except its own files."""
 
 import argparse, collections, glob, mmap, os, queue, re, shutil, subprocess, sys, threading, time
 
 MODULE = 'virtax_host'
 SLOW, SLOW_VIRTAX, SLOW_GATE, LATE = 0.5, 2.0, 2000, 0.3
-BEFORE, CALM = 10, 3  # seconds shown from before a freeze, and without anything slow until it counts as over
+BEFORE, CALM = 10, 3  # seconds: logged from before a freeze; without anything slow until the freeze counts as over
 now, over = time.monotonic, threading.Event()
 
 
@@ -30,7 +30,8 @@ def clock(t=None):
 
 
 class Log:
-    """Lines on their way to the file. Whoever writes one never waits for the disk, which may be what stands still."""
+    """The log file, written by a thread of its own. So the caller never waits for the disk, which may be what is
+    stalled."""
 
     def __init__(self, directory):
         os.makedirs(directory, exist_ok=True)
@@ -54,7 +55,7 @@ class Log:
 
 
 class Probe(threading.Thread):
-    """Does something over and over that should be quick, and knows how long it is at it."""
+    """Repeats an operation that should be quick, and measures how long it takes, also while it is still running."""
 
     def __init__(self, name, slow, every, do):
         super().__init__(daemon=True)
@@ -105,7 +106,7 @@ class Disk:
 
 
 class Server:
-    """What the whole server does, from one look to the next."""
+    """The load of the whole server between two calls of `look`."""
 
     def __init__(self, disk):
         self.disk = disk
@@ -161,7 +162,8 @@ class Server:
 
 
 class Tasks:
-    """Every task in state D. One that has not been switched to since the last look has waited all the while."""
+    """All tasks in state D. A task whose context switch count has not changed since the last look has waited since
+    then."""
 
     def __init__(self):
         self.known = {}
@@ -183,7 +185,7 @@ class Tasks:
                 except OSError:
                     stack = ('its stack cannot be read',)
             except (OSError, ValueError):
-                continue  # it ended meanwhile
+                continue  # the task has ended meanwhile
             tid = int(os.path.basename(task))
             before = self.known.get(tid)
             since = before[1] if before and before[0] == switches else t
@@ -275,7 +277,7 @@ class Freeze:
 
 
 def about(place):
-    """What the numbers have to be read with."""
+    """The settings of the server that are needed to interpret the numbers."""
     value = lambda path: read(path).strip() if os.path.exists(path) else 'not there'
     mount = max(
         (
@@ -323,7 +325,8 @@ def about(place):
 
 
 def ask_virtax():
-    """Something small from the control node, with the key the daemon has."""
+    """Returns a function that sends a small request to virtax's control node with the daemon's key, or None if vx or
+    the daemon's settings are missing."""
     known = '/etc/amoeba/env'
     settings = dict(l.split('=', 1) for l in read(known).splitlines() if '=' in l) if os.path.exists(known) else {}
     environment = {**os.environ, **{k: v.strip('"\'') for k, v in settings.items()}}
@@ -345,7 +348,7 @@ def ask_virtax():
 
 
 def daemon_says(found):
-    """Divisions that took long, as the daemon tells its journal."""
+    """Adds to `found` each division that was called off or had its gate shut for long, from the daemon's journal."""
     log = subprocess.Popen(
         ['journalctl', '-u', 'amoeba', '-o', 'cat', '-n', '0', '-f'],
         stdout=subprocess.PIPE,

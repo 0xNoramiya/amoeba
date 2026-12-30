@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! What the daemon says to a machine: bare segments in a caller's name, straight into the tap.
+//! Builds and reads TCP packets, and sends bare segments in a caller's name straight into a machine's tap.
 
 use std::io;
 use std::net::Ipv4Addr;
@@ -7,11 +7,11 @@ use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 
 use crate::programs::{Flow, MARK_DAEMON};
 
-/// The gateway of every machine, as virtax writes it.
+/// The hardware address of every machine's gateway, as virtax sets it.
 const GATEWAY: [u8; 6] = [2, 0, 10, 64, 0, 1];
-/// 192.0.2.1, an address of documents only.
+/// 192.0.2.1, an address reserved for documentation.
 const NOBODY: [u8; 4] = [192, 0, 2, 1];
-/// Outside the window, so that it is taken for a mistake and answered with what the socket expects. A window may lie
+/// A sequence number outside the receive window, which a socket answers with the number it expects. A window may lie
 /// around any number, but none is as large as the step from one round to the next.
 fn nonsense(round: u32) -> [u8; 4] {
     0x1122_3344_u32.wrapping_add(round << 30).to_be_bytes()
@@ -26,7 +26,7 @@ pub struct Wire(OwnedFd);
 
 impl Wire {
     pub fn new() -> io::Result<Self> {
-        // SAFETY: a socket of our own and an option of four bytes.
+        // SAFETY: the socket is our own, and the option is four bytes long.
         unsafe {
             let socket = libc::socket(libc::AF_PACKET, libc::SOCK_RAW | libc::SOCK_CLOEXEC, 0);
             if socket < 0 {
@@ -41,25 +41,26 @@ impl Wire {
         }
     }
 
-    /// Resets a stray. It is believed only with the exact number the socket expects next, which is what any packet it
-    /// sends acknowledges.
+    /// Resets a stray. A socket accepts a reset only with the exact sequence number it expects next, and every packet
+    /// it sends acknowledges that number.
     pub fn reset(&self, tap: u32, hardware: [u8; 6], flow: &Flow, expected: [u8; 4]) -> io::Result<()> {
         self.say(tap, hardware, &segment(hardware, flow, expected, RST))
     }
 
-    /// Has a silent stray speak, so that it can be reset. One that stays silent is asked otherwise in the next round.
+    /// Makes a silent stray send a packet, so that it can be reset. If it stays silent, the next round uses another
+    /// number.
     pub fn provoke(&self, tap: u32, hardware: [u8; 6], flow: &Flow, round: u32) -> io::Result<()> {
         self.say(tap, hardware, &segment(hardware, flow, nonsense(round), ACK))
     }
 
-    /// Dials a machine as a caller nobody has.
+    /// Sends a SYN to a machine from an address no caller has.
     pub fn dial(&self, tap: u32, hardware: [u8; 6], at: Ipv4Addr, port: u16) -> io::Result<()> {
         let flow = Flow { at: at.octets(), caller: NOBODY, caller_port: [0, 1], port: port.to_be_bytes() };
         self.say(tap, hardware, &segment(hardware, &flow, [0; 4], SYN))
     }
 
-    /// Puts a frame into a tap, to the machine behind it. One that her queue has no room for is lost like any other on
-    /// its way: whoever waits for an answer says it again.
+    /// Sends a frame through a tap to the machine behind it. If the tap's queue is full the frame is lost, like any
+    /// other on its way, and the side that waits for an answer retransmits.
     pub fn say(&self, tap: u32, hardware: [u8; 6], segment: &[u8]) -> io::Result<()> {
         let mut to = libc::sockaddr_ll {
             sll_family: libc::AF_PACKET as u16,
@@ -71,7 +72,7 @@ impl Wire {
             sll_addr: [0; 8],
         };
         to.sll_addr[..6].copy_from_slice(&hardware);
-        // SAFETY: a socket of our own, a segment and an address as long as we say.
+        // SAFETY: the socket is our own, and the segment and the address are as long as we say.
         let sent = unsafe {
             let length = size_of_val(&to) as u32;
             let segment = (segment.as_ptr().cast(), segment.len());
@@ -84,12 +85,12 @@ impl Wire {
     }
 }
 
-/// An Ethernet frame with a TCP segment that carries nothing, from the caller to the machine.
+/// An Ethernet frame with an empty TCP segment, from the caller to the machine.
 fn segment(hardware: [u8; 6], flow: &Flow, sequence: [u8; 4], flags: u8) -> [u8; 54] {
     frame(GATEWAY, hardware, flow, sequence, [0; 4], flags)
 }
 
-/// The same between any two: from the flow's caller to whom they call.
+/// The same between any two hardware addresses, from `flow.caller` to `flow.at`.
 fn frame(from: [u8; 6], to: [u8; 6], flow: &Flow, sequence: [u8; 4], heard: [u8; 4], flags: u8) -> [u8; 54] {
     let mut frame = [0; 54];
     frame[..6].copy_from_slice(&to);
@@ -116,7 +117,7 @@ fn frame(from: [u8; 6], to: [u8; 6], flow: &Flow, sequence: [u8; 4], heard: [u8;
     frame
 }
 
-/// Where the headers of a frame end and what it carries begins: the IP header, the TCP header, the payload.
+/// Where in a frame the TCP header begins, where the payload begins, and where the payload ends.
 fn parts(frame: &[u8]) -> Option<(usize, usize, usize)> {
     let ip = frame.get(14..34)?;
     let tcp = 14 + usize::from(ip[0] & 15) * 4;
@@ -125,12 +126,12 @@ fn parts(frame: &[u8]) -> Option<(usize, usize, usize)> {
     (tcp >= 34 && payload >= tcp + 20 && payload <= end && end <= frame.len()).then_some((tcp, payload, end))
 }
 
-/// Which bytes of its connection a packet carries, and whether it opens, ends or resets it: two packets with the same
-/// place say the same.
+/// Which bytes of its connection a packet carries, and whether it opens, ends or resets it. Two packets with the same
+/// place carry the same data.
 pub type Place = ([u8; 4], usize, u8);
 
-/// Whether a packet arrived as it was sent, going by its sum. One that never left this server has only the part of it in
-/// its place that is about the addresses, and so has one that the kernel put together from several, after it looked.
+/// Whether a packet arrived undamaged, by its TCP checksum. A packet that never left this server has only the sum of
+/// the pseudo header in that field. So has one that the kernel merged from several after it had checked them.
 pub fn is_sound(packet: &[u8]) -> bool {
     let Some((tcp, _, end)) = parts(packet) else { return false };
     let addresses = sum(&packet[26..34], libc::IPPROTO_TCP as u32 + (end - tcp) as u32);
@@ -142,34 +143,35 @@ pub fn place(packet: &[u8]) -> Option<Place> {
     Some((packet[tcp + 4..tcp + 8].try_into().ok()?, end - payload, packet[tcp + 13] & (FIN | SYN | RST)))
 }
 
-/// The number of a packet's first byte, what it says, and whether that is the last its side has to say.
+/// The sequence number of a packet, its payload, and whether it is the last of its side (FIN).
 pub fn words(packet: &[u8]) -> Option<(u32, &[u8], bool)> {
     let (tcp, payload, end) = parts(packet)?;
     let sequence = u32::from_be_bytes(packet[tcp + 4..tcp + 8].try_into().ok()?);
     Some((sequence, &packet[payload..end], packet[tcp + 13] & FIN != 0))
 }
 
-/// Whether a packet opens the connection whose first byte has the number `begins`.
+/// Whether a packet is the SYN of the connection whose first byte has the number `begins`.
 pub fn opens(packet: &[u8], begins: u32) -> bool {
     dials(packet) && words(packet).is_some_and(|(sequence, ..)| sequence.wrapping_add(1) == begins)
 }
 
-/// What the machine with this hardware address would say to hang up on whoever said `packet`.
+/// The RST with which the machine at this hardware address would refuse the sender of `packet`.
 pub fn refusal(packet: &[u8], hardware: [u8; 6]) -> Option<[u8; 54]> {
     let (sequence, said, last) = words(packet)?;
     let heard = sequence.wrapping_add(said.len() as u32 + u32::from(last));
     answer(packet, hardware, heard, RST | ACK)
 }
 
-/// What she would say to have heard everything before the number `heard`, to whoever said `packet`.
+/// The ACK with which it would confirm everything before the number `heard` to the sender of `packet`.
 pub fn heard(packet: &[u8], hardware: [u8; 6], heard: u32) -> Option<Vec<u8>> {
     let (tcp, payload, _) = parts(packet)?;
     let mut frame = answer(packet, hardware, heard, ACK)?.to_vec();
-    // In units nobody but the caller and the member know. Room for a name in any of them, and for no more than a
-    // member has in the usual one, 128 bytes.
+    // The window, in units that only the caller and the member know. In any unit it has room for a name, and in the
+    // usual one, 128 bytes, it is no larger than a member's own.
     frame[48..50].copy_from_slice(&512_u16.to_be_bytes());
     if let Some(times) = times(&packet[tcp + 20..payload]) {
-        // Hers is the one the caller heard last: her clock must not run backwards. No operation, twice, fills the word.
+        // The time we send is the last one the caller received: the member's clock must not run backwards. Two NOPs
+        // fill the word.
         frame.extend([1, 1, 8, 10]);
         frame.extend(&times[4..]);
         frame.extend(&times[..4]);
@@ -180,12 +182,12 @@ pub fn heard(packet: &[u8], hardware: [u8; 6], heard: u32) -> Option<Vec<u8>> {
     cut(&frame, to, 1500).pop()
 }
 
-/// The clocks in the options of a TCP header: the sender's, and the one they heard last.
+/// The TCP timestamps in the options of a header: the sender's clock, and the last one it received.
 fn times(options: &[u8]) -> Option<[u8; 8]> {
     options[times_at(options)?..].first_chunk().copied()
 }
 
-/// Where they are, if all eight bytes of them are there.
+/// Where they are in the options, if all eight bytes are there.
 fn times_at(options: &[u8]) -> Option<usize> {
     let mut at = 0;
     loop {
@@ -198,7 +200,7 @@ fn times_at(options: &[u8]) -> Option<usize> {
     }
 }
 
-/// The same packet of a caller who was told a time so much later, in milliseconds.
+/// The same packet as if the caller had received a time so many milliseconds `later`.
 pub fn told_later(mut packet: Vec<u8>, later: u32) -> Vec<u8> {
     let times = |(tcp, payload, _): (usize, usize, usize)| Some(tcp + 20 + times_at(&packet[tcp + 20..payload])? + 4);
     if let Some(at) = parts(&packet).and_then(times) {
@@ -208,7 +210,7 @@ pub fn told_later(mut packet: Vec<u8>, later: u32) -> Vec<u8> {
     packet
 }
 
-/// A packet that says `words` in place of its own, and hangs up behind them if they are the `last`.
+/// The same packet with `words` as its payload, and with a FIN if they are the `last`.
 pub fn saying(packet: &[u8], words: &[u8], last: bool) -> Option<Vec<u8>> {
     let (tcp, payload, _) = parts(packet)?;
     let mut packet = [&packet[..payload], words].concat();
@@ -231,13 +233,13 @@ fn answer(packet: &[u8], hardware: [u8; 6], heard: u32, flags: u8) -> Option<[u8
     Some(frame(hardware, to, &there, expected, heard.to_be_bytes(), flags))
 }
 
-/// Whether a packet breaks a connection off.
+/// Whether a packet is a RST of any kind.
 pub fn resets(packet: &[u8]) -> bool {
     parts(packet).is_some_and(|(tcp, ..)| packet[tcp + 13] & RST != 0)
 }
 
-/// Whether a kernel says with it that it knows of no such connection. One that had it and breaks it off acknowledges
-/// something too.
+/// Whether a packet is the RST of a kernel that knows no such connection. A kernel that had the connection and ends it
+/// also sets the ACK flag.
 pub fn refuses(packet: &[u8]) -> bool {
     parts(packet).is_some_and(|(tcp, ..)| packet[tcp + 13] & (RST | ACK) == RST)
 }
@@ -247,8 +249,8 @@ pub fn dials(packet: &[u8]) -> bool {
     parts(packet).is_some_and(|(tcp, ..)| packet[tcp + 13] & (SYN | ACK) == SYN)
 }
 
-/// A packet as frames of at most `mtu` bytes behind the Ethernet header, to `hardware`. All sums are made anew: a packet
-/// that never left this server comes without one.
+/// Splits a packet into frames to `hardware`, of at most `mtu` bytes after the Ethernet header. All checksums are
+/// computed anew: a packet that never left this server comes without one.
 pub fn cut(packet: &[u8], hardware: [u8; 6], mtu: usize) -> Vec<Vec<u8>> {
     let Some((tcp, payload, end)) = parts(packet) else { return Vec::new() };
     let (head, bytes) = (&packet[..payload], &packet[payload..end]);
@@ -277,9 +279,9 @@ pub fn cut(packet: &[u8], hardware: [u8; 6], mtu: usize) -> Vec<Vec<u8>> {
     (0..pieces).map(piece).collect()
 }
 
-/// The ones' complement sum of 16-bit words, from `start`.
+/// The ones' complement sum of 16-bit words, added to `start`.
 fn sum(bytes: &[u8], start: u32) -> u16 {
-    // A last byte without a neighbour counts as if a zero followed.
+    // An odd last byte counts as if a zero followed.
     let mut sum =
         bytes.chunks(2).fold(start, |sum, two| sum + (u32::from(two[0]) << 8) + two.get(1).map_or(0, |b| (*b).into()));
     while sum > 0xffff {
@@ -306,7 +308,7 @@ pub mod tests {
         frame
     }
 
-    /// The same packet of a caller who tells the time, and the last one they were told.
+    /// The same packet with TCP timestamps: the caller's clock, and the last one it received.
     pub fn timed(packet: &[u8], theirs: u32, heard: u32) -> Vec<u8> {
         let mut timed = packet.to_vec();
         timed.splice(54..54, [&[1, 1, 8, 10][..], &theirs.to_be_bytes(), &heard.to_be_bytes()].concat());
@@ -319,7 +321,7 @@ pub mod tests {
         let bytes: Vec<u8> = (0..4001_u32).map(|at| at as u8).collect();
         let mut whole = packet(u32::MAX - 100, 77, &bytes);
         whole[47] |= FIN;
-        // What a short frame is filled up with is none of it.
+        // The padding of a short frame is not part of the packet.
         let filled = [whole.clone(), vec![9; 5]].concat();
         let frames = cut(&filled, [2, 0, 10, 64, 0, 9], 1500);
         assert_eq!(frames.iter().map(|frame| frame.len() - 54).collect::<Vec<_>>(), [1460, 1460, 1081]);

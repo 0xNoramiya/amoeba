@@ -120,6 +120,12 @@ def shell(at, path):
         if not isinstance(it, dict):
             return it
         kept = {k: v for k, v in it.items() if k not in ('Comments', 'Last')}
+        words = [part for one in kept.get('Args') or [] for part in one.get('Parts', [])]
+        said = [part.get('Value') for part in words]
+        if 'python3' in said and '-c' in said[:-1]:  # a Python program in quotes
+            program = words[said.index('-c') + 1]
+            if program['Type'] == 'SglQuoted':
+                program['Value'] = ast.dump(ast.parse(program['Value']))
         if kept.get('Hdoc'):  # `<<-` takes the tabs away
             for part in kept['Hdoc']['Parts']:
                 part['Value'] = re.sub(r'^\t+', '', part.get('Value', ''), flags=re.M)
@@ -138,7 +144,8 @@ TOKEN = re.compile(
 def rust(at, path):
     found = [it for it in TOKEN.finditer(open(f'{at}/{path}').read()) if it['none'] is None]
     # A comma before a closing bracket is the formatter's.
-    said = [it[0] for it in found if it['doc'] is None]
+    # A string that goes on in the next line after a \\ is one string.
+    said = [re.sub(r'\\\n\s*', '', it[0]) for it in found if it['doc'] is None]
     return [it for n, it in enumerate(said) if not (it == ',' and said[n + 1 : n + 2] in (['}'], [')'], [']']))]
 
 

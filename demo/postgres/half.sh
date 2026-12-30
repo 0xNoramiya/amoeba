@@ -1,21 +1,21 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
-# A Postgres that can be divided. The first machine keeps all writes. A daughter has everything the first one had at the
-# cut, takes no writes of anybody's, and follows her from there.
-#   half.sh start     the machine's program: Postgres, and in front of it one PgBouncer for writers, four for readers
-#   half.sh before    before a division: a slot that keeps what the daughter will want, and no writer amid anything
-#   half.sh captured  as soon as she is copied: the writers go on. In the daughter they stay paused
-#   half.sh after     when it is over: the writers go on if they do not yet, and her place is kept or dropped
-#   half.sh settled   in the daughter: find the cut, and follow from it
-#   half.sh gone      in the first machine when a daughter is gone: nothing is kept for her any more
-# The last five are told by the guest service which division it is. From the environment, at the first start:
-# WRITER_PASSWORD, READER_PASSWORD, and POOL, how many connections to Postgres each PgBouncer has at most (4).
+# A Postgres that can be divided. The first machine keeps all writers. A daughter has everything the first machine had
+# at the cut, accepts no writes, and replicates from the first machine from there on.
+#   half.sh start     the machine's program: Postgres, and in front of it one PgBouncer for writers and four for readers
+#   half.sh before    before a division: creates a slot that keeps the log for the daughter, and pauses the writers
+#   half.sh captured  right after the capture: resumes the writers. In the daughter they stay paused
+#   half.sh after     after the division: resumes the writers if they are still paused, and keeps or drops the slot
+#   half.sh settled   in the daughter: finds the cut, and replicates from there
+#   half.sh gone      in the first machine when a daughter is gone: drops its slot
+# The guest service tells the last five which division it is (AMOEBA_DIVISION). Read from the environment at the first
+# start: WRITER_PASSWORD, READER_PASSWORD, and POOL, the most connections each PgBouncer opens to Postgres (4).
 set -eu
 WRITERS=6432 READERS='6433 6434 6435 6436'
 home=/amoeba run=/run/half
 export PGDATA=/var/lib/postgresql/data PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin
 say() { echo "half: $*"; }
-# As the owner of it all, by the socket. A daughter refuses writes by default, and this script's own are none of those.
+# Runs SQL as the superuser, by the Unix socket. A daughter refuses writes by default. This script's own are exempt.
 ours() { PGOPTIONS='-c default_transaction_read_only=off' su-exec postgres psql -XqAt -v ON_ERROR_STOP=1 -d app "$@"; }
 first() {
 	PGCONNECT_TIMEOUT=3 PGPASSWORD=$(cat $home/follower) \
@@ -36,8 +36,8 @@ setup() {
 		wal_receiver_timeout = 10s
 		wal_retrieve_retry_interval = 1s
 	C
-	# From outside only a daughter comes to Postgres itself. Everybody else goes through PgBouncer. Not "samenet":
-	# virtax gives a machine an address and no net.
+	# From outside only a daughter connects to Postgres directly. All others go through PgBouncer. "samenet" would
+	# not work, because virtax gives a machine an address without a subnet.
 	printf 'local all all trust\nhost app follower all scram-sha-256\n' >"$PGDATA/pg_hba.conf"
 	head -c 24 /dev/urandom | base64 >$home/follower
 	chmod 600 $home/follower
@@ -71,14 +71,14 @@ setup() {
 		revoke all on function amoeba.log from public; grant execute on function amoeba.log to follower;
 	Q
 	if [ -e $home/schema.sql ]; then ours -c 'set role writer' -f $home/schema.sql; fi
-	# From here on a table that is updated or deleted from needs a primary key.
+	# From here on a table needs a primary key for updates and deletes.
 	ours -c 'create publication half for all tables'
 	su-exec postgres pg_ctl -w -s stop
 }
 
-# Readers are readers whatever name they come by.
-# The three timeouts are off: PgBouncer measures them by the wall clock, and hangs up on whoever began to wait at a time
-# that is still to come. virtax sets the clock when a machine goes on after a pause, and that can be a little back.
+# Starts a PgBouncer at port $1. With $2 `user=reader` every client is a reader, whatever user name it gives.
+# The three timeouts are off. PgBouncer measures them by the wall clock, and disconnects a client whose wait began at a
+# time that is now in the future. virtax sets the clock when a machine resumes after a pause, sometimes slightly back.
 bouncer() {
 	cat >$run/$1.ini <<-C
 		[databases]
@@ -110,8 +110,8 @@ start() {
 	chown postgres $home/log
 	for port in $READERS; do bouncer "$port" 'user=reader'; done
 	bouncer $WRITERS ''
-	# Not in this shell's place: Postgres starts anew when any child of its own is killed, and a PgBouncer would be
-	# one.
+	# Postgres does not replace this shell (no exec): the PgBouncers would then be its children, and Postgres
+	# restarts when any of its children is killed.
 	su-exec postgres postgres >>$home/log 2>&1 &
 	main=$! code=0
 	trap 'kill -INT $main' INT TERM
@@ -123,13 +123,13 @@ start() {
 }
 
 slot() { echo "half_$1"; }
-# Twice in a division that goes well, and also when the command before it failed: they may not be paused at all.
+# Runs twice in a successful division, and also after `before` has failed. So the writers may not be paused at all.
 resume() { [ -e $home/no-pause ] || said=$(pool $WRITERS RESUME 2>&1) || case $said in *'not paused'*) ;; *)
 	say "the writers do not go on: $said"
 	return 1
 	;;
 esac }
-# What a command says goes to log.half, since the daemon only says how it ended.
+# The output of each command goes to log.half, because the daemon reports only how the command ended.
 case $1 in before | captured | after | settled | gone)
 	exec >>$home/log.half 2>&1
 	echo "$(date -u +%T) $1 ${AMOEBA_DIVISION-} ${AMOEBA_OUTCOME-}"
@@ -148,16 +148,19 @@ before)
 		say 'this one follows another, and only the first machine can be divided'
 		exit 1
 	}
-	# Of a division nobody could say the end of. Whoever came of one that went well is written down. Not of this one:
-	# a family that was let go of and adopted again counts from one. Slots by any other name are somebody else's.
+	# Drops slots of divisions whose end was never reported. A successful division has its daughter recorded in
+	# `has`. An old record for this division's number is removed first, because a family that was retired and
+	# adopted again counts from one. Slots with other names are not Amoeba's.
 	rm -f "$home/has/$(slot "$AMOEBA_DIVISION")"
-	for left in $(ours -c "select slot_name from pg_replication_slots where not active and slot_name like 'half\\_%'"); do
+	for left in $(
+		ours -c "select slot_name from pg_replication_slots where not active and slot_name like 'half\\_%'"
+	); do
 		[ -e "$home/has/$left" ] || drop "$left"
 	done
-	# Waits until every transaction that runs now has ended.
+	# Creating the slot waits until every transaction that is running now has ended.
 	ours -c "select pg_create_logical_replication_slot('$(slot "$AMOEBA_DIVISION")', 'pgoutput')" >/dev/null
-	# Waits for theirs once more, and holds back what they say from then on. So it comes last: they wait for the cut
-	# only.
+	# PAUSE waits for the writers' current transactions, and holds back later ones. It comes last, so that the
+	# writers wait only for the cut.
 	[ -e $home/no-pause ] || pool $WRITERS PAUSE
 	;;
 captured) resume ;;
@@ -180,7 +183,7 @@ gone)
 settled)
 	mine=$(slot "$AMOEBA_DIVISION")
 	work=$(mktemp -d)
-	# Nobody calls the writers' port here. What waits in its queue is the first machine's to do.
+	# No caller connects to the writers' port in a daughter. The first machine executes what waits in this queue.
 	kill -9 "$(cat $run/$WRITERS.pid)" || true
 	ours -c 'alter system set default_transaction_read_only = on' -c 'select pg_reload_conf()' \
 		-c "select pg_terminate_backend(pid) from pg_stat_activity where usename in ('writer', 'follower')" \
@@ -189,7 +192,7 @@ settled)
 		say 'the first machine has no second net, so nobody can follow her'
 		exit 1
 	}
-	# Each half writes something of its own, so that they do part before either ends.
+	# Each half writes a message of its own, so that the two logs differ before either ends.
 	since=$(ours -c "select restart_lsn from pg_replication_slots where slot_name = '$mine'")
 	[ -n "$since" ] || {
 		say "there is no slot $mine to follow from"
@@ -208,7 +211,7 @@ settled)
 	}
 	cut=$(ours -c "select min(start_lsn) from pg_get_wal_records_info('$since', pg_current_wal_flush_lsn())
 		where end_lsn > '$since'::pg_lsn + ($digit - 1) / 2")
-	# Her copies of the first machine's slots would keep her own log for nobody.
+	# The daughter's copies of the first machine's slots would keep its own log for no one.
 	until [ "$(ours -c 'select count(*) from pg_replication_slots')" = 0 ]; do
 		for name in $(ours -c 'select slot_name from pg_replication_slots'); do
 			drop "$name" 2>/dev/null || sleep 0.1

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Rooms that remember a number, in memory and on the disk. What becomes of it when a daughter retires.
-. ~/virtax-one/env; bash deploy/install.sh; python3 e2e/state.py WHAT
-lost    her rooms are at the first machine again, as they were at the division: when the watch retires her, and when the
-        owner does. This is a limit, and the test shows it
-kept    in a family adopted with --stateful the watch retires nobody, and the owner only with --lose-state"""
+"""Tests what happens to the state of rooms when a daughter is retired. Each room keeps a number in memory and on the
+disk.
+  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/state.py WHAT
+  lost    the daughter's rooms are at the first machine again, as they were at the division, both when the watch retires
+          the daughter and when the operator does. This is a limit, and the test shows it
+  kept    in a family adopted with --stateful the watch retires no daughter, and the operator only with --lose-state"""
 
 import sys, time
 from lab import *
@@ -56,7 +57,8 @@ class Rooms(Lab):
         return json.loads(inside(self.outside, 'node', '/keeps.mjs', 'ask', self.address, '8080', str(ROOMS)))
 
     def divided(self):
-        """Callers in every room divide, and go on counting for 3 s. Then all leave. Returns the daughter, what they were told last, and the rooms that are hers."""
+        """Divides while there is a caller in every room. The callers go on counting for 3 s, then all leave. Returns
+        the daughter, the last number that each room's caller received, and the rooms that the daughter has."""
         inside(self.outside, 'rm', '-f', '/stop')
         stay = subprocess.Popen(
             [
@@ -95,7 +97,7 @@ class Rooms(Lab):
         return {r: last[r] - now[r][0] for r in last if now[r] != [last[r]] * 2}
 
     def watched(self, seconds):
-        """The watch finds nothing to do for so long. Whether a daughter is gone then."""
+        """Runs the watch over the idle family for up to `seconds`. Returns whether the daughter was retired."""
         amoeba('watch', self.mother, '--above', '99%', '--below', '90%', '--for', '1s')
         t = time.monotonic()
         while (one := len(self.members()) == 1) is False and time.monotonic() - t < seconds:

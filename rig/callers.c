@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-// callers TALKING QUIET SECONDS [ADDRESS [PORT [LIFE [AWAY]]]]: opens connections and checks every byte the server says
-// on them. PORT is that of the talking ones, 7000 unless given; the quiet ones call two above it.
-// The quiet ones say nothing at all until the end, then ask once. longest_silence is taken while the others talk.
-// With LIFE each hangs up in good order after about that many seconds, and dials again; a quiet one asks once before.
-// With AWAY it stays away for that many seconds, or up to one more, and then dials from the same port.
-// ASK in the environment is how many may ask before it looks for answers, 4 unless given. With a server that is far
-// away
-// 4 are too few: then each waits for its turn and not for her.
-// SIGUSR1 ends the talking early. SIGUSR2 has two times told of each talking connection, by its port: its longest
+// callers TALKING QUIET SECONDS [ADDRESS [PORT [LIFE [AWAY]]]]: opens connections to rig/server.c and checks every byte
+// the server sends on them.
+// TALKING connections go to PORT, 7000 unless given, and QUIET ones to the port two above it. The quiet ones send
+// nothing at all until the end, then ask once. longest_silence is measured while the others talk.
+// With LIFE each connection is closed in good order after about that many seconds, and opened again. A quiet one asks
+// once before that.
+// With AWAY it stays closed for that many seconds, or up to one more, and is then opened from the same port.
+// ASK in the environment is how many connections may ask before answers are read, 4 unless given. With a server that is
+// far away 4 are too few: then each connection waits for its turn and not for the server.
+// SIGUSR1 ends the talking early. SIGUSR2 prints two times for each talking connection, by its port: its longest
 // silence, and the longest it waited for an answer.
 #define _GNU_SOURCE
 #include <arpa/inet.h>
@@ -104,7 +105,7 @@ static void dial(struct conn *c)
 				 .sin_addr = server };
 	c->fd = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK, 0);
 	setsockopt(c->fd, IPPROTO_TCP, TCP_NODELAY, &one, 4);
-	if (away && c->near) { // the same port again, as a router that has few to give would
+	if (away && c->near) { // the same port again, as a NAT router with few ports would use
 		struct sockaddr_in me = { .sin_family = AF_INET, .sin_port = htons(c->near) };
 		setsockopt(c->fd, SOL_SOCKET, SO_REUSEADDR, &one, 4);
 		if (bind(c->fd, (void *)&me, sizeof me)) {
@@ -207,8 +208,8 @@ static void hear(struct conn *c, double t, int measure)
 		c->push = m->n;
 	}
 }
-// Whoever has something to repeat hears from anybody that the server is gone. Whoever has not, because the question was
-// acknowledged and the reply never came, waits until they say something new.
+// A connection that has bytes to repeat learns that the server is gone from any machine that answers. One that has
+// none, because the question was acknowledged and the reply never came, waits until it sends something new.
 static void hangs(struct conn *c)
 {
 	int left = -1;
@@ -244,7 +245,7 @@ int main(int count, char **v)
 	struct conn *cs = calloc(all, sizeof *cs);
 	setvbuf(stdout, 0, _IOLBF, 0);
 	e = epoll_create1(0);
-	// A few at a time, or the server's queue of new callers runs over.
+	// A few at a time, or the server's queue of new connections overflows.
 	double t0 = now();
 	for (int i = 0; i < all; i++) {
 		cs[i].id = i;
@@ -274,7 +275,7 @@ int main(int count, char **v)
 		}
 		double t = now();
 		int talk = t - t0 < secs;
-		if (tell) { // one that is still silent counts up to now
+		if (tell) { // a silence that is not over yet counts up to now
 			tell = 0;
 			printf("silences");
 			for (int i = 0; i < N; i++) {

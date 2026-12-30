@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
-"""What the tests against the virtax on this server share. All a test makes carries the label amoeba.family=NAME, so tests
-with different names can run side by side, and each cleans up after itself."""
+"""Shared code of the tests that run against the virtax installation on this server. Everything a test creates carries
+the label amoeba.family=NAME. So tests with different names can run side by side, and each removes what it created."""
 
 import contextlib, itertools, json, os, re, select, socket, subprocess, sys, threading, time, signal
 
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 T0 = time.monotonic()
 PUBLIC = os.environ['VIRTAX_API'].partition(':')[0]
-# Docker's own images where Docker publishes them a second time. Docker Hub gives 100 an hour to whoever has no account,
-# and a run of all tests asks for more: then virtax waits.
+# Docker's official images from their mirror in Amazon's public registry. Docker Hub allows 100 pulls an hour without an
+# account, and a run of all tests needs more: virtax would then wait.
 BUSYBOX, NODE = 'public.ecr.aws/docker/library/busybox:1.37', 'public.ecr.aws/docker/library/node:24-alpine'
 
 
@@ -28,7 +28,7 @@ def vx(*w, **k):
 
 
 def amoeba(*w, check=True):
-    """An order to the daemon. The answer, or the reason as text when it failed and `check` is off."""
+    """Sends a command to the daemon. Returns the answer, or the reason as text if it failed and `check` is off."""
     r = subprocess.run(['sudo', 'amoeba', '--json', *w], capture_output=True, text=True)
     if r.returncode and check:
         sys.exit(f'amoeba {" ".join(w)}: {r.stderr}')
@@ -53,12 +53,13 @@ def write(m, *files):
 
 
 def used_once(m, mib=256):
-    """Has a machine that has node use so much memory and give it back, before something of ours in it takes the time. On our servers the kernel
-    of a machine needs 50 to 90 µs for a page that it uses for the first time, so a program that grows stands still, and what it waits for looks late."""
+    """Allocates and frees `mib` MiB with node in a machine, before a program of the test measures time in it. On the
+    test servers a guest kernel needs 50 to 90 µs for a page it uses for the first time. So a program whose memory grows
+    is stalled, and what it waits for appears late."""
     inside(m, 'node', '-e', f'Buffer.alloc({mib} << 20, 1)')
 
 
-# A test that is told to stop still removes its machines.
+# With SIGTERM turned into an exception, a test that is stopped still removes its machines.
 signal.signal(signal.SIGTERM, lambda *_: sys.exit('told to stop'))
 
 
@@ -71,7 +72,7 @@ def disturbed(how, tap, much):
 
 
 def tap_at(address):
-    """The tap of the machine at this address, from virtax's own map."""
+    """The interface index of the tap of the machine at this address, from virtax's own map."""
     it = json.loads(
         sh(
             'sudo',
@@ -89,12 +90,12 @@ def tap_at(address):
 
 
 def slowed(tap, ms):
-    """Every packet to the machine behind this tap arrives so much later, for as long as she lives."""
+    """Delays every packet to the machine behind this tap by `ms`, until the machine is removed."""
     return disturbed('late', tap, ms)
 
 
 def lossy(tap, percent):
-    """So many of the packets to and from this machine are lost, whoever sent them, for as long as she lives."""
+    """Drops this share of all packets to and from the machine behind this tap, until the machine is removed."""
     return disturbed('lossy', tap, percent)
 
 
@@ -120,7 +121,8 @@ def order(m):
 
 
 def follow_journal():
-    """What the daemon says from here on. The place in its journal is taken first, so nothing is missed however long it takes to begin."""
+    """Follows the daemon's log from now on. The position in the journal is read first, so no line is missed however
+    long journalctl takes to start."""
     said = ['sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat']
     place = re.search(r'^-- cursor: (\S+)', sh(*said, '-n', '1', '--show-cursor'), re.M)
     return subprocess.Popen(
@@ -129,12 +131,13 @@ def follow_journal():
 
 
 def at_the_gate(m, step='gate'):
-    """Orders a division, and returns as soon as its gate is shut, or another step is done. One that is refused before that never gets there: then the test ends, and says why."""
+    """Orders a division and returns as soon as its gate is shut, or as soon as the given step is done. If the division
+    ends before that step, the test exits with the reason."""
     log = follow_journal()
     it = order(m)
     read, over = b'', None
     while not re.search(rf'^ *({step}:|divided|called off)'.encode(), read, re.M):
-        # What the daemon has said may reach the journal after its answer has reached us.
+        # The daemon's log lines may reach the journal after its answer has reached this test.
         if over and time.monotonic() > over + 5:
             sys.exit(f'the division of {m} is over, and it never came to "{step}": {it.communicate()[0].strip()}')
         if over is None and it.poll() is not None:
@@ -148,7 +151,8 @@ def at_the_gate(m, step='gate'):
 
 
 def until_made(it, made):
-    """Waits until the division that was ordered has made a daughter. One that is called off before that ends the test, and says why."""
+    """Waits until the ordered division has created a daughter. If it is called off before that, the test exits with the
+    reason."""
     while True:
         over = it.poll() is not None
         if new := made():
@@ -159,7 +163,8 @@ def until_made(it, made):
 
 @contextlib.contextmanager
 def slow_disk(much):
-    """The disk virtax's pool is on writes `much` MB a second at most, for virtax's storage server and for our daemon, as long as this lasts. None for no limit."""
+    """Within this context the disk of virtax's pool writes at most `much` MB a second for virtax's storage server and
+    for Amoeba's daemon. None means no limit."""
 
     def limit(to):
         for unit in 'virtax-storage', 'amoeba':
@@ -177,7 +182,8 @@ def slow_disk(much):
 
 
 def silence(m, silent):
-    """Has a machine's guest service answer nobody, or go on. For that it has to be the one of e2e/unreachable.sh."""
+    """Stops a machine's guest service, so that it answers no request, or lets it continue. This needs the guest service
+    of e2e/unreachable.sh."""
     inside(m, *(['touch', '/silence'] if silent else ['rm', '/silence']))
     t = time.monotonic()
     while (inside(m, 'ls', '/silenced', check=False) == '/silenced') != silent:
@@ -187,7 +193,8 @@ def silence(m, silent):
 
 
 class Said:
-    """A command inside a machine that outlives a restart of virtax's worker, and all it says."""
+    """A command inside a machine, and its output so far. It runs detached, so it survives a restart of virtax's
+    worker."""
 
     n = itertools.count(1)
 
@@ -212,9 +219,11 @@ class Said:
 
 
 class Lab:
-    """A mother with rig/server in her, and a machine with callers and what the mother calls herself. `holds` is how many
-    MiB of memory the server fills, `limit` how many seconds it may take to go through it, `given` what else vx is told when it makes the mother, `two_nets`
-    whether she has a second one."""
+    """A mother that runs rig/server, and a second machine for the callers and for rig/upstream, the server the mother
+    itself connects to.
+    `work`: processor time for each request, in µs. `holds`: MiB of memory the server fills. `limit`: seconds the server
+    may take to go through that memory. `given`: further arguments for vx when it creates the mother. `two_nets`:
+    whether the mother has a second network."""
 
     def __init__(self, name, memory=None, work=0, holds=0, limit=0, given=(), two_nets=False):
         self.name, self.label, self.bad = name, ['--label', f'amoeba.family={name}'], 0
@@ -285,7 +294,7 @@ class Lab:
         return dict(zip([m['machine'] for m in f['family']['members']], f['connections']))
 
     def entries(self):
-        """How many connections of the family the programs know an owner of."""
+        """The number of the family's connections that have an entry in the BPF map OWNERS."""
         here = [int(x) for x in self.address.split('.')]
         return sum(
             [int(x, 16) for x in e['key'][:4]] == here
@@ -305,7 +314,7 @@ class Lab:
         }
 
     def left_over(self):
-        """What carries the family's label and belongs to no member."""
+        """The machines, points, disks and networks that carry the family's label and belong to no member."""
         label = ['--label', f'amoeba.family={self.mother}', '--json']
         members = set(self.members())
         machines = [m['id'] for m in json.loads(vx('machine', 'list', *label))['machines'] if m['id'] not in members]
@@ -338,21 +347,21 @@ class Lab:
         say(f'{"pass" if ok else "FAIL"}: {what}' + (f': {seen}' if seen != '' else ''))
 
     def nothing_lost(self, what, callers, wait=90):
-        """Waits for the callers' end and checks that nobody was lost, hung or told something wrong."""
+        """Waits until the callers end, and checks that none was lost, hung, got a wrong byte or went unanswered."""
         final = callers.until('FINAL', wait)
         self.is_(what, re.search(r'lost=0 hung=0 wrong=0 quiet_unanswered=0', final), final)
 
     def public(self, port, to=7000):
-        """Callers from outside reach a port of the mother at this port of the server."""
+        """Makes a port of the mother reachable from outside, at this port of the server."""
         vx('port', 'allocate', 'ports', 'tcp', '--port', str(port), '--to', f'{self.mother}:eth0:{to}', *self.label)
 
     def clean(self):
         for port in json.loads(vx('port', 'list', *self.label, '--json'))['ports']:
             vx('port', 'release', port['id'], check=False)
         ours = lambda kind, label: [x['id'] for x in json.loads(vx(kind, 'list', *label, '--json'))[kind + 's']]
-        # The first machine may be gone before her daughters.
+        # The first machine may have been removed before its daughters.
         mothers = {*ours('machine', self.label), *([self.mother] if hasattr(self, 'mother') else [])}
-        for m in mothers:  # her daughters carry her id
+        for m in mothers:  # the label of its daughters contains its id
             label = ['--label', f'amoeba.family={m}']
             for d in ours('machine', label):
                 self.gone(d)
@@ -375,7 +384,8 @@ class Lab:
 
 
 class Swarm:
-    """Players from a machine, who say once a second how they fare. `said` is all of it, `last` the newest, `longest` the longest silence so far."""
+    """Simulated players in the callers' machine. The swarm prints a report once a second: `said` holds all reports,
+    `last` the newest one, and `longest` the longest silence so far."""
 
     n = itertools.count(1)
 
@@ -413,7 +423,7 @@ class Swarm:
             stdout=subprocess.PIPE,
             text=True,
         )
-        # What they say goes to the dish too.
+        # The reports also go to the page demo/dish, by way of the daemon.
         self.dish = (
             subprocess.Popen(
                 ['sudo', 'amoeba', 'heard', '-'], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True
@@ -453,12 +463,16 @@ class Swarm:
 
 
 class Arena(Lab):
-    """The arena in a mother with one processor, and a machine for swarms. With several rooms there is one at each port from 7000 on.
-    `by_name`: all of them are at port 7000, where players ask for them by name, and rig/asks is at 8080 in the same machine.
-    `watched`: whoever calls at port 7100 watches the first room, and the machine has a second net for her daughters to call her.
-    Half of the server's processors are the watchers' then: with 4 of 16 it was they who could not follow, and not the arena.
-    `one_world`: demo/arena/one-world.js, whose halves call the first machine at port 7300 of the second net. The swarm has as many processors.
-    `late`: she goes on when the division is over, and not as soon as she is copied."""
+    """The arena (demo/arena) in a mother with one processor, and a second machine for swarms. With several rooms, each
+    has a port of its own, from 7000 on.
+    `by_name`: all rooms are at port 7000, where players ask for one by name, and rig/asks listens at port 8080 of the
+    mother.
+    `watched`: callers at port 7100 watch the first room, and the mother has a second network on which its daughters
+    connect to it. The swarm's machine then gets half of the server's processors: with 4 of 16 the watchers could not
+    keep up, while the arena could.
+    `one_world`: runs demo/arena/one-world.js, whose halves connect to the first machine at port 7300 of the second
+    network. The swarm's machine gets half of the processors here too.
+    `late`: the mother's world resumes when the division is over, not as soon as the mother is captured."""
 
     def __init__(self, name, rooms=1, by_name=False, watched=False, one_world=False, late=False):
         self.name, self.rooms, self.by_name, self.label, self.bad = (
@@ -475,8 +489,8 @@ class Arena(Lab):
         disks = [self.made('disk', 'from-image', image) for image in (NODE, NODE if by_name else BUSYBOX)]
         for disk in disks:
             vx('disk', 'wait', disk)
-        # The world stands still from before the gate shuts until she is copied, and the program says so. Her copy finds
-        # it still standing.
+        # The world is paused from before the gate shuts until the mother is captured, and the program confirms the
+        # pause with /run/stands. So the daughter starts with a paused world.
         go_on = {'command': ['/bin/rm', '-f', '/run/still']}
         still = {
             **({} if late else {'after_capture': go_on}),
@@ -490,7 +504,7 @@ class Arena(Lab):
             },
             'after_division': go_on,
         }
-        # COMMANDS is for trying what the owner's commands cost a program that needs none.
+        # COMMANDS is for measuring what the operator's commands cost with a program that needs none.
         asks = still if one_world else json.loads(os.environ.get('COMMANDS', '{}'))
         program = f'/arena.js 7000 {1 if by_name else rooms} {7100 if watched else ""}'
         if one_world:
@@ -547,7 +561,7 @@ class Arena(Lab):
         )
 
     def where(self):
-        """The members who have players of each room, by the machines' own word and nothing of ours."""
+        """The members that have players of each room, as the machines themselves report it, not Amoeba."""
         rooms = {}
         for member in self.members():
             if self.by_name:

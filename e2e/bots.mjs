@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-// Players of Minecraft who are programs, for e2e/minecraft.py. They come with mineflayer (MIT), which is not in this
-// repository.
-//   node bots.mjs ADDRESS VERSION MANY WORLD:PORT...     so many in each world, who dial WORLD.example, whatever
-// ADDRESS is One in each world stands still and builds, the others walk around it. Every second the next of them says
-// the next number. Everybody in the same world has to hear all of them within TOLD ms, once, in the same order and from
-// no other world. The order is not always that of the numbers: what several say while nobody is heard gets there by
-// connections of their own. Prints a line of JSON every second. On 127.0.0.1:8080, /build has each builder put a block
-// somewhere new, waits until all in that world see it, and says who does. A server builds into nobody: when it refuses
-// and somebody stands there, the builder takes the next place, and says so. /again has all of them come once more, and
-// /end ends them.
+// Minecraft bots for e2e/minecraft.py. They use mineflayer (MIT), which is not in this repository.
+//   node bots.mjs ADDRESS VERSION MANY WORLD:PORT...     MANY bots in each world, that ask for the host WORLD.example,
+//                                                        whatever ADDRESS is
+// One bot in each world stands still and builds, the others walk around it. Every second the next bot sends the next
+// number as a chat message. Every bot in the same world has to receive all numbers within TOLD ms, once, in the same
+// order, and none from another world. The order is not always that of the numbers: messages that several bots send
+// while the gate is shut arrive on separate connections. The program prints a line of JSON every second.
+// On 127.0.0.1:8080, /build makes each builder place a block at a new position, waits until all bots in that world see
+// it, and returns how many do. A server places no block where a player stands: if it refuses and someone is there, the
+// builder takes the next position and reports that. /again makes all bots reconnect, and /end ends the program.
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 const require = createRequire(process.env.BOTS ?? '/bots/'),
@@ -43,7 +43,7 @@ class World {
       it.silence = Math.max(it.silence, at - it.last);
       it.last = at;
     });
-    // Once a second by the world's clock the server says how old the world is.
+    // The server sends the age of the world once a second, by the world's clock.
     bot._client.on('update_time', () =>
       setImmediate(() => {
         it.told = [Date.now(), Number(bot.time.bigAge)];
@@ -68,7 +68,7 @@ class World {
     };
     for (const end of ['kicked', 'error', 'end']) bot.on(end, gone);
   }
-  /** All of them hang up and come once more. */
+  /** All bots disconnect and connect again. */
   async again() {
     const before = this.bots.splice(0);
     this.counting = false;
@@ -83,7 +83,8 @@ class World {
     }
     while (!this.bots.every((it) => it.there) && !this.ended.length) await new Promise((done) => setTimeout(done, 100));
   }
-  /** Who has not heard what was said TOLD ms ago or earlier, and who heard it in another order than the first of them. */
+  /** The bots that miss a number sent more than TOLD ms ago, and those that got the numbers in another order than the
+   * first bot. */
   get apart() {
     const known = this.said.findLastIndex((at) => now() - at > TOLD) + 1,
       said = this.bots.filter((it) => it.there).map(({ bot, heard, since }) => [bot.username, since, heard]);
@@ -98,7 +99,7 @@ class World {
           : [];
     });
   }
-  /** Ticks a second, as told to the players over the last ten. */
+  /** Ticks a second over the last ten seconds, from the ages of the world that the bots received: their median. */
   get rate() {
     const all = this.bots
       .filter((it) => it.there && it.ages.length > 1)
@@ -152,7 +153,7 @@ for (const place of places) {
   const [name, port] = place.split(':');
   worlds.push(new World(name, Number(port)));
 }
-// Not all at once: a server lets in a few a second.
+// One after the other, because a server admits only a few players a second.
 for (let nth = 0; nth < Number(many); nth++)
   for (const world of worlds) {
     world.enter(nth);
@@ -168,7 +169,7 @@ setInterval(() => {
       second % Math.max(1, world.bots.filter((it) => it.there).length)
     ];
     if (world.counting && speaker) speaker.bot.chat(`${world.name} counts ${world.said.push(now())}`);
-    // Whoever comes while others count would miss the first ones.
+    // Counting starts only when all bots are there: one that arrives later would miss the first numbers.
     if (!world.counting && world.bots.length === Number(many) && world.bots.every((it) => it.there)) {
       world.counting = true;
       for (const it of world.bots) it.since = world.said.length;

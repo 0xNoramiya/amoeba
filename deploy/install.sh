@@ -1,13 +1,14 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
 # Builds amoeba and runs it as a service on this worker. VIRTAX_API and VIRTAX_API_KEY must be set. With AMOEBA_DISH set
-# to ADDRESS:PORT it serves the dish there, to everybody who can reach that address.
-#   Undo: sudo systemctl disable --now amoeba; sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba
-# /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
+# to ADDRESS:PORT it also serves the dish there, a page that shows the families to anyone who can reach that address.
+#   To undo it: sudo systemctl disable --now amoeba
+#               sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba \
+#                 /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${VIRTAX_API:?}" "${VIRTAX_API_KEY:?}"
-# Not from the host module, which stays the one of an older release when a new one brings none.
+# Not taken from the host module: when a new release brings no module, the one of an older release stays.
 version=$(head -n 1 /var/lib/virtax/installed-server-version-worker 2>/dev/null || echo unknown)
 [ "$version" = 0.1.24 ] || {
 	echo "The worker's virtax here is $version. This Amoeba is tested with 0.1.24 only." \

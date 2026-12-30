@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-//! How long virtax would take to write a machine's memory down, asked before it does. After a point each page of hers is
-//! slow to touch once more, and with a slow disk that adds up until a program that watches itself gives up. So there is no
-//! division when the disk is too slow for her: [`Daemon::divide`](crate::daemon::Daemon).
+//! How long virtax would take to write a machine's memory, estimated before it does. After a point each page of the
+//! machine is slow to touch once more. With a slow disk that adds up until a program with a watchdog gives up. So a
+//! machine is not divided when the disk is too slow for it: [`Daemon::divide`](crate::daemon::Daemon).
 //!
-//! What a point has to write is what the machine has touched since the last one. virtax's host module says how much that
-//! is. How fast the disk is nobody knows before something is written, so we write a little to it.
+//! A point has to write what the machine has touched since the last one. virtax's host module says how much that is.
+//! The speed of the disk is not known before something is written, so we write a little to it.
 
 use std::collections::BTreeSet;
 use std::fs::{self, File, OpenOptions};
@@ -16,17 +16,17 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
 
-/// virtax's host module, for whoever may look at everything it has. We only read.
+/// virtax's host module, for programs that may look at everything it has. We only read.
 const MODULE: &str = "/dev/virtax-control";
-/// Where virtax's storage server has the places of its pools.
+/// The configuration of virtax's storage server, with the files of its pools.
 const POOLS: &str = "/etc/virtax/storage.toml";
 /// The processes of that server.
 const SERVER: &str = "/sys/fs/cgroup/system.slice/virtax-storage.service/cgroup.procs";
 const PAGE: u64 = 4096;
 
-/// We write as much as this at once, and wait until it is on the disk.
+/// How much we write at once, before we wait until it is on the disk.
 const PIECE: usize = 16 << 20;
-/// And go on until it is so much, or has taken so long.
+/// We stop after this many bytes, or after this long.
 const ENOUGH: usize = 64 << 20;
 const LONG_ENOUGH: Duration = Duration::from_millis(500);
 
@@ -35,18 +35,18 @@ const LONG_ENOUGH: Duration = Duration::from_millis(500);
 #[derive(Clone, Copy)]
 struct Listed {
     region: [u8; 64],
-    /// The layer that takes what the machine writes. The next point freezes it, and it is written down then.
+    /// The layer that takes what the machine writes. The next point freezes it, and virtax writes it to the disk then.
     own: [u8; 64],
     memory: [u8; 64],
     size: u64,
-    /// How many pages of the own layer are in memory, and how many are put away.
+    /// How many pages of the own layer are in memory, and how many virtax has put away.
     held: u64,
     away: u64,
     taken: u32,
     mapped: u32,
 }
 
-/// What we ask with: `Regions` there.
+/// The argument of the request, as `Regions` in the same file.
 #[repr(C)]
 struct Regions {
     entries: u64,
@@ -60,15 +60,15 @@ struct Regions {
 const REGIONS: libc::c_ulong =
     (3 << 30) | ((size_of::<Regions>() as libc::c_ulong) << 16) | ((b'x' as libc::c_ulong) << 8) | 16;
 
-/// What of a machine's memory no point has yet.
+/// The part of a machine's memory that is in no point yet.
 pub struct Unwritten {
-    /// How many bytes virtax would write if a point were taken of her now.
+    /// How many bytes virtax would write if it took a point of the machine now.
     pub bytes: u64,
-    /// The layers that take what she writes. She has others as soon as virtax has frozen her memory for a point.
+    /// The layers that take what the machine writes. virtax replaces them when it freezes the memory for a point.
     pub layers: BTreeSet<Vec<u8>>,
 }
 
-/// What virtax's module says of a machine's memory at this moment.
+/// What virtax's module reports about a machine's memory at this moment.
 pub fn unwritten(machine: &str) -> Result<Unwritten> {
     let module = OpenOptions::new().read(true).write(true).open(MODULE).context(MODULE)?;
     let nothing =
@@ -95,7 +95,7 @@ pub fn unwritten(machine: &str) -> Result<Unwritten> {
     hers(machine, &all).with_context(|| format!("virtax's module has no memory of {machine}"))
 }
 
-/// The own layers of a machine and what is in them, if she has any. A layer is named after her: `MACHINE.NUMBER`.
+/// The own layers of a machine and what is in them, if it has any. A layer has its machine's name: `MACHINE.NUMBER`.
 fn hers(machine: &str, all: &[Listed]) -> Option<Unwritten> {
     let of_her = |it: &&Listed| it.own.strip_prefix(machine.as_bytes()).is_some_and(|rest| rest[0] == b'.');
     let hers: Vec<_> = all.iter().filter(of_her).collect();
@@ -105,7 +105,7 @@ fn hers(machine: &str, all: &[Listed]) -> Option<Unwritten> {
     })
 }
 
-/// How many bytes virtax's storage server has written since it started, for whomever.
+/// How many bytes virtax's storage server has written since it started, for all machines.
 pub fn written() -> Option<u64> {
     let of = |process: &str| -> Option<u64> {
         let all = fs::read_to_string(format!("/proc/{process}/io")).ok()?;
@@ -115,8 +115,8 @@ pub fn written() -> Option<u64> {
     processes.lines().map(of).sum()
 }
 
-/// How many bytes a second the disk under virtax's pools takes right now, found out with as little as serves for `much`.
-/// With several disks, the slowest.
+/// How many bytes a second the disk under virtax's pools takes right now, measured by writing no more than `much` calls
+/// for. With several disks, the slowest.
 pub fn speed(much: u64) -> Result<f64> {
     let written = fs::read_to_string(POOLS).context(POOLS)?;
     let mut disks: Vec<(u64, PathBuf)> = Vec::new();
@@ -148,12 +148,12 @@ fn files(written: &str) -> Vec<PathBuf> {
     found
 }
 
-/// Writes to a file there that has no name, so nothing of it is left whatever happens.
+/// The speed of the disk at `place`. The file written to has no name, so nothing of it is left whatever happens.
 fn speed_at(place: &Path, much: u64) -> Result<f64> {
     let failed = || format!("writing in {}", place.display());
     let mut file: File =
         OpenOptions::new().write(true).custom_flags(libc::O_TMPFILE).mode(0o600).open(place).with_context(failed)?;
-    // Not all the same, for a disk that leaves out what is.
+    // Bytes that differ, because a disk may leave out equal ones.
     let piece: Vec<u8> = (0..PIECE as u64).map(|at| (at.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 56) as u8).collect();
     let (start, mut written) = (Instant::now(), 0);
     while written < ENOUGH.min(much.max(1) as usize) && start.elapsed() < LONG_ENOUGH {
@@ -189,7 +189,8 @@ mod tests {
 
     #[test]
     fn a_pool_is_found_by_its_file() {
-        let written = "node = \"worker-0\"\nfile = \"/no\"\n\n[pools.local]\nfile = \"/var/lib/virtax/pool.img\"\nsize = 6\n[other]\nfile = \"/no\"\n";
+        let written = "node = \"worker-0\"\nfile = \"/no\"\n\n[pools.local]\n\
+                       file = \"/var/lib/virtax/pool.img\"\nsize = 6\n[other]\nfile = \"/no\"\n";
         assert_eq!(files(written), [PathBuf::from("/var/lib/virtax/pool.img")]);
     }
 

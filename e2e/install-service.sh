@@ -1,7 +1,8 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# On the machine virtax was installed from: puts the image e2e/image.sh printed into cluster.toml, and has virtax's
-# installer bring it to the worker. Every machine must be stopped, or the installer changes nothing.
+# Run this on the computer from which virtax was installed. It writes the image name that e2e/image.sh printed into
+# cluster.toml, and lets virtax's installer bring the image to the worker. All machines must be stopped, or the
+# installer changes nothing.
 #   install-service.sh DIRECTORY-OF-CLUSTER.TOML IMAGE
 set -euo pipefail
 cd "$1"

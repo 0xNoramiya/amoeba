@@ -23,14 +23,14 @@ const copy = (it) => {
 };
 const id = (nth) => idOf('10.64.0.9', 20000 + nth);
 
-// Every time a tile is painted in a world, whether that shows or not.
+// Counts every paint in a world, whether it changes the tile or not.
 const { paint } = World.prototype;
 World.prototype.paint = function (tile, colour) {
   this.paints = (this.paints ?? 0) + 1;
   paint.call(this, tile, colour);
 };
 
-/** The machines of a family, and calls between them that can break. A tick is 33 ms. */
+/** The machines of a family, with connections between them that can break. A tick is 33 ms. */
 class Family {
   now = 0;
   gone = [];
@@ -79,7 +79,7 @@ class Family {
     }
   }
 
-  /** A copy of a machine, who has these callers. Her mother learns of it `late` ticks after the point. */
+  /** Returns a copy of `mother` that has these callers. The mother learns of the division `late` ticks later. */
   divide(mother, callers, late = 0) {
     const daughter = copy(mother),
       first = mother === this.half && copy(this.first);
@@ -176,7 +176,7 @@ test('two who paint one tile at the same moment in different halves: everybody s
   }
 });
 
-/** Everybody paints tiles of their own, so that each paint shows. */
+/** Checks that every paint was done exactly once. All players paint tiles of their own, so that each paint shows. */
 const painted = (all, each, players = 40) => {
   const { tiles, paints, open } = all.half.world;
   const wrong = Array.from({ length: players * each }, (_, tile) => tile).filter(
@@ -207,8 +207,8 @@ test('a daughter hears what happened since her birth, and nothing that both halv
     const mother = halves()[division % halves().length],
       theirs = [...mother.mine.keys()].filter((_, at) => at % 2),
       nths = theirs.map((it) => (it % 65536) - 20000);
-    // Copied with words of callers in her kernel, which both halves read. The mother has put them in a tick before she
-    // knows whose they are.
+    // The machine is copied with unread messages of callers in its kernel, and both halves read them. The mother puts
+    // them in a tick before it knows which half their callers belong to.
     const daughter = copy(mother);
     for (const nth of [...mother.mine.keys()].map((it) => (it % 65536) - 20000)) {
       paints(mother, nth);
@@ -224,7 +224,7 @@ test('a daughter hears what happened since her birth, and nothing that both halv
     }
     mother.handOver(theirs);
     daughter.handOver([...daughter.mine.keys()].filter((it) => !theirs.includes(it)));
-    // She plays alone for a while.
+    // The daughter plays on by itself for a while.
     for (let gap = 0; gap < 5; gap++) {
       round([...halves(), daughter]);
       move(daughter.mine, daughter.world);
@@ -303,7 +303,7 @@ test('a copy of the first machine who made ticks by herself goes back to the las
       hers = new First(half),
       theirs = [1, 3, 5].map(id);
     Object.assign(hers, copy({ ...all.first, half: null }), { half });
-    // Both have read these words, and both have put them in a tick of the same number.
+    // Both read the same messages, and both put them in a tick with the same number.
     round(all.half, half);
     for (let tick = 0; tick < alone; tick++) {
       hers.compose(all.now);
@@ -354,7 +354,7 @@ test('while a call between two halves is broken they play on, and afterwards not
     round();
     all.tick();
     round();
-    // What was on the way is lost: her word to the first machine, or a tick to her.
+    // What was in transit is lost: the daughter's part for the first machine, or a tick for the daughter.
     if (breaks % 2) {
       move(her.mine, her.world);
       her.part();
@@ -403,7 +403,7 @@ test('when a daughter is gone her players are too, and the others do what was as
     [all.half.world.tiles[tile], all.half.world.open.size, all.half.world.many, all.gone.sort()],
     [colourOf(id(7)), 0, 37, [1, 2, 3].map((nth) => nameOf(id(nth)))],
   );
-  // It was only the call. She comes back as a new half, and her players with her.
+  // Only the connection was broken. The daughter comes back as a new half, together with its players.
   her.paint(id(1), 5);
   all.joins(her);
   all.tick(3);
@@ -418,7 +418,7 @@ test("what a half orders is carried out once, if her words come late and even if
   all.tick();
   all.joins(all.divide(all.half, [1, 2, 3].map(id)));
   all.tick(2);
-  // Hers of two, and not of three.
+  // The daughter owns this tile while there are two halves, but not when there are three.
   const [her] = all.halves,
     tile = 3;
   all.half.paint(id(8), 5);
@@ -464,7 +464,7 @@ test('a player who leaves is announced once, wherever and whenever they do', () 
     all.gone.splice(0).sort(),
     [1, 2, 9].map((nth) => nameOf(id(nth))),
   );
-  // Her word of it is lost with the call, and so is that she divided.
+  // The message about this is lost with the connection, and so is the one that the daughter has divided.
   her.leave(id(3));
   her.handOver([id(4)]);
   her.part();
@@ -476,7 +476,7 @@ test('a player who leaves is announced once, wherever and whenever they do', () 
   assert.deepEqual([all.gone.splice(0), all.first.strays.size], [[nameOf(id(3))], 1]);
   all.tick(40);
   assert.deepEqual(all.gone.splice(0), [nameOf(id(4))]);
-  // A daughter who never comes: her players are nobody's, and gone in the end.
+  // A daughter that never joins: its players belong to no half, and are announced as gone in the end.
   all.divide(all.half, [5, 6].map(id));
   all.tick(10);
   assert.deepEqual([all.gone.length, all.half.world.many], [0, 5]);

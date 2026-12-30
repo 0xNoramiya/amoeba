@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-"""What no formatter looks at: lines longer than 120 columns, dead links, and words of ours that the documents don't allow.
+"""Finds what no formatter reports: lines longer than 120 columns in code, and dead links in the documents.
 
-    python3 tools/lint.py            what is in this repository
-    python3 tools/lint.py --web      also whether every address outside answers
+    python3 tools/lint.py            checks the files of this repository
+    python3 tools/lint.py --web      also checks that every external address answers
 
-A link has to lead to a file or a directory that git knows, and what follows # to a heading or an anchor in it.
+A link has to lead to a file or directory that git lists, and the part after # to a heading or an anchor in that file.
 """
 
 import re
@@ -15,10 +15,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 WIDEST = 120
-# Programs and raw outputs of earlier days stay as they were when they were run.
+# Programs and raw outputs of past experiments are kept as they were at the time, so they are not checked.
 OLD = re.compile(r'docs/evidence/m\d+/')
 CODE = ('.rs', '.py', '.c', '.h', '.sh', '.proto', 'Makefile')
-# A markdown link or picture, an address in angle brackets, and the two attributes HTML has for it.
+# A markdown link or image, an address in angle brackets, and the HTML attributes that contain an address.
 LINK = re.compile(r'\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)|<(https?://[^>\s]+)>|(?:href|src|srcset)="([^"]+)"')
 
 files = subprocess.run(
@@ -30,7 +30,7 @@ wrong, outside = [], {}
 
 
 def anchors(path, seen={}):
-    """The names GitHub gives the headings of a document, and those it was given by hand."""
+    """The anchors of a document: those GitHub derives from its headings, and those written as id or name."""
     if path not in seen:
         text = re.sub(r'^```.*?^```', '', Path(path).read_text(), flags=re.S | re.M)
         names, given = re.findall(r'^#+ +(.+?)\s*#*$', text, re.M), re.findall(r'(?:id|name)="([^"]+)"', text)

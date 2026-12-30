@@ -1,28 +1,33 @@
 // SPDX-License-Identifier: Apache-2.0
-// Plays the server on your own computer, to work on the page: no virtax, no Amoeba, no cost. The game is the real one
-// (cell.mjs), and so is the page. Only the division is played: the program is stopped for a moment, as at the gate, and
-// then told that it is another machine now. So never take a number from here, and never show it to a visitor.
+// Takes the place of the server on your own computer, to work on the page: no virtax, no Amoeba, no cost. The game
+// (cell.mjs) and the page are the real ones. Only the division is imitated: the program is stopped for a moment, as by
+// the gate, and then told that it is in another machine now. So never use a number from here, and never show it to a
+// visitor.
 //
-//   node site/local.mjs [PORT]      the page is at http://127.0.0.1:8080, or at PORT, and what follows at the next one
-//   curl 127.0.0.1:8081/WHAT        stay: at the next cut you are not among those who move. refuse: it is refused, for
-// a
-//                                   slow disk. slow: it takes 9 s. long: its silence is 2 s. lost: it cuts somebody
-// off.
-//                                   eight: all eight machines are taken. close: the day is over. again: from the
-// beginning
-//     and what else may happen      friend: somebody else comes, plays, and cuts too. next: another machine is cut
-// first, for 6 s
-//                                   idle: from the beginning, and who does nothing is asked after 5 s. full, many: no
-// place
-//                                   for anybody else, or for your address. last: no newcomers in your machine. held:
-// yours
-//                                   is closed, as if you held most of them. soon: it closes in four minutes. money: it
-// is
-//                                   used up. quiet: nothing comes through for 12 s. gone: the first machine dies.
-//                                   deaf: and the server does not answer either, for 10 s. never: no machine is ever
-// made.
-//                                   far: you are far away, so messages come in bunches
-//     room, alone, other            like refuse, for another reason
+//   node site/local.mjs [PORT]      the page is at http://127.0.0.1:8080, or at PORT. The commands go to the next port
+//   curl 127.0.0.1:8081/WHAT        WHAT is one of these:
+//     stay                          at the next cut you are not among those who move
+//     refuse                        the next cut is refused because of a slow disk
+//     room, alone, other            the same, for another reason
+//     slow                          the next cut takes 9 s
+//     long                          the silence of the next cut is 2 s
+//     lost                          the next cut reports that one visitor was cut off
+//     eight                         all eight machines are taken
+//     close                         today's hours are over
+//     again                         starts from the beginning
+//     friend                        another visitor comes, plays, and cuts too
+//     next                          another machine is cut first, for 6 s
+//     idle                          starts from the beginning, and asks visitors who do nothing after 5 s
+//     full, many                    there is no place for anybody else, or none for your address
+//     last                          your machine gets no more newcomers
+//     held                          your machine is closed, as if you held most of the machines
+//     soon                          the site closes in four minutes
+//     money                         the site closes because the money is used up
+//     quiet                         no data gets through for 12 s
+//     gone                          the first machine dies
+//     deaf                          the same, and the server does not answer either for 10 s
+//     never                         no machine is ever ready
+//     far                           you are far away, so messages arrive in bunches
 import { spawn } from 'node:child_process';
 import { copyFileSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer as http, request } from 'node:http';
@@ -61,7 +66,7 @@ const now = (more) =>
     JSON.stringify({ phase, steps: [], closed: null, sums, slept: true, opens: null, ...more }),
   );
 
-/** The page as it is on the disk now, so that a reload shows a change. */
+/** Serves the page as it is on the disk now, so that a reload shows a change. */
 const front = http(async (call, answer) => {
   if (Date.now() < deaf) return call.socket.destroy();
   if (call.method === 'POST' && phase === 'empty') begin();
@@ -78,7 +83,7 @@ const front = http(async (call, answer) => {
       .writeHead(200, { 'Content-Type': 'application/json', Connection: 'close' })
       .end((await import('node:fs')).readFileSync(`${at}/now.json`));
 }).listen(0, '127.0.0.1');
-// Like boxd's proxy: your browser's connection ends here, and another one goes on to the machine.
+// Like boxd's proxy: the browser's connection ends here, and a second one goes to the machine.
 tcp((one) =>
   one.once('data', (first) => {
     one.pause();
@@ -86,7 +91,8 @@ tcp((one) =>
       other.write(first);
       one.pipe(other);
     });
-    // Far away, small messages wait for the one before to be confirmed. So they come in bunches, one round trip apart.
+    // Over a long distance, small messages wait until earlier ones are acknowledged. So they arrive in bunches, one
+    // round trip apart.
     const bunch = [],
       far = setInterval(() => {
         for (const some of bunch.splice(0)) one.write(some);
@@ -155,7 +161,8 @@ function join(person = false) {
     ),
   );
   it.to.on('data', (bytes) => {
-    // One look at the world: 2 is a binary frame, and it begins four bytes later when it is longer than 125.
+    // An update of the world is a binary frame (0x82). Its content begins at byte 2, or at byte 4 if it is longer than
+    // 125 bytes.
     if (Date.now() < it.since || bytes[0] !== 0x82 || bytes.length < 40) return;
     const news = bytes.subarray(bytes[1] < 126 ? 2 : 4),
       crumbs = news.readUInt16LE(22),
@@ -270,14 +277,14 @@ async function cut(by) {
   cuts.push(one);
   busy = null;
   await ask();
-  // As Amoeba does it: a moment later the addresses of the mother and of the first machine are in it too.
+  // Like Amoeba: a moment later the file also contains the addresses of the mother and of the first machine.
   if (!how.stay) {
     const word = { generation, mother: '127.0.0.1', first: '127.0.0.1' };
     setTimeout(() => {
       if (mine === turn) writeFileSync(`${at}/born`, JSON.stringify(word));
     }, 700);
   }
-  // What comes later is for this turn only: after `again` there are other machines with the same letters.
+  // These timers are valid for this turn only: after `again` there are other machines with the same letters.
   for (let i = go.length; i--;)
     setTimeout(() => {
       if (mine === turn) join();
@@ -288,7 +295,7 @@ async function cut(by) {
   }, 25_000);
 }
 
-/** Everything ends at once, and what comes next is how the server is then. */
+/** Ends everything at once. `then` is the server's phase afterwards. */
 function reset(then) {
   open = false;
   cell?.kill('SIGKILL');

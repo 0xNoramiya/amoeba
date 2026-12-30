@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-// Several processes with much memory, as four game servers in one machine are: each fills MIB of it, and goes on
-// writing to a part of it, as a garbage collector does. Each also draws a number with getrandom() every millisecond,
-// and says to whoever calls at port 7001, 7002 and so on which it has drawn: a line for each round, with the time and
-// the number. Not linked statically, on purpose. From glibc 2.41 on the C library then draws in the process itself, out
-// of memory that the kernel would wipe in a fork, and may drop at any time (MAP_DROPPABLE).
-//   much PROCESSES MIB
+// much PROCESSES MIB: runs several processes that hold much memory, like four game servers in one machine. Each fills
+// MIB of it, and continues to write to a part of it, as a garbage collector does. Each also draws a number with
+// getrandom() every millisecond. Whoever calls at port 7001, 7002 and so on gets what that process has drawn: a line
+// for each round, with the time and the number. The program is not linked statically, on purpose. From glibc 2.41 on
+// the C library then draws in the process itself, out of memory that the kernel would wipe in a fork, and may drop at
+// any time (MAP_DROPPABLE).
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <pthread.h>
@@ -18,8 +18,8 @@
 #include <time.h>
 #include <unistd.h>
 
-// About 40 seconds of them. The moment of the copy has to be among them when the test asks, however long the division
-// took.
+// About 40 seconds of numbers. The moment of the copy has to be among them when the test asks, however long the
+// division took.
 #define KEPT 32768
 #define YOUNG (96L << 20)
 static char *memory;

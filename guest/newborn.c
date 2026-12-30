@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-// What a daughter machine does before anyone may talk to her. In the product this runs inside the
-// guest service, on virtax's after-start-from-point hook, once init has given her an address of her own.
+// What a daughter does before any packet may reach it. In the product this runs in the guest service, on virtax's
+// after-start-from-point hook, once init has given the daughter an address of its own.
 //
-//   newborn hold A.B.C.D      hold the family's address, and for now any other a copied socket has
-//   newborn release A.B.C.D   once the strays are reset: let go of all of those but the family's
+//   newborn hold A.B.C.D      hold the family address, and for now every other address a copied socket has
+//   newborn release A.B.C.D   once the strays are reset: give up all of these except the family address
 //   newborn fresh             make every process draw randomness of its own again
-//   newborn sockets           print every established or half-closed IPv4 connection, mapped ones too
+//   newborn sockets           print every established or half-closed IPv4 connection, also those listed in tcp6
 #define _GNU_SOURCE
 #include <ctype.h>
 #include <dirent.h>
@@ -63,7 +63,7 @@ static int on_lo(int kind, struct in_addr ip)
 	return error;
 }
 
-// Whether the machine has this address, on lo alone or on any link.
+// Whether the machine has this address, on lo only or on any link.
 static int has(struct in_addr ip, int lo_only)
 {
 	struct ifaddrs *all, *i;
@@ -95,11 +95,12 @@ static void hold_end(struct in_addr here, unsigned port, struct in_addr there, u
 		held++;
 }
 
-// First the ARP rule, then the address: with arp_announce at 2 the kernel asks for its gateway in the
-// name of the link's own address. In the family's name virtax drops the question as spoofed, and she is mute.
+// The ARP rule comes first, then the address. With arp_announce at 2 the kernel asks for its gateway from the link's
+// own address. If it asked from the family address, virtax would drop the question as spoofed, and the daughter could
+// not send.
 //
-// A copy of a call her mother made has her mother's own address, which is nobody's here. Such a socket
-// cannot send, so it would never learn that it is dead: it is held an address until it has been reset.
+// The copy of a call the mother made has the mother's own address, which the daughter does not have. Such a socket
+// cannot send, so it would never learn that it is dead. We hold its address until it has been reset.
 static int hold(const char *text)
 {
 	struct in_addr family;
@@ -138,10 +139,10 @@ static int release(const char *text)
 	return 0;
 }
 
-// OpenSSL 3 reseeds a generator when the pid it remembers is not the process's: its guard against
-// fork(2). A forked machine keeps every pid, so the guard never fires, and two machines go on drawing
-// the same bytes. This finds the generators (PROV_DRBG, providers/implementations/rands/drbg_local.h)
-// by the shape of the fields around that pid and makes each remember another. Read from fork_id on:
+// OpenSSL 3 reseeds a generator when the pid stored in it is not the pid of the process. This is its guard against
+// fork(2). A copied machine keeps every pid, so the guard never fires, and both machines continue to draw the same
+// bytes. This finds the generators (PROV_DRBG, providers/implementations/rands/drbg_local.h) by the shape of the fields
+// around that pid, and changes the pid in each. The fields from fork_id on:
 struct drbg {
 	int32_t fork_id;
 	uint16_t flags, _p0;
@@ -177,7 +178,7 @@ static int pid_inside(int pid)
 	return inside;
 }
 
-// Whether a process has memory: a thread of the kernel has none, nor has one that has ended.
+// Whether a process has memory. A kernel thread has none, and neither has a process that has ended.
 static int has_memory(int pid)
 {
 	char path[64], line[256];
@@ -192,7 +193,7 @@ static int has_memory(int pid)
 }
 
 // How many pages from `at` on hold nothing: never touched, or forbidden by the program to itself (bits 63, 62 and 58 of
-// /proc/PID/pagemap). What cannot be read anywhere else may be a generator.
+// /proc/PID/pagemap). Any other page that cannot be read may hold a generator.
 static unsigned long nothing(int pid, unsigned long at)
 {
 	char path[64];
@@ -230,7 +231,7 @@ static void freshen(int pid, int *wiped, int *generators, int *stale)
 			to = b;
 			ours = perms[0] == 'r' && perms[1] == 'w' && perms[3] == 'p' && !inode;
 		} else if (ours && !strncmp(line, "VmFlags:", 8)) {
-			// A page fork(2) would have wiped: a library's own mark for "you are a copy now".
+			// A page that fork(2) would have wiped, which is how a library learns that it is a copy.
 			if (strstr(line, " wf")) {
 				memset(piece, 0, sizeof piece);
 				for (unsigned long at = from; at < to; at += sizeof piece)
@@ -259,7 +260,7 @@ static void freshen(int pid, int *wiped, int *generators, int *stale)
 						else
 							missed = 1;
 					}
-				// Overlap, so that one across two pieces is seen whole in one of them.
+				// The pieces overlap, so that a generator across two of them is whole in one.
 				ssize_t overlap = sizeof(struct drbg) - 8;
 				at += at + got == to || got <= overlap ? got : got - overlap;
 			}
@@ -305,7 +306,8 @@ static void sockets_of(const char *path, int mapped, void (*with)(struct in_addr
 				     l[2] != 0xffff0000
 			   : sscanf(line, " %*d: %8x:%x %8x:%x %x", l + 3, &lp, r + 3, &rp, &state) != 5)
 			continue;
-		// Established, or closing with one side still talking (1, 4, 5, 8). What calls itself is left alone.
+		// Established, or closing while one side may still send (1, 4, 5, 8). Connections over loopback are
+		// left out.
 		if ((state != 1 && state != 4 && state != 5 && state != 8) || (ntohl(l[3]) >> 24) == 127)
 			continue;
 		with((struct in_addr){ l[3] }, lp, (struct in_addr){ r[3] }, rp);

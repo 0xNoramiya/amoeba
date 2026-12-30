@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
-// Puts the page together: one file, with its script, its style, its drawings and its typefaces in it, that needs
-// nothing from anywhere else.
+// Builds the page as a single file that contains its script, style, drawings and typefaces, and loads nothing from
+// anywhere else.
 import { readFileSync } from 'node:fs';
 
-/** How far a person swims in one tick, and from how far they eat. It goes by the size in which the page draws them:
- * nobody is to see a star under them that they have not eaten. */
+/** How far a person swims in one tick, and from how far away they eat. Both match the size in which the page draws
+ * people: a visitor must not see a star under their own figure that they have not eaten. */
 export const PACE = ['67', '145'];
-/** How many programs play along in a new machine. Above fifteen the page draws everybody small and without names. */
+/** How many programs play along in a new machine. With more than fifteen players the page draws all of them small and
+ * without names. */
 export const PROGRAMS = 12;
 
 const here = (name) => readFileSync(new URL(name, import.meta.url)),
   coded = (name) => here(name).toString('base64');
 
-/** In the order in which they need each other. The page may have only the one script it is served with, so each of
- * these modules becomes a function in it, and gives the others what they ask for by name. */
+/** In the order of their dependencies. The page may contain only one script (see web.mjs), so each of these modules
+ * becomes a function in it, which returns the names that the other modules import. */
 const MODULES = ['words', 'art', 'icons', 'sound', 'arena', 'sheets', 'game', 'live'],
   IMPORT = /^import \{([^}]*)\} from '\.\/(\w+)\.js';?\n/gm;
 function script() {

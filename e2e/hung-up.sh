@@ -1,8 +1,8 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# hung-up.sh PORT...: until its input ends, counts what comes in from these ports to open a connection and to break one
-# off, each by its time to live. A server has the same for all it says. Where a reset has another, somebody on the way
-# hung up.
+# hung-up.sh PORT...: until its input ends, counts the incoming SYN and RST packets from these ports, by their time to
+# live. All packets of one server arrive with the same time to live. A reset with a different one was sent by a device
+# on the path.
 set -u
 ports=$(printf ' or src port %s' "$@")
 said=$(mktemp)

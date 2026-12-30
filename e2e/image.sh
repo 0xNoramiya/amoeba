@@ -1,9 +1,9 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# Puts newborn as an image in a small registry on this server and prints its name for cluster.toml.
-# The registry (crane from go-containerregistry) listens on the address virtax's single node has for itself, which
-# nothing outside this server can reach. It keeps manifests in memory: run this again after it restarts.
-# UNREACHABLE=1 makes the image e2e/unreachable.py needs instead.
+# Publishes newborn as an image in a small registry on this server, and prints the image's name for cluster.toml.
+# The registry (crane from go-containerregistry) listens on the address that virtax's single node has for itself, which
+# is not reachable from outside this server. It keeps manifests in memory: run this again after it restarts.
+# UNREACHABLE=1 builds the image for e2e/unreachable.py instead.
 #   Undo: sudo systemctl stop amoeba-registry
 set -euo pipefail
 cd "$(dirname "$0")/.."

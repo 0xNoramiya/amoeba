@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
-// One world in several machines. Everybody has all of it, and moves only the players who call there. No sockets, clocks
-// or files here: one-world.js has those.
+// One world in several machines. Each half has the whole world, and moves only the players connected to it. This file
+// uses no sockets, clocks or files: those are in one-world.js.
 //
-// The first machine puts each tick together, and all apply the same: so a tick is the same world everywhere, and a half
-// that was away has only missed some. It cannot be asked who had been silent in a tick, if each half answers for
-// itself. She has to live as long as the family does anyway.
+// The first machine composes each tick, and all halves apply the same bytes. So a tick is the same world in every half,
+// and a half that was cut off has only missed some ticks. If instead each half sent its own part to all others, they
+// could disagree on which halves had been silent in a tick. The first machine has to live as long as the family does
+// anyway.
 //
-// A tick, as the first machine sends it: its number, the owners of the tiles, and of each half: its players, or that
-// they are where they were, its orders for the tiles it owns, what its players ask of other tiles' owners, and who is
-// gone.
+// A tick, as the first machine sends it: its number, the owners of the tiles, and for each half: its players, or that
+// they are where they were, its orders for the tiles it owns, the paints that its players ask of other tiles' owners,
+// and the players that are gone.
 import { createHash } from 'node:crypto';
 
 export const SIZE = 65536,
@@ -17,9 +18,9 @@ export const SIZE = 65536,
   TURN = 65536,
   ACROSS = 128,
   COLOURS = 4;
-// Whose players have left one half and are not with another yet.
+// Stands in a tick for the players that have left one half and are not in another one yet.
 export const NOBODY = 255;
-// How many ticks a copy of the first machine can have made by herself before she knows that she is one.
+// The most ticks that a copy of the first machine may have composed by itself before it learns that it is a copy.
 const ALONE = 90;
 const FIRST = 0,
   PLAYER = 14,
@@ -27,7 +28,7 @@ const FIRST = 0,
   ASK = 3,
   NAME = 6;
 
-/** What a player is called everywhere: the address and port they call from. Two of a family never have the same. */
+/** A player's id, the same in all halves: the address and port the player calls from. It is unique in a family. */
 export const idOf = (address, port) => address.split('.').reduce((all, it) => all * 256 + Number(it), 0) * 65536 + port;
 export const nameOf = (id) =>
   `${[40, 32, 24, 16].map((bits) => Math.floor(id / 2 ** bits) % 256).join('.')}:${id % 65536}`;
@@ -91,7 +92,7 @@ const readTick = (bytes) => {
     parts: Array.from({ length: from.number(1) }, () => readPart(from)),
   };
 };
-/** An order carries the number of what was asked, or 0 if a player of the owner's own did it. */
+/** An order contains the number of the request it answers, or 0 for a paint by one of the owner's own players. */
 const ask = (tile, colour) => Buffer.concat([word(tile, 2), word(colour, 1)]);
 const order = (tile, colour, asked = 0) => Buffer.concat([ask(tile, colour), word(asked, 4)]);
 const idsOf = (bytes, each) => Array.from(rows(bytes, each), (at) => bytes.readUIntBE(at, NAME));
@@ -103,8 +104,8 @@ export class World {
   score = Array(COLOURS + 1).fill(0);
   owners = Buffer.of(FIRST);
   halves = new Map([[FIRST, none]]);
-  /** What was asked of a tile's owner and is not done, by a number that is the same everywhere. So whoever takes a tile
-   * over finds it. */
+  /** Paints that were asked of a tile's owner and are not done yet, by a number that is the same in all halves. So a
+   * half that takes over a tile finds them. */
   open = new Map();
   asked = 0;
 
@@ -118,7 +119,7 @@ export class World {
     this.score[colour]++;
   }
 
-  /** Returns the parts. */
+  /** Applies a tick. Returns the parts of the halves in it. */
   apply(bytes) {
     const { tick, owners, parts } = readTick(bytes);
     this.halves = new Map(parts.map(({ number, players }) => [number, players ?? this.halves.get(number) ?? none]));
@@ -142,7 +143,7 @@ export class World {
     return all;
   }
 
-  /** The same number wherever the world is the same. */
+  /** Equal in two halves if their worlds are equal. */
   get hash() {
     return (this.known ??= createHash('sha1').update(this.rest()).update(this.places()).digest().readUInt32BE());
   }
@@ -168,7 +169,7 @@ export class World {
     ]);
   }
 
-  /** The rest of a world, and its places if they are there. */
+  /** Reads what `rest` wrote. The places are read by `readPlaces`. */
   read(from) {
     this.tick = from.number(4);
     this.owners = Buffer.from(from.list(1, 1));
@@ -191,7 +192,7 @@ export class World {
     return this;
   }
 
-  /** How many paints of theirs are in this world, by player. */
+  /** The number of paints in this world, by player. */
   counts() {
     const all = new Map();
     for (const players of this.halves.values())
@@ -200,8 +201,9 @@ export class World {
   }
 }
 
-/**  Moves these players a tick on, as the world was. Whoever touches others takes the heading of the closest. Nobody's
- * move hangs on another's in the same tick, so it is the same world whoever moves whom. */
+/** Moves these players by one tick, based on the world as it was. A player that touches others takes the heading of the
+ * closest one. No move depends on another move in the same tick, so the result is the same whichever half moves a
+ * player. */
 export function move(mine, world) {
   const all = mine.size + world.many,
     xs = new Int32Array(all),
@@ -253,16 +255,16 @@ export function move(mine, world) {
   }
 }
 
-/** What a half has of its own: the players who call here, and what they did that is not in the world yet. */
+/** The state of one half: the players connected to it, and what they did that is not in the world yet. */
 export class Half {
   world = new World();
-  /** Null for a daughter whom the first machine has not let in. */
+  /** Null in a daughter that the first machine has not let in yet. */
   number = FIRST;
   mine = new Map();
-  /** What they painted. The nth paint of a player is the same one in both halves of a divided machine, whoever has read
-   * it. */
+  /** Paints of these players that were not sent yet. The nth paint of a player is the same one in both halves of a
+   * divided machine, whichever half has read it. */
   brush = [];
-  /** What was sent, and either has not come back in a tick or was not long ago. */
+  /** What was sent: everything that has not come back in a tick yet, and at least the last ALONE parts. */
   sent = [];
   said = 0;
   past = [];
@@ -272,7 +274,7 @@ export class Half {
   gone = [];
   away = [];
 
-  /** `player` has x, y and a heading, whole numbers. */
+  /** `player` has x, y and a heading, all integers. */
   enter(id, player) {
     this.mine.set(id, Object.assign(player, { id, painted: 0 }));
     this.came.push(id);
@@ -294,15 +296,16 @@ export class Half {
     this.brush.push({ id, nth: player.painted, tile });
   }
 
-  /** These callers are with the other half now, and what they do goes on there. */
+  /** These callers belong to the other half now, which also handles what they did last. */
   handOver(ids) {
     for (const id of ids) if (this.mine.delete(id) && this.number !== null) this.away.push(id);
     this.brush = this.brush.filter(({ id }) => this.mine.has(id));
   }
 
   /**
-   * A daughter knows all that her mother knew, and is nobody yet. A copy of the first machine has `first`, and has made
-   * some ticks by herself before she learned what she is: they are nobody else's, and she must be able to go back.
+   * Turns this copy into a daughter: it keeps the mother's state, but has no number yet. A copy of the first machine
+   * passes `first`. It has composed some ticks before it learned that it is a copy. No other half has them, so it must
+   * be able to go back.
    */
   born(first) {
     this.number = null;
@@ -312,7 +315,7 @@ export class Half {
     if (first) Object.assign(this, { past: first.log, saved: first.saved });
   }
 
-  /** A tick has come. Returns who is gone. */
+  /** Applies a tick. Returns the players that are gone. */
   hear(bytes) {
     const parts = this.world.apply(bytes),
       { said } = parts.find(({ number }) => number === this.number) ?? { said: 0 };
@@ -321,7 +324,7 @@ export class Half {
     return parts.flatMap(({ gone }) => idsOf(gone, NAME));
   }
 
-  /** What this half has to say to the tick it has heard, once it has moved. */
+  /** This half's answer to the last tick, after its players have moved. */
   part() {
     const { world, number } = this,
       orders = [],
@@ -340,7 +343,7 @@ export class Half {
     this.sent.push({ said: ++this.said, paints, gone, away });
     const players = Buffer.allocUnsafe(this.mine.size * PLAYER);
     let at = 0;
-    // What is still in the brush is not counted.
+    // Paints that are still in the brush are not counted as painted.
     const waiting = new Map();
     for (const { id } of this.brush) waiting.set(id, (waiting.get(id) ?? 0) + 1);
     for (const { id, x, y, heading, painted } of this.mine.values()) {
@@ -367,7 +370,7 @@ export class Half {
     ]);
   }
 
-  /** Which ticks she has, the last one at the end. */
+  /** The half's number and the ticks it has, the last one at the end. */
   hello() {
     const { tick, hash } = this.world,
       all = this.past.length ? this.past.slice(-ALONE) : [{ tick, hash }];
@@ -377,7 +380,7 @@ export class Half {
     ]);
   }
 
-  /** The world as it was at this tick. Its places come from elsewhere. */
+  /** Restores the world as it was at this tick, except for the places: those come with the first machine's answer. */
   back(tick) {
     const { bytes } = this.saved.findLast((it) => (tick - it.tick) >>> 0 < 0x80000000);
     this.world.read(new Reader(bytes));
@@ -385,7 +388,8 @@ export class Half {
       if ((it.tick - this.world.tick) >>> 0 === 1 && this.world.tick !== tick) this.world.apply(it.bytes);
   }
 
-  /** The first machine's answer. False if this is not the world she has, and then all of it must be asked for. */
+  /** Applies the first machine's answer. Returns false if the result is not the first machine's world. Then the half
+   * has to ask for the whole world. */
   welcome(bytes) {
     const from = new Reader(bytes),
       { world } = this;
@@ -401,7 +405,8 @@ export class Half {
     this.past = [];
     this.saved = [];
     if (world.readPlaces(from).hash !== hash) return false;
-    // What is in the world already was heard twice: by the mother before the division, or on a call that broke.
+    // Paints that are in the world already are dropped: the mother had read them too, or they were sent before the
+    // connection broke.
     const counts = world.counts(),
       sent = this.sent.splice(0);
     this.gone = [...sent.flatMap(({ gone }) => gone), ...this.gone];
@@ -415,17 +420,17 @@ export class Half {
   }
 }
 
-/** What only the first machine does: she puts the ticks together. */
+/** What only the first machine does: it composes the ticks. */
 export class First {
   strays = new Map();
   log = [];
-  /** The world without its places, now and then: so that a copy of this machine can go back to where the log begins to
-   * be hers alone. */
+  /** The world without its places, saved every ALONE ticks. With it, a copy of this machine can go back to the last
+   * tick that it has in common with the original. */
   saved = [];
   next = FIRST + 1;
 
-  /** For how many milliseconds a half that says nothing is still there, and a player whom no half has. How many ticks
-   * are kept. */
+  /** `goneAfter`: the milliseconds after which a silent half counts as gone. `strayFor`: the milliseconds for which a
+   * player that no half has is kept. `keep`: how many ticks the log holds. */
   constructor(half, { goneAfter = 10_000, strayFor = 30_000, keep = 600 } = {}) {
     Object.assign(this, { half, goneAfter, strayFor, keep });
     this.halves = new Map([[FIRST, this.nothing(0)]]);
@@ -450,11 +455,11 @@ export class First {
   save() {
     const { world } = this.half;
     this.saved.push({ tick: world.tick, bytes: world.rest() });
-    // The older one is from before the last ALONE ticks.
+    // Two are enough: the older one is from before the last ALONE ticks.
     if (this.saved.length > 2) this.saved.shift();
   }
 
-  /** Who has not answered to the last tick, of those who are waited for. */
+  /** Whether a half has not answered the last tick yet. Halves that count as silent are not waited for. */
   get waits() {
     for (const [number, it] of this.halves)
       if (number !== FIRST && !it.silent && it.tick !== this.half.world.tick) return true;
@@ -483,7 +488,7 @@ export class First {
       for (const id of gone) if (!it.lost.delete(id) && (this.strays.delete(id) || here.has(id))) it.gone.push(id);
     }
     if (came.length) {
-      // Whoever says last that a player calls there is right. Their half before may not have noticed yet.
+      // The half that claimed a player last is right. The player's previous half may not have noticed yet.
       const claims = new Set(came);
       for (const id of claims) {
         this.strays.delete(id);
@@ -513,7 +518,7 @@ export class First {
     return (it.fresh = true);
   }
 
-  /** The next tick, of all that was said. Returns it, and who is gone. */
+  /** Composes the next tick from all parts received. Returns the tick, and the players that are gone. */
   compose(now) {
     const { world } = this.half,
       parts = [],
@@ -531,7 +536,8 @@ export class First {
         const tile = one.readUInt16BE(),
           asked = one.readUInt32BE(3),
           owner = world.ownerOf(tile) === number;
-        // The tile was given to somebody else meanwhile. What was asked is still open, and they do it.
+        // The tile may have a new owner by now. A request is still open then, and the new owner answers it. A paint by
+        // the half's own player becomes a request.
         if (asked ? owner && world.open.has(asked) : owner) orders.push(one);
         else if (!asked) asks.push(one.subarray(0, ASK));
       }
@@ -576,7 +582,7 @@ export class First {
     return { bytes, gone };
   }
 
-  /** To be called when a tick has just been put together: so all that was heard of a half before is in it. */
+  /** Answers a half's `hello`. Call it right after `compose`: then the tick contains all that the half has sent. */
   welcome(hello, now, whole = false) {
     const from = new Reader(hello),
       { world } = this.half;

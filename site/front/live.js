@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// The wiring. What the machine says goes in at receiveFrame(), and what the visitor does comes out of sendAction().
-// interface.d.ts describes both.
+// Connects the game to the server. What the machine sends goes to the game through receiveFrame(), and what the visitor
+// does comes back through sendAction(). interface.d.ts describes both.
 //
-// Everything in a frame was sent by the machine or measured here, by this page, on its own connection. When nothing
-// comes, nothing moves.
+// Everything in a frame was sent by the machine or measured by this page on its own connection. When no messages
+// arrive, nothing moves.
 import { mountAmoeba } from './game.js';
 
 const LETTERS = 'ABCDEFGH',
@@ -15,23 +15,23 @@ const mix = (a, b, at) => a + (b - a) * at;
 
 /* The connection */
 
-// `opened` counts every connection this page has had, `missing` every number it never heard, on all of them together.
+// `opened` counts all connections this page has had, `missing` the message numbers that never arrived on any of them.
 const me = { ws: null, isOpen: false, opened: 0, dropped: 0, missing: 0, odd: 0, heard: 0, sent: 0, taken: 0 };
-let id = null, // who you are in the machine. It is copied with the rest of her memory, so it stays the same
+let id = null, // the visitor's id in the machine. It is copied with the machine's memory, so it stays the same
   letter = null,
   line = null, // the connection as the page shows it
   gaps = [], // pauses between messages of the last 15 s
   names = new Map(),
   dish = { machines: [], busy: null, cuts: [] },
-  seen = new Set(), // the cuts we were told of
+  seen = new Set(), // the cuts that the server has already reported
   asked = null,
   warned = null,
   outcome = null,
-  moment = null, // the change that is just happening, as long as its longest pause may still come
-  done = null, // the cut that is over for us, though the machine still speaks of it
+  moment = null, // the division just shown, as long as its longest pause may still come
+  done = null, // the cut that is over for this page, though the machine still reports it
   history = [],
   way = [],
-  over = null, // why we are in no machine
+  over = null, // why the visitor is in no machine
   phase = 'waking',
   phaseAt = clock();
 
@@ -102,12 +102,12 @@ function hear(data) {
     line.burst.odd = me.odd - odd;
     if (line.burst.heard === sent) line.burst.took = at - line.burst.at;
   }
-  // At once, and not with the next picture: the page changes with the message that says so.
+  // Shown at once and not with the next animation frame, so that the page changes with the message that causes it.
   show();
 }
 
 const average = (all) => (all.length ? all.reduce((sum, it) => sum + it.gap, 0) / all.length : null);
-/** Nineteen of twenty pauses on this line are shorter. */
+/** The length in ms below which 95% of the pauses on this connection are, without those during cuts. */
 function usual() {
   const all = gaps
     .filter((it) => !it.cut)
@@ -116,7 +116,7 @@ function usual() {
   return all.length > 10 ? all[Math.floor(all.length * 0.95)] : 100;
 }
 
-/** The longest pause that ended within so many milliseconds before now, and the messages on both sides of it. */
+/** The longest pause that ended in the last `within` milliseconds, and the messages before and after it. */
 function longest(within, at) {
   const { latest } = line;
   let best = null;
@@ -126,12 +126,12 @@ function longest(within, at) {
   }
   return best;
 }
-/** From one message to another: how long the longest pause between them was, and how many numbers are missing. */
+/** Describes the way from one message to another: the longest pause between them, and how many numbers are missing. */
 function edge(before, after, pauseMs) {
   const between = line.latest.filter((it) => it.number > before.number && it.number <= after.number).length;
   return { before, after, pauseMs, opens: line.opens, missing: after.number - before.number - between };
 }
-/** A pause that begins within a second after the change belongs to that moment too. */
+/** A longer pause that begins within a second after the division still belongs to it. */
 function later(last, message) {
   if (last.at > moment.at + 1000) {
     moment = null;
@@ -169,7 +169,7 @@ function changed(moved, from, to, at, before, after, pause, gone) {
   touched();
 }
 
-/** The first message of another machine. Only a division leads there without a new connection. */
+/** Handles the first message of another machine. Without a new connection, only a division can cause it. */
 function enters(to, message, at) {
   const from = letter;
   letter = to;
@@ -178,13 +178,13 @@ function enters(to, message, at) {
     return;
   }
   way.push({ letter: to, opened: me.opened });
-  // The pause isn't always the one right before this message. What the machine had written when she was copied is sent
-  // by the copy first, still with the old letter. So it is the longest one of this moment.
+  // The pause isn't always right before this message. What the machine had written when it was copied is sent by the
+  // copy first, still with the old letter. So the longest recent pause is taken.
   const { before, pause } = longest(1500, at);
   changed(true, from, to, at, before, message, pause, []);
 }
 
-/** Those who are in the other half, where they were last seen. */
+/** The players in the other half, at their last known positions. */
 function others(gone) {
   const them = shots.at(-1)?.them;
   return them ? gone.filter((one) => them.has(one)).map((one) => player(one, them.get(one))) : [];
@@ -215,7 +215,7 @@ function told(it, message) {
   }
 }
 
-/** What the server says of a cut when it is over. */
+/** Handles the server's report on a finished cut. */
 function counted(cut) {
   const from = LETTERS[cut.from],
     to = LETTERS[cut.to] ?? null;
@@ -245,7 +245,7 @@ function counted(cut) {
 }
 
 function hungUp(code, reason) {
-  // Nobody took the call: there may be no machine any more, so it is asked for anew.
+  // The connection was never established. There may be no machine any more, so the page asks for one again.
   if (code < 4000 && !me.isOpen) {
     leave();
     setTimeout(arrive, 700, true);
@@ -257,8 +257,8 @@ function hungUp(code, reason) {
   if (code < 4000) me.dropped++;
   leave();
   end(kind, kind === 'ended' || kind === 'held' ? reason.replaceAll("'", '’') : null);
-  // Whoever was cut off comes back by themselves. Whoever was sent away for a reason is asked first: a page that was
-  // left open somewhere is not to keep a server awake.
+  // If the connection broke, the page reconnects by itself. If the server closed it for a reason, the visitor has to
+  // press a button first: a page left open somewhere must not keep the server awake.
   const mine = over;
   const again = () => {
     if (over === mine) arrive();
@@ -267,12 +267,12 @@ function hungUp(code, reason) {
   if (kind === 'network') addEventListener('online', () => setTimeout(again, 700), { once: true });
   if (kind === 'ended') for (const after of [3000, 8000]) setTimeout(() => over === mine && hours(), after);
 }
-/** Nothing of what was said about this connection is true of the next one. */
+/** Closes the connection, and forgets everything that does not hold for the next one. */
 function leave() {
   me.ws?.close();
   me.ws = null;
   me.isOpen = false;
-  // What was heard on it stays to be seen, but nobody is to take its last cut for one of the next connection.
+  // The messages received on it stay visible, but its last cut must not look like one of the next connection.
   if (line) line.lastGap = null;
   letter = asked = warned = outcome = moment = done = null;
   dish = { machines: [], busy: null, cuts: [] };
@@ -285,13 +285,13 @@ function end(kind, reason = null, opens = null) {
   over = { kind, reason, opens };
   touched();
 }
-/** After the goodbye: is it over for today, and when does it open again? */
+/** After the server has closed the connection: asks whether the site is closed for today, and when it opens again. */
 async function hours() {
   try {
     const it = await (await fetch('/now', { cache: 'no-store' })).json();
     if (it.phase === 'closed' && over?.kind === 'ended') shut(it);
   } catch {
-    /* then the goodbye has to do */
+    /* Without an answer the page goes on showing the reason that the server gave. */
   }
 }
 const shut = (it) =>
@@ -305,7 +305,8 @@ function say(bytes) {
 }
 let wanted = null,
   aimed = null;
-/** Where you want to go. The last place always arrives, but no more than sixteen a second are sent. */
+/** Sets where the visitor wants to go. At most sixteen targets a second are sent, but the latest one is never skipped,
+ * unless it is almost the same as the one before. */
 function aim(x, y) {
   const far = Math.max(1, Math.hypot(x, y));
   wanted = [(x / far) * R, (y / far) * R];
@@ -326,7 +327,7 @@ function steer() {
   it.setInt16(7, y, true);
   say(bytes);
 }
-/** The keys were let go: a little further, from where the machine last had you, and no more. */
+/** The keys were released: the player stops a little further on, at most 130 from the last known position. */
 function halt() {
   const self = shots.at(-1)?.them.get(id);
   if (!self || !aimed) return;
@@ -343,10 +344,10 @@ const short = (kind) => {
   say(bytes);
 };
 
-/* Coming in */
+/* Arriving */
 
-// How long the server took for its first answer, which is the page itself. When it slept, this is how long it took to
-// wake.
+// How long the server took for its first answer, which is the page itself. If it was asleep, this is the time it took
+// to wake up.
 const nav = performance.getEntriesByType('navigation')[0];
 let state = null,
   arrived = performance.timeOrigin,
@@ -397,7 +398,7 @@ const steps = {
   program: 'Starting the game',
   open: 'Opening the door',
 };
-/** What the server has done for you so far, and how long it says each took. */
+/** The steps of the start so far, and how long each took according to the server. */
 function startup() {
   const slept = state?.slept,
     note = slept ? 'The server was asleep.' : null;
@@ -414,13 +415,13 @@ function startup() {
   return all;
 }
 
-/* What the machine shows */
+/* The world as the machine sends it */
 
-let shots = [], // the world, as each of the last messages had it
+let shots = [], // the world as of each of the last messages
   lates = [],
   shift = null,
   bots = 0,
-  shown = []; // the players in the last picture
+  shown = []; // the players in the last frame
 function look(data, at) {
   const flags = data.getUint8(2),
     ticks = data.getUint32(12, true),
@@ -468,14 +469,14 @@ const player = (who, it) => ({
   eaten: it.eaten,
 });
 
-/** The world a moment ago, between two messages. When none comes everybody stands still, because then nobody knows
- * where they are. */
+/** The world a moment ago, interpolated between two messages. When no messages arrive all players stand still, because
+ * their positions are not known then. */
 function world(at) {
   const last = shots.at(-1),
     all = lates.map((it) => it.late).sort((a, b) => a - b);
   const best = all[0] ?? 0,
     slack = clamp((all[Math.floor(all.length * 0.9)] ?? 0) - best + 55, 60, 420);
-  // The distance to now changes slowly, so that nobody jumps when the network does.
+  // The delay behind the present changes slowly, so that players don't jump when the network's delay changes.
   shift = shift === null || Math.abs(best + slack - shift) > 700 ? best + slack : shift + (best + slack - shift) * 0.05;
   const time = at - shift;
   let i = shots.length - 1;
@@ -492,7 +493,7 @@ function world(at) {
 
 const isSame = (a, b) => a && b && a.from === b.from && a.next === b.next;
 const isMine = () => dish.busy && LETTERS[dish.busy.from] === letter && !isSame(dish.busy, done);
-/** Somebody asked, and it is not somebody else's turn, and there is a machine for it. */
+/** Whether this machine is being cut, or a cut was asked for that does not have to wait. */
 const isCutting = (at) => !!(isMine() || (asked && !waiting(at)));
 function waiting(at) {
   if (!asked || isMine()) return null;
@@ -501,20 +502,20 @@ function waiting(at) {
 }
 
 let resumed = 0,
-  silence = null; // how long it is or was, and whether something came again
+  silence = null; // how long it is or was, and whether messages arrive again
 function phaseOf(at) {
   if (over) return over.kind;
   if (!line || !shots.length) return 'waking';
   const silent = at - line.latest.at(-1).at,
     cutting = isCutting(at);
-  // Far away from the server the messages come in bunches, one round trip apart. That is no silence yet.
+  // Far away from the server, messages arrive in bunches, one round trip apart. That does not count as silence.
   if (silent > (cutting ? Math.max(220, 1.3 * usual()) : Math.max(1600, 4 * usual()))) {
     resumed = 0;
     silence = { ms: silent, over: false };
     return 'silence';
   }
-  // The first messages after it can still be the old machine's. So it isn't over before the new one has spoken, and if
-  // she doesn't soon, it was no more than a pause on the way.
+  // The first messages after a silence can still be the old machine's. So the silence isn't over before the new machine
+  // has sent something. If that doesn't happen within 600 ms, it was only a pause in the network.
   if (phase === 'silence' && cutting) {
     if (!resumed) {
       resumed = at;
@@ -527,7 +528,7 @@ function phaseOf(at) {
 }
 
 let last = null;
-/** Everything the page shows, as it is now. It looks at the clock once, or what it says could contradict itself. */
+/** Everything the page shows at this moment. It reads the clock only once, or its parts could contradict each other. */
 function frame() {
   const now = clock(),
     is = phaseOf(now),
@@ -589,7 +590,8 @@ function frame() {
 let cutAt = 0,
   copying,
   closes = null;
-/** The machines as the server last had them. It says so a moment later than the new machine speaks. */
+/** The machines as the server last reported them. That report comes a moment after the first message of a new machine,
+ * so the visitor's own machine is added if it is missing. */
 function machines() {
   const all = dish.machines.map((it) => ({
     id: LETTERS[it.letter],
@@ -640,24 +642,25 @@ export function sendAction(action) {
   }
   show();
 }
-// Whoever reads or scrolls is there too, and is not let go after having been asked.
+// A visitor who only reads or scrolls is still there too. Once they have been asked, any input keeps their place.
 for (const what of ['pointerdown', 'pointermove', 'keydown', 'wheel'])
   addEventListener(what, () => warned && short(HERE), { capture: true, passive: true });
 
 let drawn = 0;
 function draw() {
-  // First, so that a fault in one picture is not the end of all others.
+  // Requested first, so that an error in one frame does not stop all later ones.
   requestAnimationFrame(draw);
   steer();
   show();
   drawn++;
 }
-// Also while the page isn't drawn. A telephone that has changed its network may never hear of the old connection again.
+// Reconnects after 60 s without a message: a phone that has changed its network may never learn that the old connection
+// is dead. This is a timer, so that it also runs while the page isn't drawn.
 setInterval(() => {
   if (me.ws && line?.latest.length && !document.hidden && clock() - line.latest.at(-1).at > 60000)
     sendAction({ type: 'reconnect' });
 }, 1000);
-// What try.mjs looks at.
+// For try.mjs, which reads the state of the page here.
 globalThis.amoeba = {
   me,
   way,

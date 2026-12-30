@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
 # Builds the programs and the two small images the rig boots: a host and a guest.
-# NEWBORN=PATH puts another newborn in the guest than the C one, which stays the reference.
+# NEWBORN=PATH puts another newborn in the guest than the one in C, which stays the reference.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 INC=-I/usr/include/$(uname -m)-linux-gnu
@@ -13,7 +13,7 @@ for p in server callers upstream bulk toobig layers find knock wipes asks flood 
 done
 gcc -O2 -Wall -Wextra -static -o guest/newborn guest/newborn.c
 out=rig/out
-rm -rf $out/h $out/g # out/run is root's, and divide.py clears it
+rm -rf $out/h $out/g # out/run belongs to root, and divide.py clears it
 mkdir -p $out/{h,g}/{bin,proc,sys,dev,tmp}
 for r in h g; do cp "$(command -v busybox)" $out/$r/bin/busybox; done
 cp rig/hostd rig/callers rig/upstream rig/standin.bpf.o bpf/amoeba.bpf.o $out/h/
@@ -38,7 +38,7 @@ mkfifo /tmp/orders; (sleep 100000 > /tmp/orders &)
 /upstream > /tmp/upstream.log 2>&1 &
 stty -echo < /dev/ttyS0; exec sh </dev/ttyS0 >/dev/ttyS0 2>&1
 E
-# The guest sets its net the way virtax's init does: a /32, and the gateway on the link. It has no fixed ARP entry.
+# The guest configures its network as virtax's init does: a /32, and the gateway on the link. It has no fixed ARP entry.
 cat >$out/g/init <<E
 $common
 ip link set eth0 up; ip addr add 10.64.0.2/32 dev eth0

@@ -140,8 +140,9 @@
   </footer>
   <script>
     'use strict';
-    // Everything here is what the daemon reports, and what this page's own connection to the arena sees. A cell pinches when
-    // a gate shuts and parts when it opens: nothing is played for show, and nothing is made up while no news comes.
+    // This page shows only what the daemon reports and what its own connection to the arena receives. A cell pinches
+    // when a gate shuts and splits when it opens. No animation runs without an event, and nothing is invented while no
+    // news comes.
     const $ = (id) => document.getElementById(id);
     const canvas = $('field'),
       pen = canvas.getContext('2d');
@@ -164,7 +165,8 @@
       high = 0,
       unit = 6;
 
-    // How wide a cell is follows from its callers: twice as many, twice the area. A lone machine is still something.
+    // The width of a cell follows from its callers: twice as many callers, about twice the area. The 4 keeps a machine
+    // without callers visible.
     const across = (callers) => unit * Math.sqrt(callers + 4);
     const many = (n, one, more) => `${n.toLocaleString('en')} ${n === 1 ? one : more}`;
     const ago = (ms) =>
@@ -243,7 +245,7 @@
             gone: false,
           });
           present.add(it.id);
-          // They come group by group, and whoever is in none last.
+          // The callers are listed group by group. Those without a group come last.
           const groups = (member.groups ?? []).flatMap(([group, many]) => Array(many).fill(group));
           member.callers.forEach((id, at) => {
             const g = grain(id, it);
@@ -258,7 +260,7 @@
       arrange();
     }
 
-    // So many places in a circle of 1, all of one size, and with a gap between them.
+    // Returns n places in a circle of radius 1, all of the same size, with a gap between them.
     const plans = new Map();
     function plan(n) {
       if (!plans.has(n)) {
@@ -284,7 +286,7 @@
       return plans.get(n);
     }
 
-    // Those of a group lie together, each group in a place of its own in the cell, or in the half of it that they go to.
+    // The grains of a group lie together. Each group has a place of its own in the cell, or in the half it moves to.
     function arrange() {
       const sides = new Map(),
         side = (g) => g.home.id + g.going;
@@ -304,7 +306,8 @@
       gate(mother, moving) {
         const it = cells.get(mother);
         if (!it) return;
-        // It parts towards where there is room: away from the others, or along the window.
+        // The cell splits in the direction that has room: at a right angle to the direction away from the other cells,
+        // or along the longer side of the window if there are none.
         let x = 0,
           y = 0;
         for (const other of cells.values())
@@ -369,7 +372,7 @@
       },
     };
 
-    // This page is a caller too, when the arena's port is in its address: ?player=PORT. It never dials twice.
+    // This page is also a caller if the arena's port is in its address: ?player=PORT. It never reconnects.
     const you = {
       since: 0,
       ended: 0,
@@ -397,7 +400,7 @@
         const tick = new DataView(data).getUint32(0);
         if (you.tick !== null && tick !== (you.tick + 1) >>> 0) you.wrong++;
         you.tick = tick;
-        // A page nobody looks at is woken seldom by its browser: that silence is not the server's.
+        // Browsers run a hidden page only rarely, so silences measured then are not the server's.
         if (document.visibilityState === 'visible') you.silence = Math.max(you.silence, now - you.heard);
         you.heard = now;
         you.ticks.push(now);
@@ -493,11 +496,12 @@
     }
     setInterval(tell, 1000);
 
-    // Between a circle (0) and an eight (1), which holds less at the same width: so it is stretched.
+    // The shape is between a circle (0) and a figure of eight (1). The latter has less area at the same width, so it is
+    // stretched.
     const stretch = (pinch) => 1 + 0.25 * pinch;
-    // The room she needs, whichever way she lies.
+    // The radius a cell needs, whatever its angle.
     const reach = (it) => it.size * (1 + 0.6 * it.pinch);
-    // Draws her edge, and says how low it reaches.
+    // Traces the outline of a cell, and returns the y of its lowest point.
     function outline(it, now, more) {
       const a = it.pinch,
         c = Math.cos(it.angle),
@@ -525,7 +529,7 @@
       const dt = Math.min((now - before) / 1000, 0.05);
       before = now;
       const live = [...cells.values()];
-      // One size for all of them, so that they fill a good part of the field, however many callers there are.
+      // One scale for all cells, chosen so that they fill a good part of the field, however many callers there are.
       const area = live.reduce((sum, it) => sum + (it.gone ? 0 : it.callers + 4), 0) * Math.PI;
       const small = wide < 640,
         room = small
@@ -548,7 +552,7 @@
           cells.delete(it.id);
           continue;
         }
-        // It tightens for as long as the gate is shut, and never quite parts before it opens.
+        // The pinch grows as long as the gate is shut, but the cell never splits completely before it opens.
         const to = it.shut ? 0.97 * (1 - Math.exp(-(now - it.shut) / 180)) : 0;
         it.pinch = it.shut ? Math.max(it.pinch, to) : it.pinch * Math.exp(-dt * 8);
         it.vx += (room.x - it.x) * 1.6 * dt * (small ? 1.6 : 1);
@@ -558,14 +562,14 @@
           const x = it.x - other.x,
             y = it.y - other.y,
             d = Math.hypot(x, y) || 1;
-          // Room for what is written under the upper one.
+          // Leaves room for the label under the upper cell.
           const near = reach(it) + reach(other) + 24 + (60 * Math.abs(y)) / d - d;
           if (near > 0) {
             it.vx += (x / d) * near * 14 * dt;
             it.vy += (y / d) * near * 14 * dt;
           }
         }
-        // Out of the words, and inside the window.
+        // Keeps the cell away from the page's texts, and inside the window.
         for (const box of words) {
           const x = it.x - Math.max(box.left, Math.min(it.x, box.right)),
             y = it.y - Math.max(box.top, Math.min(it.y, box.bottom)),
@@ -587,9 +591,9 @@
         it.y += it.vy * dt;
       }
       pen.clearRect(0, 0, wide, high);
-      // As under a phase contrast microscope: a grey body with a bright halo around its edge.
+      // The cells look as in a phase contrast microscope: a grey body with a bright halo around its edge.
       for (const it of live) {
-        // Its words stand under it, also while it is long and lies across.
+        // The label is below the cell, also while the cell is stretched and lies at an angle.
         it.under = Math.min(high - 12, Math.max(it.y + it.size + 24, outline(it, now, 5) + 21));
         pen.globalAlpha = 0.35;
         pen.lineWidth = 12;
@@ -623,7 +627,8 @@
           p = it.pinch,
           side = g.going ? 1 : -1,
           sway = calm.matches ? 0 : Math.sin(now / 900 + g.seed * 7) * 0.05;
-        // Whole: anywhere in the circle. Pinched: in the lobe of whoever will have it.
+        // In a round cell a grain is anywhere in the circle. In a pinched one it is in the lobe of the machine that
+        // gets it.
         const along =
             (g.at.x + (g.u + sway) * g.at.size) * it.size * (0.88 - 0.36 * p) + side * p * 0.8 * it.size * stretch(p),
           over = (g.at.y + (g.v - sway) * g.at.size) * it.size * (0.88 - 0.36 * p);

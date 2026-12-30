@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Draws like BoringSSL does: a generator in memory, and a page fork(2) would wipe to say "you are a copy".
-// Prints one draw a line for each line it reads.
+// wipes: draws random numbers as BoringSSL does, with a generator in memory and a page that fork(2) would wipe to mark
+// a copy. It prints one number for each line it reads.
 #define _GNU_SOURCE
 #include <stdint.h>
 #include <stdio.h>

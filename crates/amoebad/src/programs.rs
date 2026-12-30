@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! The two programs and their maps, pinned: if the daemon dies, connections keep flowing.
+//! The BPF programs and their maps. They are pinned: if the daemon dies, connections keep flowing.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -15,12 +15,13 @@ use aya::{EbpfLoader, Pod};
 use newborn::sockets::{Socket, clock};
 
 const OBJECT: &[u8] = aya::include_bytes_aligned!(concat!(env!("OUT_DIR"), "/amoeba.bpf.o"));
-/// `struct Net` of virtax by the four bytes of an address: network u64, at u64, place u32, kind u8, padding.
+/// virtax's map from the four bytes of an address to its `struct Net`: network u64, at u64, place u32, kind u8,
+/// padding.
 const NETS: &str = "/sys/fs/bpf/virtax-net/VIRTAX_NETS";
 
-// What bpf/amoeba.h says. Addresses and ports are bytes in network order.
+// The types of bpf/amoeba.h. Addresses and ports are bytes in network order.
 
-/// The most members of a family who can get newcomers.
+/// The most members of a family that can get newcomers.
 pub const MOST_HOMES: usize = 32;
 
 #[repr(C)]
@@ -31,12 +32,12 @@ pub struct Member {
     pub family: [u8; 4],
     pub own: [u8; 4],
     pub hardware: [u8; 6],
-    /// Whether she says nothing but ARP and what callers of hers hear.
+    /// Whether it may send only ARP and packets to its own callers.
     isolated: u8,
     pad: u8,
 }
 
-/// Who takes newcomers, and how many callers she has. The program counts up, we set it right.
+/// A member that takes newcomers, and how many callers it has. The program increments the count, we correct it.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Home {
@@ -45,17 +46,17 @@ pub struct Home {
 }
 type Homes = [Home; MOST_HOMES];
 
-/// Who gets the newcomers of a port: whoever has the fewest callers.
+/// Which member gets the newcomers to a port: the one with the fewest callers.
 pub const ANYBODY: u32 = 0;
-/// No tap has this number.
+/// No tap has this number: the connection has no owner.
 const NOBODY: u32 = 0;
-/// Nobody yet: the group at this port is moving. Any other number is the tap of the member who has the group.
+/// None for now: the group at this port is moving. Any other number is the tap of the member that has the group.
 pub const WAIT: u32 = u32::MAX;
-/// Whoever has the group they ask for.
+/// The member that has the group the newcomer asks for.
 pub const ASKS: u32 = u32::MAX - 1;
-/// The taps of those who hear a newcomer dial at a port that `ASKS`. The first of them answers.
+/// The taps of the members that receive the SYNs of newcomers to a port with `ASKS`. The first of them answers.
 type Hearing = [u32; MOST_HOMES];
-/// How many groups the programs have room for that were asked for.
+/// How many groups that callers ask for fit into the programs' map.
 const MOST_GROUPS: usize = 65536;
 
 /// A port of the family at `door` whose connections may move.
@@ -67,7 +68,7 @@ struct Port {
     pad: [u8; 2],
 }
 
-/// A group of the family at `door` that was asked for.
+/// A group of the family at `door` that callers ask for.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct Group {
@@ -76,18 +77,18 @@ struct Group {
     group: u64,
 }
 
-/// A caller who has said nothing yet at a port that `ASKS`.
+/// A caller that has sent no data yet at a port with `ASKS`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 struct Begins {
-    /// By the kernel's clock, in nanoseconds. 0 if nobody knows.
+    /// When its SYN came, by the kernel's clock, in nanoseconds. 0 if unknown.
     dialed: u64,
-    /// How long they took to acknowledge our answer, in microseconds. 0 if they have not.
+    /// How long it took to acknowledge our answer, in microseconds. 0 if it has not.
     way: u32,
     number: [u8; 4],
 }
 
-/// A connection, by its machine's end and its caller's.
+/// A connection, by the machine's end and the caller's.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Flow {
@@ -102,10 +103,10 @@ pub struct Flow {
 pub struct Owner {
     pub member: u32,
     state: u32,
-    /// When the caller last sent a SYN, by the kernel's clock. It tells a connection from an earlier one of the same
+    /// When the caller last sent a SYN, by the kernel's clock. It tells a connection from an earlier one with the same
     /// addresses and ports.
     pub dialed: u64,
-    /// What the caller has asked for at a port that `ASKS`: the number of a group, or 0 for none we know of.
+    /// The number of the group the caller asked for at a port with `ASKS`, or 0 if we know of none.
     pub group: u64,
 }
 
@@ -123,9 +124,9 @@ const _: () = assert!(
 const _: () = assert!(size_of::<Owner>() == 24 && size_of::<Stray>() == 20 && size_of::<Group>() == 16);
 const _: () = assert!(size_of::<Begins>() == 16);
 
-// SAFETY: plain numbers and bytes, without padding (`Member` names its own).
+// SAFETY: plain numbers and bytes, without hidden padding (`Member` declares its own).
 unsafe impl Pod for Member {}
-// SAFETY: as above, and an array of them is one too.
+// SAFETY: as above, and so is an array of them.
 unsafe impl Pod for Home {}
 // SAFETY: as above.
 unsafe impl Pod for Port {}
@@ -164,31 +165,31 @@ impl Owner {
     pub fn live(member: u32) -> Self {
         Self { member, state: LIVE, dialed: 0, group: 0 }
     }
-    /// The same, of a caller who has asked for this group.
+    /// The same for a caller that asked for this group.
     pub fn asking(self, group: u64) -> Self {
         Self { group, ..self }
     }
     pub fn gated(member: u32) -> Self {
         Self { state: GATED, ..Self::live(member) }
     }
-    /// Of a caller who dials now, by the clock of the programs.
+    /// For a caller that dials now, by the clock of the programs.
     fn dialed_now(member: u32) -> Self {
         Self { dialed: clock() * 1_000, ..Self::live(member) }
     }
     pub fn is_gated(self) -> bool {
         self.state == GATED
     }
-    /// Whether this member was told what the caller said first, and has not answered yet.
+    /// Whether the caller's first data was passed on to this member, which has not answered yet.
     pub fn is_coming_to(self, member: u32) -> bool {
         self.state == COMING && self.member == member
     }
-    /// Whether the member has said something to the caller.
+    /// Whether packets pass: neither gated nor waiting for a first answer.
     pub fn is_live(self) -> bool {
         self.state == LIVE
     }
-    /// What a gated entry goes back to when its division is called off: the mother has it as before. The first machine
-    /// has whatever nobody was given, so there it goes back to nothing. Not at a port that asks: who is written down
-    /// nowhere has not begun to speak there.
+    /// What a gated entry becomes when its division is called off: the mother has the connection as before. The first
+    /// machine owns every connection without an entry, so its own entries are removed. Not at a port with `ASKS`: there
+    /// a caller without an entry is one that has sent no data yet.
     fn lifted(self, door: u32, asks: bool) -> Option<Self> {
         (asks || self.member != door).then_some(Self::live(self.member).asking(self.group))
     }
@@ -229,20 +230,20 @@ pub fn tap_of(address: Ipv4Addr) -> Result<u32> {
     Ok(u32::from_ne_bytes([net[16], net[17], net[18], net[19]]))
 }
 
-/// The longest IP packet the machine behind a tap takes at once.
+/// The longest IP packet that the machine behind a tap accepts.
 pub fn mtu_of(tap: u32) -> Option<usize> {
     let mtu = fs::read_to_string(Path::new("/sys/class/net").join(name_of(tap)?).join("mtu")).ok()?;
     mtu.trim().parse().ok()
 }
 
-/// The name of a link that is still there. It goes when its machine does, and its number is not given again.
+/// The name of a tap, if it still exists. A tap goes when its machine does, and its number is not used again.
 pub fn name_of(tap: u32) -> Option<String> {
     let mut name = [0; libc::IF_NAMESIZE];
-    // SAFETY: a buffer as long as the call asks for.
+    // SAFETY: the buffer is as long as the call requires.
     if unsafe { libc::if_indextoname(tap, name.as_mut_ptr()) }.is_null() {
         return None;
     }
-    // SAFETY: the call wrote a name with a zero at its end.
+    // SAFETY: the call wrote a name that ends with a zero.
     Some(unsafe { std::ffi::CStr::from_ptr(name.as_ptr()) }.to_string_lossy().into_owned())
 }
 
@@ -262,37 +263,39 @@ pub struct Programs {
     pins: PathBuf,
     members: HashMap<MapData, u32, Member>,
     owners: HashMap<MapData, Flow, Owner>,
-    /// The same map, for what aya has no call for.
+    /// The same map, for a call that aya does not have.
     owners_raw: MapData,
     ports: HashMap<MapData, Port, u32>,
     homes: HashMap<MapData, u32, Homes>,
     hearing: HashMap<MapData, u32, Hearing>,
     begins: HashMap<MapData, Flow, Begins>,
     groups: HashMap<MapData, Group, u32>,
-    /// The same as in `groups`. Only we write there, and we ask at every newcomer.
+    /// A copy of `groups`. Only we write to that map, and we look a group up for every newcomer.
     known: BTreeMap<Group, u32>,
     counted: PerCpuArray<MapData, u64>,
     as_she_would: ProgramFd,
 }
 
 impl Programs {
-    /// Takes up what is pinned under `pins`, or loads and pins it. Programs of another build stay as long as they have
-    /// members: replacing them is not worth a connection. `seen` is where the pinned object is remembered.
+    /// Takes over the programs pinned under `pins`, or loads and pins them. Programs of another build stay as long as
+    /// they have members: replacing them is not worth a lost connection. `seen` is the file with a copy of the pinned
+    /// object.
     pub fn open(pins: &Path, seen: &Path) -> Result<Self> {
         let here = pins.join("OWNERS").exists();
         if here && fs::read(seen).is_ok_and(|object| object != OBJECT) {
-            // Counted by the links: this build may not be able to read that one's maps.
+            // Members are counted by their links: this build may not be able to read the other one's maps.
             if fs::read_dir(pins.join("links"))?.next().is_none() {
                 fs::remove_dir_all(pins)?;
                 Self::install(pins)?;
             } else {
                 println!("the programs of an earlier build stay until no family is left");
                 return Self::take_up(pins).context(
-                    "these programs are too old for this build: start the earlier one, retire its families, and come back",
+                    "these programs are too old for this build: start the earlier one, retire its families, and come \
+                     back",
                 );
             }
         } else if !here {
-            // A first start that was cut short leaves some of the pins.
+            // An interrupted first start leaves some of the pins.
             let _ = fs::remove_dir_all(pins);
             Self::install(pins)?;
         }
@@ -311,7 +314,7 @@ impl Programs {
         let as_she_would: &mut Xdp = object.program_mut("as_she_would").context("as_she_would")?.try_into()?;
         as_she_would.load()?;
         as_she_would.pin(pins.join("as_she_would"))?;
-        // OWNERS last: it is what says that the rest is there.
+        // OWNERS last: its pin is the sign that all the others are there.
         for name in ["MEMBERS", "HOMES", "PORTS", "HEARING", "GROUPS", "BEGINS", "STRAYS", "HELD", "COUNTED", "OWNERS"]
         {
             object.map(name).context(name)?.pin(pins.join(name))?;
@@ -338,7 +341,7 @@ impl Programs {
         })
     }
 
-    /// What the programs report under this name: `STRAYS`, or packets `HELD` at the gate.
+    /// The ring buffer with this name: `STRAYS`, or `HELD` for packets stopped at the gate.
     pub fn reports(&self, name: &str) -> Result<RingBuf<MapData>> {
         Ok(RingBuf::try_from(Map::RingBuf(MapData::from_pin(self.pins.join(name))?))?)
     }
@@ -347,9 +350,9 @@ impl Programs {
         ["to_guest", "from_guest"].map(|name| self.pins.join(format!("links/{tap}-{name}")))
     }
 
-    /// Makes the machine behind `tap` a member. First the map, then the programs, by whoever calls what this returns:
-    /// until they are attached, virtax's own program drops all she says in the family's name. Attaching takes the
-    /// kernel tens of milliseconds, and nobody else has to wait for that.
+    /// Makes the machine behind `tap` a member. This writes the map, and the closure it returns attaches the programs.
+    /// Until that is called, virtax's own program drops all that the machine sends from the family address. Attaching
+    /// takes the kernel tens of milliseconds, and nothing else has to wait for that.
     #[must_use = "she is no member before the programs are attached"]
     pub fn admit(&mut self, tap: u32, member: Member) -> Result<impl FnOnce() -> Result<()> + Send + use<>> {
         self.members.insert(&tap, &member, 0)?;
@@ -363,8 +366,8 @@ impl Programs {
         })
     }
 
-    /// Her machine was woken and has another tap: all that was hers at `before` is at `tap` from here on, and with the
-    /// first machine the door. As with `admit`, the programs are attached by whoever calls what this returns.
+    /// A member was woken and has another tap: all entries for `before` change to `tap`, and for the first machine the
+    /// door too. As with `admit`, the closure this returns attaches the programs.
     #[must_use = "she is no member before the programs are attached"]
     pub fn wake(&mut self, before: u32, tap: u32, she: Member) -> Result<impl FnOnce() -> Result<()> + Send + use<>> {
         let now = |it: u32| if it == before { tap } else { it };
@@ -396,7 +399,7 @@ impl Programs {
         for (flow, owner) in self.owned()?.into_iter().filter(|(_, owner)| owner.member == before) {
             self.owners.insert(&flow, &Owner { member: tap, ..owner }, 0)?;
         }
-        // What is left there is nobody's.
+        // No entry for the old tap is needed any more.
         self.dismiss(before)?;
         self.admit(tap, she)
     }
@@ -405,13 +408,13 @@ impl Programs {
         self.members.get(&tap, 0).ok()
     }
 
-    /// Whether the programs are attached to `tap` and she is in the map.
+    /// Whether `tap` is in the map and the programs are attached to it.
     pub fn is_member(&self, tap: u32) -> bool {
         self.member(tap).is_some() && self.links(tap).iter().all(|pin| pin.exists())
     }
 
-    /// Takes a member out, with every connection she owned. Their callers reach the first machine then, whose reset
-    /// tells them the truth.
+    /// Removes a member and the entries of all its connections. Their callers then reach the first machine, whose
+    /// kernel does not know them and resets them.
     pub fn dismiss(&mut self, tap: u32) -> Result<()> {
         self.turn_away(tap)?;
         for (flow, owner) in self.owned()? {
@@ -431,7 +434,7 @@ impl Programs {
             self.homes.remove(&tap)?;
         }
         self.name_no_port(tap)?;
-        // Whoever asks for a group of hers next finds a new home for it.
+        // The next caller that asks for one of its groups gets another member for it.
         let hers: Vec<Group> =
             self.known.iter().filter(|(group, home)| group.door == tap || **home == tap).map(|(it, _)| *it).collect();
         hers.iter().try_for_each(|it| self.forget_group(it.door, it.group))?;
@@ -446,7 +449,7 @@ impl Programs {
         Ok(())
     }
 
-    /// Who hears newcomers dial at the ports of `door` that ask, the one who answers them first.
+    /// The members that receive the SYNs of newcomers to the ports of `door` with `ASKS`. The first one answers.
     pub fn hearing(&self, door: u32) -> Vec<u32> {
         let hear = self.hearing.get(&door, 0).unwrap_or_default();
         hear.into_iter().take_while(|tap| *tap != 0).collect()
@@ -458,19 +461,18 @@ impl Programs {
         self.hearing.insert(&door, &hear, 0).context("saying who hears newcomers")
     }
 
-    /// The number of the first byte of a caller who has said nothing yet, from their SYN or their acknowledgement.
+    /// The sequence number of a caller's first byte, from its SYN or its acknowledgement.
     pub fn begins(&self, flow: &Flow) -> Option<u32> {
         self.begins.get(flow, 0).ok().map(|begins| u32::from_be_bytes(begins.number))
     }
 
-    /// How long ago a caller dialed who has said their first words, and how long the way to them and back takes, both in
-    /// microseconds.
+    /// How long ago a caller dialed, and its round-trip time, both in microseconds. `None` if one of them is not known.
     pub fn dialed_ago(&self, flow: &Flow) -> Option<(i64, i64)> {
         let begins = self.begins.get(flow, 0).ok().filter(|begins| begins.dialed != 0 && begins.way != 0)?;
         Some((clock().saturating_sub(begins.dialed / 1_000) as i64, begins.way.into()))
     }
 
-    /// Writes that number down for a SYN that the programs did not hand round themselves.
+    /// Records the start of a connection whose SYN the daemon sent to the members, and not the programs.
     pub fn dialed(&mut self, flow: &Flow, syn: &[u8]) -> Result<()> {
         if let Some((sequence, ..)) = crate::wire::words(syn) {
             let number = sequence.wrapping_add(1).to_be_bytes();
@@ -479,18 +481,18 @@ impl Programs {
         Ok(())
     }
 
-    /// Who has a group that was asked for.
+    /// The member that has a group.
     pub fn home_of(&self, door: u32, group: u64) -> Option<u32> {
         self.known.get(&Group { door, pad: 0, group }).copied()
     }
 
-    /// The groups that were asked for in the family at `door`, and who has them.
+    /// The groups callers ask for in the family at `door`, and the member that has each.
     pub fn groups_at(&self, door: u32) -> Vec<(u64, u32)> {
         let all = Group { door, pad: 0, group: 0 }..=Group { door, pad: 0, group: u64::MAX };
         self.known.range(all).map(|(it, home)| (it.group, *home)).collect()
     }
 
-    /// Whether there is hardly room for more groups. All families share it.
+    /// Whether there is hardly room for more groups. All families share the map.
     pub fn is_crowded(&self) -> bool {
         self.known.len() > MOST_GROUPS / 4 * 3
     }
@@ -510,21 +512,21 @@ impl Programs {
         Ok(())
     }
 
-    /// The member with the fewest callers among those who take newcomers.
+    /// The member with the fewest callers among those that take newcomers.
     pub fn emptiest(&self, door: u32) -> u32 {
         let homes = self.homes.get(&door, 0).unwrap_or_default();
         let named = homes.iter().filter(|home| home.tap != 0 && self.member(home.tap).is_some());
         named.min_by_key(|home| home.callers).map_or(door, |home| home.tap)
     }
 
-    /// Gives a newcomer to the member who has the group they ask for. She has not heard of them yet. Says whether there
-    /// was room.
+    /// Assigns a newcomer to the member that has its group. The member has not received anything from it yet. Returns
+    /// false when the table is full.
     pub fn let_in(&mut self, flow: &Flow, home: u32, group: u64) -> Result<bool> {
         let door = self.member(home).map_or(home, |member| member.door);
         if !self.write(flow, Owner { state: COMING, group, ..Owner::dialed_now(home) })? {
             return Ok(false);
         }
-        // Or all who come until the next look go to the same one.
+        // Otherwise all newcomers until the next count would go to the same member.
         if let Ok(mut homes) = self.homes.get(&door, 0)
             && let Some(it) = homes.iter_mut().find(|it| it.tap == home)
         {
@@ -534,13 +536,13 @@ impl Programs {
         Ok(true)
     }
 
-    /// Writes a caller down whom the member at `tap` has already, and of whom nobody knows what they asked for.
+    /// Records a caller that the member at `tap` already has. What it asked for is not known.
     pub fn keep(&mut self, flow: &Flow, tap: u32) -> Result<bool> {
         self.write(flow, Owner::live(tap))
     }
 
-    /// Nobody has this connection of the member at `tap` any more, until it is forgotten: what she says of it is taken for
-    /// a copy's. False when the caller has dialed again since, or the table is full.
+    /// Until this connection of the member at `tap` is forgotten, no member owns it: what the member sends on it counts
+    /// as a stray's. False when the caller has dialed again since, or the table is full.
     pub fn disown(&mut self, flow: &Flow, tap: u32) -> Result<bool> {
         match self.owner(flow) {
             Some(owner) if owner == Owner::live(NOBODY) => Ok(true),
@@ -549,9 +551,9 @@ impl Programs {
         }
     }
 
-    /// Forgets a connection nobody has.
+    /// Forgets a connection that no member owns.
     pub fn forget_nobodys(&mut self, flow: &Flow) -> Result<()> {
-        // Whoever forgets what belongs to no member may have been here.
+        // The daemon also removes entries that belong to no member, so this one may be gone.
         if self.owner(flow) == Some(Owner::live(NOBODY)) { self.forget(flow) } else { Ok(()) }
     }
 
@@ -567,8 +569,8 @@ impl Programs {
         Ok(self.members.keys().collect::<Result<_, _>>()?)
     }
 
-    /// Says who gets the newcomers of these ports of the family at `door`: a member, `ANYBODY`, or nobody while they
-    /// `WAIT`. Callers at a port that is not named never move.
+    /// Sets where newcomers to these ports of the family at `door` go: to a member, `ANYBODY`, `ASKS`, or nowhere while
+    /// they `WAIT`. Callers at a port that is not named never move.
     pub fn send_newcomers<'a>(&mut self, door: u32, ports: impl IntoIterator<Item = &'a u16>, to: u32) -> Result<()> {
         for port in ports {
             self.ports
@@ -578,7 +580,7 @@ impl Programs {
         Ok(())
     }
 
-    /// From here on newcomers go to the machine behind the door, at whatever port.
+    /// From now on newcomers go to the first machine, whatever the port.
     pub fn name_no_port(&mut self, door: u32) -> Result<()> {
         for port in self.ports.keys().collect::<Result<Vec<_>, _>>()?.iter().filter(|port| port.door == door) {
             self.ports.remove(port)?;
@@ -586,13 +588,13 @@ impl Programs {
         Ok(())
     }
 
-    /// Who gets the newcomers of a port, if it is named.
+    /// Where newcomers to a port go, if it is named.
     pub fn newcomers(&self, door: u32, port: u16) -> Option<u32> {
         self.ports.get(&Port { door, port: port.to_be_bytes(), pad: [0; 2] }, 0).ok()
     }
 
-    /// Gives a newcomer whom the programs held to the member who has their group. An entry that says otherwise is of an
-    /// earlier connection from the same port.
+    /// Assigns a newcomer that the programs held to the member that has its group. An entry for another member belongs
+    /// to an earlier connection from the same port.
     pub fn welcome(&mut self, flow: &Flow, tap: u32) -> Result<()> {
         if self.owner(flow).is_none_or(|owner| owner.member != tap) {
             self.owners.insert(flow, &Owner::dialed_now(tap), 0)?;
@@ -600,7 +602,7 @@ impl Programs {
         Ok(())
     }
 
-    /// Says who takes the newcomers of the family at `door`, and how many callers each has.
+    /// Sets which members take the newcomers of the family at `door`, and how many callers each has.
     pub fn set_homes(&mut self, door: u32, callers: impl IntoIterator<Item = Home>) -> Result<()> {
         let mut homes = Homes::default();
         homes.iter_mut().zip(callers).for_each(|(home, it)| *home = it);
@@ -610,7 +612,7 @@ impl Programs {
         Ok(())
     }
 
-    /// Sends no newcomers to this member from here on.
+    /// From now on this member gets no newcomers.
     pub fn turn_away(&mut self, tap: u32) -> Result<()> {
         let Some(door) = self.member(tap).map(|member| member.door) else { return Ok(()) };
         let Ok(homes) = self.homes.get(&door, 0) else { return Ok(()) };
@@ -625,8 +627,8 @@ impl Programs {
         Ok(self.owners.iter().collect::<Result<_, _>>()?)
     }
 
-    /// Shuts the gate for connections of the member at `tap`: from here no packet of theirs passes, either way. Returns
-    /// those who have asked for a group and had no answer yet: she may not have heard them.
+    /// Shuts the gate for connections of the member at `tap`: from now on none of their packets pass, in either
+    /// direction. Returns those whose first data the member has not answered yet, because it may not have received it.
     pub fn gate(&mut self, flows: &[Flow], tap: u32) -> Result<Vec<Flow>> {
         let mut unheard = Vec::new();
         for flow in flows {
@@ -640,8 +642,8 @@ impl Programs {
         Ok(unheard)
     }
 
-    /// Opens it, to the member at `tap`. Each connection is one entry and whole in itself: one that was opened is
-    /// hers for good, one that was not can still go back.
+    /// Opens the gate to the member at `tap`. Each connection is a single entry: once opened it belongs to that member
+    /// for good, and until then it can still go back.
     pub fn open_gate(&mut self, flows: &[Flow], tap: u32) -> Result<()> {
         flows.iter().try_for_each(|flow| {
             let group = self.owner(flow).map_or(0, |owner| owner.group);
@@ -649,7 +651,7 @@ impl Programs {
         })
     }
 
-    /// Lifts the gate from whichever of `flows` are still behind it. The mother has them as before.
+    /// Lifts the gate from those of `flows` that are still behind it. The mother has them as before.
     pub fn lift<'a>(&mut self, flows: impl IntoIterator<Item = &'a Flow>, door: u32) -> Result<usize> {
         let mut lifted = 0;
         for flow in flows {
@@ -668,8 +670,8 @@ impl Programs {
         Ok(self.owners.remove(flow)?)
     }
 
-    /// Forgets where a connection began, before its entry goes: from then on the number is that of the next one. A caller
-    /// who speaks on without an entry is then heard in the middle, and not waited for to begin.
+    /// Forgets where a connection began, before its entry is removed: after that the number is the next connection's. A
+    /// caller that goes on without an entry is then read from the middle, and we do not wait for a beginning.
     fn forget_begins(&mut self, flow: &Flow) -> Result<()> {
         match self.begins.remove(flow) {
             Err(MapError::SyscallError(error)) if error.io_error.raw_os_error() == Some(libc::ENOENT) => Ok(()),
@@ -678,12 +680,11 @@ impl Programs {
         }
     }
 
-    /// Forgets a closed connection whose entry was `seen`. When the caller has dialed again from the same port since
-    /// then, the entry is the new connection's and stays.
+    /// Forgets a closed connection whose entry was `seen`. If the caller has dialed again from the same port since
+    /// then, the entry belongs to the new connection and stays.
     pub fn forget_closed(&mut self, flow: &Flow, seen: Owner) -> Result<()> {
         self.forget_begins(flow)?;
-        // Read and removed in one step. A SYN that comes between that and the way back finds no entry and makes one,
-        // which then stands.
+        // Read and removed in one step. If a SYN creates a new entry before this one is put back, the new entry stays.
         match self.take(flow)? {
             Some(taken) if taken != seen => match self.owners.insert(flow, &taken, BPF_NOEXIST) {
                 Err(MapError::SyscallError(error)) if error.io_error.raw_os_error() == Some(libc::EEXIST) => Ok(()),
@@ -693,7 +694,7 @@ impl Programs {
         }
     }
 
-    /// Takes the entry out and says what it was.
+    /// Removes an entry and returns it.
     fn take(&mut self, flow: &Flow) -> Result<Option<Owner>> {
         #[repr(C)]
         struct Attributes {
@@ -709,7 +710,8 @@ impl Programs {
             value: &raw mut owner as u64,
             flags: 0,
         };
-        // SAFETY: the kernel reads a key and writes a value, both as long as the map was made for and alive here.
+        // SAFETY: the kernel reads the key and writes the value. Both have the size the map was made for, and are alive
+        // here.
         let result = unsafe {
             libc::syscall(libc::SYS_bpf, BPF_MAP_LOOKUP_AND_DELETE_ELEM, &raw mut attributes, size_of::<Attributes>())
         };
@@ -722,7 +724,7 @@ impl Programs {
         }
     }
 
-    /// Has the machine behind `tap` say a frame: the kernel takes it as if it had come in there.
+    /// Sends a frame in the name of the machine behind `tap`: the kernel takes it as if it had come in there.
     pub fn utter(&self, tap: u32, frame: &[u8]) -> Result<()> {
         /// `struct xdp_md`: where the frame begins and ends, and where it came in.
         #[repr(C)]
@@ -766,13 +768,13 @@ impl Programs {
             flags: BPF_F_TEST_XDP_LIVE_FRAMES,
             ..Default::default()
         };
-        // SAFETY: the kernel reads a frame and a packet, both as long as we say and alive here.
+        // SAFETY: the kernel reads the frame and the packet. Both are as long as we say, and alive here.
         let result =
             unsafe { libc::syscall(libc::SYS_bpf, BPF_PROG_TEST_RUN, &raw mut attributes, size_of::<Attributes>()) };
         if result < 0 { Err(std::io::Error::last_os_error().into()) } else { Ok(()) }
     }
 
-    /// What the programs counted. Those of an earlier build may count less.
+    /// The counters of the programs. Those of an earlier build may have fewer.
     pub fn counts(&self) -> Result<BTreeMap<&'static str, u64>> {
         let count = |(at, name): (u32, &&'static str)| Ok((*name, self.counted.get(&at, 0)?.iter().sum()));
         (0..self.counted.len()).zip(&COUNTS).map(count).collect()

@@ -1,14 +1,14 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# call.sh [ADDRESS TALKING QUIET [SECONDS]]: the callers of e2e/outside.py, on another computer. TALKING and QUIET are
-# the public ports that lead to ports 30000 and 30002 of the server. 80 callers talk, and 20 say nothing until the end.
-# Without an address they call a server on this computer, to see that all of this works.
-# call.sh ADDRESS TALKING QUIET rooms [SECONDS [PLAIN [FIRST LATER]]]: the callers of  e2e/outside.py rooms . TALKING
-# leads to the arena, where FIRST players come at once and LATER one after the other, 320 and 740 unless you say so, and
-# stay. QUIET leads to rig/asks, which 10 callers a second ask for something, and PLAIN to another rig/asks on the
-# server itself, that has no machine and no Amoeba before it. As many ask that one, and what they meet is the way there.
-# No more than 20 together: all who came by our server's raw forward from a runner of GitHub's shared 4096 ports, and
-# more callers use them up.
+# call.sh [ADDRESS TALKING QUIET [SECONDS]]: the callers for e2e/outside.py, run on another computer. TALKING and QUIET
+# are the public ports that lead to ports 30000 and 30002 of the server. 80 callers talk, 20 are silent until the end.
+# Without an address they call a server on this computer, to check that the script itself works.
+# call.sh ADDRESS TALKING QUIET rooms [SECONDS [PLAIN [FIRST LATER]]]: the callers for `e2e/outside.py rooms`. TALKING
+# leads to the arena, where FIRST players arrive at once and LATER one after the other (default 320 and 740), and stay.
+# QUIET leads to rig/asks, which gets 10 requests a second. PLAIN leads to another rig/asks, on the server itself, with
+# neither a machine nor Amoeba in front. It gets as many requests, and shows what the network path alone does to them.
+# The two get no more than 20 a second together: all connections from a GitHub runner through the raw port forward of
+# our server shared 4096 ports, and more requests use them up.
 set -u
 cd "$(dirname "$0")/.."
 address=${1:-127.0.0.1} talking=${2:-7000} quiet=${3:-7002} seconds=${4:-60}
@@ -19,7 +19,7 @@ said=$(mktemp -d)
 trap 'rm -rf "$said"; kill $(jobs -p) 2> /dev/null' EXIT
 for p in callers server; do gcc -O2 -static -o rig/$p rig/$p.c || exit 1; done
 
-# A network that ends TCP itself answers for everybody, and then it is not our callers' connections that move.
+# A network that terminates TCP itself answers for every address. The connections that move are then not the callers'.
 opens() { timeout 10 bash -c ": < /dev/tcp/$1/$2" 2>/dev/null; }
 opens github.com 443 || {
 	echo 'FAIL: this network lets nobody out'
@@ -51,7 +51,7 @@ if [ -n "$rooms" ]; then
 	ends=$!
 	sleep 3
 	play() { timeout $((seconds + 90)) "$swarm" "$address:$talking" --rooms 16 --by-name "$@"; }
-	# Those who come one after the other are all there at the end, and everybody stays for half a minute more.
+	# The last of the LATER players arrives after $seconds, and all players stay for half a minute more.
 	began=$(date +%s)
 	play --players "$first_players" --seconds $((seconds + 50)) >"$said/early" &
 	a=$!
@@ -74,7 +74,9 @@ if [ -n "$rooms" ]; then
 	echo "steady: $(cat "$said/steady")"
 	echo "plain, by the same way: $(cat "$said/plain")"
 	cat "$said/first" "$said/ends"
-	well() { tail -1 "$said/$1" | jq -e ".players == $2 and .lost == 0 and .wrong == 0 and .apart == 0" >/dev/null; }
+	well() {
+		tail -1 "$said/$1" | jq -e ".players == $2 and .lost == 0 and .wrong == 0 and .apart == 0" >/dev/null
+	}
 	well early "$first_players" && well late "$later_players" &&
 		jq -e '.calls > 0 and .served == .calls' "$said/steady" >/dev/null || {
 		echo 'FAIL: not all callers are well'
@@ -95,7 +97,7 @@ sleep 3
 rig/callers 80 0 "$seconds" "$address" "$talking" >"$said/talking" &
 a=$!
 rig/callers 0 20 "$seconds" "$address" $((quiet - 2)) >"$said/quiet" &
-b=$! # they call two above the port they are given
+b=$! # silent callers dial the given port plus two
 wait $a $b $first
 cat "$said/talking" "$said/quiet" "$said/first"
 [ "$(cat "$said/talking" "$said/quiet" | grep -c 'FINAL .* lost=0 hung=0 wrong=0 quiet_unanswered=0 ')" = 2 ] || {

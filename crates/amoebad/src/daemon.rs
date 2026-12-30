@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! The daemon: what it knows, what it does on start, and the orders it takes.
+//! The daemon: its state, what it does on start, and the orders it takes.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
@@ -34,17 +34,17 @@ use crate::wire::Wire;
 
 #[derive(Clone, Debug, clap::Args)]
 pub struct Places {
-    /// Where the programs and maps are pinned
+    /// Directory where the BPF programs and maps are pinned
     #[arg(long, default_value = "/sys/fs/bpf/amoeba")]
     pub pins: PathBuf,
-    /// Where the families are written down. Give no place on a disk: callers at a gate wait for it, and a disk can stand
-    /// still. Like the pinned maps they are good until the server starts anew
+    /// File that records the families, valid like the pinned maps until the server reboots. It must not be on a disk:
+    /// callers at a gate wait for every write, and a disk can stall
     #[arg(long, default_value = "/run/amoeba/families.json")]
     pub families: PathBuf,
-    /// Where recordings are kept
+    /// Directory for recordings, and for a copy of the pinned BPF object
     #[arg(long, default_value = "/var/lib/amoeba")]
     pub state: PathBuf,
-    /// Serve the dish here, a page that shows the families to whoever can reach it. ADDRESS:PORT
+    /// Serve the dish, a page that shows the families to everyone who can reach it, at ADDRESS:PORT
     #[arg(long, env = "AMOEBA_DISH")]
     pub dish: Option<SocketAddr>,
 }
@@ -52,99 +52,99 @@ pub struct Places {
 #[derive(Debug, Serialize, Deserialize, clap::Subcommand)]
 #[serde(rename_all = "kebab-case")]
 pub enum Order {
-    /// Makes a running machine the first of a family
+    /// Make a running machine the first of a family
     Adopt {
         machine: String,
-        /// A port whose connections may move, each by itself; give it once for each
+        /// Port whose connections may move, each independently. Repeat for each port
         #[arg(long = "port", value_name = "PORT", required_unless_present = "groups")]
         ports: Vec<u16>,
-        /// A port whose connections belong together: they move all at once or not at all, and newcomers go to where the
-        /// others are. PORT,PORT is one group at several ports, FIRST-LAST a group at each of them; give it once for each
+        /// Port whose connections form a group: all of them move or none, and newcomers go where the group is.
+        /// PORT,PORT is one group at several ports, FIRST-LAST a group at each port. Repeat for each group
         #[arg(long = "group", value_name = "PORTS")]
         #[serde(default)]
         groups: Vec<Named>,
-        /// Connections at the ports given with --port belong together when their callers ask for the same: a regular
-        /// expression for the first thing a caller says, from its first byte on, with the name of the group in the one
-        /// pair of parentheses. 'GET /room/([^ /?]+)' makes a group of each room. The caller has to speak first, and
-        /// unencrypted. Callers who say something else stay with the first machine
+        /// Group the callers at the --port ports by what they ask for. PATTERN is a regular expression, matched from
+        /// the first byte a caller sends, with the group's name in its one pair of parentheses: 'GET /room/([^ /?]+)'
+        /// makes a group of each room. Callers have to speak first, and unencrypted. Those that send something else
+        /// stay with the first machine
         #[arg(long = "group-by", value_name = "PATTERN", requires = "ports")]
         #[serde(default)]
         by: Option<Pattern>,
-        /// A group, as with --group, that stays with the first machine whatever divides
+        /// Group, as with --group, that stays with the first machine in every division
         #[arg(long = "pin", value_name = "PORTS")]
         #[serde(default)]
         pins: Vec<Named>,
-        /// The name of a group that callers ask for, and that stays with the first machine
+        /// Name of a group, as found by --group-by, that stays with the first machine
         #[arg(long = "pin-name", value_name = "NAME", requires = "by")]
         #[serde(default)]
         pin_names: Vec<String>,
-        /// The net its callers come by, when it has several
+        /// Net that the callers arrive on, if the machine has several
         #[arg(long)]
         net: Option<String>,
-        /// It keeps something that has to last. No daughter is retired then unless whoever orders it says --lose-state,
-        /// and the watch retires none: what a daughter's groups changed since her division is only with her
+        /// The machine keeps state that must not be lost. A daughter is then retired only with --lose-state, and never
+        /// by the watch: what its groups changed since its division exists only in the daughter
         #[arg(long)]
         #[serde(default)]
         stateful: bool,
-        /// No member is divided when virtax would take longer than this to write her memory down, at the speed the disk
-        /// has right then. Her program can stand nearly still for that long, and about half a minute more
+        /// Refuse a division if virtax would take longer than this to write the member's memory, at the disk's current
+        /// speed. The member's program can nearly stand still for that long, and about half a minute more
         #[arg(long, value_name = "SECONDS", value_parser = a_while, default_value = "10s")]
         #[serde(default = "family::ten")]
         written_within: u64,
     },
-    /// Divides a member in two
+    /// Divide a member in two
     Divide {
         machine: String,
-        /// Only this time, in place of what the family was adopted with
+        /// Limit on writing the member's memory, for this division only
         #[arg(long, value_name = "SECONDS", value_parser = a_while)]
         #[serde(default)]
         written_within: Option<u64>,
     },
-    /// Moves one caller to a daughter of their own, who can reach nobody else, and records what is said there
+    /// Move one caller to a daughter of its own that can reach nothing else, and record its traffic
     Isolate {
         machine: String,
-        /// The caller, as the machine sees them. IP:PORT
+        /// Address of the caller as the machine sees it, IP:PORT
         #[arg(long)]
         caller: SocketAddrV4,
-        /// Put fakes where secrets are, before the caller hears from her: a file with a secret and a fake of the same
-        /// length on each line
+        /// Replace secrets with fakes before the daughter answers the caller. Each line of the file holds a secret and
+        /// a fake of the same length
         #[arg(long)]
         #[serde(skip)]
         swap: Option<PathBuf>,
         #[arg(skip)]
         pairs: Vec<Pair>,
     },
-    /// Shows the families, or the one a machine belongs to
+    /// Show all families, or the one a machine belongs to
     Family { machine: Option<String> },
-    /// Removes a daughter without callers, or lets go of a first machine without daughters
+    /// Remove a daughter without callers, or release a first machine without daughters
     Retire {
         machine: String,
-        /// Send her no newcomers and wait until her last caller has left
+        /// Send it no newcomers and wait until its last caller has left
         #[arg(long)]
         drain: bool,
-        /// Remove her although her family keeps something that has to last. What her groups changed since her division is
-        /// lost, and her disks are deleted
+        /// Remove it although its family keeps state that must not be lost. What its groups changed since its division
+        /// is lost, and its disks are deleted
         #[arg(long)]
         #[serde(default)]
         lose_state: bool,
     },
-    /// Has a family divide by itself when it is busy, and shrink when there is little to do
+    /// Divide a family automatically when it is busy, and shrink it when there is little to do
     Watch {
-        /// Any member
+        /// Any member of the family
         machine: String,
-        /// Divide a member who uses more than this of her processors
+        /// Divide a member that uses more than this of its processors
         #[arg(long, value_parser = percent, default_value = "85%")]
         above: u32,
         /// Retire a daughter when the others could do all the work and stay below this
         #[arg(long, value_parser = percent, default_value = "30%")]
         below: u32,
-        /// How long it has to be so
+        /// How long the condition has to hold
         #[arg(long = "for", value_parser = seconds, default_value = "5s")]
         seconds: u64,
-        /// The most members there may be
+        /// Maximum number of members
         #[arg(long, default_value_t = 8)]
         at_most: usize,
-        /// From now on, in place of what the family was adopted with
+        /// Limit on writing a member's memory, from now on, in place of the one given to adopt
         #[arg(long, value_name = "SECONDS", value_parser = a_while)]
         #[serde(default)]
         written_within: Option<u64>,
@@ -152,8 +152,8 @@ pub enum Order {
         #[arg(long)]
         off: bool,
     },
-    /// Shows on the dish what the callers say of themselves: a line of JSON, as `swarm` prints them, or `-` for all lines
-    /// that come in
+    /// Show on the dish what the callers report: a line of JSON as `swarm` prints it, or `-` for every line of standard
+    /// input
     Heard {
         #[arg(allow_hyphen_values = true)]
         line: String,
@@ -161,7 +161,7 @@ pub enum Order {
 }
 
 impl Order {
-    /// What has to be done where the order is given, not in the daemon: the secrets are hidden before they are sent.
+    /// The part of an order that runs in the client and not in the daemon: secrets are masked before they are sent.
     pub fn complete(&mut self) -> Result<()> {
         if let Self::Isolate { swap: Some(path), pairs, .. } = self {
             *pairs = secrets(&fs::read(&*path).with_context(|| format!("reading {}", path.display()))?)?;
@@ -170,7 +170,7 @@ impl Order {
     }
 }
 
-/// The secrets of a file, hidden. What is wrong with a line is said without saying the line.
+/// Reads the secrets of a file and masks them. An error names the line and does not quote it.
 fn secrets(text: &[u8]) -> Result<Vec<Pair>> {
     let mut pairs = Vec::new();
     for (at, line) in text.split(|byte| *byte == b'\n').enumerate() {
@@ -213,19 +213,20 @@ pub enum Answer {
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Shown {
     pub family: Family,
-    // Of each member, in the order of the members.
-    /// Live callers, if she says.
+    // `connections`, `asked` and `loads` have one entry for each member, in the order of the members.
+    /// Live callers. `None` if the member did not answer.
     pub connections: Vec<Option<usize>>,
-    /// Groups she has that callers asked for.
+    /// How many of the groups that callers asked for the member has.
     #[serde(default)]
     pub asked: Vec<usize>,
-    /// Percent of her processors in use.
+    /// Percent of the member's processors in use.
     pub loads: Vec<Option<f64>>,
-    /// Packets the programs judged, on this server, and resets the daemon sent since it started.
+    /// Packets by what the BPF programs on this server did with them. Since the daemon started: resets sent, newcomers
+    /// turned away and damaged packets dropped.
     pub counts: BTreeMap<String, u64>,
 }
 
-/// Which connections belong together, as the owner names them.
+/// What `amoeba adopt` was told, above all which connections belong together.
 struct Together {
     ports: Vec<u16>,
     groups: Vec<Named>,
@@ -236,17 +237,17 @@ struct Together {
     written_within: u64,
 }
 
-/// The programs have room for four such families.
+/// A quarter of the ports that the BPF programs have room for.
 const MOST_PORTS: usize = 1024;
 
-/// How often the daemon tends its families.
+/// How often the daemon does the upkeep of its families.
 pub const UPKEEP: Duration = Duration::from_millis(500);
 
-/// How long after a mother could not be told that a daughter is gone she is told again.
+/// How long to wait before telling a mother again that a daughter is gone, after an attempt has failed.
 const TELL_AGAIN: Duration = Duration::from_secs(5);
-/// How often a daemon that has just started tries to finish at once what the one before it left. Then it does so rarely.
+/// How often a new daemon tries, 2 s apart, to finish what the last one left. After that it tries once a minute.
 const FINISHING: u32 = 5;
-/// How long whoever lets go of the first machine waits for that.
+/// How long the release of a first machine waits until every mother has been told.
 const TELLING: Duration = Duration::from_secs(10);
 
 type Turn = Arc<tokio::sync::Mutex<()>>;
@@ -258,22 +259,22 @@ pub struct Daemon {
     families: Mutex<Vec<Family>>,
     written: PathBuf,
     recorded: PathBuf,
-    /// One adoption at a time, or a machine could become the first of two families.
+    /// Allows one adoption at a time. Otherwise a machine could become the first of two families.
     adopting: tokio::sync::Mutex<()>,
-    /// One division or retirement of a family at a time, by the first machine.
+    /// One division, retirement or upkeep of a family at a time. Keyed by the first machine.
     turns: Mutex<HashMap<String, Turn>>,
     resets: Arc<AtomicU64>,
     tended: Mutex<HashMap<String, Tended>>,
     held: Mutex<Held>,
     coming: Mutex<Coming>,
-    /// Taps whose machines have not been told yet who moved: until then the copies in them are not reset, or a program
-    /// would take half its callers for gone.
+    /// Taps of machines whose programs have not been told yet which callers moved. Until then the copies in them are
+    /// not reset, or a program would take half of its callers for gone.
     untold: Mutex<BTreeSet<u32>>,
-    /// Daughters who are gone, for as long as somebody is busy telling their mothers.
+    /// Daughters that are gone and whose mothers a task is telling so.
     telling: Mutex<BTreeSet<String>>,
-    /// Newcomers who asked for a group when there was no room for another connection. They ask again.
+    /// Newcomers turned away at a port that asks, mostly because there was no room. They dial or send again.
     pub turned_away: AtomicU64,
-    /// Packets that did not arrive as they were sent.
+    /// Packets dropped because their checksum was wrong.
     pub damaged: AtomicU64,
     pub dish: Dish,
 }
@@ -287,33 +288,33 @@ impl Daemon {
         lock(&self.programs)
     }
 
-    /// What is known of the families from the last look at them.
+    /// What the last look at each family found.
     pub fn tended(&self) -> MutexGuard<'_, HashMap<String, Tended>> {
         lock(&self.tended)
     }
 
-    /// What was said behind a gate. Never locked before the programs by the same hand.
+    /// Packets held behind a gate. Lock order: the programs first.
     pub fn held(&self) -> MutexGuard<'_, Held> {
         lock(&self.held)
     }
 
-    /// Newcomers who have not been given to anybody. Never locked before the programs by the same hand.
+    /// Newcomers that no member has been given yet. Lock order: the programs first.
     pub fn coming(&self) -> MutexGuard<'_, Coming> {
         lock(&self.coming)
     }
 
-    /// Lets the copies in these machines be until their programs know who moved.
+    /// Keeps the copies in these machines from being reset until their programs know which callers moved.
     pub fn spare(&self, taps: impl IntoIterator<Item = u32>) {
         lock(&self.untold).extend(taps);
     }
 
-    /// From here on copies in these machines are reset.
+    /// From here on the copies in these machines are reset.
     pub fn spare_no_more(&self, taps: impl IntoIterator<Item = u32>) {
         let taps: BTreeSet<u32> = taps.into_iter().collect();
         lock(&self.untold).retain(|tap| !taps.contains(tap));
     }
 
-    /// Something of the family at this address.
+    /// Applies `what` to the family at this address, if there is one.
     pub fn family_at<T>(&self, address: Ipv4Addr, what: impl FnOnce(&Family) -> T) -> Option<T> {
         lock(&self.families).iter().find(|family| family.address == address).map(what)
     }
@@ -322,7 +323,7 @@ impl Daemon {
         lock(&self.families).clone()
     }
 
-    /// The tap callers of this address come in by.
+    /// The tap where the packets of this address's callers arrive.
     pub fn door_at(&self, address: Ipv4Addr) -> Option<u32> {
         self.family_at(address, Family::door)
     }
@@ -331,7 +332,7 @@ impl Daemon {
         lock(&self.families).iter().map(|family| family.id().to_owned()).collect()
     }
 
-    /// The family as it is now.
+    /// A copy of the family as it is now.
     pub fn family_of(&self, machine: &str) -> Result<Family> {
         let families = lock(&self.families);
         let found = families.iter().find(|family| family.member(machine).is_some());
@@ -343,7 +344,7 @@ impl Daemon {
         Ok(lock(&self.turns).entry(family.id().to_owned()).or_default().clone())
     }
 
-    /// Changes a family, and writes it down before anybody acts on it.
+    /// Changes a family, and saves the change before anything can act on it.
     pub fn change(&self, id: &str, how: impl FnOnce(&mut Family)) -> Result<()> {
         let mut families = lock(&self.families);
         let mut changed = families.clone();
@@ -362,14 +363,14 @@ impl Daemon {
         Ok(())
     }
 
-    /// Takes up what an earlier daemon left: connections kept flowing meanwhile, by the pinned programs.
+    /// Takes over what an earlier daemon left. The pinned programs kept its connections flowing meanwhile.
     async fn start(places: &Places) -> Result<Arc<Self>> {
         fs::create_dir_all(&places.state)?;
         let written = places.families.clone();
         fs::create_dir_all(written.parent().context("the families need a directory")?)?;
         let programs = Programs::open(&places.pins, &places.state.join("programs.o"))?;
         let families = family::load(&written).with_context(|| format!("reading {}", written.display()))?;
-        // A division may have been under way: `finish` tells them.
+        // A division may have been under way: `finish` then tells the programs which callers moved.
         let untold = families.iter().flat_map(|family| family.members.iter().map(|member| member.tap)).collect();
         let daemon = Arc::new(Self {
             cluster: Cluster::connect().await?,
@@ -396,13 +397,13 @@ impl Daemon {
             if lock(&behind.untold).contains(&tap) { None } else { behind.programs().member(tap) }
         });
         tokio::spawn(async move {
-            // Without it strays stay, and a division never ends well: better to start again.
+            // Without this task strays stay and no division ends well, so the daemon ends too and has to start anew.
             println!("resetting strays has ended: {:?}", resetting.await);
             std::process::exit(1);
         });
         let holding = held::listen(daemon.programs().reports("HELD")?, daemon.clone());
         tokio::spawn(async move {
-            // Without it callers wait longer, and nothing is lost.
+            // Without this task callers wait longer, and nothing is lost.
             println!("holding packets at the gate has ended: {:?}", holding.await);
         });
         daemon.take_up().await?;
@@ -410,7 +411,7 @@ impl Daemon {
     }
 
     async fn take_up(self: &Arc<Self>) -> Result<()> {
-        // A division was under way. Whoever was behind the gate goes back to the mother: see `Programs::open_gate`.
+        // A division was under way. Connections behind its gate go back to the mother: see `Programs::open_gate`.
         let gated: Vec<_> = {
             let owned = self.programs().owned()?;
             owned.into_iter().filter(|(_, owner)| owner.is_gated()).map(|(flow, _)| flow).collect()
@@ -418,7 +419,8 @@ impl Daemon {
         for family in lock(&self.families).iter() {
             let here = family.address.octets();
             let mut programs = self.programs();
-            // But where a group is written down for the daughter already, some of it may be hers: then all of it is.
+            // Except in a group already recorded as the daughter's. Part of it may be open to the daughter, so all of
+            // it goes there.
             for flow in gated.iter().filter(|flow| flow.at == here) {
                 let home = match family.belongs(flow, programs.owner(flow)) {
                     Belongs::Port(at) => Some(family.groups[at].home),
@@ -436,7 +438,7 @@ impl Daemon {
         }
         let families = lock(&self.families).clone();
         for family in families {
-            // virtax may still be starting itself, and then the upkeep has to find out who is gone.
+            // virtax may still be starting. The upkeep then has to find out which members are gone.
             if let Err(error) = self.look_after(&family).await {
                 println!("taking up the family {}: {error:#}", family.id());
             }
@@ -457,7 +459,7 @@ impl Daemon {
                         break;
                     }
                     tries += 1;
-                    // At first virtax may still be starting itself. Later on it is one who does not answer.
+                    // At first virtax may still be starting. Later on it is a member that does not answer.
                     if tries <= FINISHING {
                         println!("finishing what was under way in {id}: {error:#}");
                     }
@@ -470,13 +472,13 @@ impl Daemon {
                 daemon.spare_no_more(family.members.iter().map(|member| member.tap));
             });
         }
-        // One who is isolated is left to the upkeep: she may still run.
+        // An isolated machine may still run, so its tap is left to the upkeep.
         let isolated = |tap| self.programs().member(tap).is_some_and(|it| it.is_isolated());
         self.forget_taps(|tap| programs::name_of(tap).is_none() || !isolated(tap))
     }
 
-    /// Takes our programs from those taps nobody is written down for that `may` go. While a division is under way there
-    /// is one such tap that may not.
+    /// Removes our programs from the taps that belong to no recorded member, if `may` allows it. While a division is
+    /// under way there is one such tap that has to stay.
     pub fn forget_taps(&self, may: impl Fn(u32) -> bool) -> Result<()> {
         let taps = self.programs().taps()?;
         let known: BTreeSet<u32> =
@@ -488,11 +490,11 @@ impl Daemon {
         Ok(())
     }
 
-    /// Takes out members that are gone. Whoever has her tap still has her connections, whatever virtax is busy with. Of
-    /// one without it virtax says whether she hibernates: then she comes back with all of them.
+    /// Takes out members that are gone. A member that has its tap still has its connections, whatever virtax is doing.
+    /// For one without a tap virtax says whether it hibernates: then it comes back with all of them.
     pub async fn look_after(self: &Arc<Self>, family: &Family) -> Result<()> {
         let there = |member: &Member| {
-            // Pins do not outlive a boot, and after one the same number is another machine's.
+            // Pins do not outlive a boot, and after one the same tap number is another machine's.
             programs::name_of(member.tap).is_some()
                 && (self.programs().is_member(member.tap) || tap_of(member.address).is_ok_and(|tap| tap == member.tap))
         };
@@ -504,7 +506,7 @@ impl Daemon {
             }
             unclear = unclear.and(sleeps.map(|_| ()));
         }
-        // Whoever was woken in this moment is written down with another tap now, and is looked after the next time.
+        // A member that was woken just now is recorded with another tap, and is looked after the next time.
         if away.contains(&family.door()) {
             return unclear;
         }
@@ -515,7 +517,7 @@ impl Daemon {
                 if runs {
                     println!("  {} still runs, and no caller can reach her", member.machine);
                 }
-                // One who is isolated stays so for as long as she runs.
+                // An isolated member stays isolated for as long as it runs.
                 if !(runs && member.isolated) {
                     self.programs().dismiss(member.tap)?;
                 }
@@ -536,12 +538,12 @@ impl Daemon {
         unclear
     }
 
-    /// Whether a member without a tap is only asleep, or was and has just been woken. Her callers wait all the while: what
-    /// they say goes to a tap that is not there.
+    /// Whether a member without a tap only hibernates, or did and has just been woken. Its callers wait meanwhile:
+    /// their packets go to a tap that does not exist.
     async fn sleeps(self: &Arc<Self>, family: &Family, member: &Member) -> Result<bool> {
         let she = self.cluster.look_up(&member.machine).await;
         let she = she.with_context(|| format!("{} has no tap, and virtax does not say why", member.machine))?;
-        // Of one who is removed there is nothing left, and one who was stopped has lost her connections.
+        // A machine that was removed has nothing left, and one that was stopped has lost its connections.
         let Some(she) = she.filter(|she| she.phase != Phase::Stopped) else { return Ok(false) };
         if !member.asleep {
             if she.phase != Phase::Hibernated && she.wanted != Phase::Hibernated {
@@ -561,7 +563,7 @@ impl Daemon {
         Ok(true)
     }
 
-    /// Gives a member who was woken what she had, at the tap she has now.
+    /// Gives a member that was woken everything it had, at its new tap.
     async fn wake(self: &Arc<Self>, family: &Family, member: &Member, tap: u32) -> Result<()> {
         let door = if member.tap == family.door() { tap } else { family.door() };
         let she = programs::Member::new(door, family.address, member.address, member.isolated);
@@ -571,7 +573,7 @@ impl Daemon {
         if member.tap == family.door() {
             self.coming().moves(member.tap, tap);
         }
-        // Until here all of it is done again when it fails.
+        // If anything up to here fails, the next look does all of it again.
         self.change(family.id(), |family| family.wake(&member.machine, tap))?;
         println!("{} was woken, and has her callers back", member.machine);
         if let Some(tended) = self.tended().get_mut(family.id())
@@ -580,7 +582,7 @@ impl Daemon {
             tended.callers.insert(tap, callers);
         }
         let family = self.family_of(family.id())?;
-        // Her clock has stood still.
+        // Its clock stood still, so it is measured anew.
         let taken = self.take_newcomers(&family, [tap; 2]).await;
         self.halt_nobody(&family);
         if member.isolated {
@@ -589,13 +591,13 @@ impl Daemon {
         taken
     }
 
-    /// Attaches the programs to a member's tap. From here she can answer in the family's name.
+    /// Attaches the programs to a member's tap. From here on it can send from the family address.
     pub fn bring_in(&self, family: &Family, member: &Member) -> Result<()> {
         let attach = {
             let mut programs = self.programs();
             if member.tap == family.door() {
                 programs.send_newcomers(member.tap, family.alone(), ANYBODY)?;
-                // Not before those are written down who are there already.
+                // Newcomers wait until the callers that are already there are recorded.
                 programs.send_newcomers(member.tap, family.asks.iter().flat_map(|asks| &asks.ports), WAIT)?;
                 for group in &family.groups {
                     programs.send_newcomers(member.tap, &group.ports, group.home)?;
@@ -608,20 +610,20 @@ impl Daemon {
         attach()
     }
 
-    /// Records all that passes at a member's tap, for as long as she is there.
+    /// Records every packet at a member's tap until the tap is gone or the recording is full.
     pub fn record(&self, member: &Member) -> Result<PathBuf> {
         let path = self.recorded.join(format!("{}.pcap", member.machine));
         record::record(member.tap, &path).with_context(|| format!("recording to {}", path.display()))?;
         Ok(path)
     }
 
-    /// Looks after every family, but for one that is dividing: a division looks after its own.
+    /// Looks after every family except one that is dividing: a division looks after its own.
     async fn look_after_all(self: &Arc<Self>) {
         let families = lock(&self.families).clone();
         for family in families {
             let Ok(turn) = self.turn_of(family.id()) else { continue };
             let Ok(_turn) = turn.try_lock() else { continue };
-            // As it is now that nobody else changes it.
+            // Read again, now that nothing else can change it.
             let Ok(family) = self.family_of(family.id()) else { continue };
             if let Err(error) = self.look_after(&family).await {
                 println!("looking after {}: {error:#}", family.id());
@@ -629,8 +631,8 @@ impl Daemon {
         }
     }
 
-    /// Where others can call a member and mean her alone. The first machine's own address is the family's, and every
-    /// daughter holds that herself: with one net only, she cannot be called by her daughters.
+    /// An address where others can call this member and no other. The first machine's own address is the family's,
+    /// which every daughter holds too: if it has only one net, its daughters cannot call it.
     async fn alone_at(&self, family: &Family, member: &str) -> Result<Option<Alone>> {
         let member = family.member(member).with_context(|| format!("{member} is no member any more"))?;
         if member.tap != family.door() {
@@ -643,9 +645,9 @@ impl Daemon {
         Ok(others.filter_map(at).next())
     }
 
-    /// The last thing in a division: her daughter can call her now.
+    /// The last step of a division: the daughter can call its mother now.
     pub async fn settled(&self, family: &Family, daughter: &Member) -> Result<()> {
-        // Her mother may be gone by now, if the daemon died meanwhile.
+        // The mother may be gone by now, if the daemon died meanwhile.
         let mother = match &daughter.mother {
             Some(mother) if !daughter.isolated => self.alone_at(family, mother).await.ok().flatten(),
             _ => None,
@@ -654,8 +656,8 @@ impl Daemon {
         self.cluster.settled(&daughter.machine, mother, first).await.map(drop)
     }
 
-    /// Has the owner's command run in the mothers of daughters who are gone. It is tried until it succeeds: what it
-    /// clears away may cost her more the longer it stays.
+    /// Runs the operator's command in the mothers of daughters that are gone. It is repeated until it succeeds: what it
+    /// clears away may cost the mother more the longer it stays.
     pub fn tell_of_the_gone(self: &Arc<Self>, family: &Family) {
         for she in family.gone.iter().filter(|she| lock(&self.telling).insert(she.machine.clone())) {
             let (daemon, she, id) = (self.clone(), she.clone(), family.id().to_owned());
@@ -681,8 +683,8 @@ impl Daemon {
         }
     }
 
-    /// What a division still had to do when the daemon died: tell, reap, release, sweep. Does nothing when there was
-    /// none. Each member is asked by herself: one who does not answer holds up no other.
+    /// Does what a division still had to do when the daemon died: tell, reap, release, sweep. Does nothing if there was
+    /// none. The members are asked side by side, so one that does not answer delays no other.
     async fn finish(self: &Arc<Self>, id: &str) -> Result<()> {
         let turn = self.turn_of(id)?;
         let _turn = turn.lock().await;
@@ -696,7 +698,7 @@ impl Daemon {
             });
         }
         let done = finishing.join_all().await;
-        // Last: strays matter to callers, a machine too many does not.
+        // Last: strays matter to callers, a surplus machine does not.
         let removed = self.cluster.sweep(id, &family.machines()).await?;
         if !removed.is_empty() {
             println!("left behind and removed: {removed:?}");
@@ -705,17 +707,18 @@ impl Daemon {
     }
 
     async fn finish_with(&self, family: &Family, member: &Member) -> Result<()> {
-        // Whether she answers at all shows soon. The owner's command may take its time.
+        // Shows quickly whether the member answers at all. The operator's command below may take its time.
         let report = self.cluster.report(&member.machine).await?;
         let last = family.last_born();
-        // Callers may be waiting for it. Nobody knows whose division was called off, and whoever had none does nothing.
+        // Callers may be waiting for this. No record says whose division was called off, and a member that had none
+        // does nothing.
         if family.divisions > 0 {
             let hers = last.filter(|last| last.mother.as_ref() == Some(&member.machine));
             if let Err(error) = self.cluster.after(&member.machine, family.divisions, hers).await {
                 println!("{}, after a division: {error:#}", member.machine);
             }
         }
-        // Whoever came last came by the division that was under way, if one was.
+        // If a division was under way, the last member came from it.
         if let Some(last) = family.members.last().filter(|last| last.mother.is_some())
             && let copies = self.copies(family, member).await?
             && !copies.is_empty()
@@ -730,7 +733,7 @@ impl Daemon {
             println!("{} had strays: {left} left after {rounds} rounds", member.machine);
         }
         self.cluster.release(&member.machine).await?;
-        // Whoever has settled already does nothing.
+        // A daughter that has already settled does nothing.
         if member.mother.is_some()
             && let Err(error) = self.settled(family, member).await
         {
@@ -752,7 +755,7 @@ impl Daemon {
         }
         ensure!(all.len() <= MOST_PORTS, "a family has at most {MOST_PORTS} ports");
         let _alone = self.adopting.lock().await;
-        // One that is gone may have had the address this one has now.
+        // A machine that is gone may have had the address this one has now.
         self.look_after_all().await;
         ensure!(self.family_of(machine).is_err(), "{machine} belongs to a family already");
         let it = self.cluster.machine(machine).await?;
@@ -761,7 +764,7 @@ impl Daemon {
             "{machine} does not have the guest service amoeba: give it with vx machine create --service amoeba"
         );
         let (net, address) = cluster::net_of(&it, net)?;
-        // Asked before anything is changed: without an answer she could never divide.
+        // Asked before anything is changed: a machine whose guest service does not answer could never divide.
         self.cluster.sockets(machine).await?;
         let tap = tap_of(address)?;
         let first = Member {
@@ -807,8 +810,8 @@ impl Daemon {
         let alone: Vec<String> = family.alone().map(|port| port.to_string()).collect();
         let but = if stateful && !alone.is_empty() {
             format!(
-                ". Callers at {} belong to no group: whoever comes back there may get to a member who does not know what \
-                 they did before",
+                ". Callers at {} belong to no group: whoever comes back there may get to a member who does not \
+                 know what they did before",
                 alone.join(", ")
             )
         } else {
@@ -817,7 +820,7 @@ impl Daemon {
         Ok(Answer::Said(format!("{machine} is the first of a family at {address}{but}")))
     }
 
-    /// Waits for a while until the mothers of all who are gone have been told, and returns of whom they have not.
+    /// Waits up to `TELLING` until the mothers of all daughters that are gone are told. Returns the daughters left.
     async fn all_told(self: &Arc<Self>, family: &Family) -> Vec<String> {
         self.tell_of_the_gone(family);
         let start = Instant::now();
@@ -830,7 +833,7 @@ impl Daemon {
         }
     }
 
-    /// A family of one is none any more.
+    /// Dissolves a family that has only its first machine left.
     async fn let_go(self: &Arc<Self>, family: &Family) -> Result<()> {
         self.hand_over(family).await?;
         self.programs().dismiss(family.door())?;
@@ -842,7 +845,7 @@ impl Daemon {
         .context("she is let go of, but her kernel still answers with SYN cookies")
     }
 
-    /// The live callers of a member: connections to the family address that are hers.
+    /// How many live callers a member has: connections to the family's address and ports that it owns.
     pub async fn callers(&self, family: &Family, member: &Member) -> Result<usize> {
         let sockets = self.cluster.sockets(&member.machine).await?;
         let programs = self.programs();
@@ -861,7 +864,7 @@ impl Daemon {
                 family.members.len() == 1,
                 "{machine} is the first of her family, and has daughters: retire them first"
             );
-            // Afterwards nobody could tell her any more.
+            // Once the family is dissolved, nothing could tell the machine any more.
             let untold = self.all_told(&family).await;
             self.let_go(&family).await?;
             let but = if untold.is_empty() { "" } else { ", and her command for these who are gone has failed: " };
@@ -872,7 +875,7 @@ impl Daemon {
         ensure!(drain || callers == 0, "{machine} has {callers} callers: wait for them with --drain");
         self.leave(family.id(), machine, true)?;
         drop(turn);
-        // The upkeep removes her, also when nobody waits for it.
+        // The upkeep removes the daughter. This loop only waits for it.
         loop {
             tokio::time::sleep(Duration::from_millis(50)).await;
             match self.family_of(machine) {
@@ -885,7 +888,7 @@ impl Daemon {
         }
     }
 
-    /// Why a daughter of a family that keeps something is not retired just like that.
+    /// Why a daughter of a stateful family is not retired without --lose-state.
     fn what_goes_with(&self, family: &Family, member: &Member) -> String {
         let asked = self.programs().groups_at(family.door()).iter().filter(|(_, home)| *home == member.tap).count();
         let ports = family.groups_of(member.tap).into_iter().map(|at| family.groups[at].to_string());
@@ -897,13 +900,14 @@ impl Daemon {
         }
         let hers = if hers.is_empty() { "no group".into() } else { hers.join(", ") };
         format!(
-            "{} has {hers}, and her family keeps something that has to last. What was changed in her since her division is \
-             only in her memory and on her disks, and goes with them: save it first. --lose-state retires her all the same",
+            "{} has {hers}, and her family keeps something that has to last. What was changed in her since her \
+             division is only in her memory and on her disks, and goes with them: save it first. --lose-state \
+             retires her all the same",
             member.machine
         )
     }
 
-    /// Has a daughter leave the family once nobody calls her, or stay after all.
+    /// Has a daughter leave the family once its last caller has left, or stay after all.
     pub fn leave(&self, id: &str, machine: &str, leaving: bool) -> Result<()> {
         let member = self.family_of(id)?.member(machine).context("she is no member any more")?.clone();
         self.change(id, |family| {
@@ -932,7 +936,7 @@ impl Daemon {
             family.watch = watch;
             family.written_within = within.unwrap_or(family.written_within);
         })?;
-        // Whoever says it anew does not wait for what went wrong before.
+        // A new order ends the pause that earlier failures caused.
         self.tended().entry(id).or_default().begin_anew();
         Ok(Answer::Said(said))
     }
@@ -998,8 +1002,8 @@ impl Daemon {
         done.unwrap_or_else(|error| Answer::Failed(format!("{error:#}")))
     }
 
-    /// One order a connection: a line of JSON each way. An order that was given is carried out, even when whoever gave
-    /// it does not wait.
+    /// Takes one order per connection, as a line of JSON each way. The order is carried out even if the client does not
+    /// wait for the answer.
     async fn hear(self: Arc<Self>, stream: UnixStream) -> Result<()> {
         let (from, mut to) = stream.into_split();
         let mut line = String::new();
@@ -1019,7 +1023,7 @@ pub async fn serve(places: Places, socket: PathBuf) -> Result<()> {
         _ => {}
     }
     let listener = UnixListener::bind(&socket)?;
-    // Whoever may write here can divide and remove machines.
+    // Write access to this socket is enough to divide and remove machines.
     fs::set_permissions(&socket, fs::Permissions::from_mode(0o600))?;
     let behind = daemon.clone();
     tokio::spawn(async move {
@@ -1032,7 +1036,7 @@ pub async fn serve(places: Places, socket: PathBuf) -> Result<()> {
     if let Some(address) = places.dish {
         let serving = daemon.clone().serve_dish(address);
         tokio::spawn(async move {
-            // The families do not need it.
+            // The families do not depend on the dish.
             println!("the dish is not served: {:?}", serving.await);
         });
     }

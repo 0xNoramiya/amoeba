@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""How slow a machine's memory is to touch after virtax has taken a point of it, in the machine itself and in a copy
-started from the point. Nothing of Amoeba has a part in this: one program, `vx machine capture` and `vx machine create`.
-The program holds three pieces of memory of MIB each. It touches one byte of every page of a piece when it is told to,
-and says how long that took: the first is only read, the second only written, and the third read and then written.
+"""Measures how slow the first access to a machine's memory is after virtax has taken a point of the machine, in the
+machine itself and in a copy started from the point. Amoeba is not involved: only one program, `vx machine capture` and
+`vx machine create`. The program holds three pieces of memory of MIB MiB each. On request it accesses one byte in every
+page of a piece and prints how long that took. The first piece is only read, the second only written, the third read and
+then written.
   . ~/virtax-one/env; python3 e2e/touch.py [MIB]
-KVM's own counters say how many faults the server took for each of these steps, and how often it told every processor
-of a machine to forget what it knew of its memory. They are for the whole server, so no other machine may run, and of
-the two machines here one sits still while the other is measured."""
+KVM's own counters show how many page faults the server took for each of these steps, and how often it made all
+processors of a machine flush their TLBs. They cover the whole server. So no other machine may run, and one of the two
+machines here is idle while the other is measured."""
 
 import json, subprocess, sys, time
 
@@ -68,7 +69,7 @@ def said(m):
 
 
 def touch(m, title, times=2):
-    """Has the program in `m` go through the steps so many times over."""
+    """Makes the program in `m` go through all steps `times` times, and prints the results."""
     print(
         f'\n{title}\n{"":>42}{"ms":>9}{"µs a page":>11}{"faults a page: taken":>22}{("that put a page in place"):>26}{
             "flushes a page":>16}',

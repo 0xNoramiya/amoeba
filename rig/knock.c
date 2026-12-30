@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// knock ADDRESS PORT   says one datagram a millisecond, from whatever address the machine has by then
-// knock hear PORT      prints each address it hears one from, once
+// knock ADDRESS PORT | knock hear PORT: shows from which addresses a machine sends UDP datagrams.
+//   knock ADDRESS PORT   sends one datagram a millisecond, from the address the machine has at that moment
+//   knock hear PORT      prints each address it receives one from, once
 #include <arpa/inet.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -38,7 +39,7 @@ int main(int count, char **words)
 	}
 	if (inet_pton(AF_INET, words[1], &a.sin_addr) != 1)
 		return 2;
-	// One that cannot be sent is not the last: the machine may be a daughter without a route yet.
+	// A datagram that cannot be sent does not end the program: the machine may be a daughter that has no route yet.
 	for (;; usleep(1000))
 		if (sendto(s, "knock", 5, 0, (void *)&a, sizeof a) < 0) {
 		}

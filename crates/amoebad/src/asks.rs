@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Groups behind one port. What a newcomer wants is in the first thing they say, and by then somebody has to have
-//! answered them. That is no obstacle: a kernel that answers with SYN cookies remembers nothing of whom it answered, and
-//! all members have the same secret. So every member hears a newcomer dial, one of them is heard answering, and whoever
-//! has the group gets the connection from the first word on. No number in it is ever changed.
+//! Groups that share one port. A newcomer names its group in its first data, and by then a member must have answered
+//! its SYN. SYN cookies allow that: a kernel that answers with one keeps no state about the caller, and all members
+//! have the same secret. So every member receives a newcomer's SYN, one member's answer reaches the caller, and the
+//! member that has the group takes over from the first data packet on. No sequence number is ever changed.
 //!
-//! A cookie holds the minute it was made in, by the clock of its maker. Of an earlier minute it is good, of a later one it
-//! is not. A copy's clock is behind, so the one who answers has to be the one whose clock is furthest behind.
+//! A cookie contains the minute it was made in, by its maker's clock. A kernel accepts one of its own minute or of the
+//! one before, but not of a later one. A daughter's clock is behind, so the member furthest behind has to answer.
 
 use std::cmp::Reverse;
 use std::collections::hash_map::Entry;
@@ -30,34 +30,36 @@ use crate::held::By;
 use crate::programs::{ASKS, Flow, Owner, Programs, WAIT, mtu_of};
 use crate::wire::{self, cut};
 
-/// How much a caller may say before it is clear what they want. Nobody acknowledges it until then, and a caller says about
-/// 14 KB unacknowledged.
+/// How many bytes a caller may send before its group is clear. No member acknowledges them until then, and a caller
+/// sends about 14 KB unacknowledged.
 const MOST_WORDS: usize = 8 << 10;
-/// How long a caller may take for it. A cookie is good for one minute at least.
+/// How long a caller may take for that. A cookie is valid for at least one minute.
 const PATIENCE: Duration = Duration::from_secs(30);
-/// All that is kept of callers who have not finished, in bytes.
+/// Limit for all packets kept of callers that no member has yet, in bytes.
 const MOST_KEPT: usize = 16 << 20;
-/// What is kept of one of them: so many packets, and bytes.
+/// Limits for one such caller: this many packets, and this many bytes.
 const MOST_PACKETS: usize = 64;
 const MOST_OF_ONE: usize = 128 << 10;
-/// What a packet takes beside its own bytes, about.
+/// About how much memory a packet takes beside its own bytes.
 pub const BESIDE: usize = 128;
-/// How often a member hears a caller's first words again before we believe that she refuses them, and has not only missed
-/// something. If her clock may be behind that of the one who answered them, that much time has to pass as well.
+/// How often a member is sent a caller's first data again before we accept that it refuses the caller, and has not only
+/// missed a packet. If its clock may be behind that of the member that answered the SYN, that much time has to pass as
+/// well.
 const BELIEVED_AFTER: u32 = 3;
-/// How often she hears words again that a caller will not repeat, after she has answered the first of them.
+/// How often data that the caller will not retransmit is sent again after the member has answered the first frame of
+/// it.
 const TO_BE_SURE: u32 = 2;
-/// How large the table of a pattern may get, in bytes.
+/// Size limit for the table of a pattern, in bytes.
 const LARGEST: usize = 4 << 20;
-/// How long the first machine may take for the words of those who were told that we have heard them, when she is let go of.
+/// How long we wait, when the first machine leaves Amoeba, until it has the data that we have acknowledged to callers.
 const HANDING_OVER: Duration = Duration::from_secs(5);
-/// What the clocks of two members are given for being asked one after the other.
+/// Allowance for the clocks of two members being read one after the other.
 const MARGIN: Duration = Duration::from_millis(10);
-/// By how much the measure of a clock gets worse from one look to the next, in microseconds: clocks drift.
+/// How much less exact the measurement of a clock gets from one round to the next, in microseconds: clocks drift.
 const DRIFT: i64 = 50;
 
-/// What newcomers say when they ask for a group: a regular expression from the first byte on, with the group's name in
-/// the one pair of parentheses.
+/// How newcomers ask for a group: a regular expression that matches from the first byte on, with the group's name in
+/// its one pair of parentheses.
 #[derive(Clone)]
 pub struct Pattern(Arc<Compiled>);
 
@@ -67,20 +69,20 @@ struct Compiled {
     names: PikeVM,
 }
 
-/// What a caller wants, going by what they have said so far.
+/// What a caller asks for, judging by its data so far.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Wants {
-    /// More words can still change it.
+    /// More data can still change it.
     Unclear,
     Group(u64),
-    /// Nothing the pattern knows.
+    /// Nothing that matches the pattern.
     None,
-    /// Whatever it is, it takes them too long to say.
+    /// Still unclear after `MOST_WORDS` bytes.
     TooLong,
 }
 
-/// The number a group goes by. It is written down in the kernel, so another build of the daemon has to find the same:
-/// FNV-1a. 0 is no group.
+/// The number of a group: FNV-1a of its name. It is stored in the kernel, so another build of the daemon has to compute
+/// the same one. 0 is no group.
 fn number_of(name: &[u8]) -> u64 {
     let hash = name
         .iter()
@@ -94,8 +96,8 @@ impl Pattern {
         let (all, ended) = (said.len() < MOST_WORDS, ended && said.len() <= MOST_WORDS);
         let said = &said[..said.len().min(MOST_WORDS)];
         let input = Input::new(said).anchored(Anchored::Yes);
-        // Dead: whatever comes, it matches no more than it does already. A match is seen one byte late, so the state
-        // before a dead one is as good.
+        // Dead: no further data can change the result. The DFA reports a match one byte late, so a state that every
+        // byte leads to a dead one is as good.
         let clear = || {
             let Ok(first) = dfa.start_state_forward(&input) else { return true };
             let state = said.iter().fold(first, |state, byte| dfa.next_state(state, *byte));
@@ -115,7 +117,7 @@ impl FromStr for Pattern {
     type Err = Error;
 
     fn from_str(text: &str) -> Result<Self> {
-        // What callers say is bytes.
+        // Callers send bytes, not text.
         let syntax = syntax::Config::new().unicode(false).utf8(false);
         let nfa = regex_automata::nfa::thompson::Config::new().utf8(false);
         let names = PikeVM::builder().syntax(syntax).thompson(nfa.clone()).build(text)?;
@@ -157,12 +159,12 @@ impl<'de> Deserialize<'de> for Pattern {
     }
 }
 
-/// The ports of a family whose newcomers say what group they want, and how.
+/// The ports of a family whose newcomers ask for a group, and the pattern that finds it.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Asks {
     pub ports: BTreeSet<u16>,
     pub by: Pattern,
-    /// The names of groups that stay with the first machine, always.
+    /// The names of groups that always stay with the first machine.
     #[serde(default)]
     pub pinned: BTreeSet<String>,
 }
@@ -173,49 +175,50 @@ impl Asks {
         self.pinned.iter().any(|name| number_of(name.as_bytes()) == group)
     }
 
-    /// The number of the group that is asked for with these words.
+    /// The number of the group that this data asks for.
     #[cfg(test)]
     pub fn number(&self, said: &str) -> u64 {
         if let Wants::Group(group) = self.by.read(said.as_bytes(), true) { group } else { 0 }
     }
 }
 
-/// A caller who has begun to speak.
+/// A caller that has begun to send data.
 struct Caller {
     since: Instant,
-    /// The door of the family they call.
+    /// The door of the family it calls.
     door: u32,
-    /// The number of their first byte, and whether we know it. After a flood of callers it may be the first one we saw.
+    /// The number of its first byte, and whether we know it. After a flood of callers it may be the first byte we saw.
     begins: u32,
     known: bool,
     packets: Vec<Vec<u8>>,
     /// The group, or 0 for none, once it is clear.
     wants: Option<u64>,
-    /// The packets were passed on. They are kept until the member has answered: a daughter who is made in this moment may
-    /// not have heard them.
+    /// The packets were passed on. They are kept until the member has answered, because a daughter that is captured at
+    /// this moment may not have received them.
     passed_on: bool,
-    /// How much they have said without a gap, when we last looked.
+    /// How many bytes it had sent without a gap when we last checked.
     heard: usize,
-    /// They were told so, and will not say it again. We have to, until the member has it.
+    /// We have acknowledged them, so the caller does not retransmit. We have to, until the member has them.
     told: bool,
-    /// How many frames their words made when they were last passed on, and how often they were after she had answered.
+    /// How many frames its data took when it was last passed on, and how often that was after the member had answered.
     frames: u32,
     repeated: u32,
-    /// How often the member has refused them, and since when.
+    /// How often the member has refused it, and since when.
     refused: u32,
     doubted: Option<Instant>,
-    /// By how much her clock may be behind that of the one who answered them.
+    /// By how much the member's clock may be behind that of the member that answered the SYN.
     early: Duration,
-    /// When they are let in, if it is too early for her now.
+    /// When it is passed on, if that is too early by the member's clock now.
     due: Option<Instant>,
 }
 
 /// What a member's refusal means.
 #[derive(Debug, PartialEq, Eq)]
 enum Refusal {
-    /// She may have missed the beginning, or it is too early for her. She has to hear it again after this long.
+    /// The member may have missed the beginning, or it is too early by its clock. It is sent the data again after this
+    /// time.
     Again(Duration),
-    /// She has said so before, of another frame of the same words.
+    /// It has refused another frame of the same data already.
     Known,
     Meant,
 }
@@ -225,7 +228,7 @@ impl Caller {
         self.packets.iter().map(|packet| packet.len() + BESIDE).sum()
     }
 
-    /// Makes one packet of all that they have said without a gap.
+    /// Makes one packet of all data that has no gap in it.
     fn put_together(&mut self) {
         let Some(whole) = self.whole() else { return };
         let said = wire::words(&whole).map_or(0, |(_, words, _)| words.len());
@@ -235,8 +238,8 @@ impl Caller {
         self.packets.insert(0, whole);
     }
 
-    /// She refuses every frame for itself. If the first is lost, she refuses all the others. And as long as the minute may
-    /// have turned for the one who answered and not yet for her, she refuses what she will take when it has.
+    /// A member refuses each frame separately: if the first is lost, it refuses all the others. And while the minute
+    /// may have turned for the member that answered the SYN but not for this one, it refuses what it will accept later.
     fn is_refused(&mut self, now: Instant) -> Refusal {
         let (before, frames) = (self.refused, self.frames.max(1));
         let doubted = now.duration_since(*self.doubted.get_or_insert(now));
@@ -249,42 +252,43 @@ impl Caller {
         }
     }
 
-    /// Whether their words need to be kept, now that the member has answered. Her answer says that she has the first
-    /// frame. The rest a caller says again, but for what they were told we have heard.
+    /// Whether the data need not be kept any more, now that the member has answered. The answer shows that it has the
+    /// first frame. The caller retransmits the rest, unless we have acknowledged it.
     fn is_heard(&self) -> bool {
         !self.told || self.frames <= 1 || self.repeated >= TO_BE_SURE
     }
 
-    /// Whether they wait for a sign that they were heard: they say again what we know. A caller may have only ten packets
-    /// on their way before that, however small.
+    /// Whether the caller waits for an acknowledgement: it sends again what we have. Before the first one a caller may
+    /// have only ten packets in flight, however small.
     fn waits_for_a_sign(&mut self, said: usize) -> bool {
         let again = said == std::mem::replace(&mut self.heard, said);
         again && self.known && said > 0
     }
 
-    /// What the member hears of it. It comes in one piece, and arrives whole or not at all: she would refuse the end
-    /// without the beginning. `later` is what she has to hear so that she measures the way by her own clock.
+    /// The packets for the member. The data goes as one, which in a single frame arrives whole or not at all: the end
+    /// is refused without the beginning. `later` corrects the echoed time, so that the member measures the round trip
+    /// by its own clock.
     fn packets(&self, later: Option<i64>) -> Vec<Vec<u8>> {
         let heard = self.whole().map_or_else(|| self.packets.clone(), |whole| vec![whole]);
         let later = later.map_or(NO_TIME, |later| later as u32);
         heard.into_iter().map(|packet| wire::told_later(packet, later)).collect()
     }
 
-    /// What they have said without a gap, in one packet. `None` as long as the beginning is missing.
+    /// The data without a gap, in one packet. `None` as long as the beginning is missing.
     fn whole(&self) -> Option<Vec<u8>> {
         let first = self.packets.iter().find(|packet| wire::words(packet).is_some_and(|(at, ..)| at == self.begins));
         let (said, ended) = self.words();
         first.and_then(|first| wire::saying(first, &said, ended))
     }
 
-    /// What they have said without a gap, and whether that was all.
+    /// The data up to the first gap, and whether the caller has ended there (FIN).
     fn words(&self) -> (Vec<u8>, bool) {
         let mut parts: Vec<_> = self.packets.iter().filter_map(|packet| wire::words(packet)).collect();
         parts.sort_by_key(|(sequence, ..)| sequence.wrapping_sub(self.begins));
         let (mut said, mut ended) = (Vec::new(), false);
         for (sequence, words, last) in parts {
             let at = sequence.wrapping_sub(self.begins) as usize;
-            // Said again, with more behind it.
+            // A retransmission, perhaps with more data after it.
             let Some(known) = said.len().checked_sub(at) else { break };
             said.extend(words.get(known..).unwrap_or_default());
             ended |= last && known <= words.len();
@@ -293,77 +297,80 @@ impl Caller {
     }
 }
 
-/// Half the circle of a TCP clock. What a caller was told so far from now is no time a kernel measures by.
+/// Half the range of a TCP timestamp. A kernel measures no round trip by an echo that is this far from its clock.
 const NO_TIME: u32 = 1 << 31;
 const SAME: Clock = Clock { behind: 0, unsure: 0 };
-/// How far apart, in microseconds, the clocks of those may be who take newcomers from one and the same. A kernel believes a
-/// cookie of its own minute and of the one before. What is missing here to a minute is for callers who take their time.
+/// How far apart, in microseconds, the clocks of members may be that take newcomers answered by the same member. A
+/// kernel accepts a cookie of its own minute and of the one before. The 5 seconds missing to a full minute are for
+/// callers that take their time.
 const TOGETHER: i64 = 55_000_000;
 
-/// How much later, in milliseconds, a caller has to have been told the time by the clock of the one who `answered`, for the
-/// member who gets them now. Her kernel takes what went by since then for the way there and back, and waits three times
-/// that before it says something again that got lost. But the clock of the one who answered is behind `hers`, perhaps by
-/// seconds, and the caller may have been silent for a while since they dialed so long `ago`. What is to be left of it is
-/// the `way`, and at most 64 ms more: the last six bits hold what the caller's SYN had offered. All but the result in
-/// microseconds.
+/// By how many milliseconds the TCP timestamp that a caller echoes has to be raised for the member that gets the caller
+/// now. A kernel takes the time since the echoed timestamp for the round trip, and waits three times that before it
+/// retransmits. But the timestamp is from the clock of the member that `answered`, which may be seconds behind that of
+/// the new member, and the caller may have been silent since it dialed, so long `ago`. The new member is to measure
+/// only the real round trip, `way`, and at most 64 ms more: the last six bits hold the options of the caller's SYN. All
+/// but the result in microseconds.
 fn later(answered: Clock, hers: Clock, ago: i64, way: i64) -> i64 {
     let ahead = answered.behind - hers.behind - answered.unsure - hers.unsure;
     (ago - way + ahead).div_euclid(1_000) & !63
 }
 
-/// How long it may be until it is the same minute for a member as for another who `answered`. A cookie of a minute that has
-/// not begun for her she does not believe. Nothing is left of it when her clock is certain to be ahead.
+/// How long it may take until a member's clock is in the same minute as that of the member that `answered`. A kernel
+/// does not accept a cookie of a minute that has not begun by its own clock. Zero when the member's clock is certainly
+/// ahead.
 fn early(answered: Clock, hers: Clock) -> Duration {
     let behind = hers.behind - answered.behind + hers.unsure + answered.unsure;
     u64::try_from(behind).ok().filter(|it| *it > 0).map_or(Duration::ZERO, |it| Duration::from_micros(it) + MARGIN)
 }
 
-/// Which measure of a member's clock holds, what is `known` of it or what was `seen` at this look: the better one. But when
-/// the two cannot both be true, her clock has stood still since, and the new one holds. From virtax 0.1.25 on it does so
-/// while she is paused, and that is whenever somebody pauses her or takes a point of her.
+/// Which measurement of a member's clock to use, the one `known` before or the one `seen` now: the more exact one. But
+/// if the two contradict each other, the clock has stood still in between, and the new one holds. From virtax 0.1.25 on
+/// that happens while a machine is paused, which is whenever the operator pauses it or a point of it is taken.
 fn better(known: Clock, seen: Clock) -> Clock {
     let known = Clock { unsure: known.unsure + DRIFT, ..known };
     let has_jumped = seen.behind.abs_diff(known.behind) > (seen.unsure + known.unsure) as u64;
     if has_jumped || seen.unsure <= known.unsure { seen } else { known }
 }
 
-/// How long it is until a member's clock has passed the moment when a caller was answered by another, so long `ago`. What
-/// she says before that is older than what they were told, and their kernel throws it away. After that it is also the
-/// caller's minute for her.
+/// How long it takes until a member's clock has passed the moment when another member answered the caller, so long
+/// `ago`. Until then its packets have older timestamps than the caller has received, and the caller's kernel drops
+/// them. After that the cookie's minute has begun for it too.
 fn too_early(answered: Clock, hers: Clock, ago: Duration) -> Duration {
     early(answered, hers).saturating_sub(ago)
 }
 
-/// Newcomers of which groups have to wait, while a member divides, or was woken and nobody has looked at her clock yet.
+/// The groups whose newcomers have to wait, while a member divides, or was woken and its clock is not measured yet.
 enum Halt {
-    /// It is the first machine who was woken.
+    /// All groups of the family: the first machine was woken.
     All,
-    /// All she has: it is not decided yet which go.
+    /// All groups of this member: it was woken, or it is not decided yet which go.
     Hers(u32),
     These(BTreeSet<u64>),
-    /// Nobody, and nobody needs to say any more what they want: all of it is with the first machine, and will be.
+    /// None, and callers need not name one any more: the first machine has all groups, and keeps them.
     Over,
 }
 
-/// Newcomers on their way to the group they ask for.
+/// Newcomers on their way to the member that has their group.
 #[derive(Default)]
 pub struct Coming {
     callers: HashMap<Flow, Caller>,
     bytes: usize,
-    /// Those of whom it is not clear what they want, the slowest first.
+    /// Those whose group is not clear yet, the oldest first.
     unclear: BTreeSet<(Instant, Flow)>,
-    /// Those of them who had to make room for others. Somebody has to hang up on them.
+    /// Those of them that had to make room for others. They still have to be refused.
     given_up: Vec<(Flow, Caller)>,
-    /// By the door.
+    /// By door.
     halted: HashMap<u32, Halt>,
-    /// Callers who dial from a port that has an entry, by the member who has it: she has to say whether that connection
-    /// is over. There is a list while she is being asked, and one answer is for all who are on it when she is asked.
+    /// Callers that dial from a port that has an entry, by the member that owns the entry: it has to say whether that
+    /// connection is over. A list exists while the member is being asked, and one answer is for all callers on it at
+    /// that time.
     asked_about: HashMap<u32, BTreeMap<Flow, (Owner, Vec<u8>)>>,
 }
 
 impl Coming {
-    /// The door of a family is another tap now. Until here nobody could serve its callers, or tell them anything: their
-    /// patience begins anew.
+    /// The door of a family is another tap now. Until now no member could serve its callers, or refuse them, so their
+    /// `PATIENCE` begins anew.
     pub fn moves(&mut self, door: u32, tap: u32) {
         let now = Instant::now();
         for (flow, caller) in self.callers.iter_mut().filter(|(_, it)| it.door == door) {
@@ -377,11 +384,11 @@ impl Coming {
         }
     }
 
-    /// Keeps a packet. `begins` is what the caller's SYN or acknowledgement said: another connection from the same port
-    /// begins elsewhere.
+    /// Keeps a packet. `begins` is the number of the first byte, from the caller's SYN or acknowledgement. Another
+    /// connection from the same port has another one.
     fn keep(&mut self, door: u32, flow: Flow, packet: &[u8], begins: Option<u32>, now: Instant) -> Option<&mut Caller> {
         let (first, ..) = wire::words(packet)?;
-        // What was said before the beginning is of an earlier connection, and came late.
+        // Data from before the beginning belongs to an earlier connection, and came late.
         if begins.is_some_and(|begins| first.wrapping_sub(begins) >= 1 << 20) {
             return None;
         }
@@ -390,7 +397,7 @@ impl Coming {
         }
         let size = packet.len() + BESIDE;
         while self.bytes + size > MOST_KEPT {
-            // The slowest gives way, not whoever comes next. Of whom it is clear what they want, they only wait for a
+            // The oldest is dropped, not the next one to come. Callers whose group is clear stay: they only wait for a
             // gate, and that opens soon.
             let (_, slowest) = *self.unclear.first()?;
             let caller = self.forget(&slowest)?;
@@ -430,7 +437,7 @@ impl Coming {
                 caller.put_together();
                 self.bytes += caller.bytes();
             }
-            // Still so much, with a gap in it: no kernel says that before the beginning is acknowledged.
+            // Still too much, so it has a gap. No kernel sends that much before the beginning is acknowledged.
             if is_too_much(caller) {
                 return None;
             }
@@ -447,7 +454,7 @@ impl Coming {
         Some(caller)
     }
 
-    /// It is clear what this caller wants.
+    /// Records the group of a caller.
     fn is_clear(&mut self, flow: &Flow, group: u64) {
         if let Some(caller) = self.callers.get_mut(flow) {
             caller.wants = Some(group);
@@ -455,8 +462,8 @@ impl Coming {
         }
     }
 
-    /// Whether the first words of this caller are said to a member again and again until she answers. She may be too busy
-    /// to take the connection.
+    /// Whether this caller's first data is sent to a member again and again until it answers. The member may be too
+    /// busy to accept the connection.
     pub fn insists(&self, flow: &Flow) -> bool {
         self.callers.get(flow).is_some_and(|caller| caller.passed_on)
     }
@@ -475,7 +482,7 @@ impl Coming {
         matches!(self.halted.get(&door), Some(Halt::Over))
     }
 
-    /// Of those who have said something, but not yet what they want: nobody waits for that any more.
+    /// Gives up waiting for a group's name: callers that have sent something, but no name yet, count as naming none.
     fn enough(&mut self, door: u32) {
         let begun: Vec<Flow> = self.unclear.iter().map(|(_, flow)| *flow).collect();
         for flow in begun {
@@ -485,15 +492,15 @@ impl Coming {
         }
     }
 
-    /// Whether somebody is on the way to this group.
+    /// Whether a caller is on its way to this group.
     pub fn wanted(&self, group: u64) -> bool {
         self.callers.values().any(|caller| caller.wants == Some(group))
     }
 }
 
-/// Whose clock is so far behind that no answer to a newcomer is good for her and for the others: somebody had hibernated
-/// her, or from virtax 0.1.25 on paused her. She keeps the callers she has, and nobody new gets to her. Whoever does
-/// `not_answer` us does not count.
+/// The members whose clocks are so far behind that no answer to a newcomer is valid for them and for the others: they
+/// were hibernated, or from virtax 0.1.25 on paused. Such a member keeps its callers and gets no newcomers. Members
+/// that do `not_answer` us do not count.
 fn left_behind(family: &Family, clocks: &HashMap<u32, Clock>, not_answer: &BTreeSet<u32>) -> BTreeSet<u32> {
     let taps = family.members.iter().filter(|it| !it.isolated && !not_answer.contains(&it.tap)).map(|it| it.tap);
     let behind: Vec<(u32, i64)> = taps.filter_map(|tap| Some((tap, clocks.get(&tap)?.behind))).collect();
@@ -501,8 +508,9 @@ fn left_behind(family: &Family, clocks: &HashMap<u32, Clock>, not_answer: &BTree
     behind.into_iter().filter(|(_, behind)| behind - ahead > TOGETHER).map(|(tap, _)| tap).collect()
 }
 
-/// Who hears newcomers, the one who answers first: whoever is furthest behind, but for those left behind and for one who
-/// does `not_answer` us either. The one who answers now stays while it is not certain that another is further behind.
+/// The members that receive the SYNs of newcomers, the one that answers first: the one furthest behind, except those
+/// left behind and those that do `not_answer` us. The member that answers now stays first while it is not certain that
+/// another is further behind.
 fn in_order(family: &Family, clocks: &HashMap<u32, Clock>, not_answer: &BTreeSet<u32>, now: Option<u32>) -> Vec<u32> {
     let clock = |tap: &u32| clocks.get(tap).copied().unwrap_or(Clock { behind: i64::MIN / 2, unsure: 0 });
     let left = left_behind(family, clocks, not_answer);
@@ -518,13 +526,13 @@ fn in_order(family: &Family, clocks: &HashMap<u32, Clock>, not_answer: &BTreeSet
     taps
 }
 
-/// The taps of those who did not say what we asked them.
+/// The taps of the members that did not answer us.
 pub fn silent(seen: &BTreeMap<u32, Result<Seen>>) -> BTreeSet<u32> {
     seen.iter().filter(|(_, seen)| seen.is_err()).map(|(tap, _)| *tap).collect()
 }
 
 impl Daemon {
-    /// The door of the family whose newcomers say at this port what they want, and the pattern it is read by.
+    /// The door of the family whose newcomers ask for a group at this port, and the pattern that finds it.
     pub fn asked_at(&self, flow: &Flow) -> Option<(u32, Pattern)> {
         let there = |family: &Family| {
             let asks = family.asks.as_ref().filter(|asks| asks.ports.contains(&flow.port()))?;
@@ -533,7 +541,7 @@ impl Daemon {
         self.family_at(flow.at.into(), there).flatten()
     }
 
-    /// Hears a caller out at a port that asks.
+    /// Takes a caller's packet at a port with `ASKS`.
     pub fn hear_out(self: &Arc<Self>, door: u32, by: &Pattern, flow: Flow, packet: &[u8]) {
         let mut programs = self.programs();
         let owner = programs.owner(&flow);
@@ -543,9 +551,9 @@ impl Daemon {
         if wire::dials(packet) {
             return match owner {
                 None => self.to_everybody(&mut programs, door, &flow, packet),
-                // They dial again after a second.
+                // The caller sends its SYN again after a second.
                 Some(owner) if owner.is_gated() => {}
-                // Said again by one who is connected by now.
+                // A repeated SYN of a caller that is connected by now.
                 Some(_) if programs.begins(&flow).is_some_and(|begins| wire::opens(packet, begins)) => {}
                 Some(owner) => self.redials(flow, owner, packet.to_vec()),
             };
@@ -555,11 +563,11 @@ impl Daemon {
         let is_over = coming.is_over(door);
         let Some(caller) = (match owner {
             Some(owner) if owner.is_gated() => return self.held().keep(flow, By::Caller, packet),
-            // The member has their first words, or will have them before this.
+            // The member has the caller's first data, or will have it before this packet.
             Some(owner) => {
                 if coming.callers.contains_key(&flow) {
                     let caller = coming.keep(door, flow, packet, programs.begins(&flow), now);
-                    // She has not answered. If their first words got lost at her tap, she would refuse these.
+                    // The member has not answered. If the first data was lost at its tap, it would refuse this packet.
                     if let Some(caller) = caller.filter(|caller| caller.passed_on && !owner.is_live()) {
                         return self.pass_on(&programs, &flow, caller, owner.member);
                     }
@@ -591,7 +599,8 @@ impl Daemon {
         self.let_in(&mut programs, &mut coming, door, &flow);
     }
 
-    /// Passes on what a caller has said to the member who has their group. Whoever names none is the first machine's.
+    /// Passes a caller's data on to the member that has its group. A caller that names none belongs to the first
+    /// machine.
     fn let_in(self: &Arc<Self>, programs: &mut Programs, coming: &mut Coming, door: u32, flow: &Flow) -> bool {
         let Some((caller, group)) = coming.callers.get(flow).and_then(|it| Some((it, it.wants?))) else { return false };
         if caller.passed_on {
@@ -603,11 +612,12 @@ impl Daemon {
             return false;
         }
         if let Some((answered, hers)) = self.clocks_between(programs, flow, home) {
-            // They have acknowledged the answer. When nobody knows how long that took them, it was before they spoke.
+            // The SYN was answered before the caller's acknowledgement came. If that time is unknown, it was before its
+            // first data.
             let ago = programs.dialed_ago(flow).map(|(ago, way)| Duration::from_micros((ago - way).max(0) as u64));
             let (now, wait) =
                 (Instant::now(), too_early(answered, hers, ago.unwrap_or_else(|| caller.since.elapsed())));
-            // She was left behind. Nobody is kept waiting for what does not come.
+            // The member's clock is too far behind for this caller to wait for it.
             if wait > PATIENCE {
                 self.turned_away.fetch_add(1, Ordering::Relaxed);
                 self.refuse(programs, coming, flow);
@@ -626,8 +636,8 @@ impl Daemon {
             Some(home) => (home, group),
             None => match programs.give_group(door, group, home) {
                 Ok(()) => (home, group),
-                // Too many groups. At a member who is not written down to have it, the group would be split as soon as
-                // there is room again.
+                // Too many groups. At a member that is not on record for it, the group would be split as soon as there
+                // is room again.
                 Err(_) => {
                     self.turn_away(programs, coming, flow);
                     return false;
@@ -651,7 +661,7 @@ impl Daemon {
         }
         let caller = coming.callers.get_mut(flow).expect("still there");
         caller.passed_on = true;
-        // Nothing may come between the entry and these words: what overtakes them finds no connection.
+        // Nothing may come between the entry and this data: a packet that overtakes it finds no connection.
         self.pass_on(programs, flow, caller, home);
         true
     }
@@ -670,7 +680,7 @@ impl Daemon {
         });
     }
 
-    /// The clock of the one who told this caller the time when they dialed, and that of the member who gets them now. `None`
+    /// The clock of the member that answered this caller's SYN, and that of the member that gets the caller now. `None`
     /// if one of them is not known.
     fn clocks_between(&self, programs: &Programs, flow: &Flow, to: u32) -> Option<(Clock, Clock)> {
         let door = programs.member(to)?.door;
@@ -681,7 +691,7 @@ impl Daemon {
             .and_then(|it| it.answered_before(ago, Instant::now()))
             .or_else(|| programs.hearing(door).first().copied())
             .unwrap_or(door);
-        // Nothing is unsure about one clock.
+        // It is the same clock, so nothing is uncertain.
         if answered == to {
             return Some((SAME, SAME));
         }
@@ -689,7 +699,7 @@ impl Daemon {
         clocks.get(&answered).copied().zip(clocks.get(&to).copied())
     }
 
-    /// There is no room for this caller now. They say their words again, unless they were told that we have heard them.
+    /// There is no room for this caller now. It sends its data again, unless we have acknowledged it.
     fn turn_away(&self, programs: &Programs, coming: &mut Coming, flow: &Flow) {
         self.turned_away.fetch_add(1, Ordering::Relaxed);
         if coming.callers.get(flow).is_some_and(|caller| caller.told) {
@@ -699,7 +709,7 @@ impl Daemon {
         }
     }
 
-    /// Hangs up on whoever had to make room for others.
+    /// Refuses the callers that had to make room for others.
     fn make_way(&self, programs: &Programs, coming: &mut Coming) {
         for (flow, caller) in coming.given_up.drain(..) {
             self.turned_away.fetch_add(1, Ordering::Relaxed);
@@ -722,9 +732,9 @@ impl Daemon {
         }
     }
 
-    /// A member refuses a caller whose first words we have passed on. If they are long, the beginning may have got lost
-    /// on the way into her, or it is not yet the minute for her that is in the caller's cookie. So she hears them again a
-    /// few times, and the caller hears of it only after that.
+    /// A member refuses a caller whose first data we have passed on. If the data is long, its beginning may have been
+    /// lost on the way, or the minute in the caller's cookie has not begun by the member's clock. So the member is sent
+    /// the data again a few times, and only then is the caller refused.
     pub fn refused(self: &Arc<Self>, flow: &Flow, member: u32) {
         let (mut programs, mut coming) = (self.programs(), self.coming());
         if !programs.owner(flow).is_some_and(|owner| owner.is_coming_to(member)) {
@@ -745,14 +755,14 @@ impl Daemon {
                 Refusal::Meant => {}
             }
         }
-        // Of whom we know no words, they say them again.
+        // A caller whose data we do not have sends it again.
         match programs.forget(flow) {
             Ok(()) => self.refuse(&programs, &mut coming, flow),
             Err(error) => println!("a caller waits for a member who does not want them: {error:#}"),
         }
     }
 
-    /// Unless the member has answered meanwhile, or the caller is somebody else's or another by now.
+    /// Passes the data on again, unless the member has answered, or the connection has another owner or is a new one.
     fn say_again(&self, flow: &Flow, member: u32, since: Instant) {
         let (programs, mut coming) = (self.programs(), self.coming());
         let caller = coming.callers.get_mut(flow).filter(|caller| caller.passed_on && caller.since == since);
@@ -763,7 +773,8 @@ impl Daemon {
         }
     }
 
-    /// Tells a caller that we have heard this much, in the first machine's name: nobody has the connection yet.
+    /// Acknowledges this much of a caller's data, in the first machine's name, because no member has the connection
+    /// yet.
     fn tell(&self, programs: &Programs, caller: &mut Caller, said: usize) {
         let door = caller.door;
         let first = programs.member(door).zip(caller.packets.last());
@@ -775,7 +786,7 @@ impl Daemon {
         }
     }
 
-    /// Lets in whoever had to wait and need not any more.
+    /// Passes on the callers that had to wait and need not any more.
     pub fn let_all_in(self: &Arc<Self>, family: &Family) {
         let here = family.address.octets();
         let let_in: Vec<Flow> = {
@@ -785,7 +796,7 @@ impl Daemon {
             let waiting: Vec<Flow> = waiting.map(|(flow, _)| *flow).collect();
             waiting.into_iter().filter(|flow| self.let_in(&mut programs, &mut coming, family.door(), flow)).collect()
         };
-        // Of those who were behind a gate too.
+        // Some of them were behind a gate too.
         self.play(&let_in);
     }
 
@@ -801,9 +812,9 @@ impl Daemon {
         }
     }
 
-    /// Somebody dials from a port that has an entry. Either that connection is over, and they are a newcomer like any
-    /// other, or its owner still has it, and tells them so. If she does not answer us, we believe the caller: with a new
-    /// beginning they say that their own kernel knows of no connection from that port.
+    /// A caller dials from a port that has an entry. Either that connection is over, and the caller is a newcomer like
+    /// any other, or its owner still has it, and its kernel answers the SYN. If the owner does not answer us, we
+    /// believe the caller: a SYN with a new number shows that its kernel knows of no connection from that port.
     fn redials(self: &Arc<Self>, flow: Flow, owner: Owner, packet: Vec<u8>) {
         let member = owner.member;
         match self.coming().asked_about.entry(member) {
@@ -813,7 +824,8 @@ impl Daemon {
         let daemon = self.clone();
         tokio::spawn(async move {
             loop {
-                // Whoever dials while she is asked may have hung up after she looked: they are for the next question.
+                // A caller that dials while the member is asked may have hung up after it looked, and is for the next
+                // question.
                 let dialed = {
                     let mut coming = daemon.coming();
                     let dialed = coming.asked_about.get_mut(&member).map(std::mem::take).unwrap_or_default();
@@ -827,7 +839,7 @@ impl Daemon {
                     .families()
                     .iter()
                     .find_map(|family| family.members.iter().find(|it| it.tap == member).map(|it| it.machine.clone()));
-                // They dial again after a second.
+                // The callers send their SYNs again after a second.
                 let Some(machine) = machine else { continue };
                 let is_silent = daemon.tended().values().any(|family| family.silent.contains(&member));
                 let seen = if is_silent { None } else { daemon.cluster.seen(&machine).await.ok() };
@@ -857,16 +869,16 @@ impl Daemon {
         }
     }
 
-    /// Hangs up on a caller nobody has.
+    /// Refuses a caller that no member has.
     fn refuse(&self, programs: &Programs, coming: &mut Coming, flow: &Flow) {
         if let Some(caller) = coming.forget(flow) {
             self.hang_up(programs, flow, &caller);
         }
     }
 
-    /// Says what the one who answered them would.
+    /// Sends the RST that the member that answered would send.
     fn hang_up(&self, programs: &Programs, flow: &Flow, caller: &Caller) {
-        // The family may be gone, and another's machine be behind this tap.
+        // The family may be gone, and a machine of another family may be behind this tap.
         let answered = programs.hearing(caller.door).first().and_then(|tap| Some((*tap, programs.member(*tap)?)));
         if let (Some((tap, she)), Some(last)) =
             (answered.filter(|(_, she)| she.family == flow.at), caller.packets.last())
@@ -877,11 +889,11 @@ impl Daemon {
         }
     }
 
-    /// Forgets the words of those who are connected, and refuses those who never came to an end.
+    /// Forgets the data of callers that are connected, and refuses those that have taken too long.
     pub fn tidy_up(&self) {
         let (mut programs, mut coming, now) = (self.programs(), self.coming(), Instant::now());
         self.make_way(&programs, &mut coming);
-        // While the first machine hibernates there is no door, and nobody would hear that we refuse them.
+        // While the first machine hibernates there is no door, and a refusal would not reach the caller.
         let old = |caller: &Caller| now.duration_since(caller.since) > PATIENCE && mtu_of(caller.door).is_some();
         let passed_on: Vec<Flow> =
             coming.callers.iter().filter(|(_, it)| it.passed_on).map(|(flow, _)| *flow).collect();
@@ -890,12 +902,12 @@ impl Daemon {
             let owner = programs.owner(&flow);
             match owner {
                 Some(owner) if owner.is_gated() => {}
-                // They do not say it again themselves.
+                // The caller does not retransmit.
                 Some(owner) if caller.told && !old(caller) && !(owner.is_live() && caller.is_heard()) => {
                     caller.repeated += u32::from(owner.is_live());
                     self.pass_on(&programs, &flow, caller, owner.member);
                 }
-                // She has not taken them in all this time, and they think that they were heard.
+                // The member has not accepted the caller in all this time, and we have acknowledged the data.
                 Some(owner) if caller.told && !owner.is_live() => match programs.forget(&flow) {
                     Ok(()) => self.refuse(&programs, &mut coming, &flow),
                     Err(error) => println!("a caller waits for a member who does not take them: {error:#}"),
@@ -913,29 +925,30 @@ impl Daemon {
         }
     }
 
-    /// Newcomers to the groups of this member wait from here on.
+    /// From now on newcomers to the groups of this member wait.
     pub fn halt_hers(&self, family: &Family, mother: u32) {
         if family.asks.is_some() {
             self.coming().halted.insert(family.door(), Halt::Hers(mother));
         }
     }
 
-    /// A member was woken, and nobody knows her clock yet. What is not good for her would be lost with her, and by her old
-    /// clock others would be refused who need not be. Without the first machine nobody is served anyway.
+    /// A member was woken, and its clock is not known yet. A caller whose cookie it does not accept would be lost, and
+    /// going by its old clock we would refuse callers without need. Without the first machine no caller is served
+    /// anyway.
     pub fn halt_for_the_woken(&self, family: &Family, tap: u32, door: u32) {
         if family.asks.is_some() {
             self.coming().halted.insert(door, if tap == door { Halt::All } else { Halt::Hers(tap) });
         }
     }
 
-    /// Only those to these groups do.
+    /// From now on only newcomers to these groups wait.
     pub fn halt_these(&self, family: &Family, groups: &[u64]) {
         if family.asks.is_some() {
             self.coming().halted.insert(family.door(), Halt::These(groups.iter().copied().collect()));
         }
     }
 
-    /// Nobody has to wait any more.
+    /// From now on no newcomer waits.
     pub fn halt_nobody(self: &Arc<Self>, family: &Family) {
         if family.asks.is_some() {
             self.coming().halted.remove(&family.door());
@@ -943,8 +956,8 @@ impl Daemon {
         }
     }
 
-    /// The first machine is about to be one like any other. Whoever has said half of their words to us by now has to have
-    /// them with her before she hears the other half: of that alone she knows no connection.
+    /// The first machine is about to leave Amoeba. If we have only the first part of a caller's data by now, the
+    /// machine has to have it before it receives the rest: for the rest alone its kernel knows no connection.
     pub async fn hand_over(self: &Arc<Self>, family: &Family) -> Result<()> {
         let Some(asks) = &family.asks else { return Ok(()) };
         let (door, start) = (family.door(), Instant::now());
@@ -966,7 +979,7 @@ impl Daemon {
         }
         self.programs().name_no_port(door)?;
         self.play(&self.held().at(family.address, &asks.ports));
-        // What the programs held before that is on its way to us.
+        // What the programs held before that is still on its way to us.
         tokio::time::sleep(Duration::from_millis(20)).await;
         let mut coming = self.coming();
         let hers: Vec<Flow> = coming.callers.iter().filter(|(_, it)| it.door == door).map(|(flow, _)| *flow).collect();
@@ -975,8 +988,8 @@ impl Daemon {
         Ok(())
     }
 
-    /// These connections are a daughter's now, and she may not have heard the callers' first words. They wait behind the
-    /// gate, which is hers, until she can take them.
+    /// These connections belong to a daughter now, which may not have received the callers' first data. They wait
+    /// behind the gate, as the daughter's, until it can accept them.
     pub fn begin_again(&self, fresh: &[Flow], daughter: u32) -> Result<()> {
         let mut programs = self.programs();
         programs.gate(fresh, daughter)?;
@@ -984,7 +997,7 @@ impl Daemon {
         for flow in fresh {
             match coming.callers.get_mut(flow) {
                 Some(caller) => (caller.passed_on, caller.since) = (false, Instant::now()),
-                // They say it again.
+                // The caller sends its data again.
                 None => {
                     let group = programs.owner(flow).map_or(0, |owner| owner.group);
                     programs.let_in(flow, daughter, group)?;
@@ -994,8 +1007,9 @@ impl Daemon {
         Ok(())
     }
 
-    /// She is away. Whoever was passed on to her in her last moments and got no answer waits from here on, like those who
-    /// come after them. If she has the connection after all, she says so to nobody, and is told that it is over.
+    /// A member hibernates. Callers that were passed on to it just before and got no answer wait from now on, like
+    /// those that come after them. If the member has the connection after all, its packets reach no caller, and it is
+    /// reset.
     pub fn take_back(&self, member: u32) {
         let (mut programs, mut coming) = (self.programs(), self.coming());
         for (flow, caller) in coming.callers.iter_mut().filter(|(_, it)| it.passed_on) {
@@ -1008,8 +1022,8 @@ impl Daemon {
         }
     }
 
-    /// Says who hears newcomers and who answers them. Of whoever is further behind than the one who answered so far, the
-    /// newcomers wait until her clock is where that one's is now.
+    /// Sets which members receive the SYNs of newcomers, and which one answers. If a member's clock is further behind
+    /// than that of the previous one to answer, its newcomers wait until it shows what the other shows now.
     pub fn attend(self: &Arc<Self>, family: &Family, not_answer: &BTreeSet<u32>) -> Result<()> {
         let Some(asks) = &family.asks else { return Ok(()) };
         let door = family.door();
@@ -1029,7 +1043,8 @@ impl Daemon {
         if order == before {
             return Ok(());
         }
-        // One who was asked nothing for two minutes believes in no cookie. A caller nobody has, and none hears her answer.
+        // A kernel that has made no cookie for two minutes accepts none. No caller has the address this SYN is from, so
+        // none receives the answer.
         for tap in order.iter().filter(|tap| !before.contains(tap)) {
             let Some(member) = programs.member(*tap) else { continue };
             for port in &asks.ports {
@@ -1037,26 +1052,28 @@ impl Daemon {
             }
         }
         programs.set_hearing(door, &order)?;
-        // Whoever dialed before this has the word of the one before, who may be ahead of those who take newcomers from now on.
+        // Callers that dialed before this were answered by the previous member. Its clock may be ahead of those that
+        // take newcomers from now on.
         if let Some(first) = before.first().filter(|first| order.first() != Some(first)) {
             self.tended().entry(family.id().to_owned()).or_default().answers_no_more(*first, Instant::now());
         }
         Ok(())
     }
 
-    /// A daughter is there. Her clock is behind, so it is most likely her who answers newcomers from now on. Her mother's
-    /// may have stood still meanwhile.
+    /// After a division or a wake: measures both clocks anew, and sets which member answers newcomers. Most likely that
+    /// is the daughter, whose clock is behind. The mother's may have stood still.
     pub async fn take_newcomers(self: &Arc<Self>, family: &Family, halves: [u32; 2]) -> Result<()> {
         if family.asks.is_none() {
             return Ok(());
         }
-        // Newcomers wait for this. The others' clocks have gone on, and one of them may not answer at all.
+        // Newcomers wait for this, so only the halves are asked. The others' clocks have gone on, and one may not
+        // answer at all.
         let seen = self.seen_of(family.members.iter().filter(|member| halves.contains(&member.tap))).await;
         let mut silent = silent(&seen);
         {
             let mut tended = self.tended();
             let tended = tended.entry(family.id().to_owned()).or_default();
-            // The measures from before are of another clock.
+            // Their earlier measurements do not hold any more.
             tended.clocks.retain(|tap, _| !halves.contains(tap));
             silent.extend(tended.silent.iter().filter(|tap| !halves.contains(tap)));
         }
@@ -1064,7 +1081,7 @@ impl Daemon {
         self.attend(family, &silent)
     }
 
-    /// Remembers how far behind each member's clock is: the best measure since it last stood still.
+    /// Remembers how far behind each member's clock is: the best measurement since the clock last stood still.
     pub fn keep_time(&self, family: &Family, seen: &BTreeMap<u32, Result<Seen>>) {
         let mut tended = self.tended();
         let clocks = &mut tended.entry(family.id().to_owned()).or_default().clocks;
@@ -1075,8 +1092,8 @@ impl Daemon {
         }
     }
 
-    /// Has newcomers ask at the ports that do. The first machine's callers so far keep her: what they once asked for,
-    /// nobody knows.
+    /// From now on newcomers at the ports of `asks` go to the group they ask for. The first machine keeps its present
+    /// callers: what they asked for is not known.
     pub async fn begin_to_ask(self: &Arc<Self>, family: &Family) -> Result<()> {
         let Some(asks) = &family.asks else { return Ok(()) };
         let (door, here) = (family.door(), family.address.octets());
@@ -1099,8 +1116,8 @@ impl Daemon {
         self.keep_time(family, &[(door, Ok(seen))].into());
         let waited = self.held().at(family.address, &asks.ports);
         self.play(&waited);
-        // Who had been answered when newcomers were halted, and said more only after she was asked, was on no list. What
-        // they acknowledge would be taken for a newcomer's.
+        // A caller that was answered before newcomers were halted, and sent more only after the machine was asked, was
+        // in no list. Its acknowledgement would be taken for a newcomer's.
         let seen = self.cluster.seen(family.id()).await?;
         let mut programs = self.programs();
         let coming = self.coming();
@@ -1113,9 +1130,9 @@ impl Daemon {
         Ok(())
     }
 
-    /// Forgets groups nobody is in: those of a daughter who is leaving, whose next caller finds a new home for them, and
-    /// others when there is hardly room for more. In a family that keeps something the new home would not have what the
-    /// group's last callers left behind.
+    /// Forgets groups without callers: those of a daughter that is leaving, and others when there is hardly room for
+    /// more. The next caller of such a group gets another member, which does not have what the last callers left
+    /// behind. So a family that keeps state forgets only the first kind.
     pub fn forget_groups(&self, family: &Family) -> Result<()> {
         let mut programs = self.programs();
         let pinned = |group| family.asks.as_ref().is_some_and(|asks| asks.pins(group));
@@ -1169,14 +1186,14 @@ mod tests {
         }
         assert_eq!(wants("(?s).*Room: (\\w+)\r\n", &"x".repeat(MOST_WORDS - 1), false), Wants::Unclear);
         for ended in [false, true] {
-            // They may be in a group, and nobody can say in which.
+            // The caller may belong to a group, but we cannot tell to which.
             assert_eq!(wants("(?s).*Room: (\\w+)\r\n", &"x".repeat(MOST_WORDS + 1), ended), Wants::TooLong);
         }
         assert_ne!(number_of(b"one"), number_of(b"two"));
     }
 
-    /// The first packet of a Minecraft player: its length, its kind, a version, the address they dialed, the port, and
-    /// what they are up to. The port is no part of the name, whatever its bytes look like.
+    /// The first packet of a Minecraft player: its length, its type, a version, the host name dialed, the port, and
+    /// what the player wants to do next. The port is no part of the name, whatever its bytes look like.
     #[test]
     fn a_player_of_minecraft_names_a_world() {
         let pattern: Pattern = r"(?s).\x00[\x80-\xff]*[\x00-\x7f].([A-Za-z0-9-]+)\.".parse().unwrap();
@@ -1235,7 +1252,7 @@ mod tests {
         assert!(coming.bytes <= MOST_KEPT);
         let (kept, given_up) = (coming.callers.len(), coming.given_up.len());
         assert!(given_up > 0 && kept + given_up == 3001 && coming.given_up[0].0 == from(0), "the slowest first");
-        // Who has come to the point does not give way to who has not.
+        // A caller whose group is clear does not make room for one whose group is not.
         coming.is_clear(&from(5000), 1);
         for at in 6000..9000 {
             coming.keep(DOOR, from(at), &packet(1, 7, &long), Some(1), later);
@@ -1263,7 +1280,7 @@ mod tests {
         let (mut coming, now) = (Coming::default(), Instant::now());
         let caller = coming.keep(DOOR, FLOW, &packet(1, 7, b"GET /room/one "), Some(1), now).unwrap();
         caller.frames = 10;
-        // The first of ten was lost, and she refuses the other nine. When they are said again it happens again.
+        // The first of ten was lost, and the member refuses the other nine. When they are sent again the same happens.
         let again = Refusal::Again(Duration::ZERO);
         let once: Vec<_> = (0..9).map(|_| caller.is_refused(now)).collect();
         assert_eq!(once.iter().filter(|it| **it == again).count(), 1);
@@ -1285,7 +1302,7 @@ mod tests {
         let caller = coming.keep(DOOR, FLOW, &packet(1, 7, b"GET /room/one "), Some(1), start).unwrap();
         for early in [18, 100, 700].map(Duration::from_millis) {
             (caller.refused, caller.doubted, caller.early) = (0, None, early);
-            // She refuses at once, over and over, and hears the words again when we say so.
+            // The member refuses at once, over and over, and is sent the data again after the time returned.
             let (mut now, mut tries) = (start, 0);
             while let Refusal::Again(after) = caller.is_refused(now) {
                 (now, tries) = (now + after, tries + 1);
@@ -1312,13 +1329,13 @@ mod tests {
     #[test]
     fn many_small_packets_are_not_looked_through_again_and_again() {
         let (mut coming, now) = (Coming::default(), Instant::now());
-        // The first one never comes.
+        // The first byte never comes.
         for at in 1..5000 {
             coming.keep(DOOR, FLOW, &packet(100 + at, 7, b"x"), Some(100), now);
         }
         let kept = coming.callers[&FLOW].packets.len();
         assert!(kept <= 128, "{kept} packets of one caller");
-        // Who types it is heard.
+        // Data typed byte by byte is understood.
         let other = Flow { caller_port: [1, 1], ..FLOW };
         let said = format!("GET /room/{} ", "x".repeat(3000));
         for (at, byte) in said.bytes().enumerate() {
@@ -1368,9 +1385,9 @@ mod tests {
         let clock = |behind, unsure| Clock { behind, unsure };
         assert_eq!(better(clock(1_000, 200), clock(1_100, 400)), clock(1_000, 250), "the better one so far");
         assert_eq!(better(clock(1_000, 380), clock(1_100, 400)), clock(1_100, 400), "clocks drift");
-        // Her machine was paused for 70 seconds, and virtax 0.1.25 leaves that out of her clock.
+        // The machine was paused for 70 seconds, and virtax 0.1.25 leaves that out of its clock.
         assert_eq!(better(clock(1_000, 200), clock(70_001_000, 900)), clock(70_001_000, 900));
-        // Or she was copied, which takes some milliseconds.
+        // Or it was copied, which takes some milliseconds.
         assert_eq!(better(clock(1_000, 200), clock(9_000, 900)), clock(9_000, 900));
         assert_eq!(better(clock(9_000, 200), clock(1_000, 900)), clock(1_000, 900), "or it was set forward");
     }
@@ -1378,8 +1395,8 @@ mod tests {
     #[test]
     fn a_member_measures_the_way_by_her_own_clock() {
         let clock = |behind, unsure| Clock { behind, unsure };
-        // By the clock of the one who answered, 2.4 s behind hers, they were told 101 (and what is in the last six bits).
-        // They took 75 ms to hear that and say so, and were silent for a second.
+        // The member that answered, whose clock is 2.4 s behind, sent the caller the time 101 (with what is in the
+        // lowest six bits). The round trip took 75 ms, and then the caller was silent for a second.
         let (dialed, now, way) = (5_000_000, 6_075_000, 75_000);
         let later = later(clock(3_000_000, 0), clock(600_000, 0), now - dialed, way);
         let her_time = 101 + 2_400 + 1_075;
@@ -1453,7 +1470,7 @@ mod tests {
             )
         };
         let (family, nobody) = (family(), BTreeSet::new());
-        // Her minute is up to two behind theirs, and they would refuse whoever she answered.
+        // The daughter's minute is up to two behind the mother's, which would refuse its cookies.
         assert_eq!(in_order(&family, &clocks(0, 70_000_000), &nobody, Some(DAUGHTER)), [DOOR, DAUGHTER]);
         assert_eq!(left_behind(&family, &clocks(0, 70_000_000), &nobody), [DAUGHTER].into());
         assert_eq!(in_order(&family, &clocks(70_000_000, 0), &nobody, Some(DOOR)), [DAUGHTER, DOOR]);

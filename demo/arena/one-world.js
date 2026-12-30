@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
-// One room, and when its machine is divided still one: everybody who plays in any of the halves sees and changes the
-// same world. Amoeba divides the callers and no more. All that keeps the world one is done here and in world.js: each
-// half moves her own players, and tells the others over the machines' second net.
+// A game with one room that remains one room when its machine is divided: the players of all halves see and change the
+// same world. Amoeba only divides the callers. This file and world.js keep the world the same: each half moves its own
+// players, and sends the result to the others over the machines' second network.
 //
-//   node one-world.js [PORT [LINK]]     players call at PORT, and the other halves at LINK
+//   node one-world.js [PORT [LINK]]     players connect to PORT, and the other halves to LINK
 //
 // Players bump into each other, and paint tiles in the colour of their team.
-// Speaks WebSocket. First a text: {"you": "ADDRESS:PORT", "ticks": 30}. Then, each tick, 18 bytes: its number, how many
-// players there are (32 bits each, the highest byte first), where you are (x, y, heading, 16 bits each) and a hash of
-// the world in that tick (32 bits): whoever hears of the same tick hears of the same world. While a half does not hear
-// from the others she says the last tick again that they had in common, and only her own players move. When somebody is
-// gone, before that a text: {"gone": ["ADDRESS:PORT"]}.
-// A player may say a heading, 2 bytes, or a tile to paint, 3 bytes: a 1 and its number.
-// GET /world says how things are, as JSON.
+// The protocol is WebSocket. The first message is a text: {"you": "ADDRESS:PORT", "ticks": 30}. Then each tick is a
+// message of 18 bytes: the tick's number and the number of players (32 bits each, big-endian), the player's own
+// position (x, y, heading, 16 bits each) and a hash of the world in that tick (32 bits). Players that get the same tick
+// number get the same hash. While a half is cut off from the others, it repeats the last tick they had in common, and
+// only its own players move. When players are gone, a text comes before the tick: {"gone": ["ADDRESS:PORT"]}.
+// A player may send a heading (2 bytes) or a tile to paint (3 bytes: a 1 and the tile's number).
+// GET /world returns the state as JSON.
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -22,19 +22,20 @@ import { First, Half, NOBODY, idOf, move, nameOf } from './world.js';
 const TICKS = 30,
   GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11',
   MOST_UNSENT = 1 << 20;
-// Milliseconds: how long all wait for a half who does not answer, before her players stand still, and after how long
-// without a tick a half calls the first machine again.
+// Milliseconds. PATIENCE: how long all wait for a half that does not answer, before its players stand still. SILENT:
+// after how long without a tick a half connects to the first machine again.
 const PATIENCE = 100,
   SILENT = 1000;
 const now = () => performance.now();
 
 const half = new Half();
-/** The machine who puts the ticks together, if this is her. */
+/** Composes the ticks if this is the first machine. Null in the other halves. */
 let first = new First(half);
-/** The callers. Those who are with the other half after a division are not in it: their connections here are copies. */
+/** The callers of this half. Callers that a division gave to the other half are removed: their connections here are
+ * copies. */
 const callers = new Map();
 
-/** What Amoeba writes down for the program, when it is new. */
+/** A file that Amoeba writes for the program. `read` returns its content if it is new, and null otherwise. */
 class Word {
   constructor(path) {
     this.path = path;
@@ -49,12 +50,12 @@ class Word {
 }
 const born = new Word(process.env.AMOEBA_BORN ?? '/run/amoeba/born'),
   moved = new Word(process.env.AMOEBA_MOVED ?? '/run/amoeba/moved');
-/** The owner's command before a division asks the world to stand still, the one after it lets it go on, and the second
- * file is the answer. In between a machine may be the copy of the first one and not know it yet: whatever she made
- * of the next tick would be another world than the first machine's. */
+/** The operator's command before a division creates the first file to stop the world, and the command after it removes
+ * the file to let the world go on. The second file is the program's confirmation. In between, a machine may be a copy
+ * of the first one without knowing it yet: a tick that it composed would differ from the first machine's. */
 const [asked, stands] = [process.env.STILL ?? '/run/still', process.env.STANDS ?? '/run/stands'];
 let still = false;
-/** Since when a daughter does not know yet whose callers she has. She stands still until then. */
+/** Since when a daughter waits to learn which callers it has. It stands still until then, for at most 2 s. */
 let waits = null,
   generation,
   mother;
@@ -72,7 +73,7 @@ function listenToAmoeba() {
       first = null;
       waits = now();
       hangUp();
-      // Asked of her mother, not of her.
+      // This request was meant for the mother, not for this daughter.
       rmSync(asked, { force: true });
     }
     if (birth.first) {
@@ -89,7 +90,8 @@ function listenToAmoeba() {
   waits = null;
 }
 
-// Between halves: the length of what follows (32 bits), a letter, and what world.js makes and reads.
+// A message between halves: the length of its content (32 bits), a letter, and the content, which world.js writes and
+// reads.
 class Link {
   constructor(socket, hear) {
     this.socket = socket;
@@ -131,7 +133,7 @@ let heard = 0,
   said = 0,
   wholes = 0;
 
-/** With the first machine: the calls of the others, by the half's number, and those who want to join. */
+/** In the first machine: the connections from the other halves, by the half's number, and the requests to join. */
 const others = new Map();
 let joining = [];
 function join(socket) {
@@ -156,7 +158,7 @@ function letIn() {
   }
 }
 
-/** With the others: the call to the first machine, and whether this half is in. */
+/** In the other halves: the connection to the first machine, and whether the first machine has let this half in. */
 let link = null,
   linked = false;
 function hangUp() {
@@ -180,7 +182,7 @@ function call() {
       } else if (linked) {
         const gone = half.hear(bytes);
         left.push(...gone);
-        // Whoever has fallen behind goes through what she missed, and moves her players once.
+        // A half that has fallen behind applies all ticks it missed first, and then moves its players once.
         if (!more) step();
       }
     }));
@@ -193,7 +195,7 @@ function call() {
   });
 }
 
-/** Who is gone, and has not been told of. */
+/** The players that are gone but have not been announced yet. */
 let left = [];
 function step() {
   move(half.mine, half.world);
@@ -202,7 +204,7 @@ function step() {
   tell();
 }
 
-/** No new tick: everybody else stands still, and only her own players move. */
+/** There is no new tick: all other players stand still, and only this half's own players move. */
 function stand() {
   move(half.mine, half.world);
   tell();
@@ -245,14 +247,14 @@ class Caller {
   leave() {
     this.socket.destroy();
     if (callers.get(this.id) !== this) return;
-    // It may be a copy that ends, and they play on with the other half.
+    // This may be only the copy of a connection, whose player goes on in the other half.
     listenToAmoeba();
     if (callers.delete(this.id)) half.leave(this.id);
   }
 
   send(bytes) {
     this.socket.write(bytes);
-    // Whoever does not listen for this long is not playing.
+    // A player that has left this much unread is not playing any more.
     if (this.socket.writableLength > MOST_UNSENT) this.leave();
   }
 
@@ -262,7 +264,7 @@ class Caller {
     while (this.unread.length >= 6) {
       const [head, second] = this.unread,
         length = second & 127;
-      // Nothing a player has to say is longer, and a browser always masks it.
+      // No valid message of a player is longer, and browsers always mask their frames.
       if (length > 125 || !(second & 128)) return this.leave();
       if (this.unread.length < 6 + length) return;
       const mask = this.unread.subarray(2, 6),
@@ -279,15 +281,15 @@ class Caller {
 
 let due = now(),
   timer;
-/** The first machine makes a tick when it is time and all have answered to the last one, or did not for too long. A
- * half who hears nothing plays by herself. */
+/** The first machine composes a tick when it is due and all halves have answered the last one, or have taken too long.
+ * A half that gets no ticks plays on by itself. */
 function pace() {
   clearTimeout(timer);
   const late = now() - due;
   if (late < 0) return void (timer = setTimeout(pace, -late));
   listenToAmoeba();
   if (first && !still && first.waits && late < PATIENCE) return void (timer = setTimeout(pace, PATIENCE - late));
-  // Late is late: a tick that took too long is not made up for.
+  // The time that a late tick lost is not made up for.
   due = Math.max(due + 1000 / TICKS, now());
   if (first && still) {
     for (const it of others.values()) it.say('s', Buffer.alloc(0));
@@ -307,7 +309,7 @@ function pace() {
     }
     if (!linked && (waits === null || now() - waits > 2000)) step();
   }
-  // What has come meanwhile is heard before the next tick.
+  // Always by a timer, even if the next tick is due already, so that what has arrived meanwhile is read first.
   timer = setTimeout(pace, Math.max(due - now(), 0));
 }
 
@@ -338,7 +340,7 @@ const server = createServer((request, response) => {
 server.on('upgrade', (request, socket) => {
   const key = request.headers['sec-websocket-key'],
     { remoteAddress: address, remotePort } = socket;
-  // Whoever has hung up since they asked has no address any more.
+  // A client that has hung up since its request has no address any more.
   if (!key || !address) return socket.destroy();
   const accept = createHash('sha1')
     .update(key + GUID)
@@ -353,8 +355,8 @@ server.on('upgrade', (request, socket) => {
   for (const end of ['error', 'end', 'close']) socket.on(end, () => caller.leave());
   caller.send(frame(1, Buffer.from(JSON.stringify({ you: nameOf(id), ticks: TICKS }))));
   callers.set(id, caller);
-  // Not Math.random, nor randomInt, which keeps some for later: both halves of a divided machine would go on with the
-  // same.
+  // Not Math.random, and not randomInt, which keeps a buffer of random bytes: both halves of a divided machine would go
+  // on with the same numbers.
   const dice = randomBytes(6);
   half.enter(id, { x: dice.readUInt16BE(0), y: dice.readUInt16BE(2), heading: dice.readUInt16BE(4) });
 });

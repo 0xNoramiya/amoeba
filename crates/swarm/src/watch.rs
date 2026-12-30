@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Watchers of the arena's first room. In each tick they are told where every player is, and it has to be what the
-//! players were told in the same tick: a daughter who played on by herself would show them another game.
+//! Watchers of the arena's first room. In each tick they are told where every player is, and that has to be what the
+//! players were told in the same tick. A daughter that continued the game on its own would show them another game.
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering::Relaxed};
@@ -12,12 +12,12 @@ use serde::Serialize;
 
 use crate::socket::{self, Said, Way};
 
-/// By then everybody has got a tick, or never will.
+/// After this time every player has got a tick, or never will.
 const SETTLED: Duration = Duration::from_secs(3);
-/// Milliseconds a watcher may be behind the players, and be counted exactly.
+/// How many milliseconds a watcher may be behind the players and still be counted exactly.
 const LONGEST: usize = 10_000;
 
-/// What was told of one tick.
+/// What was received of one tick.
 struct Tick {
     /// When the first player got it.
     came: Option<Instant>,
@@ -25,7 +25,8 @@ struct Tick {
     /// How many players have got it, and the sum of their places.
     players: u32,
     places: u64,
-    /// How many players the watchers were told of and the sum of their places, and how many were told so.
+    /// What the watchers were told, as a number of players and the sum of their places, and how many watchers were told
+    /// so.
     told: Vec<((u32, u64), u32)>,
 }
 
@@ -34,7 +35,7 @@ impl Tick {
         Self { came: None, first: now, players: 0, places: 0, told: vec![] }
     }
 
-    /// How many watchers were told something else than the players. None when not all of these have got the tick.
+    /// How many watchers were told something else than the players. `None` if not all of the players have got the tick.
     fn wrong(&self) -> Option<u32> {
         let right = |(count, places)| self.players == count && self.places == places;
         let whole = self.told.iter().any(|(it, _)| self.players >= it.0) && self.players > 0;
@@ -42,9 +43,9 @@ impl Tick {
     }
 }
 
-/// One place among others. The sum of these is the same in any order, and another when any place is.
+/// One place as a number. The sum of these numbers is the same in any order, and another when any place is.
 fn place(x_and_y: [u8; 4]) -> u64 {
-    // The last steps of splitmix64: a multiplication alone would leave 1 and 4 the sum of 2 and 3.
+    // The last steps of splitmix64. After a multiplication alone, 1 and 4 would have the same sum as 2 and 3.
     let it = (u64::from(u32::from_be_bytes(x_and_y)) + 1).wrapping_mul(0x9e37_79b9_7f4a_7c15);
     let it = (it ^ (it >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     let it = (it ^ (it >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
@@ -69,7 +70,7 @@ pub struct Watch {
     wrong_news: AtomicU64,
     wrong_ticks: AtomicU64,
     compared: AtomicU64,
-    /// How many news came how many milliseconds after the first player had the same tick, since the last report.
+    /// How many messages came how many milliseconds after the first player had the same tick, since the last report.
     behind: Mutex<Vec<u32>>,
     why: Mutex<Vec<String>>,
 }
@@ -78,18 +79,19 @@ pub struct Watch {
 pub struct Watched {
     here: u64,
     lost: u64,
-    /// Ticks a second, as a watcher gets them on average since the last report.
+    /// Ticks a second that a watcher got since the last report, on average.
     rate: f64,
-    /// The longest any watcher heard nothing, in milliseconds: since the last report, and ever.
+    /// The longest time any watcher received nothing, in milliseconds: since the last report, and ever.
     silence: u32,
     worst: u32,
-    /// Ticks that came after a later one.
+    /// Ticks that came after a later one, or twice.
     back: u64,
-    /// Ticks in which a watcher was told something else than the players, out of how many, and to how many it was told.
+    /// In how many ticks a watcher was told something else than the players, how many ticks were compared, and how many
+    /// messages were wrong.
     wrong_ticks: u64,
     compared: u64,
     wrong_news: u64,
-    /// Milliseconds after the first player had the same tick, since the last report.
+    /// How many milliseconds after the first player the watchers had the same tick, since the last report.
     behind_p50: u32,
     behind_p99: u32,
     why: Vec<String>,
@@ -119,7 +121,7 @@ impl Watch {
         }
     }
 
-    /// A player was told in this tick that they are here.
+    /// Records that a player was told in this tick that they are at this place.
     pub fn played(&self, tick: u32, x_and_y: [u8; 4]) {
         let now = Instant::now();
         let mut ticks = self.ticks.lock().expect("nobody panics with it");
@@ -168,7 +170,7 @@ impl Watch {
         }
     }
 
-    /// One more watcher. Who loses the connection does not come back.
+    /// Runs one more watcher. If it loses the connection, it does not come back.
     pub async fn watch(self: Arc<Self>, address: String) {
         let me = Arc::new(Watcher::default());
         self.watchers.lock().expect("nobody panics with it").push(me.clone());
@@ -183,12 +185,12 @@ impl Watch {
         }
     }
 
-    /// All watchers have come, or were turned away.
+    /// How many watchers have connected, plus how many have ended.
     pub fn came(&self) -> u64 {
         self.here.load(Relaxed) + self.lost.load(Relaxed)
     }
 
-    /// Since the last report, which was so many seconds ago.
+    /// What happened since the last report, which was `seconds` ago.
     pub fn report(&self, seconds: f64) -> Watched {
         {
             let mut ticks = self.ticks.lock().expect("nobody panics with it");

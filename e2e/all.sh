@@ -1,9 +1,9 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# Every test of a family against the virtax on this server. Those that need nothing but a family of their own run side
-# by side. Those that load or fill the server, or kill or stop something on it, have it for themselves.
-# One that fails stops none of the others. How each ended is at the end, and the whole has failed if one has. Beside it
-# is how many processors the server's host kept to itself meanwhile (steal), on average.
+# Runs every test against the virtax on this server. Tests that need nothing but a family of their own run side by side.
+# Tests that load or fill the server, or kill or stop something on it, run alone.
+# A failed test does not stop the others. The results are listed at the end, and this script fails if one test has
+# failed. Each result shows how many processors the server's host withheld during the test (steal), on average.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 out=$(mktemp -d)
@@ -15,18 +15,19 @@ one() {
 	python3 "e2e/$1.py" "${@:2}" || code=$?
 	local took=$((SECONDS - since))
 	local missing=$(awk "BEGIN{printf \"%.2f\", ($(stolen) - $before) / $(getconf CLK_TCK) / ($took ? $took : 1)}")
-	echo "$([ $code = 0 ] && echo pass || echo "FAIL, exit $code"), $took s, $missing of $(nproc) processors missing: $*" \
-		>>"$out/ended"
+	echo "$(
+		[ $code = 0 ] && echo pass || echo "FAIL, exit $code"
+	), $took s, $missing of $(nproc) processors missing: $*" >>"$out/ended"
 }
 lane() { for test in "$@"; do one $test; done; }
-# First those that need a disk that is fast, for it was measured just now, and it may not stay so.
+# The tests that need a fast disk come first: its speed has just been measured, and may not stay the same.
 lane "much" "disk fast" "disk slow" "disk sudden" "disk changes" "disk watch"
 lane "family newcomers" "family slow" >"$out/1" 2>&1 &
 lane "family again" "family drain" "rooms split" >"$out/2" 2>&1 &
 lane "divide plain" "divide gone" "divide removed" >"$out/3" 2>&1 &
 wait
 cat "$out"/[1-3]
-# These take minutes, because a SYN cookie holds the minute it was made in.
+# These take minutes, because a SYN cookie contains the minute in which it was made.
 lane "asked minutes" >"$out/4" 2>&1 &
 lane "asked words" "asked isolate" "one-port cold" "one-port again" "one-port two" >"$out/5" 2>&1 &
 lane "helped pinned" "helped dial" >"$out/6" 2>&1 &

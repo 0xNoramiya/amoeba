@@ -151,7 +151,7 @@ const at = async (port, words, env = {}, before = '') => {
   await once(arena.stdout, 'data');
   return arena;
 };
-// Who calls, and by the number of the tick what they were told in it.
+// Connects a caller. Returns it, and what it received in each tick, by the tick's number.
 const listen = (port) => {
   const caller = new WebSocket(`ws://127.0.0.1:${port}/`),
     told = new Map();
@@ -166,7 +166,7 @@ const until = async (true_) => {
     await new Promise((done) => setTimeout(done, 50));
   }
 };
-// Whether a watcher was told in the same tick where this player is, and how many ticks both have got.
+// For each tick that both received: whether the watcher's message contains this player's position.
 const sees = ({ told }, player) =>
   [...told]
     .filter(([tick]) => player.told.has(tick))
@@ -201,7 +201,7 @@ test('the watchers of a daughter are told of the game in the first machine, and 
     await writeFile(`${born}.new`, JSON.stringify(it));
     await rename(`${born}.new`, born);
   };
-  // Both are on one computer here, so the first machine's port for watchers is another one.
+  // Both arenas run on one computer here, so the first machine's port for watchers has to be a different one.
   const there = `const Real = WebSocket; globalThis.WebSocket = class extends Real { constructor(url) { super(url.replace(':${port + 600}', ':${port + 400}')); } };`;
   let first = await at(port, [1, port + 400]),
     daughter;
@@ -221,7 +221,7 @@ test('the watchers of a daughter are told of the game in the first machine, and 
     await until(() => watcher.told.size > 40);
     const seen = sees(watcher, player);
     assert.ok(seen.length > 20 && seen.every(Boolean));
-    // The first machine's program is started again: she calls again.
+    // The first machine's program is restarted. The daughter has to connect to it again.
     first.kill();
     await once(first, 'exit');
     first = await at(port, [1, port + 400]);
@@ -233,7 +233,7 @@ test('the watchers of a daughter are told of the game in the first machine, and 
   }
 });
 
-// It happens in each half of a machine that divides while players are coming in.
+// This happens in each half of a machine that divides while players are arriving.
 test('a player who hangs up while they are let in takes nobody along', async () => {
   const port = 19000 + Math.floor(Math.random() * 1000);
   const arena = spawn(process.execPath, [new URL('arena.js', import.meta.url).pathname, port], {
@@ -243,7 +243,7 @@ test('a player who hangs up while they are let in takes nobody along', async () 
     await once(arena.stdout, 'data');
     const player = connect(port, '127.0.0.1');
     await once(player, 'connect');
-    // Its request and its reset are both there when the arena looks.
+    // The arena is stopped, so that it finds the request and the reset of the connection at the same time.
     arena.kill('SIGSTOP');
     player.write(
       'GET / HTTP/1.1\r\nHost: arena\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\n\r\n',
@@ -263,7 +263,7 @@ test('a player who hangs up while they are let in takes nobody along', async () 
   }
 });
 
-// A place or a heading just under 65536 does not fit in 16 bits unless it is cut to a whole number.
+// A position or a heading just under 65536 fits in 16 bits only if it is rounded down to an integer.
 for (const [name, random] of [
   ['the last place of all', 0.99999999],
   ['the first', 0],

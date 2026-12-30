@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-//! One secret for both halves. With SYN cookies a kernel remembers nothing of a caller it has answered: all of it is in
-//! the number the caller sends back, under a secret. Halves of one machine share that secret, if it was there before the
-//! division, and then one of them can answer and another take the connection. The kernel makes it with the first cookie.
+//! Gives both halves of a division one SYN-cookie secret. With SYN cookies a kernel keeps no state about a caller it
+//! has answered: everything is in the number that the caller sends back, protected by a secret. The halves share that
+//! secret if it existed before the division. Then one of them can answer a SYN and the other can take the connection.
+//! The kernel creates the secret with its first cookie.
 
 use std::collections::BTreeMap;
 use std::fs::{self, File};
@@ -13,18 +14,18 @@ use std::time::Duration;
 
 use crate::sockets;
 
-/// 2 is a cookie for everybody. 1 is for when the queue is full.
+/// 2 sends a cookie to every caller. 1 does so only when the queue is full.
 const COOKIES: Setting = ("/proc/sys/net/ipv4/tcp_syncookies", "2");
-/// How many closed connections the kernel remembers for a minute. It answers a caller who comes back from the same port in
-/// that time with a number that is no cookie, and nobody else can take such a connection.
+/// How many closed connections the kernel remembers for a minute. While it remembers one, it answers a SYN from the
+/// same port with a number that is not a cookie, and no other member can take such a connection.
 const CLOSED: Setting = ("/proc/sys/net/ipv4/tcp_max_tw_buckets", "0");
 type Setting = (&'static str, &'static str);
 
-/// What the settings of a network namespace were.
+/// The previous settings of one network namespace.
 pub type Before = [String; 2];
 
-/// Has every network namespace in which somebody listens at one of these ports answer with cookies, and makes the first.
-/// Returns what was set before, by namespace.
+/// Turns on SYN cookies in every network namespace that has a listener on one of these ports, and has the kernel make
+/// the first cookie. Returns the previous settings by namespace.
 pub fn on(proc: &Path, ports: &[u16]) -> io::Result<BTreeMap<PathBuf, Before>> {
     let (mut theirs, mut heard) = (Vec::new(), Vec::new());
     for (space, nets) in sockets::spaces(proc)? {
@@ -46,7 +47,7 @@ pub fn on(proc: &Path, ports: &[u16]) -> io::Result<BTreeMap<PathBuf, Before>> {
             within(&net, set_and_make_one)
         });
         if let Err(error) = done {
-            // All of them or none.
+            // Either all namespaces are changed or none.
             off(proc, &before)?;
             return Err(error);
         }
@@ -54,7 +55,7 @@ pub fn on(proc: &Path, ports: &[u16]) -> io::Result<BTreeMap<PathBuf, Before>> {
     Ok(before)
 }
 
-/// Sets things back to how they were. A namespace that is gone needs nothing.
+/// Restores the previous settings. A namespace that is gone needs nothing.
 pub fn off(proc: &Path, before: &BTreeMap<PathBuf, Before>) -> io::Result<()> {
     for (space, nets) in sockets::spaces(proc)? {
         if let (Some(before), Some(net)) = (before.get(&space), nets.first()) {
@@ -72,20 +73,20 @@ fn set_and_make_one() -> io::Result<()> {
     for (file, value) in [COOKIES, CLOSED] {
         fs::write(file, value)?;
     }
-    // At a listener of our own: the program hears nothing of it, and the secret is one for the whole kernel.
+    // To a listener of our own: the program does not notice, and the kernel has one secret for all namespaces.
     let made = made()?;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
     TcpStream::connect_timeout(&listener.local_addr()?, Duration::from_secs(1))?;
     if self::made()? > made { Ok(()) } else { Err(io::Error::other("the kernel answers without SYN cookies")) }
 }
 
-/// How many cookies were made in the namespace this thread is in.
+/// How many cookies were sent in the network namespace of this thread.
 fn made() -> io::Result<u64> {
     sent(&fs::read_to_string("/proc/thread-self/net/netstat")?)
         .ok_or_else(|| io::Error::other("the kernel does not count SYN cookies"))
 }
 
-/// `SyncookiesSent` in the text of a `/proc/net/netstat`: a line of names, and a line of numbers below it.
+/// `SyncookiesSent` from the text of a `/proc/net/netstat`: a line of names, and a line of numbers below it.
 fn sent(netstat: &str) -> Option<u64> {
     let mut lines = netstat.lines().filter(|line| line.starts_with("TcpExt:"));
     let (names, numbers) = (lines.next()?, lines.next()?);
@@ -93,7 +94,7 @@ fn sent(netstat: &str) -> Option<u64> {
     both.find(|(name, _)| *name == "SyncookiesSent")?.1.parse().ok()
 }
 
-/// The ports somebody listens at, going by a `/proc/PID/net`.
+/// The ports that have a listener, from a `/proc/PID/net`.
 fn listening(net: &Path) -> io::Result<Vec<u16>> {
     let mut ports = ports_of(&fs::read_to_string(net.join("tcp"))?);
     // A kernel can be without IPv6.
@@ -110,13 +111,13 @@ fn ports_of(table: &str) -> Vec<u16> {
     table.lines().skip(1).filter_map(port).collect()
 }
 
-/// Does something in the network namespace that `net`, a `/proc/PID/net`, shows. In a thread of its own, which is there
-/// for good.
+/// Runs `work` in the network namespace that `net`, a `/proc/PID/net`, shows. It gets a thread of its own, because the
+/// thread stays in that namespace.
 fn within<T: Send>(net: &Path, work: impl FnOnce() -> io::Result<T> + Send) -> io::Result<T> {
     let space = File::open(net.with_file_name("ns/net"))?;
     std::thread::scope(|scope| {
         let there = scope.spawn(|| {
-            // SAFETY: a descriptor of our own, and no memory given.
+            // SAFETY: the descriptor is our own, and no memory is passed.
             if unsafe { libc::setns(space.as_raw_fd(), libc::CLONE_NEWNET) } < 0 {
                 return Err(io::Error::last_os_error());
             }
@@ -142,7 +143,7 @@ mod tests {
 
     #[test]
     fn nothing_is_set_when_nobody_listens_at_one_of_the_ports() {
-        // A process in a namespace that cannot be entered: whoever tries to set something there fails otherwise.
+        // A process in a namespace that cannot be entered: trying to set something there fails with another error.
         let proc = std::env::temp_dir().join(format!("cookies-{}", std::process::id()));
         fs::create_dir_all(proc.join("7/net")).unwrap();
         fs::create_dir_all(proc.join("7/ns")).unwrap();

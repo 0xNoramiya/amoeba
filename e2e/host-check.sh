@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# Finds out whether this server can run virtax and Amoeba, by doing each thing once. Changes nothing that stays.
+# Checks whether this server can run virtax and Amoeba, by trying each requirement once. Leaves no changes behind.
 # Needs qemu-system-x86, busybox-static, clang, the running kernel's headers and a kernel image in /boot.
 #   bash e2e/host-check.sh
 set -uo pipefail
@@ -115,7 +115,7 @@ if grep -q 'tcx/ingress.*from_guest' "$work/net.log" && grep -q 'tcx/egress.*to_
 	verdict tcx pass
 else verdict tcx fail; fi
 
-# virtax asks more of a kernel than the checks above: ask its own preflight.
+# virtax requires more of a kernel than the checks above, so its own preflight checks run here too.
 head_ "6. what the preflight of virtax itself says, if its source is in ~/src/virtax (nothing is installed)"
 pre=~/src/virtax/installer/node/install-node.sh
 if [ -r "$pre" ]; then

@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
-// Amoeba's host side, by hand: loads the programs, takes orders on stdin, and resets every stray the
-// programs report. The rig drives it, and so can you on a real worker; the product does this in Rust.
+// hostd STANDIN.o|- AMOEBA.o: Amoeba's host side for use by hand. It loads the eBPF programs, takes orders on stdin,
+// and resets every stray the programs report. The rig drives it, and it can also be used on a real worker. In the
+// product this is done in Rust.
 //
-//   hostd STANDIN.o AMOEBA.o    in the rig: the stand-in goes last at each tap, as virtax's own program does
-//   hostd - AMOEBA.o            on a worker of virtax, whose own program is there already
+//   hostd STANDIN.o AMOEBA.o    in the rig: the stand-in is attached last at each tap, as virtax's own program is
+//   hostd - AMOEBA.o            on a virtax worker, where virtax's own program is already attached
 //
-//   tap TAP OWN                      give the stand-in a tap (rig only)
-//   member TAP OWN DOOR FAMILY       a machine joins a family; the first is her own door
-//   gate|own|free TAP IP:PORT:LOCALPORT AT     a caller's connection: shut, given to a member, or forgotten
-//   provoke TAP IP:PORT:LOCALPORT AT           have a silent copy speak, so that it can be reset
-//   newcomers TAP DOOR               new callers on ports 7000 to 7003 go to this member
-//   stat
+//   tap TAP OWN                               attach the stand-in to a tap (rig only)
+//   member TAP OWN DOOR FAMILY                add a machine to a family; the first machine is its own door
+//   gate|own|free TAP IP:PORT:LOCALPORT AT    a caller's connection: shut its gate, give it to a member, or forget it
+//   provoke TAP IP:PORT:LOCALPORT AT          make a silent copy send a packet, so that it can be reset
+//   newcomers TAP DOOR                        newcomers on ports 7000 to 7003 go to this member
+//   stat                                      print the counters
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
@@ -44,7 +45,7 @@ static __u16 sum(const void *p, int l)
 		s = (s & 0xffff) + (s >> 16);
 	return htons(~s & 0xffff);
 }
-// One bare segment from a caller to a member, straight into her tap.
+// Sends one bare segment as if from a caller, straight into the tap of a member.
 static void say(__u32 tap, const struct flow *f, __u32 seq, int rst)
 {
 	struct member m;

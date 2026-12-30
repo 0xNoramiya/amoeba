@@ -1,6 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# Has TLC look at every state of the model, and expects what each .cfg says at its top. Needs Java 11 or later.
+# Has TLC visit every state of the model, once for each .cfg. The first comment of a .cfg after the licence states the
+# expected result. Needs Java 11 or later.
 set -eu
 cd "$(dirname "$0")"
 JAR=${TLA_JAR:-${XDG_CACHE_HOME:-$HOME/.cache}/amoeba/tla2tools-1.7.4.jar}
@@ -16,7 +17,7 @@ trap 'rm -rf "$work"' EXIT
 cp Division.tla ./*.cfg "$work"
 cd "$work"
 failed=0
-# The first line that is not the licence says what the case is.
+# The first line that is not the licence is the name of the case.
 name() { grep -vm1 SPDX "$1.cfg" | cut -c4-; }
 twice=$(for it in *.cfg; do name "${it%.cfg}"; done | sort | uniq -d)
 if [ -n "$twice" ]; then

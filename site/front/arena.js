@@ -43,7 +43,7 @@ export class Arena {
     this.center = { x: w / 2, y: h / 2 + (mobile ? 2 : -2), r: this.r };
     this.canvas.parentElement.style.setProperty('--radius', this.r + 'px');
     this.canvas.closest('main').style.setProperty('--radius', this.r + 'px');
-    // Another size empties the canvas, and the browser may show it before the next picture is drawn.
+    // Setting the size empties the canvas, and the browser may show it before the next frame is drawn.
     if (this.last) this.paint(...this.last);
   }
   point(x, y, force = false) {
@@ -116,7 +116,7 @@ export class Arena {
       if (f === 1) this.home = null;
     }
     this.active = v;
-    // A silence nobody asked for is not a cut, and is not drawn as one.
+    // A silence without a cut is not drawn as a cut.
     const copying = phase === 'copying' && !!cut,
       silent = phase === 'silence',
       quiet = silent && !!cut;
@@ -152,7 +152,7 @@ export class Arena {
     const u = mini ? r / 209 : Math.max(0.66, Math.min(1.12, r / 275));
     const px = (p) => x + r * p.x,
       py = (p) => y + r * p.y * (1 - (v.pinch || 0) * Math.exp(-p.x * p.x * 13));
-    // The other half is a snapshot of who left, never a second live world.
+    // The other half only shows its players at their last known positions. The page gets no updates from it.
     if (active) {
       for (const p of world.stars) {
         const seed = typeof p.id === 'number' ? p.id : p.x * 100;
@@ -264,7 +264,7 @@ export class Arena {
       c.restore();
       groups.push({ active, p, id, sign });
     }
-    // Clip only the membranes. Every swimmer stays visible through the cut.
+    // Only the membranes are clipped, so that all players stay visible during the cut.
     for (const { active, p, id, sign } of groups) {
       const players = active ? world.players : o.other;
       this.people(s, p, players, t, reduced, active);

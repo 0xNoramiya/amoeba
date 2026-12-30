@@ -1,13 +1,13 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# The least that real virtax has to do: a busybox machine, a public port, a fork. Cleans up after itself.
+# Tests the minimum that Amoeba needs of real virtax: a busybox machine, a public port, a fork. Removes what it creates.
 #   . ~/virtax-one/env; bash e2e/smoke.sh
 set -euo pipefail
 L=(--label amoeba.family=smoke)
 t0=$(date +%s.%N)
 say() { printf '%6.2fs  %s\n' "$(echo "$(date +%s.%N) - $t0" | bc)" "$*"; }
 id() { jq -r '.id // .machine.id // .port.id'; }
-# Everything this script makes carries the label, so that is what is removed.
+# Everything this script creates carries the label, so removing what has the label removes everything.
 ours() { vx "$1" list --label amoeba.family=smoke --json | jq -r ".${1}s[].id"; }
 clean() {
 	set +e
@@ -40,8 +40,9 @@ say "running"
 vx machine exec "$m" -- sh -c 'uname -r; cat /w/index.html; ip -4 addr show eth0 | grep inet'
 port=$(vx port allocate ports tcp --port 30000 --to "$m:eth0:8080" "${L[@]}" --json | id)
 say "port 30000 to it"
-# The host cannot call its own public address: the ingress node takes packets off the card. A machine can, and goes
-# through the ingress node as a caller from outside does. It has to be on the same network (docs/virtax-notes.md).
+# The host cannot connect to its own public address, because the ingress node takes packets off the network card. A
+# machine can, and goes through the ingress node like a caller from outside. It has to be on the same network
+# (docs/virtax-notes.md).
 cdisk=$(vx disk copy "$disk" "${L[@]}" --json | id)
 vx disk wait "$cdisk" >/dev/null 2>&1
 c=$(vx machine create "$cdisk" --name smoke-caller "${L[@]}" --net "eth0=$net" --json -- sleep 600 | id)

@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Divides a machine that holds gigabytes in several processes, each of which draws random numbers out of memory of its own
-that a fork would wipe (rig/much.c). The daughter has to be ready in time, and what the halves draw has to differ from the moment
-on when her kernel has a new seed.
-  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/much.py [PROCESSES [MIB]]     (4, 2048)"""
+"""Tests the division of a machine that holds gigabytes in several processes, each with a random number generator in
+memory that a fork would wipe (rig/much.c).
+  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/much.py [PROCESSES [MIB]]     (4, 2048)
+The daughter has to be ready in time, and the numbers the halves draw have to differ as soon as the daughter's kernel
+has a new seed."""
 
 import sys
 from lab import *
 
 MANY, MIB = (int(it) for it in (sys.argv[1:] + ['4', '2048'][len(sys.argv) - 1 :]))
-# glibc 2.43. The C library of the server that builds the program does not matter.
+# This image has glibc 2.43. The C library of the server on which the program is built does not matter.
 UBUNTU = 'public.ecr.aws/docker/library/ubuntu:26.04'
 
 
@@ -68,8 +69,8 @@ with Much() as lab:
         len(marked) == MANY and all(int(it) for it in marked),
         marked,
     )
-    # Eight gigabytes to write down, and nobody in her who minds: two minutes, as it was before the daemon looked at the
-    # disk.
+    # Eight gigabytes have to be written, and no program in the mother minds the delay. So the limit is two minutes, as
+    # it was before the daemon measured the disk.
     say(amoeba('adopt', lab.mother, '--port', '7000', '--group', '7101-7102', '--written-within', '120'))
     d = amoeba('divide', lab.mother)
     time.sleep(2)
@@ -78,8 +79,8 @@ with Much() as lab:
     for nth in range(MANY):
         mothers, hers = lab.drawn(lab.mother, nth), lab.drawn(d['daughter'], nth)
         both = sorted(mothers.keys() & hers.keys())
-        # What both drew at the same millisecond is of before the copy. From the first round on that is not the same in
-        # both, each has drawn by herself.
+        # Rounds with the same time and number in both halves are from before the capture. From the first round that
+        # differs, each half has drawn by itself.
         cut = next(it for it in both if mothers[it] != hers[it])
         since = [it for it in both if it >= cut]
         same = [it - cut for it in since if mothers[it][1] == hers[it][1]]

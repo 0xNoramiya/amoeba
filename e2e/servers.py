@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""What virtax does by itself between the two workers of one cluster. Nothing of Amoeba runs here. What counts was written
-down before the first run: docs/two-servers.md.
+"""Measures what virtax itself does between the two workers of one cluster. Amoeba is not involved. The criteria were
+fixed before the first run: docs/two-servers.md.
   . ~/virtax-one/env; bash rig/images.sh; python3 e2e/servers.py WHAT ...
-  reach                        a machine on each worker: do they reach each other, and how large may a packet be
-  move [TIMES [CALLERS]]       virtax's Move there and back under callers who ask without a pause, and how long they hear nothing
-  start [TIMES [MIB]]          a point of one worker started on the other, and beside it on its own
-  arena PLAYERS HERE [THERE]   16 rooms in so many arena machines on the first server and on the second, with all players in a
-                               machine on the first: the ticks a second they hear, over 30 seconds after 15
-The first server is the worker FIRST (worker-1 unless said otherwise), the other one SECOND (worker-0)."""
+  reach                        a machine on each worker: whether they reach each other, and how large a packet may be
+  move [TIMES [CALLERS]]       virtax's Move to the other worker and back while callers send requests without a pause,
+                               and how long the callers receive nothing
+  start [TIMES [MIB]]          starts a point of one worker on the other worker and, for comparison, on its own
+  arena PLAYERS HERE [THERE]   16 rooms, spread over HERE arena machines on the first server and THERE on the second,
+                               with all players in one machine on the first: the ticks a second they get in 30 seconds,
+                               after a wait of 15
+The environment variables FIRST (worker-1) and SECOND (worker-0) name the workers of the first and the second server."""
 
 import statistics
 from concurrent.futures import ThreadPoolExecutor
@@ -17,9 +19,8 @@ from lab import *
 what, *more = sys.argv[1:]
 numbers = [int(x) for x in more]
 ROOMS = 16
-PLAYERS_ON = int(
-    os.environ.get('PLAYERS_ON', '8')
-)  # processors, all of the first server's: with 4 the players could not follow above 8,000
+# Processors for the players' machine, by default all of the first server's: with 4 they could not keep up above 8,000.
+PLAYERS_ON = int(os.environ.get('PLAYERS_ON', '8'))
 FIRST, SECOND = os.environ.get('FIRST', 'worker-1'), os.environ.get('SECOND', 'worker-0')
 
 
@@ -42,7 +43,7 @@ class Two(Lab):
         self.images = {}
 
     def disk(self, image):
-        """Of an image that is brought once. Then it is copied."""
+        """A new disk with this image. The image is downloaded once and then copied."""
         if image not in self.images:
             self.images[image] = self.made('disk', 'from-image', image)
             vx('disk', 'wait', self.images[image])
@@ -93,7 +94,7 @@ class Two(Lab):
         write(self.outside, 'rig/callers')
 
     def callers(self, talking, seconds):
-        """They ask without a pause, also when the server is far away."""
+        """These callers send requests without a pause, even when the server is on the other worker."""
         c = Said(
             self.outside, 'env', f'ASK={talking}', '/callers', str(talking), '0', str(seconds), self.address, '7000'
         )
@@ -101,7 +102,8 @@ class Two(Lab):
         return c
 
     def told(self, callers):
-        """The longest silence and the longest wait of each connection, in ms, and then they stop asking."""
+        """Returns the longest silence and the longest wait of each connection, in ms, and ends the callers'
+        requests."""
         pid = inside(self.outside, 'pgrep', '-n', 'callers')
         inside(self.outside, 'kill', '-USR2', pid)
         it = [tuple(map(int, w.split(':')[1:])) for w in callers.until(' told').split()[1:-1]]
@@ -143,7 +145,7 @@ if what == 'move':
                 alone.setdefault(where, []).extend(lab.told(c))
                 runs.append(c)
 
-        # The first round after a start is slow, at whatever it is about. It does not count.
+        # The first round after a start is always slow, whatever it measures. It does not count.
         undivided(SECOND)
         del alone[SECOND][:callers]
         for run in range(times):
@@ -193,7 +195,7 @@ if what == 'start':
             for run in range(times):
                 for to in (
                     (on, other) if run % 2 else (other, on)
-                ):  # each point is started once, so nothing of it is there before
+                ):  # each point is started only once, so nothing of it is already on the worker
                     t = time.monotonic()
                     point = lab.made('machine', 'capture', lab.mother)
                     vx('point', 'wait', point)

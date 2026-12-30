@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Puts the site on this server: bash site/install.sh. It needs virtax and Amoeba installed, a boxd machine, and node.
-# Run it again after a change. Everybody who plays at that moment is cut off.
+# Installs the site on this server: bash site/install.sh. It needs virtax and Amoeba installed, a boxd machine, and
+# node. Run it again after a change. This cuts off all visitors who are playing at that moment.
 set -euo pipefail
 cd "$(dirname "$0")"
 [ "$(id -u)" != 0 ] || {
@@ -22,7 +22,7 @@ sudo install -m 644 cell.mjs world.mjs socket.mjs web.mjs page.mjs rules.mjs kee
 sudo install -m 644 front/*.* /opt/amoeba-site/front/
 sudo install -m 644 front/fonts/* /opt/amoeba-site/front/fonts/
 
-# What talks to the world, or only to the machines, is a user of its own that exists while it runs and may do nothing.
+# The services that talk to the internet, or only to the machines, each run as a temporary user without privileges.
 harmless='DynamicUser=yes
 NoNewPrivileges=yes
 CapabilityBoundingSet=
@@ -83,7 +83,8 @@ $harmless
 [Install]
 WantedBy=multi-user.target
 UNIT
-# The programs call from an address that nobody outside can have, and that comes before all of theirs (world.mjs).
+# The programs connect from an address that no caller from outside can have, and that sorts before all of theirs
+# (world.mjs).
 sudo tee /etc/systemd/system/amoeba-site-programs.service >/dev/null <<UNIT
 # SPDX-License-Identifier: Apache-2.0
 [Unit]

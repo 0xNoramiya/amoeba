@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""What passes between two servers: the ports virtax's workers use between each other, TCP and UDP, both ways, and the
-largest packet that arrives whole.
+"""Tests what passes between two servers: the TCP and UDP ports that virtax's workers use among each other, in both
+directions, and the largest packet that arrives unfragmented.
   python3 between.py hear ADDRESS                on one server: answers on every port that is free
   python3 between.py call ADDRESS-OF-THE-OTHER   on the other one
 The ports, from virtax 0.1.21's source: TCP 7400 control API, 7401 nodes, 7402 replicas, 7403 workers and moves, 4420 an
-NVMe target; UDP 6082 packets between machines (Geneve), 4789 only for EVPN fabrics. A port somebody has already is only
-called, not answered by this."""
+NVMe target; UDP 6082 packets between machines (Geneve), 4789 only for EVPN fabrics. If another program already holds a
+port, `hear` does not answer on it, and `call` still connects to it."""
 
 import select, socket, struct, subprocess, sys, time
 
@@ -65,7 +65,7 @@ if what == 'call':
             f'tcp {port}: open after {took * 1e3:.1f} ms'
             + ('' if said == b'here' else ', by a program that was there'),
         )
-    # Not to be cut into pieces: the largest that arrives is the largest packet, less 28 bytes of headers.
+    # Fragmentation is off, so the largest payload that arrives is the largest packet less 28 bytes of headers.
     DONT_FRAGMENT, PROBE = 10, 3
 
     def passes(port, size):

@@ -50,8 +50,9 @@ function about() {
 function frameMessage(m) {
   return `<div class="packet">${pill(m.machine)}<strong>#${m.number}</strong><time>${stamp(m.at)}</time></div>`;
 }
-// What a machine had written when it was copied is sent by the copy, still with the old letter. So the first message of
-// the new machine isn't always the first one after the pause.
+// Describes the numbers between the two messages of a cut. The copy first sends what the machine had written when it
+// was copied, still with the old letter. So the first message of the new machine isn't always the first one after the
+// pause.
 function numbers(e) {
   if (e.missing) return '<b class="failed">' + count(e.missing, 'missing number') + '</b>';
   const [from, to] = [e.before.number + 1, e.after.number - 1];

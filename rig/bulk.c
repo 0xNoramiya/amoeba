@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-// Large transfers on one connection, both ways, checked by hash: do segments the network card has yet to cut, and
-// checksums it has yet to finish, survive the way to a daughter and back?
-//   bulk serve PORT                      takes one order for each connection: a length, that many bytes, its answer and
-// as many bytes back
-//   bulk call ADDRESS PORT MB SECONDS    connects, stays silent for SECONDS, then sends MB and takes as much back
+// bulk serve PORT, bulk call ADDRESS PORT MB SECONDS: large transfers on one connection, both ways, checked by hash.
+// They show whether segments that the network card has yet to cut, and checksums it has yet to finish, survive the way
+// to a daughter and back.
+//   serve   takes orders, one after the other on each connection: a length and that many bytes. It answers with
+//           their hash, as many bytes back, and the hash of those
+//   call    connects, stays silent for SECONDS, then sends MB and takes as much back
 #include <arpa/inet.h>
 #include <signal.h>
 #include <stdint.h>
@@ -35,7 +36,7 @@ static int all(int s, void *b, long n, int out)
 	}
 	return 0;
 }
-// Sends or takes n bytes of a numbered stream and returns the hash of what went by.
+// Sends or receives n bytes and stores their hash. What it sends is computed from the seed.
 static int stream(int s, uint64_t n, uint64_t seed, int out, uint64_t *hash)
 {
 	*hash = 14695981039346656037ULL;

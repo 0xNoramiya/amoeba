@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Runs guest/newborn (C, the reference) and the Rust one on the same machine, and compares what they say and do.
+"""Tests that the Rust newborn prints and does the same as guest/newborn (C, the reference) on the same machine.
 
-In network, pid and mount namespaces of its own, so nothing outside is touched:
-  sudo unshare --net --pid --mount --fork --mount-proc python3 e2e/newborn-same.py guest/newborn target/x86_64-unknown-linux-musl/release/newborn
+It runs in network, pid and mount namespaces of its own, so it changes nothing outside:
+  N=target/x86_64-unknown-linux-musl/release/newborn
+  sudo unshare --net --pid --mount --fork --mount-proc python3 e2e/newborn-same.py guest/newborn $N
 """
 
 import os, re, select, socket, subprocess, sys, time
@@ -59,7 +60,7 @@ kept = [
 ]
 half = pair(socket.AF_INET, '0.0.0.0', '10.9.0.3', '10.9.0.4')
 half[1].shutdown(socket.SHUT_WR)
-asleep = subprocess.Popen(['unshare', '--net', 'sleep', '100'])  # another network namespace: not theirs to speak of
+asleep = subprocess.Popen(['unshare', '--net', 'sleep', '100'])  # its network namespace must not be reported
 
 seen = [sorted(sh(p, 'sockets').split('\n')) for p in (C, RUST)]
 same('sockets', *seen)
@@ -82,7 +83,7 @@ same('hold leaves', *after)
 same('release says and leaves', *gone)
 assert '10.9.0.5/32' in after[0][0] and '10.9.0.5/32' not in gone[0][1][0]
 
-# A program with OpenSSL's generators and one with a page to be wiped on fork. Each draws before each look.
+# One program with OpenSSL's generators and one with a page that a fork wipes. Each draws a number before each search.
 draw = subprocess.Popen(
     [sys.executable, '-c', 'import ssl, sys\nfor l in sys.stdin: print(ssl.RAND_bytes(8).hex(), flush=True)'],
     stdin=subprocess.PIPE,
@@ -107,7 +108,8 @@ same('fresh', *found)
 assert 'wiped=1' in found[0] and 'generators=0' not in found[0], found
 
 
-# What a generator is behind, or in, when it cannot be got at. Both have to find it, or to say that they did not.
+# From here on the generator is in memory that newborn cannot access. Both versions have to renew it all the same, or
+# report that they could not.
 def fresh(p, *under):
     r = subprocess.run([*under, p, 'fresh'], capture_output=True, text=True)
     return r.returncode, re.sub(r' ms=.*', '', r.stdout.strip()), r.stderr.strip()
@@ -130,8 +132,8 @@ for what, why in (('/dev/full', 'written'), ('/dev/null', 'read')):
 said = [fresh(p, 'setpriv', '--reuid', '65534', '--regid', '65534', '--clear-groups') for p in (C, RUST)]
 same('who may not look says so', *[r[0] for r in said])
 bad += said[1][0] != 1
-# The first of two pages is one the program has forbidden to itself, as below a thread's stack. The generator is in the
-# second. The program says whether it still remembers the process's own id.
+# The first of two pages is a guard page (MADV_GUARD_INSTALL), like the one below a thread's stack. The generator is in
+# the second page. The program prints whether the process id in it is still there. If not, the generator was renewed.
 hides = subprocess.Popen(
     [
         sys.executable,

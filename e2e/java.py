@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""What two halves of a machine draw in Java, unmodified. A program draws from each of Java's generators every millisecond,
-the machine is divided, and the rounds both halves have drawn since are compared.
-  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/java.py"""
+"""Tests which random numbers an unmodified Java draws in the two halves of a divided machine.
+  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/java.py
+A program (e2e/Draws.java) draws from each of Java's generators every millisecond. The machine is divided, and the
+rounds that both halves have drawn since are compared."""
 
 import sys
 from lab import *
@@ -62,7 +63,8 @@ with Draws() as lab:
     say(f'divided, remarks: {d["remarks"]}')
     mothers, hers = lab.drawn(lab.mother), lab.drawn(d['daughter'])
     both = sorted(mothers.keys() & hers.keys())
-    # Her clock jumps by as long as it took to make her: the first round after that is the first she drew by herself.
+    # The daughter's clock jumps by the time it took to create the daughter. The first round after the jump is the first
+    # that it drew by itself.
     cut = max(both[1:], key=lambda it: hers[it][0] - hers[it - 1][0] if it - 1 in hers else 0)
     since = [it for it in both if it >= cut]
     say(

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Divisions and retirements without a break, and a count of all that went wrong.
+"""Tests divisions and retirements without a break, and counts everything that goes wrong.
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/soak.py [DIVISIONS [FAMILIES [SEED]]]
-Every family has 200 callers who hang up after 1 to 3 seconds and dial again, 40 of them silent until then. In each a
-random member is divided while up to two random daughters drain. Every callers' byte is checked, as everywhere here.
-It fails when a caller is lost, hangs or is told something wrong, when a division fails, and when more than 1 in 100 are
-called off. How many were is always said.
-Beside it e2e/freeze.py writes down in /run/amoeba-freezes, which is no disk, what the server does when it stands still."""
+Every family has 200 callers that hang up after 1 to 3 seconds and dial again. 40 of them are silent until they hang up.
+In each family a random member is divided while up to two random daughters drain. Every byte the callers receive is
+checked, as in the other tests. The test fails if a caller is lost, hangs or receives something wrong, if a division
+fails, or if more than 1 in 100 divisions are called off. It always prints how many were called off.
+Meanwhile e2e/freeze.py records in /run/amoeba-freezes, which is not on a disk, what the server does when it stalls."""
 
 import itertools, random, statistics, sys, threading
 from lab import *

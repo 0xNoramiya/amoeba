@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""A Postgres that is divided (demo/postgres/half.sh): the first machine keeps the writers, half of the readers go with
-the daughter without dialing again, and she follows what is written from the cut on.
+"""Tests a Postgres that is divided (demo/postgres/half.sh). The first machine keeps the writers. Half of the readers
+move to the daughter without reconnecting, and the daughter replicates what is written after the cut.
   . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/postgres.py WHAT [TIMES [NAME]]
-  follow    so many divisions (20), each with writers and readers who run on through it. Then both halves have the same rows
-  late      the same (6), but the writers wait until the division is over, and not only until the first machine is copied
-  no-pause  the same (6) without holding the writers back during the cut: what that is for
-  gone      nothing is kept for a daughter who is killed, retired, or never was, also when the daemon dies meanwhile
-  clock     the first machine's clock goes back ten times, as virtax may let it when it goes on after a pause
-  rates     reads a second before and after, and how far she is behind
+  follow    TIMES divisions (20), each while writers and readers run. Afterwards both halves must have the same rows
+  late      the same (6), but the writers are paused until the division is over, not only until the capture
+  no-pause  the same (6) without pausing the writers during the cut, to show why the pause is needed
+  gone      nothing is kept for a daughter that is killed, retired or never started, even if the daemon dies meanwhile
+  clock     the first machine's clock goes back ten times, as can happen when virtax resumes a machine after a pause
+  rates     reads a second before and after a division, and how far the daughter is behind
 """
 
 import sys, time
@@ -18,7 +18,7 @@ what, times = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 0
 NAME = sys.argv[3] if len(sys.argv) > 3 else what  # for several of them side by side
 IMAGE = 'public.ecr.aws/docker/library/postgres:16-alpine'
 WRITER, READERS = 6432, (6433, 6434, 6435, 6436)
-# Each step of a client has its row in `log`, in one transaction.
+# Each step of a client writes a row to `log` in the same transaction.
 WRITE = r'''\set a random(1, 100000)
 begin;
 update steps set n = n + 1 where client = :client_id returning n \gset now_
@@ -26,7 +26,7 @@ insert into log (client, n, said) values (:client_id, :now_n, md5(:now_n::text))
 update accounts set balance = balance + 1 where id = :a;
 commit;
 '''
-# A reader sees whole transactions only, and never less than before.
+# A reader must see only whole transactions, and never an older state than before.
 READ = (
     r'''select n, (select coalesce(max(n), 0) from log where client = :client_id) as logged from steps'''
     r''' where client = :client_id \gset now_
@@ -39,14 +39,17 @@ select 'half a transaction, or an older state' / 0;
 HEAVY = r'''\set a random(1, 95000)
 select sum(balance), count(*) from accounts where id between :a and :a + 5000;
 '''
-# With ten who read this by four connections to Postgres, some are waiting at any moment.
+# Ten readers of this share four connections to Postgres, so some of them are waiting at any moment.
 SLOW = 'select pg_sleep(0.2);'
-SUMS = """select count(*), md5(string_agg(client || ':' || n || ':' || said || at, ',' order by client, n)) from log;
-select md5(string_agg(client || ':' || n, ',' order by client)) from steps; select sum(balance), md5(string_agg(id || ':' || balance, ',' order by id)) from accounts"""
+SUMS = (
+    "select count(*), md5(string_agg(client || ':' || n || ':' || said || at, ',' order by client, n)) from log;\n"
+    "select md5(string_agg(client || ':' || n, ',' order by client)) from steps; "
+    "select sum(balance), md5(string_agg(id || ':' || balance, ',' order by id)) from accounts"
+)
 
 
 class Bench:
-    """A pgbench among the callers. It ends with an error as soon as one of its connections does."""
+    """A pgbench in the callers' machine. It ends with an error as soon as one of its connections does."""
 
     n = itertools.count(1)
 
@@ -85,7 +88,7 @@ class Bench:
 
     @staticmethod
     def stop(benches):
-        """As if their time were over: they finish what they are at, and say how it went."""
+        """Ends them as if their time were over: they finish the current transactions and print their results."""
         inside(benches[0].m, 'pkill', '-ALRM', 'pgbench')
         return [bench.ended() for bench in benches]
 
@@ -98,7 +101,7 @@ class Bench:
 
 
 class Halves(Lab):
-    """A Postgres with PgBouncer in front of it in a mother with two processors, and a machine for callers."""
+    """A mother with two processors that runs Postgres behind PgBouncer, and a machine for callers."""
 
     def __init__(self, name, cpus=2, late=False):
         self.name, self.label, self.bad = name, ['--label', f'amoeba.family={name}'], 0
@@ -230,7 +233,8 @@ class Halves(Lab):
         self.is_(what, self.slots() == [], f'{self.slots()} {time.monotonic() - t:.1f} s later')
 
     def followed(self, daughter, wait=10):
-        """Whether she has all that the first machine had when this was asked, and if not, why."""
+        """Waits until the daughter has everything the first machine had at the time of this call. Returns '' then, or
+        the reason if it does not within `wait` seconds."""
         end = self.sql(self.mother, 'select pg_current_wal_lsn()')
         t = time.monotonic()
         while time.monotonic() - t < wait:
@@ -416,8 +420,8 @@ if what == 'clock':
         benches = [Bench(lab, WRITER, 'write', 8, 100)] + [Bench(lab, port, 'slow', 10, 100) for port in READERS]
         time.sleep(2)
         for _ in range(10):
-            inside(lab.mother, 'sh', '-c', 'date -s @$(date +%s)')
-            time.sleep(0.5)  # to the last whole second
+            inside(lab.mother, 'sh', '-c', 'date -s @$(date +%s)')  # sets the clock back to the last whole second
+            time.sleep(0.5)
         ends = Bench.stop(benches)
         lab.is_('nobody was lost', all(e[0] for e in ends), [e[3] for e in ends if e[3]])
 

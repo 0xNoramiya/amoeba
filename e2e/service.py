@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""The guest service on real virtax, without amoebad. A mother is told her family, her daughter is born
-knowing it, and the program's own command runs where the program runs.
+"""Tests the guest service on real virtax, without amoebad. The mother gets the family address, the daughter knows it
+from birth, and the program's own command `on_born` runs where the program runs.
   . ~/virtax-one/env; python3 e2e/service.py
 """
 

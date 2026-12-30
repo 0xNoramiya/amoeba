@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""A division while the server's disk is slow. The mother's program works on all of its memory all the time, and ends itself when one
-turn of that takes too long, as game servers do. After a point its memory is slow to touch, once. How long that is differs from
-server to server, so it is measured first, with a point of virtax's alone. She may take 2.2 times as long, and the disk is as slow as makes
-the next point come just before she is through. Beside a daughter who does the same work she takes up to 1.9 times as long, and the steps of
-a division that do not depend on the disk take 2.6 s. What is left is how long the disk may take, and her owner says so: --written-within.
+"""Tests a division while the server's disk is slow.
   . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/disk.py WHAT
-  fast    the disk as it is: whatever comes of the order, nobody is hurt
-  slow    the disk is slow from before the order on: there is no division, and nothing of hers is worse than before
-  sudden  the disk becomes slow when virtax has begun to write: the division is given up early, and her program gets over it
-  changes the disk is slow, but not too slow for her, and what she changes while a point is written takes as long as the point: the division is given up
-  watch   the disk is slow, and it is the watch that wants to divide her: it does not try again and again
+  fast    the disk is not limited: whether or not the mother is divided, no program ends itself
+  slow    the disk is slow before the order: there is no division, and no turn of the mother's program becomes slow
+  sudden  the disk becomes slow once virtax has begun to write: the division is given up early, and the program recovers
+  changes the disk is slow, but within the limit, and writing what the mother changes during a point takes as long as
+          the point itself: the division is given up
+  watch   the disk is slow, and the watch orders the division: it waits longer after each failed attempt
+The mother's program works on all of its memory all the time, and ends itself when one turn of that takes too long, as
+game servers do. After a point, the first access to each page is slow. How long such a turn takes differs from server to
+server, so it is measured first, with a point taken by virtax alone. The program may then take 2.2 times as long, and
+the disk is limited so that the next point is written just before such a turn ends. While a daughter does the same work
+beside it, the mother takes up to 1.9 times as long, and the steps of a division that do not depend on the disk take
+2.6 s. The rest is what the disk may take, and the operator passes it as --written-within.
 """
 
 from lab import *
@@ -25,12 +28,12 @@ with Lab('disk-' + what, memory='1GiB', holds=HOLDS, limit=600, given=('--cpus',
     def turns(m):
         return [int(ms) for ms in re.findall(r'a turn of (\d+) ms', said(m))]
 
-    # The machine stops soon after her program, and there is no log of a machine that has stopped.
+    # The machine stops soon after its program, and virtax has no log of a stopped machine.
     def lives(m):
         return 'ends itself' not in said(m) and machine(m)['phase'] == 'running'
 
     def rests(m, wait):
-        """Until no turn is slow any more: then the program answers at once again."""
+        """Waits until no turn is slow any more. The program then answers at once again."""
         t = time.monotonic()
         while time.monotonic() - t < wait and lives(m):
             it = time.monotonic()
@@ -80,8 +83,8 @@ with Lab('disk-' + what, memory='1GiB', holds=HOLDS, limit=600, given=('--cpus',
     if what == 'fast':
         for _ in range(
             3
-            # virtax can be slow at writing by itself too. Then there is no division, and she has to live through that
-            # as well.
+            # virtax can also be slow at writing without a limit. Then there is no division, and the mother has to
+            # survive that too.
         ):
             d, members = ordered()
             rested(members)
@@ -111,16 +114,17 @@ with Lab('disk-' + what, memory='1GiB', holds=HOLDS, limit=600, given=('--cpus',
         lab.is_('it is given up early, and it says why', 'has become slow' in said_so and took < 9, f'{took:.1f} s')
         lab.is_('no point of hers is left over', not lab.left_over(), lab.left_over())
         rested([lab.mother])
-        # A division that was given up stands in the way of no other. Whether she lives through that one on time is what
-        # `fast` asks.
+        # A division that was given up does not prevent the next one. Whether the program survives that one within its
+        # limit is tested by `fast`.
         inside(lab.mother, 'sh', '-c', 'echo 600 > /limit')
         time.sleep(1)
         d, members = ordered('--written-within', '60')
         lab.is_('when the disk is fast again she divides', isinstance(d, dict))
         rested(members)
     if what == 'changes':
-        # A page that a point holds takes her about 0.15 ms to write again, so she goes through all of her memory in 20
-        # s. The disk is so slow that a point takes as long as that. Then the next one is all of her memory again.
+        # The first write to a page that a point holds takes about 0.15 ms, so the program goes through all of its
+        # memory in 20 s. The disk is so slow that writing a point takes as long. So the next point contains all of the
+        # memory again.
         inside(lab.mother, 'sh', '-c', 'echo 600 > /limit')
         time.sleep(1)
         since = sh('date', '+%F %T').strip()

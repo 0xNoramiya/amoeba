@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""What a test does when the division it waits for never comes. Needs no virtax, the daemon and its journal are played: python3 e2e/lab_test.py"""
+"""Tests e2e/lab.py: what a test does when the division it waits for never happens.
+  python3 e2e/lab_test.py
+It needs no virtax: a script in place of sudo simulates the daemon and its journal."""
 
 import os, subprocess, sys, tempfile, unittest
 
@@ -14,8 +16,9 @@ SLOW = (
     'were written after 0.6 s, so all of them would take about 4 s, and 2 s is the most it may (--written-within)'
 )
 OFF = 'amoeba: the division was called off, and nobody lost a connection: not ready after 5s'
-# In place of sudo. The order writes to the journal at once, and answers later. Who follows the journal hears what is
-# written from then on, or from the place it names. LATE is how long it takes to begin.
+# This script replaces sudo. The order to divide writes to the journal at once and answers after TAKES seconds. A
+# program that follows the journal gets what is written from then on, or from the cursor it names. It starts after LATE
+# seconds.
 SUDO = '''#!/bin/sh
 journal=$(dirname "$0")/journal
 case $* in
@@ -28,7 +31,7 @@ esac
 
 
 def played(does, journal, answer, code, takes='0.3', late='0'):
-    """What comes of these lines of a test, and what it says. It gets a minute."""
+    """Runs these lines of a test, for a minute at most, and returns the exit code and the output."""
     with tempfile.TemporaryDirectory() as place:
         with open(os.path.join(place, 'sudo'), 'w') as f:
             f.write(SUDO)

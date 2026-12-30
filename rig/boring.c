@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Draws from BoringSSL itself: 16 bytes a line, for each line it reads. rig/boring.sh builds it.
+// boring: draws from BoringSSL itself, and prints 16 random bytes for each line it reads. Built by rig/boring.sh.
 #include <openssl/rand.h>
 #include <stdio.h>
 int main(void)

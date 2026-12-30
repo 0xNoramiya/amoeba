@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// A program that does the same work again and again, as a game does, and says how long each turn took. Every 250 ms it
-// writes to every page of its memory, and with a FILE it also writes 4 KiB there and waits until they are on the disk.
-//   ticks MIB [FILE]
+// ticks MIB [FILE]: does the same work again and again, as a game does, and prints how long each turn took. Every 250
+// ms it writes to every page of its memory. With a FILE it also writes 4 KiB there and waits until they are on the
+// disk.
 #define _GNU_SOURCE
 #include <fcntl.h>
 #include <stdint.h>

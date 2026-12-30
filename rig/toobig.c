@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// toobig FAMILY PORT: says "this packet was too big for me" about every connection this machine has to FAMILY:PORT, as
-// a router on the way would. Whoever has the connection then counts one InType3 in /proc/net/snmp.
+// toobig FAMILY PORT: reports "packet too big" for every connection this machine has to FAMILY:PORT, as a router on the
+// way would. The member that owns the connection then counts one InType3 in /proc/net/snmp.
 #include <arpa/inet.h>
 #include <netinet/ip.h>
 #include <netinet/ip_icmp.h>

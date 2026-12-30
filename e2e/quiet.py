@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Whether this server's host leaves it its processors, and a measurement that lasts only while it does.
-  python3 e2e/quiet.py                      says "quiet" or "busy"
-  python3 e2e/quiet.py MISSING COMMAND...   waits for a quiet host, runs the command, and stops it when the host turns busy
-The rule is the same on every server. It was written down on 27 December 2026, before the runs it is for:
-  Before a run, three quarters of the processors are kept busy for 20 seconds. The host is quiet if at most 3% of the time
-  that was asked for is missing. The kernel counts that as "steal". There are three tries.
+"""Checks whether this server's host gives it all of its processors, and runs a measurement only while that is the case.
+  python3 e2e/quiet.py                      prints "quiet" or "busy"
+  python3 e2e/quiet.py MISSING COMMAND...   waits for a quiet host, runs the command, and stops it when the host is busy
+The rule is the same on every server. It was fixed on 27 December 2026, before the runs to which it applies:
+  Before a run, three quarters of the processors are kept busy for 20 seconds. The host is quiet if at most 3% of the
+  requested processor time is missing. The kernel counts this time as "steal". There are three attempts.
   A run is stopped as soon as more than MISSING processors were missing over a minute: 0.64 for the pause, 0.96 for the
   demo, for callers from outside, for e2e/asked.py, e2e/postgres.py and e2e/watched.py, 1.2 for the soak.
-  A run that is not stopped counts, whatever it says. One that is stopped does not count, and is kept and listed all the same.
-It exits as the command does, or with 75 when the host is busy."""
+  A run that is not stopped counts, whatever its result. A stopped run does not count, but is kept and listed as well.
+The exit code is that of the command, or 75 if the host is busy."""
 
 import collections, os, signal, subprocess, sys, time
 
@@ -17,7 +17,7 @@ HZ, MANY = os.sysconf('SC_CLK_TCK'), os.cpu_count()
 
 
 def spent():
-    """Seconds of all processors since the start: missing, and asked for, which is all but idle and waiting for a disk."""
+    """Processor seconds since boot: those missing, and those requested, which is all time but idle and iowait."""
     it = [int(x) / HZ for x in open('/proc/stat').readline().split()[1:9]]
     return it[7], sum(it) - it[3] - it[4]
 
@@ -63,7 +63,7 @@ while it.poll() is None:
     if len(seen) == 13:
         worst = max(worst, (seen[-1] - seen[0]) / 60)
     if worst > limit:
-        os.killpg(it.pid, signal.SIGTERM)  # a test removes its machines then
+        os.killpg(it.pid, signal.SIGTERM)  # a test then removes its machines before it exits
         try:
             it.wait(90)
         except subprocess.TimeoutExpired:

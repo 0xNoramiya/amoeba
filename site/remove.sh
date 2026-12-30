@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Takes the site off this server again, with its machines and the disk they are copied from. Its log stays in
+# Removes the site from this server, with its machines and the disk they are copied from. Its log stays in
 # /var/lib/amoeba-site.
 set -euo pipefail
 sudo systemctl disable --now amoeba-site-door amoeba-site-programs amoeba-site 2>/dev/null || true

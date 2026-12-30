@@ -1,25 +1,37 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Rooms behind one port: a newcomer says which one they want, and gets to the machine that has it.
-. ~/virtax-one/env; bash deploy/install.sh; bash rig/images.sh; cargo build --release --target x86_64-unknown-linux-musl -p swarm; python3 e2e/asked.py WHAT
-words      every way to say it, and to say nothing or something else; then the machine is let go of
-grow       1 to 8 machines while players keep coming, then a daughter leaves
-trouble    while players wait at the gate the division is called off, then the daemon is killed; then a daughter is removed
-flood      300,000 callers dial who are not there: no table fills, and players do not notice
-lossy      a poor way: one packet in twenty is lost at each machine, and what they say takes 100 ms to the callers, while callers come and a machine divides
-hard       callers come while a family is adopted; 2,300 never come to the point; and the program takes nobody for some seconds
-silent     a member's guest service does not answer while another divides, and newcomers do not wait for it, not even from a port she had a caller at. It needs the guest service of e2e/unreachable.py
-isolate    one caller is taken out of their group, and the others stay together
-before     1,700 callers have come and gone when the family is adopted, and come again from the same ports: some during a division, some after it, and all when the kernel, which remembers a closed connection for a minute, is about to forget them. A daughter does so later than her mother
-turn       newcomers are answered by one who is not the one furthest behind, as when two clocks are too close to tell. Then the
-           minute turns for her, and not yet for those who have the groups: they refuse a cookie of a minute to come
-late       newcomers wait for the gate, and after it only until the daughter's clock has passed the moment when they were answered
-paused     a member is paused for 70 seconds and goes on, a daughter and then the first machine, while newcomers dial all the while
+"""Tests rooms behind one port: a newcomer names a room in its first request and must reach the member that has it.
+. ~/virtax-one/env; bash deploy/install.sh; bash rig/images.sh
+cargo build --release --target x86_64-unknown-linux-musl -p swarm; python3 e2e/asked.py WHAT
+words      callers send the name in every way, or nothing, or something else; then the machine is released with `retire`
+grow       grows from 1 to 8 members while players keep arriving, then retires a daughter
+trouble    while players wait at the gate the division is called off, then the daemon is killed; then a daughter is
+           removed
+flood      300,000 SYNs from callers that do not exist: no table fills, and players do not notice
+lossy      a bad network: each machine loses one packet in twenty, and packets to the callers take 100 ms, while callers
+           arrive and a machine divides
+hard       callers arrive while a machine is adopted; 2,300 callers never finish the name; and the program accepts
+           nobody for some seconds
+silent     a member's guest service does not answer while another member divides: newcomers do not wait for it, not even
+           those from a port that had a connection to this member. Needs the guest service of e2e/unreachable.py
+isolate    one caller is taken out of its group, and the others stay together
+before     1,700 callers have come and gone when the machine is adopted, and call again from the same ports: some during
+           a division, some after it, and all when the kernel, which remembers a closed connection for a minute, is
+           about to forget them. A daughter's kernel does so later than its mother's
+turn       newcomers are answered by a member whose clock is not the furthest behind, as when two clocks are too close
+           to tell. Its minute then changes before that of the members with the groups, which refuse a cookie from the
+           future
+late       newcomers wait for the gate, and after it only until the daughter's clock has passed the time of their
+           SYN-ACK
+paused     a member is paused for 70 seconds and resumed, first a daughter, then the first machine, while newcomers dial
 hibernated [SECONDS]
-           a daughter is hibernated for 70 seconds or so many and woken, the same way, and nobody new gets to her then. Then the first
-           machine for as long, so that their clocks are together again: nobody can reach any of them meanwhile
-often      the first machine divides 50 times while an older daughter stays, and newcomers dial during each. When the disk is too slow just then, it is asked again
-minutes    three divisions in six minutes, with newcomers all the while: a cookie holds the minute it was made in
+           a daughter is hibernated for SECONDS (default 70) and woken in the same way, and gets no newcomers
+           afterwards. Then the first machine for as long, so that their clocks agree again: no member can be reached
+           meanwhile
+often      the first machine divides 50 times while an older daughter stays, and newcomers dial during each division. A
+           division that is refused because the disk is too slow is ordered again
+minutes    three divisions in six minutes while newcomers keep arriving: a cookie contains the minute in which it was
+           made
 """
 
 import sys, time
@@ -73,7 +85,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         lab.is_('every room is whole' + more, swarm.well(), swarm.last)
 
     def places(many=ROOMS, rooms=None):
-        """Who has the players of each room. Each room has to be with one member."""
+        """Checks that the players of each room are on one member, and returns that member for each room."""
         at = {r: it for r, it in lab.where().items() if rooms is None or r in rooms}
         lab.is_(
             'every room is in one machine',
@@ -92,7 +104,8 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         return d
 
     def clock(m):
-        """The clock her cookies go by, and when that was by ours. Her kernel counts it in jiffies, and there are 1,000 in a second."""
+        """The clock that a member's SYN cookies use, and the time of this reading by the test's own clock. The guest
+        kernel counts it in jiffies, 1,000 a second."""
         looks = []
         for _ in range(5):
             t = time.monotonic()
@@ -102,21 +115,22 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         return it, t + took / 2
 
     def turns(m):
-        """When the minute in her cookies turns next, by our clock."""
+        """When the minute in a member's cookies changes next, by the test's own clock."""
         it, t = clock(m)
         return t + (60000 - it % 60000) / 1000
 
     def apart(m, other):
-        """How many seconds the clock of the one is behind that of the other."""
+        """How many seconds the clock of `m` is behind that of `other`."""
         (it, t), (its, at) = clock(m), clock(other)
         return (its / 1000 - at) - (it / 1000 - t)
 
     def through(swarm, she, other, stops, goes_on, seconds=70, all_wait=False):
-        """Has a member stand still for so many seconds while newcomers dial, 20 a second. What her rooms' newcomers and those of the others came to."""
+        """Stops a member for `seconds` while 20 newcomers a second dial, and checks what happens to the newcomers of
+        its rooms and to those of the other member's. With `all_wait` no member can be reached meanwhile."""
         at = places()
         hers = {r for r, m in at.items() if m == she or all_wait}
         looks = []
-        # Nobody new gets to the other one, if she had been left behind before this.
+        # If the other member's clock was already too far behind before this, no newcomer is sent to it.
         shut = {r for r, m in at.items() if m == other} if apart(other, she) > 55 else set()
         for _ in range(5):
             t = time.time()
@@ -141,7 +155,8 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         lab.is_('all have dialed', len(said) == 20 * (seconds + 50), len(said))
 
         def fared(what, some, by, may_end=()):
-            """Each of them has to be served, or to end otherwise where that may be, and be done by then."""
+            """Checks that each call in `some` is served, or ends in a way listed in `may_end`, and is over at
+            `by(call)`."""
             late = sorted(round(it['over'] - by(it)) for it in some)
             not_ = [it for it in some if not it['served']]
             lab.is_(
@@ -160,8 +175,9 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
                     f"{it['over'] - it['at']} ms later: {it['end']}"
                 )
 
-        # If it was she who answered newcomers, whose SYN she got last hears nothing and dials again after a second. She
-        # is still there while virtax writes her memory down, and that takes as long as the disk needs.
+        # If the stopped member was the one that answered newcomers, the callers whose SYN it got last receive nothing
+        # and dial again after a second. The member still exists while virtax writes its memory to the disk, and that
+        # takes as long as the disk needs.
         if not all_wait:
             fared(
                 'whoever wants a room of the others is served within two seconds, all the while, or after she is away',
@@ -181,11 +197,12 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
                 lambda it: it['at'] + 1000,
                 ['ECONNRESET'],
             )
-        # The others answer them, and she cannot. After 30 seconds they are refused, or their kernel says their first
-        # words again at ever longer intervals, of a minute at most. With the first machine gone nobody answers, and it
-        # is their SYN that is said again: for the last time after 67 seconds, and after 136 their kernel gives up. Who
-        # had been answered says their words again at intervals that double: the next time after she goes on is at the
-        # latest when it has been as long again as since they dialed.
+        # The other members answer the SYNs of these callers, but the stopped member cannot answer their requests. After
+        # 30 seconds they are refused, or their kernel retransmits the request at growing intervals, of a minute at
+        # most. Without the first machine no SYN is answered, and the caller retransmits it: for the last time after 67
+        # seconds, and after 136 the caller's kernel gives up. A caller whose SYN had been answered retransmits its
+        # request at doubling intervals. The first retransmission after the member resumes comes at the latest when the
+        # time since the caller dialed has doubled.
         gives_up = lambda it: all_wait and it['at'] + 67000 < on + 1000
         fared(
             (
@@ -203,8 +220,8 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
                 lambda it: max(it['at'] + 140000, on + 65000, 2 * on - it['at'] + 1000),
                 ['ETIMEDOUT', 'ECONNRESET'],
             )
-        # Kernels count cookies by the minute. When hers is too far behind, no answer is good for her and for the
-        # others.
+        # A cookie contains the minute of the member that made it. If the stopped member's clock is too far behind, no
+        # cookie is valid both there and at the others.
         if behind > 55:
             fared(
                 'her clock is too far behind, so whoever does after it is refused at once',
@@ -230,7 +247,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
                 calls,
             )
         whole(swarm, ', and nobody was cut off')
-        # What a kernel says in vain it says again at ever longer intervals, of two minutes at most.
+        # A kernel retransmits unacknowledged data at growing intervals, of two minutes at most.
         until(max(1, 125 + (on - now()) / 1000), lambda: swarm.last['silence'] < 1000)
         lab.is_(
             'and all of them play again', swarm.last['silence'] < 1000, f'{(now() - on) / 1000:.0f} s after she went on'
@@ -317,14 +334,14 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         many = words('many', 5)
         lab.is_('and serves', all(it['served'] for it in many))
     if what == 'grow':
-        # Who was there before anybody was asked. Their rooms are others, so that everybody can tell.
+        # These players are connected before `adopt`. They use other rooms, so that they can be told apart.
         old = Swarm(lab, 32, '--first', '100')
         old.all_there()
         adopt()
         first = Swarm(lab, ROOMS * SEATS)
         first.all_there()
         whole(first)
-        # They come all the while: 40 a second.
+        # These players arrive during the divisions, 40 a second.
         second = Swarm(lab, 480, '--ramp', '40', '--seats', str(SEATS + 480 // ROOMS))
         shut = []
         while len(members := lab.members()) < 8:
@@ -363,7 +380,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         third.all_there()
         whole(third, ' while a daughter is leaving: newcomers still find theirs with her')
         lab.is_('her rooms are with her', [places(rooms=range(ROOMS))[r] for r in hers] == [she] * len(hers))
-        # All of them first: whoever is left sees the others go.
+        # All swarms are checked before the first one leaves, because the players that remain see the others go.
         for swarm in (first, second, third):
             lab.is_('nobody was lost', swarm.well(), swarm.last)
         for swarm in (first, second, third):
@@ -510,8 +527,8 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
                 f'for p in /proc/[0-9]*; do [ "$(cat $p/comm)" != {name} ] || kill -{what} ${{p#/proc/}}; done',
             )
 
-        # Her kernel resets what the program has closed and callers have not all heard, beyond so many or so much. That
-        # would be no fault of ours.
+        # Beyond these limits the guest kernel resets connections that the program has closed and whose data the callers
+        # have not acknowledged. That would not be Amoeba's doing, so the limits are raised.
         inside(
             lab.mother,
             'sh',
@@ -519,7 +536,8 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
             'echo 65536 > /proc/sys/net/ipv4/tcp_max_orphans; echo 40000 50000 60000 > /proc/sys/net/ipv4/tcp_mem',
         )
 
-        # What the program can do alone, when it has stood still for a while and so many come at once.
+        # Stops the program for 8 seconds while 4,600 callers arrive at once. The first run is without Amoeba and shows
+        # what the program can do alone.
         def busy(members):
             [signal(m, 'asks', 'STOP') for m in members]
             them = going('busy', 4600)
@@ -528,8 +546,9 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
             return {it['way']: it for it in map(json.loads, them.communicate()[0].splitlines())}
 
         alone = busy([lab.mother])['at once']
-        # Whoever is answered before newcomers are asked, and speaks after it, is neither here nor there. Nor is whoever
-        # has said half of it when nobody asks any more.
+        # These calls span the moments when Amoeba takes over the port and gives it back. Some callers are answered
+        # before `adopt` and send their request after it. Others have sent half of a request when the port is given
+        # back.
         steady = going('steady', 400, 14)
         time.sleep(1)
         for _ in range(8):
@@ -578,9 +597,10 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         start = time.monotonic()
         made += come(400, 4, 0, 14000)
         lab.is_('she remembers every call that was made', (many := gone()) == made == 1700, f'{many} of {made}')
-        # Some come while she is made to forget them. Whoever is not heard then dials again after a second.
-        # Their calls are over in a few milliseconds. If just one was open when she is looked at, she would have one
-        # group, and one is not divided. So somebody stays in each of two rooms.
+        # Some callers dial while the mother's kernel is made to forget its closed connections. A caller whose SYN is
+        # lost then dials again after a second. The calls last a few milliseconds. If only one were open when the
+        # connections are listed, the mother would have a single group, which cannot be divided. So one player stays in
+        # each of two rooms.
         adopt()
         two = Swarm(lab, 2, '--rooms', '2')
         two.all_there()
@@ -602,7 +622,8 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         time.sleep(2)
         divided(lab.mother)
         sums(steady, 3500)
-        # From the same ports, and some of the connections they had before were hers. She cannot say that they are over.
+        # These calls use the same ports again. Some of the earlier connections from there were the silent member's, and
+        # its guest service cannot confirm that they are closed.
         sums(going('steady', 50, 8, 0, 12000), 3500)
         silence(d, False)
         time.sleep(6)
@@ -613,7 +634,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         first.all_there()
         whole(first)
         there = set(lab.hers(lab.mother))
-        # A room of one seat, as this swarm sees it. It is room 5, where 20 others are.
+        # This swarm expects a room with one player. It is room 5, where 20 others are.
         one = Swarm(lab, 1, '--first', '5', '--rooms', '1')
         one.all_there()
         (port,) = set(lab.hers(lab.mother)) - there
@@ -637,7 +658,10 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
     if what == 'late':
 
         def late(at=None):
-            """Divides while they come, so that the minute turns for her so long after the beginning, or else not meanwhile. When it turned for the daughter, counted from the opening, how far her clock is behind, and how long after the beginning the gate was opened."""
+            """Divides the mother while newcomers dial. With `at`, the minute of the mother's clock changes `at` seconds
+            after the first call, without it not during the test. Returns the division, when the minute changed for the
+            daughter (ms after the opening), how far the daughter's clock is behind (ms), and when the gate opened (s
+            after the first call)."""
             looks, old = [], counters(lab.outside, 'PAWS')
             for _ in range(5):
                 t = time.time()
@@ -658,13 +682,13 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
                 {k: it[k] for k in ('calls', 'served', 'p50', 'p99', 'slowest', 'failed')},
             )
             gate = d['gate_shut_ms']
-            # What a daughter says before her clock has passed what a caller was told is older than that, and thrown
-            # away: they hear nothing until she says it again.
+            # If the daughter sends something before its clock has passed the timestamp a caller already has, the
+            # caller's kernel discards it as old (PAWS). The caller then gets nothing until the daughter retransmits.
             old, lasted = counters(lab.outside, 'PAWS') - old, opened - begun
             behind = ((turns(d['daughter']) - turns(lab.mother) + 30) % 60 - 30) * 1000
             opened = (opened + min(looks)[1]) * 1000
-            # A SYN whose answer comes when the mother is no longer the one who answers has to be said again, after a
-            # second.
+            # If the mother answers a SYN when it is no longer the member that answers newcomers, the caller has to send
+            # the SYN again, after a second.
             again = [answered - dialed for dialed, answered, _ in it['late'] if answered - dialed > 900]
             once = [it for it in it['late'] if it[1] - it[0] <= 900]
             after, over = (
@@ -701,12 +725,13 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         d, _, behind, lasted = late()
         whole(two)
         took = [lasted]
-        # Who dialed behind the gate has the mother's word. When the minute turned for her in that time, the daughter
-        # does not believe it before it has turned for her too. That is so for as long as her clock is behind, 150 to
-        # 450 ms, and when a gate opens is not known better than that. So a division that misses it is made again. The
-        # middle of that time is aimed at, by how long the divisions before it took until their gate was open.
+        # A caller that dialed while the gate was shut has a cookie from the mother. If the mother's minute changed in
+        # that time, the daughter refuses the cookie until its own minute has changed. This window is as long as the
+        # daughter's clock is behind, 150 to 450 ms, and the time at which a gate opens cannot be predicted any better.
+        # So a division that misses the window is repeated. The target is the middle of the window, calculated from the
+        # time the earlier divisions took to open their gate.
         for _ in range(5):
-            # Without her the first machine answers again.
+            # Without the daughter the first machine answers newcomers again.
             two.leave()
             say(amoeba('retire', d['daughter'], '--drain'))
             two = Swarm(lab, 4, '--rooms', '4')
@@ -740,7 +765,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
             {m: f'{it * 1000:.0f} ms later' for m, it in behind.items()},
         )
         was = {m: refused(m) for m in hers}
-        # The daemon puts it right in its next round, so this is said again until the minute has turned for her.
+        # The daemon corrects the map in its next round, so this overwrites it until the minute changes for a daughter.
         octets = lambda taps: [str(b) for it in taps for b in it.to_bytes(4, 'little')]
         order = octets(([tap[m] for m in [lab.mother, *hers]] + [0] * 32)[:32])
         steady = going('steady', 400, 5)
@@ -762,8 +787,8 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         it = {m: refused(m) - was[m] for m in hers}
         lab.is_('and they did refuse some at first', max(it.values()) > 0, it)
     if what == 'paused':
-        # An owner may do that. virtax 0.1.25 leaves the pause out of a machine's own clock, and before that it was left
-        # in.
+        # An operator may pause a machine. From virtax 0.1.25 on a machine's own clock stands still during the pause,
+        # before that it did not.
         adopt()
         first = Swarm(lab, ROOMS * SEATS)
         first.all_there()
@@ -771,7 +796,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         d = divided(lab.mother)['daughter']
         whole(first)
         for who, she in ('a daughter', d), ('the first machine', lab.mother):
-            # Both commands return before it is done.
+            # `pause` and `resume` return before they have taken effect.
             def stops():
                 vx('machine', 'pause', she)
                 vx('machine', 'wait', she, 'paused')
@@ -803,8 +828,9 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
             through(first, she, lab.mother if she == d else d, stops, goes_on, SLEEP, all_wait=she == lab.mother)
             lab.is_('she is still a member', set(lab.members()) == {lab.mother, d}, lab.members())
     if what == 'often':
-        # The first machine keeps four rooms for good, and the older daughter gets the one that is left. It is a large
-        # one, because new rooms go to whoever has the fewest players, and these have to come to the first machine.
+        # Four rooms are pinned to the first machine, and the older daughter gets the only other one. That room is
+        # large, because new rooms go to the member with the fewest players, and here they have to go to the first
+        # machine.
         adopt(*(w for room in range(4) for w in ('--pin-name', str(room))))
         stay = Swarm(lab, 4 * SEATS, '--rooms', '4')
         stay.all_there()
@@ -816,7 +842,8 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         )
 
         def disk_is_slow(d):
-            """This is about clocks. A division that is refused because the disk is slow just now is asked for again."""
+            """Whether a division was refused because the disk is slow, and has to be ordered again. This test is about
+            clocks, not about the disk. Any other refusal, or more than 30 of these, ends it."""
             global refused_
             if not isinstance(d, str):
                 return False
@@ -832,7 +859,8 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         whole(elder)
         behind()
         for n in range(50):
-            # They are in rooms of their own. Some go with her daughter, and she is gone when they have left.
+            # These players are in new rooms. Some of them move to the new daughter, which is retired when they have
+            # left.
             some = Swarm(lab, 16, '--rooms', '16', '--first', str(100 + 16 * n))
             some.all_there()
             while (
@@ -861,7 +889,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         first.all_there()
         whole(first)
         start, FOR = time.time(), 370
-        # 740 players who come one after the other and stay, and 100 calls a second to a server at the other port.
+        # 740 players arrive one after the other and stay, and rig/asks at the other port gets 100 calls a second.
         coming = Swarm(lab, FOR * 2, '--ramp', '2')
         steady = subprocess.Popen(
             [

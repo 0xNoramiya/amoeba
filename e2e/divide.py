@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""The daemon divides machines on real virtax, with 200 connections on them.
+"""Tests divisions by the daemon on real virtax, with 200 connections to the mother.
 . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/divide.py WHAT
-plain      a division, then one of the daughter, then the rules of retiring
-no-room    the daughter does not fit on the worker, which gives out twice its 31 GiB
-killed     the daemon is killed under load, then while the gate is shut, and divides again after each
-gone       a daughter is removed behind the daemon's back, then the first machine; another takes her address
-removed    somebody removes the daughter while she is being started, then a mother whose point has just been taken
-stalled    virtax stops answering before the gate is shut, then while it is
-waits      virtax leaves the mother alone for 30 seconds because something of hers has failed twice, and a division is ordered then
-frozen     the disk below /var/lib/amoeba stands still for 12 s, and meanwhile a division and an isolation are ordered
+plain      divides the mother, then the daughter, then tests the rules for retiring a member
+no-room    the daughter does not fit on the worker, which assigns at most twice its 31 GiB of memory
+killed     kills the daemon under load, then while the gate is shut, and divides again after each
+gone       removes a daughter without telling the daemon, then the first machine, whose address may then be reused
+removed    removes the daughter while it is being started, then a mother whose point has just been captured
+stalled    virtax stops answering before the gate is shut, then while it is shut
+waits      orders a division while virtax leaves the mother alone for 30 s, because its VMM failed to answer twice
+frozen     orders a division and an isolation while the disk below /var/lib/amoeba is frozen for 12 s
 """
 
 import re, subprocess, sys, threading, time
@@ -27,8 +27,9 @@ spread, left_over = Lab.spread, Lab.left_over
 
 
 def told(callers, final, hers):
-    """Whether just the callers of a member who is gone were cut off. One whose question she had acknowledged, and not
-    answered yet, has nothing to repeat, and hears that she is gone when they say something new: so it is with any server."""
+    """Whether exactly the callers of a removed member were cut off. A caller whose request that member had acknowledged
+    but not answered has nothing to retransmit. It learns of the loss only when it sends something new, as with any
+    server."""
     lost, hung = map(int, re.search(r'lost=(\d+) hung=(\d+)', final).groups())
     left = [l for l in callers.lines if ' hung: ' in l]
     print('\n'.join('    ' + l for l in left), end='\n' if left else '')
@@ -50,9 +51,10 @@ class Stalled:
 
 
 class Disk:
-    """A file system of its own below /var/lib/amoeba, so that it can stand still and the server's own does not. All of
-    it where the daemon sees it: a shell by ssh may have mounts of its own, and does on boxd. What was recorded of isolated
-    daughters stays below it: that is kept until its owner removes it, and may be more than fits."""
+    """Mounts a file system of its own at /var/lib/amoeba, so that it can be frozen without the server's own. All mounts
+    are made in the mount namespace the daemon sees: an ssh shell may have another one, and does on boxd. The recordings
+    of isolated daughters are not copied and stay below the mount: they are kept until the operator removes them, and
+    may not fit."""
 
     AT = '/var/lib/amoeba'
 
@@ -81,7 +83,8 @@ class Disk:
         sh('sudo', 'nsenter', '-t', '1', '-m', 'sh', '-ec', how)
 
     def over(self, how):
-        """The daemon stops for it, and is there again whatever comes of it. Connections go on."""
+        """Runs a command while the daemon is stopped, and starts the daemon again even if it fails. Connections
+        continue."""
         sh('sudo', 'systemctl', 'stop', 'amoeba')
         try:
             self.there(how)
@@ -100,9 +103,9 @@ class Disk:
 
 
 with Lab('divide-' + what, memory='17GiB' if what == 'no-room' else None) as lab:
-    if what == 'no-room':  # before anybody calls: on a slow server it takes longer than they stay
-        # virtax also wants as much really free as a machine asks for, and its storage server alone can have 5 GiB: so
-        # two of them.
+    if what == 'no-room':  # before the callers connect: on a slow server this takes longer than they stay
+        # virtax also requires that as much memory is really free as a machine asks for, and its storage server alone
+        # can use 5 GiB. So the ballast is two machines and not one large one.
         for _ in range(2):
             ballast = lab.made('disk', 'from-image', BUSYBOX)
             vx('disk', 'wait', ballast)
@@ -151,7 +154,7 @@ with Lab('divide-' + what, memory='17GiB' if what == 'no-room' else None) as lab
         for m, after in (
             (lab.mother, 0),
             (d, 0.15),
-        ):  # both halves can be caught at the gate: the first machine, and one who owns by name
+        ):  # the first machine, which owns all connections without an entry, and a daughter, which owns by entries
             it = at_the_gate(m)
             time.sleep(after)
             killed(lab)
@@ -186,7 +189,7 @@ with Lab('divide-' + what, memory='17GiB' if what == 'no-room' else None) as lab
         time.sleep(2)
         lab.is_('a family without its first machine is none', was not in json.dumps(amoeba('family')), amoeba('family'))
         lab.gone(d)
-        # A machine that gets her address would lose callers to what is left in OWNERS.
+        # A later machine with the same address would lose callers to entries that are left in OWNERS.
         lab.is_('nothing is left of her connections', lab.entries() == 0, lab.entries())
         sys.exit(lab.end())
     if what == 'removed':
@@ -204,7 +207,7 @@ with Lab('divide-' + what, memory='17GiB' if what == 'no-room' else None) as lab
         lab.is_('the mother has everyone', spread(lab) == {lab.mother: 200}, spread(lab))
         lab.is_('nothing is left over', left_over(lab) == [], left_over(lab))
         d = judged(lab, amoeba('divide', lab.mother))
-        # Earlier than that there is nothing to make a daughter of, and her callers are lost with her.
+        # Before the point is ready no daughter can be started from it, and the mother's callers would be lost with it.
         it = at_the_gate(d, 'point ready')
         lab.gone(d)
         say('whoever asked was told:', it.communicate()[0].strip())
@@ -217,10 +220,10 @@ with Lab('divide-' + what, memory='17GiB' if what == 'no-room' else None) as lab
         )
         e = next(m for m in s if m != lab.mother)
         there = inside(e, 'cat', '/proc/net/tcp').splitlines()
-        # A copy that speaks is reset by itself. Those of the quiet callers, on port 7002, are the ones that stay.
+        # A stray that sends something is reset by that. The strays of the quiet callers, on port 7002, would remain.
         copies = sum(l.split()[3] == '01' and l.split()[1][-5:] in (':1B58', ':1B5A') for l in there[1:]) - s[e]
         lab.is_('no copy of the others is left in her', copies == 0, copies)
-        # vx leaves the disk of a machine it removes.
+        # vx does not remove the disk of a machine it removes.
         judged(lab, amoeba('divide', lab.mother), 50)
         lab.is_('the next division takes away what else is left', left_over(lab) == [], left_over(lab))
         final = callers.until('FINAL')
@@ -256,8 +259,8 @@ with Lab('divide-' + what, memory='17GiB' if what == 'no-room' else None) as lab
         )
         lab.nothing_lost('nothing is lost', callers)
     if what == 'waits':
-        # virtax asks her vmm every five seconds. When that has not answered in two, it does nothing with her for five,
-        # and the next time for 30.
+        # virtax queries the mother's VMM every five seconds. If the VMM does not answer within two, virtax leaves the
+        # machine alone for five seconds, and after the next failure for 30.
         tap, since = lab.family()['family']['members'][0]['tap'], sh('date', '+%F %T').strip()
         name = next(
             it for it in os.listdir('/sys/class/net') if int(open(f'/sys/class/net/{it}/ifindex').read()) == tap
@@ -267,7 +270,7 @@ with Lab('divide-' + what, memory='17GiB' if what == 'no-room' else None) as lab
         sh('sudo', 'kill', '-STOP', vmm[0])
         t = time.monotonic()
         try:
-            # virtax writes its log in colours.
+            # virtax's log contains colour codes.
             while (
                 not (
                     left := re.search(

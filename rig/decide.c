@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-// What the two programs decide, row by row: the kernel runs them on packets made here.
-//   sudo unshare -n sh -c 'for i in door daughter; do ip link add $i type dummy; ip link set $i up; done; rig/decide
-// bpf/amoeba.bpf.o'
+// decide AMOEBA.o: checks what the two eBPF programs decide, case by case. The kernel runs them on packets made here.
+// The program needs two links, `door` and `daughter`:
+//   sudo unshare -n sh -c 'for i in door daughter; do ip link add $i type dummy; ip link set $i up; done
+//                          rig/decide bpf/amoeba.bpf.o'
 #include <arpa/inet.h>
 #include <net/if.h>
 #include <stdio.h>
@@ -83,8 +84,8 @@ static struct packet tcp(const char *from, int from_port, const char *to, int to
 	t->ack_seq = htonl(4711);
 	return p;
 }
-// An error about a packet the family sent: outer header, eight bytes of ICMP, the packet's IP header and eight bytes of
-// it.
+// An ICMP error about a packet the family sent: the outer header, eight bytes of ICMP, then the IP header of that
+// packet and the eight bytes after it.
 static struct packet error(int type, struct packet about)
 {
 	struct packet p = { .length = 14 + 20 + 8 + 28 };
@@ -202,7 +203,7 @@ static void member(__u32 tap, const char *own)
 	memcpy(m.hardware + 2, &m.own, 4);
 	bpf_map_update_elem(map("MEMBERS"), &tap, &m, 0);
 }
-// Not from /sys, which shows the links of whoever mounted it.
+// Read from /proc/net/dev, because /sys shows the links of the network namespace it was mounted in.
 static long long sent(const char *to)
 {
 	char line[512], *at;
@@ -485,7 +486,7 @@ int main(int count, char **words)
 	hear(door, 4242);
 	is("a member who is gone hears nothing, and the others do", judge("to_guest", door, 0, in(51, SYN)) == NEXT);
 
-	// The same with room for one connection, and that one taken.
+	// The same with room for one connection only, and that one taken.
 	printf("a full table\n");
 	if (!load(words[1], 1))
 		return 1;

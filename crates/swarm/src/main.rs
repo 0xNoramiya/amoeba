@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Thousands of players for the arena, who notice everything that goes wrong. A player who loses the connection does not
-//! come back: every loss stays counted. With rooms they also notice when somebody of their room is missing, because the
-//! room was split. Prints one line of JSON a second, and one at the end.
+//! Thousands of simulated players for the arena, which report everything that goes wrong. A player that loses its
+//! connection does not come back: every loss stays counted. With rooms, players also notice when a player of their room
+//! is missing because the room was split. Prints one line of JSON a second, and one at the end.
 
 mod socket;
 mod watch;
@@ -20,94 +20,94 @@ use watch::{Watch, Watched};
 
 #[derive(Parser)]
 struct Words {
-    /// The arena, ADDRESS:PORT. The first room's, when it has several.
+    /// The arena, ADDRESS:PORT. If it has several rooms, the address of the first.
     arena: String,
     #[arg(long, default_value_t = 1000)]
     players: usize,
-    /// New players a second.
+    /// How many new players join in a second.
     #[arg(long, default_value_t = 200.0)]
     ramp: f64,
-    /// How long to play once all are there.
+    /// How many seconds to play once all players are there.
     #[arg(long, default_value_t = 60)]
     seconds: u64,
-    /// The arena has this many rooms, one at each port from the first on. Players are spread evenly
+    /// The arena has this many rooms, one at each port from the given one on. Players are spread evenly
     #[arg(long)]
     rooms: Option<u16>,
-    /// The rooms are all at the first port, and players ask for them by name. Every second one says it in two packets
+    /// The rooms are all at the first port, and players ask for them by name. Every second player asks in two packets
     #[arg(long, requires = "rooms")]
     by_name: bool,
     /// The number in the name of the first room
     #[arg(long, default_value_t = 0)]
     first: usize,
-    /// How many are in each room once all are there, when others than these play too.
+    /// How many players are in each room once all are there, if others than these play too.
     #[arg(long, requires = "rooms")]
     seats: Option<u32>,
-    /// So many only watch the first room, at the port the arena has for that. They come when all players are there
+    /// This many watchers only watch the first room, at --watch-at. They come when all players are there
     #[arg(long, requires = "watch_at", conflicts_with = "rooms")]
     watchers: Option<u64>,
     #[arg(long)]
     watch_at: Option<u16>,
-    /// The arena is `one-world.js`: players paint too, and whoever hears of the same tick must hear of the same world
+    /// The arena is `one-world.js`: players paint too, and all that receive the same tick must receive the same world
     #[arg(long, conflicts_with_all = ["rooms", "watchers"])]
     world: bool,
 }
 
-/// Milliseconds. A world that makes a tick each 33 is not silent for so long without a reason.
+/// Milliseconds. A world that makes a tick every 33 ms is not silent for this long without a reason.
 const LONG: u32 = 200;
-/// How many tiles there are to paint.
+/// How many tiles can be painted.
 const TILES: u16 = 128 * 128;
 
-/// The first thing the arena says.
+/// The first message of the arena.
 #[derive(Deserialize)]
 struct Hello {
     you: String,
-    /// How many ticks a second it wants to make.
+    /// How many ticks a second the arena wants to make.
     ticks: u32,
 }
 
-/// What it says when somebody has left the room.
+/// The message when players have left the room.
 #[derive(Deserialize)]
 struct Left {
     gone: Vec<String>,
 }
 
-/// What a player saw. Times are milliseconds since the start.
+/// What one player received. Times are milliseconds since the start.
 #[derive(Default)]
 struct Player {
-    /// The first tick they got, and the last in which somebody of their room was missing. Both plus one: 0 is none.
+    /// The first tick they got, and the last in which a player of their room was missing. Both plus one: 0 is none.
     first: AtomicU64,
     short: AtomicU64,
     heard: AtomicU64,
     /// The longest silence, and the longest since the last report.
     silence: AtomicU32,
     lately: AtomicU32,
-    /// Where they turn next.
+    /// The heading they send next.
     heading: AtomicU16,
-    /// Where they call from.
+    /// The port they call from.
     port: AtomicU16,
 }
 
 #[derive(Default)]
 struct Seen {
     ticks: AtomicU64,
-    /// How many a second the arena wants to make.
+    /// How many ticks a second the arena wants to make.
     wants: AtomicU32,
     lost: AtomicU64,
-    /// Those of the lost who were never let in.
+    /// How many of the lost were never let in.
     outside: AtomicU64,
-    /// Ticks that did not follow the one before. In one world some may be left out, and one told again.
+    /// Ticks that did not follow the one before. In one world ticks may be left out, and one may be repeated.
     wrong: AtomicU64,
-    /// The hash of the world in each tick, and how often a player was told another.
+    /// The hash of the world in each tick, and how often a player received a different one.
     worlds: Mutex<HashMap<u32, u32>>,
     disagree: AtomicU64,
-    /// How many were announced as gone, to whoever heard of the most.
+    /// How many were announced as gone, to the player that was told of the most.
     gone: AtomicU32,
     /// The longest it took to be let in, in milliseconds.
     dial: AtomicU32,
     why: Mutex<Vec<String>>,
 }
 
-/// One second of the swarm, or all of it.
+/// One second of the swarm, or its whole run.
 #[derive(Serialize)]
 struct Report {
     second: u64,
@@ -116,23 +116,23 @@ struct Report {
     wrong: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     rooms: Option<u16>,
-    /// Players from whose room somebody was missing in a tick after all had come.
+    /// How many players got a tick in which a player of their room was missing, after all had come.
     #[serde(skip_serializing_if = "Option::is_none")]
     apart: Option<u64>,
-    /// How often somebody was told of another world than somebody else in the same tick.
+    /// How often a player received a different world than another player in the same tick.
     #[serde(skip_serializing_if = "Option::is_none")]
     disagree: Option<u64>,
-    /// How many of a room were announced as gone.
+    /// How many players of a room were announced as gone.
     gone: u32,
     /// The longest a player waited to be let in, in milliseconds.
     dial: u32,
-    /// Ticks a second, as a player gets them on average.
+    /// Ticks a second that a player gets, on average.
     rate: f64,
-    /// And how many it should be, by the arena's own word.
+    /// How many ticks a second the arena says it wants to make.
     wants: u32,
-    /// The longest any player heard nothing, in milliseconds. In one world: of no new tick.
+    /// The longest time any player received nothing, in milliseconds. In one world: no new tick.
     silence: u32,
-    /// Those who heard of no new tick for more than `LONG`: where they call from, and for how long.
+    /// The players that got no new tick for more than `LONG`: the port they call from, and for how long.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     waited: Vec<(u16, u32)>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -141,7 +141,7 @@ struct Report {
     all: Option<Whole>,
 }
 
-/// The longest silence of each player, over the whole time.
+/// The longest silence of each player over the whole run.
 #[derive(Serialize)]
 struct Whole {
     p50: u32,
@@ -150,7 +150,7 @@ struct Whole {
     why: Vec<String>,
 }
 
-/// Where a player goes, and how many are to be there.
+/// Where a player goes, and how many players are to be there.
 struct Room {
     arena: String,
     path: String,
@@ -160,19 +160,19 @@ struct Room {
     world: bool,
 }
 
-/// How many play: of those who were let in, all but the lost.
+/// How many play: those that were let in, except those lost since.
 fn at_play(here: u64, lost: u64, outside: u64) -> usize {
-    // The three are read one after the other.
+    // The three counters are read one after the other, so they may not fit together.
     here.saturating_sub(lost.saturating_sub(outside)) as usize
 }
 
-/// How many players have got a tick in which somebody of their room was missing, though all had come. By the number of the
-/// tick, and not by when it came: on a poor way one from before arrives seconds later. The last one's first tick is the
-/// first with everybody in it.
+/// How many players got a tick in which a player of their room was missing, though all had come. This goes by the
+/// number of the tick and not by when it came: on a bad network an earlier tick arrives seconds later. The first tick
+/// with all players in it is the first one that the last player got.
 fn apart(players: &[Arc<Player>], rooms: usize) -> u64 {
     let of = |room: usize| players.iter().skip(room).step_by(rooms);
     let missed = |room: usize| {
-        // Whoever has come and got no tick yet: then it is not known.
+        // If a player has come and got no tick yet, it is not known.
         let known = of(room).all(|one| one.first.load(Relaxed) > 0 || one.heard.load(Relaxed) == 0);
         let whole = of(room).map(|one| one.first.load(Relaxed)).max().unwrap_or(0);
         if known { of(room).filter(|one| one.short.load(Relaxed) >= whole.max(1)).count() as u64 } else { 0 }
@@ -226,12 +226,12 @@ async fn play(room: Room, me: Arc<Player>, seen: Arc<Seen>, start: Instant, here
             if room.seats.is_some_and(|seats| present < seats) {
                 me.short.store(u64::from(tick) + 1, Relaxed);
             }
-            // The same tick again is no progress of the world.
+            // A repeated tick is no progress of the world.
             seen.ticks.fetch_add(u64::from(step != Some(0)), Relaxed);
             if let Some(watch) = &room.watch {
                 watch.played(tick, [news[8], news[9], news[10], news[11]]);
             }
-            // In one world a half who may not go on by herself says the last tick again.
+            // In one world a half that may not continue alone repeats the last tick.
             if !(room.world && step == Some(0)) {
                 let now = now();
                 let silence = (now - me.heard.swap(now, Relaxed)) as u32;
@@ -242,8 +242,8 @@ async fn play(room: Room, me: Arc<Player>, seen: Arc<Seen>, start: Instant, here
             me.heading.store(heading.wrapping_add(u16::from_be_bytes([news[9], news[11]])), Relaxed);
         }
     };
-    // Once a second a player turns, by where they are: two copies of a player would not turn alike for long. Also when
-    // nothing was heard: who only listens never learns that the machine is gone.
+    // Once a second a player turns, depending on where they are: two copies of a player would soon turn differently.
+    // They also do so when they receive nothing: a player that only listens never learns that the machine is gone.
     let steer = async {
         loop {
             tokio::time::sleep(Duration::from_secs(1)).await;
@@ -255,7 +255,7 @@ async fn play(room: Room, me: Arc<Player>, seen: Arc<Seen>, start: Instant, here
             }
         }
     };
-    // Neither ends but with an error.
+    // Neither ends without an error.
     tokio::select! { end = hear => end, end = steer => end }
 }
 
@@ -266,7 +266,7 @@ async fn main() -> Result<()> {
     let (host, port) = words.arena.rsplit_once(':').context("the arena is ADDRESS:PORT")?;
     let port: u16 = port.parse()?;
     let watch = words.watchers.map(|_| Arc::new(Watch::new(start)));
-    // The room of a player, by the order they come in.
+    // The room of a player, by the order in which they come.
     let room = |at: usize| {
         let rooms = usize::from(words.rooms.unwrap_or(1));
         let evenly = (words.players / rooms + usize::from(at % rooms < words.players % rooms)) as u32;
@@ -313,7 +313,7 @@ async fn main() -> Result<()> {
                 }
             });
         }
-        // Nobody waits for those who were turned away.
+        // Players that were turned away are not waited for.
         let came = (here.load(Relaxed) + seen.outside.load(Relaxed)) as usize >= words.players;
         if came && let (Some(watch), Some(all), Some(at)) = (&watch, words.watchers, words.watch_at) {
             let since = players_came.get_or_insert_with(Instant::now).elapsed();
@@ -332,7 +332,7 @@ async fn main() -> Result<()> {
         let (now, all) = (start.elapsed().as_millis() as u64, seen.ticks.load(Relaxed));
         let lost = seen.lost.load(Relaxed);
         let playing = at_play(here.load(Relaxed), lost, seen.outside.load(Relaxed));
-        // One who hears nothing right now counts too.
+        // A silence that is not over yet counts too.
         let quiet = |player: &Arc<Player>| match player.heard.load(Relaxed) {
             0 => 0,
             heard => player.lately.swap(0, Relaxed).max(now.saturating_sub(heard) as u32),
@@ -421,7 +421,7 @@ mod tests {
 
     #[test]
     fn a_tick_from_before_the_last_one_came_is_no_split() {
-        // Rooms 0 and 1 in turn. The last of room 0 came with tick 90, of room 1 with tick 50.
+        // Rooms 0 and 1 alternate. The last player of room 0 came with tick 90, that of room 1 with tick 50.
         assert_eq!(apart(&[player(10, 89), player(50, 0), player(90, 0), player(40, 49)], 2), 0);
     }
 
