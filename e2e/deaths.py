@@ -180,7 +180,9 @@ class Round:
 
     def tell(self):
         what = re.sub(r'\s+', ' ', self.answer)
-        what = 'divided' if '"Divided"' in what or '"divided"' in what.lower() else what[-160:] or 'nothing'
+        if '"divided"' in what.lower():
+            what = 'divided, and she died' if 'died before the division was over' in what else 'divided'
+        what = what[-160:] or 'nothing'
         say(
             f'{"FAIL" if self.wrong else "ok"} {self.n}: after "{self.step}", {self.call}; '
             f'{"killed" if self.died else "nobody was killed"}; right after {self.took:.1f} s, {self.members} members, '
