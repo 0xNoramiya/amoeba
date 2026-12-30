@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: Apache-2.0
+# One click for somebody who has no server: it installs virtax on a free runner of GitHub, starts a machine there, divides
+# it while callers talk to it, and says in plain words what became of them, on the page of the run. Fork the repository,
+# open "Actions", choose "try" and press "Run workflow". A push to a branch called "try" runs it too.
+name: try
+on:
+  workflow_dispatch:
+    inputs:
+      callers:
+        description: How many callers talk to the machine
+        default: '200'
+  push:
+    branches: [try]
+permissions:
+  contents: read
+jobs:
+  divide:
+    name: divide a running machine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install virtax and Amoeba's guest service, with the README's commands
+        run: bash e2e/runner.sh
+      - name: Block 4 of the README, word for word. Two callers, one division
+        run: bash <(bash e2e/first-run.sh 4)
+      - name: Divide a machine into four while callers talk to it
+        env:
+          CALLERS: ${{ inputs.callers || '200' }}
+        run: |
+          . ~/virtax.env; . ~/.cargo/env; PATH=~/.local/bin:$PATH
+          python3 ~/amoeba/e2e/try.py "$CALLERS"
+      - name: What the programs said, if something went wrong
+        if: failure()
+        run: |
+          sudo journalctl -u amoeba -u virtax-worker -u virtax-control --no-pager -o cat | tail -150
+          sudo dmesg | tail -30; df -h; free -m
