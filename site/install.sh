@@ -4,14 +4,21 @@
 # Run it again after a change. Everybody who plays at that moment is cut off.
 set -euo pipefail
 cd "$(dirname "$0")"
-[ "$(id -u)" != 0 ] || { echo "run it as the user who has virtax's key, not as root" >&2; exit 1; }
+[ "$(id -u)" != 0 ] || {
+	echo "run it as the user who has virtax's key, not as root" >&2
+	exit 1
+}
 keys=${SITE_ENV:-$HOME/virtax-one/env}
-[ -r "$keys" ] || { echo "no file with virtax's key at $keys" >&2; exit 1; }
+[ -r "$keys" ] || {
+	echo "no file with virtax's key at $keys" >&2
+	exit 1
+}
 sudo systemctl stop amoeba-site-door amoeba-site-programs amoeba-site 2>/dev/null || true
 sudo rm -rf /opt/amoeba-site/front /opt/amoeba-site/fonts /opt/amoeba-site/page.html
 sudo install -d /opt/amoeba-site/front/fonts
 sudo install -m 755 "$(readlink -f "$(command -v node)")" /opt/amoeba-site/node
-sudo install -m 644 cell.mjs world.mjs socket.mjs web.mjs page.mjs rules.mjs keeper.mjs door.mjs programs.mjs /opt/amoeba-site/
+sudo install -m 644 cell.mjs world.mjs socket.mjs web.mjs page.mjs rules.mjs keeper.mjs door.mjs programs.mjs \
+	/opt/amoeba-site/
 sudo install -m 644 front/*.* /opt/amoeba-site/front/
 sudo install -m 644 front/fonts/* /opt/amoeba-site/front/fonts/
 

@@ -1,56 +1,147 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Rooms that remember a number, in memory and on the disk. What becomes of it when a daughter retires.
-  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/state.py WHAT
-  lost    her rooms are at the first machine again, as they were at the division: when the watch retires her, and when the
-          owner does. This is a limit, and the test shows it
-  kept    in a family adopted with --stateful the watch retires nobody, and the owner only with --lose-state"""
+. ~/virtax-one/env; bash deploy/install.sh; python3 e2e/state.py WHAT
+lost    her rooms are at the first machine again, as they were at the division: when the watch retires her, and when the
+        owner does. This is a limit, and the test shows it
+kept    in a family adopted with --stateful the watch retires nobody, and the owner only with --lose-state"""
+
 import sys, time
 from lab import *
-what = sys.argv[1]; ROOMS, BY = 8, 'GET /room/([^ /?]+)'
+
+what = sys.argv[1]
+ROOMS, BY = 8, 'GET /room/([^ /?]+)'
+
 
 class Rooms(Lab):
     def __init__(self, name):
-        self.name, self.label, self.bad = name, ['--label', f'amoeba.family={name}'], 0; self.clean()
-        self.network = self.made('network', 'create'); ids = []
-        for who, run in (('rooms', 'while [ ! -e /go ]; do sleep 0.1; done; exec node /keeps.mjs serve 8080'), ('callers', 'exec sleep 86400')):
-            disk = self.made('disk', 'from-image', NODE); vx('disk', 'wait', disk)
-            ids.append(self.made('machine', 'create', disk, '--name', who, '--net', f'eth0={self.network}', '--service', 'amoeba', '--', 'sh', '-c', run))
+        self.name, self.label, self.bad = name, ['--label', f'amoeba.family={name}'], 0
+        self.clean()
+        self.network = self.made('network', 'create')
+        ids = []
+        for who, run in (
+            ('rooms', 'while [ ! -e /go ]; do sleep 0.1; done; exec node /keeps.mjs serve 8080'),
+            ('callers', 'exec sleep 86400'),
+        ):
+            disk = self.made('disk', 'from-image', NODE)
+            vx('disk', 'wait', disk)
+            ids.append(
+                self.made(
+                    'machine',
+                    'create',
+                    disk,
+                    '--name',
+                    who,
+                    '--net',
+                    f'eth0={self.network}',
+                    '--service',
+                    'amoeba',
+                    '--',
+                    'sh',
+                    '-c',
+                    run,
+                )
+            )
         self.mother, self.outside = ids
-        for m in ids: vx('machine', 'wait', m, 'running'); write(m, 'e2e/keeps.mjs')
-        self.address = address(self.mother); inside(self.mother, 'touch', '/go')
-        while ':1F90 ' not in inside(self.mother, 'cat', '/proc/net/tcp', '/proc/net/tcp6'): time.sleep(0.05)
+        for m in ids:
+            vx('machine', 'wait', m, 'running')
+            write(m, 'e2e/keeps.mjs')
+        self.address = address(self.mother)
+        inside(self.mother, 'touch', '/go')
+        while ':1F90 ' not in inside(self.mother, 'cat', '/proc/net/tcp', '/proc/net/tcp6'):
+            time.sleep(0.05)
         say(f'the rooms are {self.mother}, at {self.address}')
-    def ask(self): return json.loads(inside(self.outside, 'node', '/keeps.mjs', 'ask', self.address, '8080', str(ROOMS)))
+
+    def ask(self):
+        return json.loads(inside(self.outside, 'node', '/keeps.mjs', 'ask', self.address, '8080', str(ROOMS)))
+
     def divided(self):
         """Callers in every room divide, and go on counting for 3 s. Then all leave. Returns the daughter, what they were told last, and the rooms that are hers."""
-        inside(self.outside, 'rm', '-f', '/stop'); stay = subprocess.Popen(['vx', 'machine', 'exec', self.outside, '--', 'node', '/keeps.mjs', 'stay', self.address, '8080', str(ROOMS)], stdout=subprocess.PIPE, text=True)
-        time.sleep(1.5); d = amoeba('divide', self.mother); time.sleep(3); inside(self.outside, 'touch', '/stop'); last = json.loads(stay.communicate(timeout=30)[0])
-        self.is_('half of the rooms move, and every caller counts on without a step missing', d['moved'] == d['stayed'] == ROOMS // 2 and len(last) == ROOMS, last)
-        hers = {r for r in last if inside(d['daughter'], 'cat', f'/kept/{r}') == str(last[r])}; self.is_('each number is on the disk of one of them', len(hers) == ROOMS // 2, sorted(hers))
-        self.is_('newcomers find every room as it was left', self.ask() == {r: [n, n] for r, n in last.items()}); return d['daughter'], last, hers
-    def missing(self, last): now = self.ask(); return {r: last[r] - now[r][0] for r in last if now[r] != [last[r]] * 2}
+        inside(self.outside, 'rm', '-f', '/stop')
+        stay = subprocess.Popen(
+            [
+                'vx',
+                'machine',
+                'exec',
+                self.outside,
+                '--',
+                'node',
+                '/keeps.mjs',
+                'stay',
+                self.address,
+                '8080',
+                str(ROOMS),
+            ],
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        time.sleep(1.5)
+        d = amoeba('divide', self.mother)
+        time.sleep(3)
+        inside(self.outside, 'touch', '/stop')
+        last = json.loads(stay.communicate(timeout=30)[0])
+        self.is_(
+            'half of the rooms move, and every caller counts on without a step missing',
+            d['moved'] == d['stayed'] == ROOMS // 2 and len(last) == ROOMS,
+            last,
+        )
+        hers = {r for r in last if inside(d['daughter'], 'cat', f'/kept/{r}') == str(last[r])}
+        self.is_('each number is on the disk of one of them', len(hers) == ROOMS // 2, sorted(hers))
+        self.is_('newcomers find every room as it was left', self.ask() == {r: [n, n] for r, n in last.items()})
+        return d['daughter'], last, hers
+
+    def missing(self, last):
+        now = self.ask()
+        return {r: last[r] - now[r][0] for r in last if now[r] != [last[r]] * 2}
+
     def watched(self, seconds):
         """The watch finds nothing to do for so long. Whether a daughter is gone then."""
-        amoeba('watch', self.mother, '--above', '99%', '--below', '90%', '--for', '1s'); t = time.monotonic()
-        while (one := len(self.members()) == 1) is False and time.monotonic() - t < seconds: time.sleep(0.3)
-        amoeba('watch', self.mother, '--off'); return one
+        amoeba('watch', self.mother, '--above', '99%', '--below', '90%', '--for', '1s')
+        t = time.monotonic()
+        while (one := len(self.members()) == 1) is False and time.monotonic() - t < seconds:
+            time.sleep(0.3)
+        amoeba('watch', self.mother, '--off')
+        return one
+
 
 with Rooms('state-' + what) as lab:
     if what == 'lost':
         say(amoeba('adopt', lab.mother, '--port', '8080', '--group-by', BY))
         for how in ('the watch', 'the owner'):
             d, last, hers = lab.divided()
-            if how == 'the watch': lab.is_('the watch retires a daughter nobody calls', lab.watched(30))
-            else: say(amoeba('retire', d))
-            gone = lab.missing(last); lab.is_(f'{how} has retired her: what her rooms counted since the division is lost, and only that', set(gone) == hers and all(it >= 20 for it in gone.values()), gone)
+            if how == 'the watch':
+                lab.is_('the watch retires a daughter nobody calls', lab.watched(30))
+            else:
+                say(amoeba('retire', d))
+            gone = lab.missing(last)
+            lab.is_(
+                f'{how} has retired her: what her rooms counted since the division is lost, and only that',
+                set(gone) == hers and all(it >= 20 for it in gone.values()),
+                gone,
+            )
     if what == 'kept':
-        say(amoeba('adopt', lab.mother, '--port', '8080', '--group-by', BY, '--stateful')); d, last, hers = lab.divided()
-        lab.is_('the watch retires nobody', not lab.watched(8), lab.spread()); killed(lab)
+        say(amoeba('adopt', lab.mother, '--port', '8080', '--group-by', BY, '--stateful'))
+        d, last, hers = lab.divided()
+        lab.is_('the watch retires nobody', not lab.watched(8), lab.spread())
+        killed(lab)
         for more in ([], ['--drain']):
-            why = amoeba('retire', d, *more, check=False); lab.is_(f'the owner is told what would be lost{" with --drain" if more else ""}', 'lose-state' in str(why) and '4 groups' in str(why), why)
-        lab.is_('and nothing is changed: newcomers find every room as it was left', not lab.missing(last) and not any(m['leaving'] for m in lab.family()['family']['members']))
-        print(sh('sudo', 'amoeba', 'family', lab.mother), end=''); say(amoeba('retire', d, '--lose-state'))
-        gone = lab.missing(last); lab.is_('retired all the same, her rooms are as they were at the division', set(gone) == hers and all(it >= 20 for it in gone.values()), gone)
+            why = amoeba('retire', d, *more, check=False)
+            lab.is_(
+                f'the owner is told what would be lost{" with --drain" if more else ""}',
+                'lose-state' in str(why) and '4 groups' in str(why),
+                why,
+            )
+        lab.is_(
+            'and nothing is changed: newcomers find every room as it was left',
+            not lab.missing(last) and not any(m['leaving'] for m in lab.family()['family']['members']),
+        )
+        print(sh('sudo', 'amoeba', 'family', lab.mother), end='')
+        say(amoeba('retire', d, '--lose-state'))
+        gone = lab.missing(last)
+        lab.is_(
+            'retired all the same, her rooms are as they were at the division',
+            set(gone) == hers and all(it >= 20 for it in gone.values()),
+            gone,
+        )
     code = lab.end()
 sys.exit(code)

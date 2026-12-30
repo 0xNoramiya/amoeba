@@ -2,10 +2,15 @@
 // The world inside one machine: a round dish in which people and programs swim and eat crumbs. What is eaten feeds the
 // machine, and when she is full she can be cut in two. Nothing here knows of sockets, so it can be tried by itself.
 
-export const RADIUS = 1000, TICKS = 20;
-const SPEED = 6, BODY = 44, REACH = 62;
-const PEOPLE = ('Daphnia Volvox Hydra Rotifer Stentor Euglena Cyclops Planaria Diatom Desmid Copepod Nostoc Ostracod Bryozoa Tubifex Spirogyra ' +
-  'Vorticella Closterium Pandorina Heliozoa Synura Lacrymaria Ceratium Navicula Gonium Eudorina Zygnema Chara Azolla Lemna Argulus Triops').split(' ');
+export const RADIUS = 1000,
+  TICKS = 20;
+const SPEED = 6,
+  BODY = 44,
+  REACH = 62;
+const PEOPLE = (
+  'Daphnia Volvox Hydra Rotifer Stentor Euglena Cyclops Planaria Diatom Desmid Copepod Nostoc Ostracod Bryozoa Tubifex Spirogyra ' +
+  'Vorticella Closterium Pandorina Heliozoa Synura Lacrymaria Ceratium Navicula Gonium Eudorina Zygnema Chara Azolla Lemna Argulus Triops'
+).split(' ');
 
 export class World {
   /** How far a person swims in a tick, and from how far they eat, goes by how the page draws them (PACE in page.mjs). */
@@ -19,13 +24,18 @@ export class World {
     this.need = 8;
   }
 
-  get people() { return this.creatures.filter((it) => it.person); }
+  get people() {
+    return this.creatures.filter((it) => it.person);
+  }
 
   enter(person) {
-    const at = place(0.7), taken = new Set(this.creatures.map((it) => it.name)), free = PEOPLE.filter((name) => !taken.has(name));
-    // Chance alone would now and then give two machines' newcomers one number, and then somebody would seem to be in both.
+    const at = place(0.7),
+      taken = new Set(this.creatures.map((it) => it.name)),
+      free = PEOPLE.filter((name) => !taken.has(name));
+    // Chance alone would now and then give two machines' newcomers one number, and then somebody would seem to be in
+    // both.
     const id = Math.floor(Math.random() * 0xffff_fffe) + 1;
-    const name = person ? free[Math.floor(Math.random() * free.length)] ?? `Daphnia ${id % 1000}` : 'program';
+    const name = person ? (free[Math.floor(Math.random() * free.length)] ?? `Daphnia ${id % 1000}`) : 'program';
     const it = { id, name, person, x: at.x, y: at.y, tx: at.x, ty: at.y, eaten: 0 };
     this.creatures.push(it);
     return it;
@@ -48,18 +58,31 @@ export class World {
     this.need = needs(this.people.length);
   }
 
-  get full() { return this.fed >= this.need; }
+  get full() {
+    return this.fed >= this.need;
+  }
 
   step() {
     for (const it of this.creatures) {
-      const [dx, dy] = [it.tx - it.x, it.ty - it.y], far = Math.hypot(dx, dy), speed = Math.min(far / 3, it.person ? this.swim : SPEED);
-      if (far > 1) { it.x += (dx / far) * speed; it.y += (dy / far) * speed; }
+      const [dx, dy] = [it.tx - it.x, it.ty - it.y],
+        far = Math.hypot(dx, dy),
+        speed = Math.min(far / 3, it.person ? this.swim : SPEED);
+      if (far > 1) {
+        it.x += (dx / far) * speed;
+        it.y += (dy / far) * speed;
+      }
     }
-    for (let i = 0; i < this.creatures.length; i++) for (let j = i + 1; j < this.creatures.length; j++) apart(this.creatures[i], this.creatures[j]);
+    for (let i = 0; i < this.creatures.length; i++)
+      for (let j = i + 1; j < this.creatures.length; j++) apart(this.creatures[i], this.creatures[j]);
     for (const it of this.creatures) {
       const far = Math.hypot(it.x, it.y) / (RADIUS - BODY);
-      if (far > 1) { it.x /= far; it.y /= far; }
-      const at = this.crumbs.findIndex((crumb) => Math.hypot(crumb.x - it.x, crumb.y - it.y) < (it.person ? this.reach : REACH));
+      if (far > 1) {
+        it.x /= far;
+        it.y /= far;
+      }
+      const at = this.crumbs.findIndex(
+        (crumb) => Math.hypot(crumb.x - it.x, crumb.y - it.y) < (it.person ? this.reach : REACH),
+      );
       if (at < 0) continue;
       this.crumbs.splice(at, 1);
       it.eaten++;
@@ -68,27 +91,40 @@ export class World {
     if (this.crumbs.length < 10 + Math.min(30, 2 * this.people.length)) this.crumbs.push(place(0.92));
   }
 
-  /** The machine is a copy. So are her random numbers, and without this both halves would find crumbs at the same places. */
-  stir(times) { for (let i = 0; i < times; i++) Math.random(); }
+  /** The machine is a copy. So are her random numbers, and without this both halves would find crumbs at the same
+   * places. */
+  stir(times) {
+    for (let i = 0; i < times; i++) Math.random();
+  }
 }
 
 export const needs = (people) => 12 + 8 * Math.min(Math.max(people - 1, 0), 9);
 
 function place(within) {
-  const angle = Math.random() * 2 * Math.PI, far = Math.sqrt(Math.random()) * RADIUS * within;
+  const angle = Math.random() * 2 * Math.PI,
+    far = Math.sqrt(Math.random()) * RADIUS * within;
   return { x: Math.cos(angle) * far, y: Math.sin(angle) * far };
 }
 
 function apart(one, other) {
-  const [dx, dy] = [other.x - one.x, other.y - one.y], far = Math.hypot(dx, dy), close = 2 * BODY - far;
+  const [dx, dy] = [other.x - one.x, other.y - one.y],
+    far = Math.hypot(dx, dy),
+    close = 2 * BODY - far;
   if (close <= 0) return;
   const [ux, uy] = far > 0.01 ? [dx / far, dy / far] : [1, 0];
-  for (const [it, way] of [[one, -1], [other, 1]]) { it.x += ux * way * close * 0.25; it.y += uy * way * close * 0.25; }
+  for (const [it, way] of [
+    [one, -1],
+    [other, 1],
+  ]) {
+    it.x += ux * way * close * 0.25;
+    it.y += uy * way * close * 0.25;
+  }
 }
 
 /** The order the daemon has its callers in: by address and then by port, each as a number. */
 const order = (one, other) => {
-  const parts = (at) => at.split(/[.:]/).map(Number), [a, b] = [parts(one), parts(other)];
+  const parts = (at) => at.split(/[.:]/).map(Number),
+    [a, b] = [parts(one), parts(other)];
   for (let i = 0; i < 5; i++) if (a[i] !== b[i]) return a[i] - b[i];
   return 0;
 };
@@ -97,9 +133,14 @@ const order = (one, other) => {
 export const moves = (callers, who) => [...callers].sort(order).indexOf(who) % 2 === 1;
 
 /** Whoever cuts the machine is to be among those who move. When it is not their turn, one program who is in the order
- * before them has to leave. Programs call from a lower address than anybody from outside, so there is one as long as there
- * are any. Null when nobody has to go, or nobody can. */
+ * before them has to leave. Programs call from a lower address than anybody from outside, so there is one as long as
+ * there are any. Null when nobody has to go, or nobody can. */
 export function whoLeaves(callers, programs, who) {
   if (moves(callers, who)) return null;
-  return [...programs].sort(order).reverse().find((it) => order(it, who) < 0) ?? null;
+  return (
+    [...programs]
+      .sort(order)
+      .reverse()
+      .find((it) => order(it, who) < 0) ?? null
+  );
 }

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+BasedOnStyle: LLVM
+ColumnLimit: 120
+IndentWidth: 8
+UseTab: Always
+BreakBeforeBraces: Linux
+AllowShortBlocksOnASingleLine: Never
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: true
+IndentCaseLabels: false
+ContinuationIndentWidth: 8
+ReflowComments: false
+SortIncludes: Never
+Cpp11BracedListStyle: false
+AlignEscapedNewlines: DontAlign
+AlignTrailingComments: Always

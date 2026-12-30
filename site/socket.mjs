@@ -4,12 +4,15 @@
 import { createHash } from 'node:crypto';
 
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
-export const TEXT = 1, BINARY = 2, LONGEST = 125;
+export const TEXT = 1,
+  BINARY = 2,
+  LONGEST = 125;
 // Who does not read gets no more once so much waits for them, and goes on where they are when they read again.
 const UNSENT = 48 << 10;
-// So many messages a second are heard of one caller, and so many at once. The rest waits in their own connection: whoever
-// floods is slowed down, not cut off, and takes no time from the others.
-const EACH_SECOND = 200, AT_ONCE = 2500;
+// So many messages a second are heard of one caller, and so many at once. The rest waits in their own connection:
+// whoever floods is slowed down, not cut off, and takes no time from the others.
+const EACH_SECOND = 200,
+  AT_ONCE = 2500;
 
 export function frame(opcode, payload) {
   const { length } = payload;
@@ -22,7 +25,13 @@ export function accept(request, socket) {
   const key = request.headers['sec-websocket-key'];
   if (typeof key !== 'string' || key.length !== 24) return false;
   socket.setNoDelay();
-  socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${createHash('sha1').update(key + GUID).digest('base64')}\r\n\r\n`);
+  socket.write(
+    `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${createHash(
+      'sha1',
+    )
+      .update(key + GUID)
+      .digest('base64')}\r\n\r\n`,
+  );
   return true;
 }
 
@@ -38,8 +47,16 @@ export class Caller {
     this.unread = Buffer.alloc(0);
     this.budget = AT_ONCE;
     this.filled = performance.now();
-    socket.on('data', (bytes) => { this.unread = Buffer.concat([this.unread, bytes]); this.read(); });
-    for (const [end, how] of [['end', 'bye'], ['error', 'broke'], ['close', 'broke']]) socket.on(end, () => this.end(how));
+    socket.on('data', (bytes) => {
+      this.unread = Buffer.concat([this.unread, bytes]);
+      this.read();
+    });
+    for (const [end, how] of [
+      ['end', 'bye'],
+      ['error', 'broke'],
+      ['close', 'broke'],
+    ])
+      socket.on(end, () => this.end(how));
   }
 
   end(how) {
@@ -61,12 +78,20 @@ export class Caller {
     this.gone('bye');
   }
 
-  get slow() { return this.socket.writableLength > UNSENT; }
+  get slow() {
+    return this.socket.writableLength > UNSENT;
+  }
 
-  text(it) { this.said++; this.socket.write(frame(TEXT, Buffer.from(JSON.stringify({ ...it, n: this.said })))); }
+  text(it) {
+    this.said++;
+    this.socket.write(frame(TEXT, Buffer.from(JSON.stringify({ ...it, n: this.said }))));
+  }
 
   /** `bytes` has room for the number at its fifth byte. */
-  binary(bytes) { bytes.writeUInt32LE(++this.said, 4); this.socket.write(frame(BINARY, bytes)); }
+  binary(bytes) {
+    bytes.writeUInt32LE(++this.said, 4);
+    this.socket.write(frame(BINARY, bytes));
+  }
 
   read() {
     if (this.over || this.waits) return;
@@ -74,13 +99,16 @@ export class Caller {
     this.budget = Math.min(AT_ONCE, this.budget + ((now - this.filled) / 1000) * EACH_SECOND);
     this.filled = now;
     while (this.unread.length >= 2) {
-      const [first, second] = this.unread, length = second & 127;
+      const [first, second] = this.unread,
+        length = second & 127;
       // Nothing the page says is longer, it says it in one frame, and a browser always masks it.
-      if (length > LONGEST || !(second & 128) || !(first & 128) || first & 0x70) return this.close(1009, 'No frame here is longer than 125 bytes, or in pieces.');
+      if (length > LONGEST || !(second & 128) || !(first & 128) || first & 0x70)
+        return this.close(1009, 'No frame here is longer than 125 bytes, or in pieces.');
       if (this.unread.length < 6 + length) return;
       if (this.budget < 1) return this.wait();
       this.budget--;
-      const mask = this.unread.subarray(2, 6), payload = Buffer.from(this.unread.subarray(6, 6 + length));
+      const mask = this.unread.subarray(2, 6),
+        payload = Buffer.from(this.unread.subarray(6, 6 + length));
       for (let at = 0; at < length; at++) payload[at] ^= mask[at & 3];
       this.unread = this.unread.subarray(6 + length);
       const opcode = first & 15;
@@ -99,6 +127,11 @@ export class Caller {
   wait() {
     this.waits = true;
     this.socket.pause();
-    setTimeout(() => { this.waits = false; if (this.over) return; this.socket.resume(); this.read(); }, 100);
+    setTimeout(() => {
+      this.waits = false;
+      if (this.over) return;
+      this.socket.resume();
+      this.read();
+    }, 100);
   }
 }

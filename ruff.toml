@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+line-length = 120
+target-version = "py312"
+# Kept as they were on the day they produced what lies beside them.
+extend-exclude = ["docs/evidence"]
+[format]
+quote-style = "preserve"

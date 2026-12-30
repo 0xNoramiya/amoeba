@@ -1,42 +1,38 @@
 // SPDX-License-Identifier: Apache-2.0
-import { icon } from './icons.js'
-import { amoeba, robot, dish, lettering } from './art.js'
-import { fitCanvas } from './arena.js'
-import { refusal } from './words.js'
+import { icon } from './icons.js';
+import { amoeba, robot, dish, lettering } from './art.js';
+import { fitCanvas } from './arena.js';
+import { refusal } from './words.js';
 
-const $ = (id) => document.getElementById(id)
+const $ = (id) => document.getElementById(id);
 const escapeText = (s) =>
-  String(s).replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
-  )
-const time = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour12: false })
-const stamp = (ms) => time(ms) + '.' + String(Math.floor(ms % 1000)).padStart(3, '0')
-const span = (ms) => (ms == null ? '–' : ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(2) + ' s')
-const count = (n, name) => n + ' ' + name + (n === 1 ? '' : 's')
-const openLink = (key, txt) =>
-  '<button class="inline" data-open="' + key + '">' + txt + icon('arrow') + '</button>'
-const pill = (id) => `<b class="id" data-letter="${id}">${id}</b>`
+  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const time = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour12: false });
+const stamp = (ms) => time(ms) + '.' + String(Math.floor(ms % 1000)).padStart(3, '0');
+const span = (ms) => (ms == null ? '–' : ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(2) + ' s');
+const count = (n, name) => n + ' ' + name + (n === 1 ? '' : 's');
+const openLink = (key, txt) => '<button class="inline" data-open="' + key + '">' + txt + icon('arrow') + '</button>';
+const pill = (id) => `<b class="id" data-letter="${id}">${id}</b>`;
 const headings = {
   about: 'How it works',
   share: 'Share Amoeba',
   proof: 'Your connection',
   machine: 'Machines',
-}
+};
 const routeCopy = `<h3>Which connection moves?</h3>
-    <p>Your browser’s encrypted connection ends at the boxd proxy. That connection stays open. The proxy has a second connection into the machine for each visitor. <strong>That second connection can move</strong> to the new machine.</p>`
+    <p>Your browser’s encrypted connection ends at the boxd proxy. That connection stays open. The proxy has a second connection into the machine for each visitor. <strong>That second connection can move</strong> to the new machine.</p>`;
 function diagram() {
-  const { w, h, c } = fitCanvas($('diagram'))
-  const r = Math.min(w * 0.121, h * 0.36)
-  const y = h * 0.51
-  dish(c, w * 0.18, y, r, 1, 'A')
-  dish(c, w * 0.57, y, r, 1, 'A')
-  dish(c, w * 0.84, y, r, 1, 'B')
-  robot(c, w * 0.18 + r * 0.35, y + r * 0.23, r * 0.29, 1, 1)
-  robot(c, w * 0.57, y, r * 0.38, 1, 1)
-  amoeba(c, w * 0.18 - r * 0.28, y - r * 0.15, r * 0.38, 1, { x: 1, y: 0 }, 0)
-  amoeba(c, w * 0.84, y, r * 0.47, 1, { x: 1, y: 0 }, 0)
-  lettering(c, '→', w * 0.377, y, r * 0.95, undefined, 0, 'Sans')
+  const { w, h, c } = fitCanvas($('diagram'));
+  const r = Math.min(w * 0.121, h * 0.36);
+  const y = h * 0.51;
+  dish(c, w * 0.18, y, r, 1, 'A');
+  dish(c, w * 0.57, y, r, 1, 'A');
+  dish(c, w * 0.84, y, r, 1, 'B');
+  robot(c, w * 0.18 + r * 0.35, y + r * 0.23, r * 0.29, 1, 1);
+  robot(c, w * 0.57, y, r * 0.38, 1, 1);
+  amoeba(c, w * 0.18 - r * 0.28, y - r * 0.15, r * 0.38, 1, { x: 1, y: 0 }, 0);
+  amoeba(c, w * 0.84, y, r * 0.47, 1, { x: 1, y: 0 }, 0);
+  lettering(c, '→', w * 0.377, y, r * 0.95, undefined, 0, 'Sans');
 }
 
 function about() {
@@ -49,30 +45,30 @@ function about() {
     ${routeCopy}
     <p>Each tick along the bottom is a message. During the cut there’s a brief silence. Check that the next number follows the last, even if the machine letter changes.</p>
     <div class="endLinks">${openLink('proof', 'See proof')}</div>
-    <p class="credit">Built on virtax for the holiday hackathon</p>`
+    <p class="credit">Built on virtax for the holiday hackathon</p>`;
 }
 function frameMessage(m) {
-  return `<div class="packet">${pill(m.machine)}<strong>#${m.number}</strong><time>${stamp(m.at)}</time></div>`
+  return `<div class="packet">${pill(m.machine)}<strong>#${m.number}</strong><time>${stamp(m.at)}</time></div>`;
 }
 // What a machine had written when it was copied is sent by the copy, still with the old letter. So the first message of
 // the new machine isn't always the first one after the pause.
 function numbers(e) {
-  if (e.missing) return '<b class="failed">' + count(e.missing, 'missing number') + '</b>'
-  const [from, to] = [e.before.number + 1, e.after.number - 1]
-  if (to < from) return 'Consecutive numbers'
-  return (from === to ? '#' + from + ' was' : '#' + from + ' to #' + to + ' were') + ' heard in between, none missing'
+  if (e.missing) return '<b class="failed">' + count(e.missing, 'missing number') + '</b>';
+  const [from, to] = [e.before.number + 1, e.after.number - 1];
+  if (to < from) return 'Consecutive numbers';
+  return (from === to ? '#' + from + ' was' : '#' + from + ' to #' + to + ' were') + ' heard in between, none missing';
 }
 function record(o) {
   if (o.refused)
     return `<div class="record"><strong>${o.from} didn’t split</strong><p>${refusal(o).join(' ')}</p>
-    <details><summary>Amoeba’s own words</summary><p>${escapeText(o.why)}</p></details></div>`
-  const e = o.edge
+    <details><summary>Amoeba’s own words</summary><p>${escapeText(o.why)}</p></details></div>`;
+  const e = o.edge;
   const status = o.lost
     ? '<b class="failed">' + count(o.lost, 'connection') + ' lost</b>'
     : o.lost === null
       ? 'Counting who came through'
-      : 'No connections lost'
-  const other = o.moved ? o.from : o.to
+      : 'No connections lost';
+  const other = o.moved ? o.from : o.to;
   return `<div class="record">
     <div class="outcome"><strong>${o.moved ? 'You moved to ' + o.to : 'You stayed in ' + o.from}</strong><time>${time(o.at)}</time></div>
     <p>${escapeText(o.by)} split ${o.from}${o.to ? ` into ${o.from} and ${o.to}` : ''}. ${status}.</p>
@@ -83,7 +79,7 @@ function record(o) {
         : ''
     }
     ${o.other.length ? `<details><summary>Who went the other way?</summary><p>${other} · ${o.other.map((p) => escapeText(p.name) + (p.bot ? ' (bot)' : '')).join(', ')}</p></details>` : ''}
-  </div>`
+  </div>`;
 }
 function proof() {
   return `
@@ -101,12 +97,12 @@ function proof() {
     <details><summary>What moves through boxd?</summary>${routeCopy}</details>
     <details><summary>Split history & totals</summary><div id="history"></div></details>
     <div id="wakeLog"></div>
-    <div class="endLinks">${openLink('machine', 'Machines')}</div>`
+    <div class="endLinks">${openLink('machine', 'Machines')}</div>`;
 }
 function machines(s) {
   return `<p class="intro">Each letter is one running machine. The tag tells you where you are.</p><div id="family"></div>
     <h3>Swimmers in <span id="here">${s.world?.machine || '–'}</span></h3>
-    <div id="roster"></div><div class="endLinks">${openLink('proof', 'See proof')}</div>`
+    <div id="roster"></div><div class="endLinks">${openLink('proof', 'See proof')}</div>`;
 }
 function share() {
   return `<canvas id="diagram" aria-hidden="true"></canvas>
@@ -115,90 +111,90 @@ function share() {
     <label for="address">Link to Amoeba</label>
     <input type="text" id="address" readonly>
     <div class="tests"><button class="btn yellow" id="copy">${icon('copy')} Copy link</button>
-    ${navigator.share ? '<button id="native" class="btn">' + icon('share') + ' Share…</button>' : ''}</div><p id="copied" role="status"></p>`
+    ${navigator.share ? '<button id="native" class="btn">' + icon('share') + ' Share…</button>' : ''}</div><p id="copied" role="status"></p>`;
 }
-const views = { about, share, proof, machine: machines }
+const views = { about, share, proof, machine: machines };
 function write(id, value) {
-  const el = $(id)
-  if (!el || el.update === value) return
-  el.update = value
-  el.innerHTML = value
+  const el = $(id);
+  if (!el || el.update === value) return;
+  el.update = value;
+  el.innerHTML = value;
 }
 
 export function mountSheets(sendAction) {
   const modal = $('sheet'),
-    content = $('sheetBody')
+    content = $('sheetBody');
   let panel,
     s,
     lastOpened,
     frozen,
     lastData = 0,
-    opener
+    opener;
   function open(key) {
-    if (!s || !views[key]) return
-    if (!modal.open) opener = document.activeElement
-    panel = key
-    frozen = false
-    $('sheetTitle').textContent = headings[key]
-    content.innerHTML = views[key](s)
-    if (!modal.open) modal.showModal()
-    $('close').focus({ preventScroll: true })
-    content.scrollTop = 0
-    if ($('diagram')) diagram()
+    if (!s || !views[key]) return;
+    if (!modal.open) opener = document.activeElement;
+    panel = key;
+    frozen = false;
+    $('sheetTitle').textContent = headings[key];
+    content.innerHTML = views[key](s);
+    if (!modal.open) modal.showModal();
+    $('close').focus({ preventScroll: true });
+    content.scrollTop = 0;
+    if ($('diagram')) diagram();
     if (panel === 'share' && $('address')) {
-      const url = new URL(location.href)
-      url.hash = ''
-      $('address').value = url.href
-      $('address').onclick = () => $('address').select()
+      const url = new URL(location.href);
+      url.hash = '';
+      $('address').value = url.href;
+      $('address').onclick = () => $('address').select();
       $('copy').onclick = async () => {
-        const output = $('copied')
+        const output = $('copied');
         try {
-          await navigator.clipboard.writeText(url.href)
-          output.textContent = 'Link copied.'
+          await navigator.clipboard.writeText(url.href);
+          output.textContent = 'Link copied.';
         } catch {
-          $('address').focus()
-          $('address').select()
-          output.textContent = 'Link selected. Use your device’s copy command.'
+          $('address').focus();
+          $('address').select();
+          output.textContent = 'Link selected. Use your device’s copy command.';
         }
-      }
+      };
       if ($('native'))
         $('native').onclick = () =>
           navigator
             .share({ title: 'Amoeba', text: 'Split a running machine and stay connected.', url: url.href })
             .catch((e) => {
               if (e.name !== 'AbortError' && $('copied'))
-                $('copied').textContent = 'Sharing unavailable. Use Copy link.'
-            })
+                $('copied').textContent = 'Sharing unavailable. Use Copy link.';
+            });
     }
     if (panel === 'proof') {
-      lastOpened = s.connection?.openedAt
+      lastOpened = s.connection?.openedAt;
       $('hold').onclick = () => {
-        frozen = !frozen
-        $('hold').textContent = frozen ? 'Resume list' : 'Freeze list'
-        update(s, true)
-      }
+        frozen = !frozen;
+        $('hold').textContent = frozen ? 'Resume list' : 'Freeze list';
+        update(s, true);
+      };
       $('burst').onclick = () => {
-        sendAction({ type: 'burst' })
-        update(s, true)
-      }
+        sendAction({ type: 'burst' });
+        update(s, true);
+      };
       $('reconnect').onclick = () => {
-        frozen = false
-        $('hold').textContent = 'Freeze list'
-        sendAction({ type: 'reconnect' })
-        update(s, true)
-      }
+        frozen = false;
+        $('hold').textContent = 'Freeze list';
+        sendAction({ type: 'reconnect' });
+        update(s, true);
+      };
     }
-    update(s, true)
+    update(s, true);
   }
   function update(frame, force = false) {
-    s = frame
-    if (!modal.open || (!force && s.now - lastData < 120 && s.now >= lastData)) return
-    lastData = s.now
+    s = frame;
+    if (!modal.open || (!force && s.now - lastData < 120 && s.now >= lastData)) return;
+    lastData = s.now;
     const c = s.connection,
       w = s.world,
-      valid = ['playing', 'copying'].includes(s.phase)
+      valid = ['playing', 'copying'].includes(s.phase);
     if (panel === 'machine') {
-      $('here').textContent = w?.machine || '–'
+      $('here').textContent = w?.machine || '–';
       write(
         'family',
         !w || !c
@@ -212,7 +208,7 @@ export function mountSheets(sendAction) {
         ${m.closing ? '<b>Closing</b>' : m.id === w.machine ? '<b>You’re here</b>' : ''}</div>`,
               )
               .join(''),
-      )
+      );
       write(
         'roster',
         !w || !c
@@ -223,16 +219,13 @@ export function mountSheets(sendAction) {
                   `<div>${icon(p.bot ? 'bot' : 'person')}<span>${escapeText(p.name)}${p.bot ? ' · program' : ''}</span><strong>${p.eaten}</strong>${icon('star')}</div>`,
               )
               .join(''),
-      )
+      );
     }
-    if (panel !== 'proof') return
-    const latest = c?.latest.at(-1)
-    $('hold').hidden = !latest
+    if (panel !== 'proof') return;
+    const latest = c?.latest.at(-1);
+    $('hold').hidden = !latest;
     if (!frozen)
-      write(
-        'messages',
-        latest ? c.latest.slice(-4).map(frameMessage).join('') : 'Waiting for the first message.',
-      )
+      write('messages', latest ? c.latest.slice(-4).map(frameMessage).join('') : 'Waiting for the first message.');
     write(
       'readings',
       latest
@@ -242,7 +235,7 @@ export function mountSheets(sendAction) {
       <div>Since last <b>${span(s.now - latest.at)}</b></div>
       <div>Typical gap <b>${span(c.usualMs)}</b></div><div>Last split <b>${span(c.lastGap?.pauseMs)}</b></div>`
         : '',
-    )
+    );
     write(
       'latest',
       s.cut
@@ -250,13 +243,13 @@ export function mountSheets(sendAction) {
         : s.history.length
           ? '<h3>Last split attempt</h3>' + record(s.history[0])
           : '<p>The last number before a split and the first one after it will appear here.</p>',
-    )
-    $('burst').disabled = !valid || !!(c?.burst && !c.burst.took)
+    );
+    $('burst').disabled = !valid || !!(c?.burst && !c.burst.took);
     $('reconnect').disabled = !(
       ['playing', 'network', 'broke', 'idle'].includes(s.phase) ||
       (s.phase === 'silence' && !s.cut)
-    )
-    const delivered = c?.burst
+    );
+    const delivered = c?.burst;
     write(
       'testResult',
       delivered
@@ -272,7 +265,7 @@ export function mountSheets(sendAction) {
         : c && c.openedAt !== lastOpened
           ? 'New connection opened at ' + stamp(c.openedAt) + '.'
           : '',
-    )
+    );
     write(
       'history',
       '<p>All machines since ' +
@@ -287,31 +280,30 @@ export function mountSheets(sendAction) {
         s.stats.lost +
         ' lost</p>' +
         s.history.map(record).join(''),
-    )
+    );
     write(
       'wakeLog',
       s.startup.length
         ? `<details><summary>Startup timings</summary>${s.startup.map((item, i) => `<p>${escapeText(item.label)} · ${item.took == null ? time(item.at) : span(item.took)}</p>`).join('')}</details>`
         : '',
-    )
+    );
   }
-  for (const key in views) $(key).onclick = () => open(key)
-  $('close').onclick = () => modal.close()
+  for (const key in views) $(key).onclick = () => open(key);
+  $('close').onclick = () => modal.close();
   modal.addEventListener('close', () => {
-    if (modal.open) return
-    panel = ''
-    if (document.activeElement !== document.body) return
-    if (opener?.isConnected && opener.offsetWidth) opener.focus({ preventScroll: true })
-    else if ($('arena').offsetWidth) $('arena').focus({ preventScroll: true })
-  })
+    if (modal.open) return;
+    panel = '';
+    if (document.activeElement !== document.body) return;
+    if (opener?.isConnected && opener.offsetWidth) opener.focus({ preventScroll: true });
+    else if ($('arena').offsetWidth) $('arena').focus({ preventScroll: true });
+  });
   modal.addEventListener('click', (e) => {
     if (e.target === modal) {
-      const r = modal.getBoundingClientRect()
-      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
-        modal.close()
+      const r = modal.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) modal.close();
     }
-    const action = e.target.closest('button')?.dataset
-    if (action?.open) open(action.open)
-  })
-  return { open, update }
+    const action = e.target.closest('button')?.dataset;
+    if (action?.open) open(action.open);
+  });
+  return { open, update };
 }

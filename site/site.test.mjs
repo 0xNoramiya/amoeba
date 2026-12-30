@@ -15,14 +15,23 @@ import { moves, whoLeaves, World, RADIUS } from './world.mjs';
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 test('whoever cuts is among those who move, whatever port they call from', () => {
-  for (let programs = 1; programs < 9; programs++) for (let people = 1; people < 9; people++) {
-    const ours = Array.from({ length: programs }, (_, at) => `10.9.9.9:${60000 - 777 * at}`), theirs = Array.from({ length: people }, (_, at) => `10.33.0.2:${900 + 9101 * at}`);
-    for (const who of theirs) {
-      const all = [...theirs, ...ours].sort(), goes = whoLeaves(all, ours, who);
-      assert.ok(moves(all.filter((it) => it !== goes), who), `${programs} programs, ${people} people`);
-      assert.ok(!theirs.includes(goes));
+  for (let programs = 1; programs < 9; programs++)
+    for (let people = 1; people < 9; people++) {
+      const ours = Array.from({ length: programs }, (_, at) => `10.9.9.9:${60000 - 777 * at}`),
+        theirs = Array.from({ length: people }, (_, at) => `10.33.0.2:${900 + 9101 * at}`);
+      for (const who of theirs) {
+        const all = [...theirs, ...ours].sort(),
+          goes = whoLeaves(all, ours, who);
+        assert.ok(
+          moves(
+            all.filter((it) => it !== goes),
+            who,
+          ),
+          `${programs} programs, ${people} people`,
+        );
+        assert.ok(!theirs.includes(goes));
+      }
     }
-  }
 });
 
 test('the order is by number, not by letter', () => {
@@ -30,7 +39,7 @@ test('the order is by number, not by letter', () => {
   assert.equal(moves(['10.9.9.9:1', '10.33.0.2:1'], '10.33.0.2:1'), true);
 });
 
-test('nobody is cut off for another\'s wish', () => {
+test("nobody is cut off for another's wish", () => {
   const full = Array.from({ length: 8 }, (_, letter) => ({ letter, people: [letter], programs: [] }));
   assert.equal(rules.makesRoom(full), null);
   full[0].people = [];
@@ -57,12 +66,39 @@ test('one visitor with many connections cannot keep the others from cutting', ()
 });
 
 test('who hung up is not counted as cut off, and who broke off is', () => {
-  assert.deepEqual(rules.cutOff([1, 2, 3, 4], [[1], [2]], [{ id: 3, how: 'bye' }, { id: 4, how: 'broke' }]), [4]);
+  assert.deepEqual(
+    rules.cutOff(
+      [1, 2, 3, 4],
+      [[1], [2]],
+      [
+        { id: 3, how: 'bye' },
+        { id: 4, how: 'broke' },
+      ],
+    ),
+    [4],
+  );
 });
 
 test('nothing a machine says is more than numbers', () => {
-  const said = rules.report({ settled: '1; rm -rf /', wish: { a: 1 }, full: 'yes', people: [1, '2', -3, 4.5, null, 6], programs: 'x', left: [{ id: 7, how: '$(id)' }], many: { '0123456789ab': 3, '../../etc': 9, 'abcdefabcdef': 'x' } });
-  assert.deepEqual(said, { settled: 0, wish: null, full: false, people: [1, 6], programs: [], left: [{ id: 7, how: 'broke' }], many: { '0123456789ab': 3 }, waits: null });
+  const said = rules.report({
+    settled: '1; rm -rf /',
+    wish: { a: 1 },
+    full: 'yes',
+    people: [1, '2', -3, 4.5, null, 6],
+    programs: 'x',
+    left: [{ id: 7, how: '$(id)' }],
+    many: { '0123456789ab': 3, '../../etc': 9, abcdefabcdef: 'x' },
+  });
+  assert.deepEqual(said, {
+    settled: 0,
+    wish: null,
+    full: false,
+    people: [1, 6],
+    programs: [],
+    left: [{ id: 7, how: 'broke' }],
+    many: { '0123456789ab': 3 },
+    waits: null,
+  });
   assert.deepEqual(rules.report(null).people, []);
 });
 
@@ -88,8 +124,14 @@ test('hours are counted by the day, and sleep is not', () => {
 });
 
 test('nobody leaves the dish, wherever they say they want to go', () => {
-  const world = new World(), it = world.enter(true);
-  for (const [x, y] of [[32767, -32768], [NaN, 0], [0, 0], [-32768, 0]]) {
+  const world = new World(),
+    it = world.enter(true);
+  for (const [x, y] of [
+    [32767, -32768],
+    [NaN, 0],
+    [0, 0],
+    [-32768, 0],
+  ]) {
     if (!Number.isNaN(x)) world.aim(it, x, y);
     for (let i = 0; i < 300; i++) world.step();
     assert.ok(Math.hypot(it.x, it.y) <= RADIUS);
@@ -97,49 +139,88 @@ test('nobody leaves the dish, wherever they say they want to go', () => {
 });
 
 test('the page may do nothing but what is in it, and names nothing it should not', () => {
-  const whole = page(), policy = headers(whole)['Content-Security-Policy'];
+  const whole = page(),
+    policy = headers(whole)['Content-Security-Policy'];
   assert.match(policy, /default-src 'none'/);
   assert.equal(policy.match(/'sha256-/g).length, 2);
   assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(whole), 'an address in the page');
   const words = whole.replace(/base64,[^)"]*/g, '');
   assert.ok(!/\u2014/.test(words));
   // Nothing of the made-up data that the page was drawn with.
-  assert.ok(!/simulat|scenario|demo|preview|mock|fake/i.test(words), words.match(/.{40}(simulat|scenario|demo|preview|mock|fake).{40}/i)?.[0]);
+  assert.ok(
+    !/simulat|scenario|demo|preview|mock|fake/i.test(words),
+    words.match(/.{40}(simulat|scenario|demo|preview|mock|fake).{40}/i)?.[0],
+  );
 });
 
 /** The program of a machine, and a browser's side of its WebSocket. */
 async function cell(t, port) {
   const dir = mkdtempSync(join(tmpdir(), 'cell-'));
-  for (const name of ['cell.mjs', 'world.mjs', 'socket.mjs', 'web.mjs']) writeFileSync(join(dir, name), readFileSync(new URL(name, import.meta.url)));
+  for (const name of ['cell.mjs', 'world.mjs', 'socket.mjs', 'web.mjs'])
+    writeFileSync(join(dir, name), readFileSync(new URL(name, import.meta.url)));
   writeFileSync(join(dir, 'index.html'), '<script>1</script><style>a{}</style>');
-  const child = spawn(process.execPath, [join(dir, 'cell.mjs'), String(port), String(port + 1)], { env: { ...process.env, AMOEBA_BORN: join(dir, 'born'), AMOEBA_MOVED: join(dir, 'moved') } });
+  const child = spawn(process.execPath, [join(dir, 'cell.mjs'), String(port), String(port + 1)], {
+    env: { ...process.env, AMOEBA_BORN: join(dir, 'born'), AMOEBA_MOVED: join(dir, 'moved') },
+  });
   t.after(() => child.kill('SIGKILL'));
   await new Promise((done) => child.stdout.once('data', done));
   let known = { machines: [], busy: null, cuts: [], salt: 's', many: [], letter: 0, forget: null };
-  const keeper = async (more = {}) => (await fetch(`http://127.0.0.1:${port + 1}/`, { method: 'POST', body: JSON.stringify(known = { ...known, ...more }) })).json();
+  const keeper = async (more = {}) =>
+    (
+      await fetch(`http://127.0.0.1:${port + 1}/`, {
+        method: 'POST',
+        body: JSON.stringify((known = { ...known, ...more })),
+      })
+    ).json();
   await keeper();
   return { dir, keeper, port };
 }
 async function caller({ port }, more = '', path = '/play') {
-  const socket = connect(port, '127.0.0.1'), it = { socket, texts: [], numbers: [], letters: [], status: null, code: null, ended: false };
-  let unread = Buffer.alloc(0), number = 0;
+  const socket = connect(port, '127.0.0.1'),
+    it = { socket, texts: [], numbers: [], letters: [], status: null, code: null, ended: false };
+  let unread = Buffer.alloc(0),
+    number = 0;
   socket.on('error', () => {});
-  socket.on('close', () => { it.ended = true; });
-  socket.write(`GET ${path} HTTP/1.1\r\nHost: here\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${'A'.repeat(24)}\r\n${more}\r\n`);
+  socket.on('close', () => {
+    it.ended = true;
+  });
+  socket.write(
+    `GET ${path} HTTP/1.1\r\nHost: here\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${'A'.repeat(24)}\r\n${more}\r\n`,
+  );
   socket.on('data', (bytes) => {
     unread = Buffer.concat([unread, bytes]);
-    if (it.status === null) { const end = unread.indexOf('\r\n\r\n'); if (end < 0) return; it.status = Number(unread.toString('latin1', 9, 12)); unread = unread.subarray(end + 4); }
+    if (it.status === null) {
+      const end = unread.indexOf('\r\n\r\n');
+      if (end < 0) return;
+      it.status = Number(unread.toString('latin1', 9, 12));
+      unread = unread.subarray(end + 4);
+    }
     while (unread.length >= 2) {
-      const [length, head] = unread[1] < 126 ? [unread[1], 2] : [unread.length > 3 ? unread.readUInt16BE(2) : Infinity, 4];
+      const [length, head] =
+        unread[1] < 126 ? [unread[1], 2] : [unread.length > 3 ? unread.readUInt16BE(2) : Infinity, 4];
       if (unread.length < head + length) return;
-      const payload = unread.subarray(head, head + length), opcode = unread[0] & 15;
+      const payload = unread.subarray(head, head + length),
+        opcode = unread[0] & 15;
       unread = unread.subarray(head + length);
-      if (opcode === 1) { const said = JSON.parse(payload); it.texts.push(said); it.numbers.push(said.n); it.letters.push(said.m); }
-      if (opcode === 2) { it.numbers.push(payload.readUInt32LE(4)); it.letters.push(payload[1]); it.last = Buffer.from(payload); }
+      if (opcode === 1) {
+        const said = JSON.parse(payload);
+        it.texts.push(said);
+        it.numbers.push(said.n);
+        it.letters.push(said.m);
+      }
+      if (opcode === 2) {
+        it.numbers.push(payload.readUInt32LE(4));
+        it.letters.push(payload[1]);
+        it.last = Buffer.from(payload);
+      }
       if (opcode === 8) it.code = payload.readUInt16BE(0);
     }
   });
-  it.say = (type, ...rest) => { const body = Buffer.from([type, 0, 0, 0, 0, ...rest]); body.writeUInt32LE(++number, 1); socket.write(Buffer.concat([Buffer.from([0x82, 0x80 | body.length, 0, 0, 0, 0]), body])); };
+  it.say = (type, ...rest) => {
+    const body = Buffer.from([type, 0, 0, 0, 0, ...rest]);
+    body.writeUInt32LE(++number, 1);
+    socket.write(Buffer.concat([Buffer.from([0x82, 0x80 | body.length, 0, 0, 0, 0]), body]));
+  };
   // Until it is inside, turned away or hung up on, and what was said at once has been read.
   for (let i = 0; i < 200 && !it.ended && !it.numbers.length && it.code === null; i++) await sleep(20);
   await sleep(100);
@@ -147,7 +228,9 @@ async function caller({ port }, more = '', path = '/play') {
 }
 
 test('a machine goes on as another one, and no message is missing', async (t) => {
-  const it = await cell(t, 17310), one = await caller(it), other = await caller(it, '', '/play?as=program');
+  const it = await cell(t, 17310),
+    one = await caller(it),
+    other = await caller(it, '', '/play?as=program');
   assert.equal(one.status, 101);
   await it.keeper({ busy: { from: 0, next: 3, by: one.texts[0].you, ready: true } });
   writeFileSync(join(it.dir, 'born'), '{"generation":1}');
@@ -155,13 +238,18 @@ test('a machine goes on as another one, and no message is missing', async (t) =>
   await sleep(300);
   const said = await it.keeper({ busy: null, letter: 3 });
   assert.deepEqual([said.settled, said.people, said.programs], [1, [one.texts[0].you], []]);
-  assert.deepEqual(one.numbers, one.numbers.map((_, at) => at + 1));
+  assert.deepEqual(
+    one.numbers,
+    one.numbers.map((_, at) => at + 1),
+  );
   assert.deepEqual([...new Set(one.letters)], [0, 3]);
   assert.deepEqual(one.texts.find((text) => text.parted).parted, [other.texts[0].you]);
 });
 
 test('a machine is born once, even when Amoeba writes it down twice', async (t) => {
-  const it = await cell(t, 17340), one = await caller(it), born = (word) => writeFileSync(join(it.dir, 'born'), JSON.stringify(word));
+  const it = await cell(t, 17340),
+    one = await caller(it),
+    born = (word) => writeFileSync(join(it.dir, 'born'), JSON.stringify(word));
   await it.keeper({ busy: { from: 0, next: 2, by: one.texts[0].you, ready: true } });
   born({ family: 'f', generation: 1 });
   await sleep(200);
@@ -179,7 +267,9 @@ test('a machine is born once, even when Amoeba writes it down twice', async (t) 
 });
 
 test('somebody who sends far too much waits, and takes nothing from the others', async (t) => {
-  const it = await cell(t, 17320), calm = await caller(it), loud = await caller(it);
+  const it = await cell(t, 17320),
+    calm = await caller(it),
+    loud = await caller(it);
   const before = calm.numbers.length;
   for (let i = 0; i < 20_000; i++) loud.say(3);
   await sleep(2000);
@@ -189,7 +279,11 @@ test('somebody who sends far too much waits, and takes nothing from the others',
 });
 
 test('whoever does not keep to the rules is hung up on, and the others stay', async (t) => {
-  const it = await cell(t, 17330), calm = await caller(it), long = await caller(it), bare = await caller(it), odd = await caller(it);
+  const it = await cell(t, 17330),
+    calm = await caller(it),
+    long = await caller(it),
+    bare = await caller(it),
+    odd = await caller(it);
   long.socket.write(Buffer.concat([Buffer.from([0x82, 0xfe, 4, 0]), Buffer.alloc(1028)]));
   bare.socket.write(Buffer.from([0x82, 2, 1, 1]));
   odd.socket.write(Buffer.concat([Buffer.from([0x82, 0x83, 0, 0, 0, 0]), Buffer.from('abc')]));
@@ -199,7 +293,11 @@ test('whoever does not keep to the rules is hung up on, and the others stay', as
   assert.deepEqual([long.code, bare.code, odd.code, calm.code], [1009, 1009, null, null]);
   assert.equal((await it.keeper()).people.length, 2);
   const crowd = await Promise.all(Array.from({ length: 30 }, () => caller(it)));
-  assert.equal(crowd.filter((one) => one.code === 4006).length, 8, 'no more than 24 from one address, however fast they come');
+  assert.equal(
+    crowd.filter((one) => one.code === 4006).length,
+    8,
+    'no more than 24 from one address, however fast they come',
+  );
   await it.keeper({ full: true });
   assert.equal((await caller(it)).code, 4005);
 });

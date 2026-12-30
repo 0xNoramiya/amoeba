@@ -4,13 +4,21 @@
 # disk. The kernels of boxd's machines have no NVMe target, so it is SPDK's, which is a program like any other. It keeps
 # one processor busy all the time. One server and one disk hold it: it is for trying things out, not for keeping them.
 #   pool-target.sh ADDRESS [GIB]     prints what cluster.toml needs
-# SPDK v25.09 is expected built in ~/spdk: sudo scripts/pkgdep.sh; sudo apt-get install meson ninja-build python3-pyelftools;
-#   ./configure --disable-tests --disable-unit-tests --without-vhost --without-crypto --without-vfio-user; make -j$(nproc)
+# SPDK v25.09 is expected built in ~/spdk: sudo scripts/pkgdep.sh; sudo apt-get install meson ninja-build
+# python3-pyelftools;
+#   ./configure --disable-tests --disable-unit-tests --without-vhost --without-crypto --without-vfio-user; make
+# -j$(nproc)
 set -euo pipefail
-address=$1 size=${2:-70} core=$(($(nproc) - 1)); spdk=$HOME/spdk; nqn=nqn.2026-12.example:amoeba-pool nguid=a0eba000000040008000000000000001
-[ -x "$spdk/build/bin/nvmf_tgt" ] || { echo "no SPDK in $spdk" >&2; exit 1; }
-sudo mkdir -p /srv/amoeba-pool; [ -e /srv/amoeba-pool/pool.img ] || sudo truncate -s "${size}G" /srv/amoeba-pool/pool.img
-sudo tee /srv/amoeba-pool/target.json > /dev/null <<J
+address=$1 size=${2:-70} core=$(($(nproc) - 1))
+spdk=$HOME/spdk
+nqn=nqn.2026-12.example:amoeba-pool nguid=a0eba000000040008000000000000001
+[ -x "$spdk/build/bin/nvmf_tgt" ] || {
+	echo "no SPDK in $spdk" >&2
+	exit 1
+}
+sudo mkdir -p /srv/amoeba-pool
+[ -e /srv/amoeba-pool/pool.img ] || sudo truncate -s "${size}G" /srv/amoeba-pool/pool.img
+sudo tee /srv/amoeba-pool/target.json >/dev/null <<J
 {"subsystems": [
  {"subsystem": "bdev", "config": [
   {"method": "bdev_aio_create", "params": {"name": "pool", "filename": "/srv/amoeba-pool/pool.img", "block_size": 4096}}]},
@@ -20,7 +28,7 @@ sudo tee /srv/amoeba-pool/target.json > /dev/null <<J
   {"method": "nvmf_subsystem_add_ns", "params": {"nqn": "$nqn", "namespace": {"bdev_name": "pool", "nsid": 1, "nguid": "${nguid^^}"}}},
   {"method": "nvmf_subsystem_add_listener", "params": {"nqn": "$nqn", "listen_address": {"trtype": "TCP", "adrfam": "IPv4", "traddr": "$address", "trsvcid": "4420"}}}]}]}
 J
-sudo tee /etc/systemd/system/amoeba-pool.service > /dev/null <<U
+sudo tee /etc/systemd/system/amoeba-pool.service >/dev/null <<U
 [Unit]
 Description=A pool for virtax over the network, to try things out
 Before=virtax-storage.service
@@ -32,9 +40,17 @@ LimitMEMLOCK=infinity
 [Install]
 WantedBy=multi-user.target
 U
-sudo systemctl daemon-reload; sudo systemctl enable -q amoeba-pool; sudo systemctl restart amoeba-pool
-for _ in $(seq 100); do ss -tln | grep -q "$address:4420 " && break; sleep 0.1; done
-ss -tln | grep -q "$address:4420 " || { sudo journalctl -u amoeba-pool -n 20 --no-pager >&2; exit 1; }
+sudo systemctl daemon-reload
+sudo systemctl enable -q amoeba-pool
+sudo systemctl restart amoeba-pool
+for _ in $(seq 100); do
+	ss -tln | grep -q "$address:4420 " && break
+	sleep 0.1
+done
+ss -tln | grep -q "$address:4420 " || {
+	sudo journalctl -u amoeba-pool -n 20 --no-pager >&2
+	exit 1
+}
 cat <<T
 [worker.storage.target]
 paths = ["$address:4420"]
