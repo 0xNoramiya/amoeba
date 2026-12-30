@@ -1,0 +1,102 @@
+# What a real browser does with its connections when it opens two pads of an unmodified Etherpad 3.5.0 one after the other.
+# 30 December 2026, on a laptop, without Amoeba and without virtax: Chromium, driven by Playwright, through a relay
+# that passes everything on and prints each request (wire.mjs, beside this file). "id" is the connection, "k" the
+# number of the request on it, "ref" the Referer, "up" whether it asks for a WebSocket.
+
+## The browser talks to Etherpad: 7 connections. The first request of four of them names no pad, and
+## "GET /p/beta" is the tenth request of a connection that began with "GET /p/alpha"
+{"id":1,"k":1,"len":649,"what":"GET /p/alpha","ref":"-","up":false}
+{"id":1,"k":2,"len":535,"what":"GET /static/css/pad.css?v=37e11e7b","ref":"-","up":false}
+{"id":2,"k":1,"len":546,"what":"GET /static/skins/colibris/pad.css?v=37e11e7b","ref":"-","up":false}
+{"id":3,"k":1,"len":582,"what":"GET /static/img/brand.svg","ref":"-","up":false}
+{"id":4,"k":1,"len":523,"what":"GET /padbootstrap-4wTpgstfWN8.min.js","ref":"-","up":false}
+{"id":5,"k":1,"len":531,"what":"GET /static/skins/colibris/pad.js?v=37e11e7b","ref":"-","up":false}
+{"id":1,"k":3,"len":608,"what":"GET /pluginfw/plugin-definitions.json?v=37e11e7b","ref":"-","up":false}
+{"id":1,"k":4,"len":612,"what":"GET /static/font/Quicksand-Bold.ttf","ref":"/static/css/pad.css?v=37e11e7b","up":false}
+{"id":2,"k":2,"len":614,"what":"GET /static/font/Quicksand-Medium.ttf","ref":"/static/css/pad.css?v=37e11e7b","up":false}
+{"id":4,"k":2,"len":621,"what":"GET /static/font/fontawesome-etherpad.woff?2","ref":"/static/css/pad.css?v=37e11e7b","up":false}
+{"id":5,"k":2,"len":500,"what":"GET /locales.json","ref":"-","up":false}
+{"id":5,"k":3,"len":559,"what":"GET /socket.io/?padId=alpha&EIO=4&transport=polling&t=6xyhehop","ref":"-","up":false}
+{"id":5,"k":4,"len":561,"what":"GET /pad-socket-token","ref":"-","up":false}
+{"id":1,"k":5,"len":584,"what":"GET /socket.io/?padId=alpha&EIO=4&transport=polling&t=6xykfokp&sid=p-GyZugu-yL1n0lOAAAA","ref":"-","up":false}
+{"id":6,"k":1,"len":592,"what":"GET /socket.io/?padId=alpha&EIO=4&transport=websocket&sid=p-GyZugu-yL1n0lOAAAA","ref":"-","up":true}
+{"id":5,"k":5,"len":743,"what":"POST /socket.io/?padId=alpha&EIO=4&transport=polling&t=6xym4ys1&sid=p-GyZugu-yL1n0lOAAAA","ref":"-","up":false}
+{"id":1,"k":6,"len":716,"what":"GET /static/empty.html","ref":"-","up":false}
+{"id":1,"k":7,"len":610,"what":"GET /static/css/iframe_editor.css?v=37e11e7b","ref":"/static/empty.html","up":false}
+{"id":1,"k":8,"len":630,"what":"GET /static/font/RobotoMono-Regular.ttf","ref":"/static/css/pad.css?v=37e11e7b","up":false}
+{"id":1,"k":9,"len":532,"what":"GET /api/version-status?padId=alpha","ref":"-","up":false}
+{"id":1,"k":10,"len":700,"what":"GET /p/beta","ref":"-","up":false}
+{"id":1,"k":11,"len":591,"what":"GET /padbootstrap-4wTpgstfWN8.min.js","ref":"-","up":false}
+{"id":1,"k":12,"len":558,"what":"GET /socket.io/?padId=beta&EIO=4&transport=polling&t=6y070run","ref":"-","up":false}
+{"id":1,"k":13,"len":561,"what":"GET /pad-socket-token","ref":"-","up":false}
+{"id":5,"k":6,"len":583,"what":"GET /socket.io/?padId=beta&EIO=4&transport=polling&t=6y07uwsb&sid=UjkSZoCoStWZlL1JAAAB","ref":"-","up":false}
+{"id":7,"k":1,"len":591,"what":"GET /socket.io/?padId=beta&EIO=4&transport=websocket&sid=UjkSZoCoStWZlL1JAAAB","ref":"-","up":true}
+{"id":1,"k":14,"len":742,"what":"POST /socket.io/?padId=beta&EIO=4&transport=polling&t=6y080wuq&sid=UjkSZoCoStWZlL1JAAAB","ref":"-","up":false}
+{"id":5,"k":7,"len":583,"what":"GET /socket.io/?padId=beta&EIO=4&transport=polling&t=6y087el9&sid=UjkSZoCoStWZlL1JAAAB","ref":"-","up":false}
+{"id":1,"k":15,"len":787,"what":"POST /socket.io/?padId=beta&EIO=4&transport=polling&t=6y08a5b5&sid=UjkSZoCoStWZlL1JAAAB","ref":"-","up":false}
+{"id":5,"k":8,"len":531,"what":"GET /api/version-status?padId=beta","ref":"-","up":false}
+{"id":3,"closed":true}
+{"id":4,"closed":true}
+{"id":2,"closed":true}
+{"id":7,"closed":true}
+{"id":6,"closed":true}
+{"id":5,"closed":true}
+{"id":1,"closed":true}
+
+## The same with Caddy in front, which ends each connection after one answer (ONCE in e2e/pads.py)
+{"id":1,"k":1,"len":649,"what":"GET /p/alpha","ref":"-","up":false}
+{"id":1,"closed":true}
+{"id":2,"k":1,"len":535,"what":"GET /static/css/pad.css?v=37e11e7b","ref":"-","up":false}
+{"id":3,"k":1,"len":546,"what":"GET /static/skins/colibris/pad.css?v=37e11e7b","ref":"-","up":false}
+{"id":4,"k":1,"len":582,"what":"GET /static/img/brand.svg","ref":"-","up":false}
+{"id":5,"k":1,"len":523,"what":"GET /padbootstrap-4wTpgstfWN8.min.js","ref":"-","up":false}
+{"id":6,"k":1,"len":531,"what":"GET /static/skins/colibris/pad.js?v=37e11e7b","ref":"-","up":false}
+{"id":2,"closed":true}
+{"id":3,"closed":true}
+{"id":4,"closed":true}
+{"id":5,"closed":true}
+{"id":6,"closed":true}
+{"id":7,"k":1,"len":612,"what":"GET /static/font/Quicksand-Bold.ttf","ref":"/static/css/pad.css?v=37e11e7b","up":false}
+{"id":8,"k":1,"len":614,"what":"GET /static/font/Quicksand-Medium.ttf","ref":"/static/css/pad.css?v=37e11e7b","up":false}
+{"id":9,"k":1,"len":621,"what":"GET /static/font/fontawesome-etherpad.woff?2","ref":"/static/css/pad.css?v=37e11e7b","up":false}
+{"id":7,"closed":true}
+{"id":9,"closed":true}
+{"id":8,"closed":true}
+{"id":10,"k":1,"len":608,"what":"GET /pluginfw/plugin-definitions.json?v=37e11e7b","ref":"-","up":false}
+{"id":10,"closed":true}
+{"id":11,"k":1,"len":500,"what":"GET /locales.json","ref":"-","up":false}
+{"id":11,"closed":true}
+{"id":12,"k":1,"len":559,"what":"GET /socket.io/?padId=alpha&EIO=4&transport=polling&t=7239wwyg","ref":"-","up":false}
+{"id":12,"closed":true}
+{"id":13,"k":1,"len":561,"what":"GET /pad-socket-token","ref":"-","up":false}
+{"id":14,"k":1,"len":592,"what":"GET /socket.io/?padId=alpha&EIO=4&transport=websocket&sid=_Z6P-rU3oXL34yTXAAAy","ref":"-","up":true}
+{"id":15,"k":1,"len":584,"what":"GET /socket.io/?padId=alpha&EIO=4&transport=polling&t=723bsjxk&sid=_Z6P-rU3oXL34yTXAAAy","ref":"-","up":false}
+{"id":13,"closed":true}
+{"id":16,"k":1,"len":743,"what":"POST /socket.io/?padId=alpha&EIO=4&transport=polling&t=723c25nd&sid=_Z6P-rU3oXL34yTXAAAy","ref":"-","up":false}
+{"id":16,"closed":true}
+{"id":15,"closed":true}
+{"id":17,"k":1,"len":716,"what":"GET /static/empty.html","ref":"-","up":false}
+{"id":17,"closed":true}
+{"id":18,"k":1,"len":610,"what":"GET /static/css/iframe_editor.css?v=37e11e7b","ref":"/static/empty.html","up":false}
+{"id":18,"closed":true}
+{"id":19,"k":1,"len":630,"what":"GET /static/font/RobotoMono-Regular.ttf","ref":"/static/css/pad.css?v=37e11e7b","up":false}
+{"id":19,"closed":true}
+{"id":20,"k":1,"len":532,"what":"GET /api/version-status?padId=alpha","ref":"-","up":false}
+{"id":20,"closed":true}
+{"id":21,"k":1,"len":700,"what":"GET /p/beta","ref":"-","up":false}
+{"id":21,"closed":true}
+{"id":22,"k":1,"len":591,"what":"GET /padbootstrap-4wTpgstfWN8.min.js","ref":"-","up":false}
+{"id":22,"closed":true}
+{"id":23,"k":1,"len":558,"what":"GET /socket.io/?padId=beta&EIO=4&transport=polling&t=724yl104","ref":"-","up":false}
+{"id":23,"closed":true}
+{"id":24,"k":1,"len":561,"what":"GET /pad-socket-token","ref":"-","up":false}
+{"id":25,"k":1,"len":591,"what":"GET /socket.io/?padId=beta&EIO=4&transport=websocket&sid=4ifz7H-vcQVzJ2I5AAAz","ref":"-","up":true}
+{"id":26,"k":1,"len":583,"what":"GET /socket.io/?padId=beta&EIO=4&transport=polling&t=724zqh3s&sid=4ifz7H-vcQVzJ2I5AAAz","ref":"-","up":false}
+{"id":24,"closed":true}
+{"id":27,"k":1,"len":742,"what":"POST /socket.io/?padId=beta&EIO=4&transport=polling&t=724zz4vv&sid=4ifz7H-vcQVzJ2I5AAAz","ref":"-","up":false}
+{"id":27,"closed":true}
+{"id":26,"closed":true}
+{"id":28,"k":1,"len":531,"what":"GET /api/version-status?padId=beta","ref":"-","up":false}
+{"id":28,"closed":true}
+{"id":14,"closed":true}
+{"id":25,"closed":true}

@@ -1,0 +1,34 @@
+# python3 e2e/pads.py torn, on amoeba, 8 processors, virtax 0.1.26, 30 December 2026. Every run, the failed ones too, in order of time.
+# The last line of each names the commit of the test, when it ended, and how it ended.
+
+===== begun at 14:30 UTC
+vx machine fs write mch_43f74e05ee12772703b1 /pads.mjs --input e2e/pads.mjs --mode 755: error: the machine's user may not do this here
+  path: L3BhZHMubWpz
+
+14:30:44 pads.py torn at f0cbe1c, daemon 2bea3c244b7d, virtax 0.1.26: exit 1, FAIL lines: 0, of 8 processors 0.01 were missing
+
+===== begun at 14:32 UTC
+ 13.471s  docker.io/etherpad/etherpad:3.5.0 in mch_a740a1950176280f5ee4, at 10.64.0.2
+ 13.537s  mch_a740a1950176280f5ee4 is the first of a family at 10.64.0.2. Callers at 9001 belong to no group: whoever comes back there may get to a member who does not know what they did before
+ 22.700s  16 pads, 5 people in each. Longest wait for a confirmation: 10 ms
+ 23.482s  one machine: 341 words should be there, and 80 not: {'differ': ['the export of pad10', 'the export of pad11', 'the export of pad12', 'the export of pad13', 'the export of pad14']}
+ 23.482s  FAIL: one machine: every word is there exactly once
+ 26.605s  pass: it has divided, and no stray is left: {'moved': 40, 'stayed': 40, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 26.605s  ms: estimated 101, searched 524, forgotten 0, written ahead 1110, listed 63, gate 0, capture 5, point ready 79, disks 4, placed 2, running 438, born 8, admit 0, open 1, told 95, reap 632, release 39 | gate shut 536
+ 30.613s  the longest wait until a change was confirmed: 2402 ms
+/check: pad01:reader: xhr poll error
+14:32:50 pads.py torn at d6d9304, daemon 2bea3c244b7d, virtax 0.1.26: exit 1, FAIL lines: 1, of 8 processors 0.01 were missing
+
+===== begun at 14:39 UTC
+ 55.360s  docker.io/etherpad/etherpad:3.5.0 in mch_8a584495510b26645d5e, at 10.64.0.2
+ 55.444s  mch_8a584495510b26645d5e is the first of a family at 10.64.0.2. Callers at 9001 belong to no group: whoever comes back there may get to a member who does not know what they did before
+ 64.599s  16 pads, 5 people in each. Longest wait for a confirmation: 6 ms
+ 65.343s  one machine: 365 words should be there, and 81 not: all right
+ 65.343s  pass: one machine: every word is there exactly once
+ 68.009s  pass: it has divided, and no stray is left: {'moved': 40, 'stayed': 40, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 68.009s  ms: estimated 74, searched 523, forgotten 0, written ahead 753, listed 76, gate 0, capture 2, point ready 58, disks 2, placed 2, running 317, born 15, admit 0, open 2, told 125, reap 661, release 34 | gate shut 396
+ 72.017s  the longest wait until a change was confirmed: 2071 ms
+ 72.759s  two machines: 735 words should be there, and 176 not: {'missing': ['pad01:2:11', 'pad01:2:12', 'pad01:2:13', 'pad01:2:14', 'pad01:4:11'], 'back': ['pad01:2:1', 'pad01:4:6', 'pad02:2:3', 'pad03:1:7', 'pad03:2:6'], 'differ': ['pad01:2 at revision 50, the reader at 58', 'pad01:4 at revision 50, the reader at 58', 'pad02:2 at revision 51, the reader at 54', 'pad02:4 at revision 51, the reader at 54', 'pad03:1 at revision 57, the reader at 53'], 'unread': ['pad03:reader: transport close', 'pad06:reader: xhr poll error', 'pad05:reader: transport close', 'pad07:reader: xhr poll error', 'pad02:reader: transport close']}
+ 72.759s  pass: the check notices that people who share a pad were separated
+pass
+14:41:08 pads.py torn at a901d5d, daemon 2bea3c244b7d, virtax 0.1.26: exit 0, FAIL lines: 0, of 8 processors 0.03 were missing

@@ -60,6 +60,8 @@ With virtax 0.1.26, `VIRTAX_API` and `VIRTAX_API_KEY` set, the package `strace`,
 | `make soak` | 1,000 divisions |
 | `make demo` | A game with 2,000 players that divides from one machine to eight, and a page that shows it. [How to see the page from elsewhere](numbers.md#seeing-the-demo) |
 
+Not among the 61, because they download images and programs of others: the examples with [Minecraft](minecraft.md) and [Etherpad](etherpad.md#run-it).
+
 How to repeat a measurement is [in the evaluation](evaluation.md#how-to-repeat-it).
 
 ## Rules that a change must keep

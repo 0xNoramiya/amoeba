@@ -1,0 +1,106 @@
+# python3 e2e/pads.py people, on amoeba, 8 processors, virtax 0.1.26, 30 December 2026. Every run, the failed ones too, in order of time.
+# The last line of each names the commit of the test, when it ended, and how it ended.
+
+===== begun at 14:29 UTC
+vx machine fs write mch_6e44cfa3bcec6822fdad /pads.mjs --input e2e/pads.mjs --mode 755: error: the machine's user may not do this here
+  path: L3BhZHMubWpz
+
+14:30:39 pads.py people at f0cbe1c, daemon 2bea3c244b7d, virtax 0.1.26: exit 1, FAIL lines: 0, of 8 processors 0.01 were missing
+
+===== begun at 14:30 UTC
+vx machine fs write mch_634ef6a3e3e9d8a25aab /pads.mjs --input e2e/pads.mjs --mode 755: error: the machine's user may not do this here
+  path: L3BhZHMubWpz
+
+14:30:59 pads.py people at f0cbe1c, daemon 2bea3c244b7d, virtax 0.1.26: exit 1, FAIL lines: 0, of 8 processors 0.02 were missing
+
+===== begun at 14:31 UTC
+ 12.773s  docker.io/etherpad/etherpad:3.5.0 in mch_01ed1915b882dd9edbd4, at 10.64.0.2
+ 12.876s  mch_01ed1915b882dd9edbd4 is the first of a family at 10.64.0.2
+ 22.066s  16 pads, 5 people in each. Longest wait for a confirmation: 7 ms
+ 22.945s  one machine: 331 words should be there, and 80 not: {'differ': ['the export of pad10', 'the export of pad11', 'the export of pad12', 'the export of pad13', 'the export of pad14']}
+ 22.945s  FAIL: one machine: every word is there exactly once
+ 26.304s  pass: it has divided, and no stray is left: {'moved': 40, 'stayed': 40, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 26.304s  ms: estimated 141, searched 513, forgotten 4, written ahead 1242, listed 66, gate 0, capture 3, point ready 88, disks 3, placed 4, running 445, born 9, admit 0, open 93, told 55, reap 632, release 33 | gate shut 553
+ 30.313s  the longest wait until a change was confirmed: 2787 ms
+ 30.313s  pass: half of the people went: [40, 40]
+ 30.321s  pass: two machines: nobody was cut off, and nobody was told anything out of order: {'there': 80, 'gone': 0, 'why': [], 'bad': 0, 'what': []}
+ 30.418s  pass: two machines: the people of each pad are at one member: {'mch_01ed1915b882dd9edbd4': 8, 'mch_a07896ec691f37b4df1b': 8}
+ 31.444s  two machines: 743 words should be there, and 181 not: {'differ': ['the export of pad00', 'the export of pad01', 'the export of pad02', 'the export of pad03', 'the export of pad04']}
+ 31.444s  FAIL: two machines: every word is there exactly once
+ 34.948s  pass: one more person in each pad: nobody was cut off, and nobody was told anything out of order: {'there': 96, 'gone': 0, 'why': [], 'bad': 0, 'what': []}
+ 35.034s  pass: one more person in each pad: the people of each pad are at one member: {'mch_01ed1915b882dd9edbd4': 8, 'mch_a07896ec691f37b4df1b': 8}
+ 35.034s  pass: each came to the member that has the pad
+ 35.914s  one more person in each pad: 987 words should be there, and 245 not: {'differ': ['the export of pad00', 'the export of pad01', 'the export of pad02', 'the export of pad03', 'the export of pad04']}
+ 35.914s  FAIL: one more person in each pad: every word is there exactly once
+ 38.793s  pass: it has divided, and no stray is left: {'moved': 24, 'stayed': 24, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 38.793s  ms: estimated 97, searched 408, forgotten 4, written ahead 842, listed 73, gate 0, capture 2, point ready 151, disks 3, placed 2, running 445, born 11, admit 0, open 91, told 58, reap 628, release 33 | gate shut 616
+ 42.801s  the longest wait until a change was confirmed: 1766 ms
+ 42.809s  pass: three machines: nobody was cut off, and nobody was told anything out of order: {'there': 96, 'gone': 0, 'why': [], 'bad': 0, 'what': []}
+ 42.922s  pass: three machines: the people of each pad are at one member: {'mch_01ed1915b882dd9edbd4': 8, 'mch_a07896ec691f37b4df1b': 4, 'mch_b56c25b35a6dfc2e61d0': 4}
+ 43.817s  three machines: 1376 words should be there, and 407 not: {'differ': ['the export of pad00', 'the export of pad01', 'the export of pad02', 'the export of pad03', 'the export of pad04']}
+ 43.817s  FAIL: three machines: every word is there exactly once
+ 43.833s  pass: a daughter that has pads is not retired: amoeba: mch_a07896ec691f37b4df1b has 4 groups that were asked for, and her family keeps something that has to last. What was changed in her since her division is only in her memory and on her disks, and goes with them: save it first. --lose-state retires her all the same
+4 failed
+14:32:18 pads.py people at d6d9304, daemon 2bea3c244b7d, virtax 0.1.26: exit 1, FAIL lines: 4, of 8 processors 0.02 were missing
+
+===== begun at 14:36 UTC
+ 55.921s  docker.io/etherpad/etherpad:3.5.0 in mch_2af34021c268504e9da3, at 10.64.0.2
+ 55.989s  mch_2af34021c268504e9da3 is the first of a family at 10.64.0.2
+ 65.138s  16 pads, 5 people in each. Longest wait for a confirmation: 11 ms
+ 65.919s  one machine: 334 words should be there, and 80 not: all right
+ 65.919s  pass: one machine: every word is there exactly once
+ 68.790s  pass: it has divided, and no stray is left: {'moved': 40, 'stayed': 40, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 68.790s  ms: estimated 71, searched 550, forgotten 4, written ahead 907, listed 65, gate 0, capture 3, point ready 53, disks 6, placed 2, running 375, born 15, admit 0, open 83, told 62, reap 627, release 32 | gate shut 454
+ 72.800s  the longest wait until a change was confirmed: 2291 ms
+ 72.800s  pass: half of the people went: [40, 40]
+ 72.810s  pass: two machines: nobody was cut off, and nobody was told anything out of order: {'there': 80, 'gone': 0, 'why': [], 'bad': 0, 'what': []}
+ 72.890s  pass: two machines: the people of each pad are at one member: {'mch_2af34021c268504e9da3': 8, 'mch_2ce1a51a930cbb05d21f': 8}
+ 74.049s  two machines: 733 words should be there, and 175 not: all right
+ 74.049s  pass: two machines: every word is there exactly once
+ 77.450s  pass: one more person in each pad: nobody was cut off, and nobody was told anything out of order: {'there': 96, 'gone': 0, 'why': [], 'bad': 0, 'what': []}
+ 77.531s  pass: one more person in each pad: the people of each pad are at one member: {'mch_2af34021c268504e9da3': 8, 'mch_2ce1a51a930cbb05d21f': 8}
+ 77.531s  pass: each came to the member that has the pad
+ 78.356s  one more person in each pad: 965 words should be there, and 244 not: all right
+ 78.357s  pass: one more person in each pad: every word is there exactly once
+ 80.849s  pass: it has divided, and no stray is left: {'moved': 24, 'stayed': 24, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 80.849s  ms: estimated 102, searched 426, forgotten 4, written ahead 650, listed 70, gate 0, capture 3, point ready 65, disks 3, placed 2, running 354, born 13, admit 0, open 63, told 41, reap 646, release 26 | gate shut 440
+ 84.861s  the longest wait until a change was confirmed: 1176 ms
+ 84.869s  pass: three machines: nobody was cut off, and nobody was told anything out of order: {'there': 96, 'gone': 0, 'why': [], 'bad': 0, 'what': []}
+ 84.960s  pass: three machines: the people of each pad are at one member: {'mch_2af34021c268504e9da3': 8, 'mch_2ce1a51a930cbb05d21f': 4, 'mch_fc03f23f803784a86c5b': 4}
+ 85.765s  three machines: 1345 words should be there, and 389 not: all right
+ 85.765s  pass: three machines: every word is there exactly once
+ 85.775s  pass: a daughter that has pads is not retired: amoeba: mch_2ce1a51a930cbb05d21f has 4 groups that were asked for, and her family keeps something that has to last. What was changed in her since her division is only in her memory and on her disks, and goes with them: save it first. --lose-state retires her all the same
+pass
+14:38:08 pads.py people at 9a13f3c, daemon 2bea3c244b7d, virtax 0.1.26: exit 0, FAIL lines: 0, of 8 processors 0.03 were missing
+
+===== begun at 14:44 UTC
+ 58.208s  docker.io/etherpad/etherpad:3.5.0 in mch_cfed45cc72916f27c6f9, at 10.64.0.2
+ 58.266s  mch_cfed45cc72916f27c6f9 is the first of a family at 10.64.0.2
+ 67.430s  16 pads, 5 people in each. Longest wait for a confirmation: 8 ms
+ 68.188s  one machine: 329 words should be there, and 80 not: all right
+ 68.188s  pass: one machine: every word is there exactly once
+ 68.911s  virtax alone has taken a point of it
+ 72.921s  the longest wait until a change was confirmed: 1481 ms
+ 75.366s  pass: it has divided, and no stray is left: {'moved': 40, 'stayed': 40, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 75.367s  ms: estimated 67, searched 774, forgotten 3, written ahead 216, listed 88, gate 0, capture 2, point ready 78, disks 3, placed 3, running 424, born 9, admit 0, open 51, told 38, reap 627, release 33 | gate shut 520
+ 79.375s  the longest wait until a change was confirmed: 2027 ms
+ 79.375s  pass: half of the people went: [40, 40]
+ 79.382s  pass: two machines: nobody was cut off, and nobody was told anything out of order: {'there': 80, 'gone': 0, 'why': [], 'bad': 0, 'what': []}
+ 79.460s  pass: two machines: the people of each pad are at one member: {'mch_cfed45cc72916f27c6f9': 8, 'mch_764968e454a7da504149': 8}
+ 80.403s  two machines: 941 words should be there, and 248 not: all right
+ 80.403s  pass: two machines: every word is there exactly once
+ 83.984s  pass: one more person in each pad: nobody was cut off, and nobody was told anything out of order: {'there': 96, 'gone': 0, 'why': [], 'bad': 0, 'what': []}
+ 84.075s  pass: one more person in each pad: the people of each pad are at one member: {'mch_cfed45cc72916f27c6f9': 8, 'mch_764968e454a7da504149': 8}
+ 84.075s  pass: each came to the member that has the pad
+ 85.254s  one more person in each pad: 1177 words should be there, and 321 not: all right
+ 85.254s  pass: one more person in each pad: every word is there exactly once
+ 87.456s  pass: it has divided, and no stray is left: {'moved': 24, 'stayed': 24, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 87.456s  ms: estimated 147, searched 420, forgotten 4, written ahead 306, listed 64, gate 0, capture 2, point ready 69, disks 4, placed 2, running 395, born 14, admit 0, open 59, told 41, reap 623, release 29 | gate shut 487
+ 91.466s  the longest wait until a change was confirmed: 996 ms
+ 91.475s  pass: three machines: nobody was cut off, and nobody was told anything out of order: {'there': 96, 'gone': 0, 'why': [], 'bad': 0, 'what': []}
+ 91.581s  pass: three machines: the people of each pad are at one member: {'mch_cfed45cc72916f27c6f9': 8, 'mch_764968e454a7da504149': 4, 'mch_40befb1f7db9e47958df': 4}
+ 92.396s  three machines: 1564 words should be there, and 453 not: all right
+ 92.396s  pass: three machines: every word is there exactly once
+ 92.413s  pass: a daughter that has pads is not retired: amoeba: mch_764968e454a7da504149 has 4 groups that were asked for, and her family keeps something that has to last. What was changed in her since her division is only in her memory and on her disks, and goes with them: save it first. --lose-state retires her all the same
+pass
+14:46:06 pads.py people at a901d5d, daemon 2bea3c244b7d, virtax 0.1.26: exit 0, FAIL lines: 0, of 8 processors 0.01 were missing

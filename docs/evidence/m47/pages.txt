@@ -1,0 +1,71 @@
+# python3 e2e/pads.py pages, on amoeba, 8 processors, virtax 0.1.26, 30 December 2026. Every run, the failed ones too, in order of time.
+# The last line of each names the commit of the test, when it ended, and how it ended.
+
+===== begun at 14:30 UTC
+vx machine fs write mch_6ec70e50bdfb40c35451 /pads.mjs --input e2e/pads.mjs --mode 755: error: the machine's user may not do this here
+  path: L3BhZHMubWpz
+
+14:31:04 pads.py pages at f0cbe1c, daemon 2bea3c244b7d, virtax 0.1.26: exit 1, FAIL lines: 0, of 8 processors 0.01 were missing
+
+===== begun at 14:32 UTC
+ 12.733s  docker.io/etherpad/etherpad:3.5.0 in mch_dcd2077394184a300348, at 10.64.0.2
+ 14.174s  mch_dcd2077394184a300348 is the first of a family at 10.64.0.2
+ 48.187s  {'red-1': 'websocket', 'blue-1': 'websocket', 'red-2': 'websocket', 'blue-2': 'websocket'}
+ 49.248s  one machine: 4 words were typed in 4 pages. Missing: none
+ 49.248s  pass: one machine: who shares a pad sees every word
+ 52.639s  pass: it has divided, and no stray is left: {'moved': 2, 'stayed': 2, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 52.639s  ms: estimated 71, searched 501, forgotten 3, written ahead 1602, listed 39, gate 0, capture 2, point ready 129, disks 7, placed 2, running 303, born 4, admit 0, open 31, told 31, reap 622, release 26 | gate shut 448
+ 52.687s  mch_dcd2077394184a300348 has 35 connections
+ 52.714s  mch_4680510133f2e64f3a67 has 6 connections
+ 53.672s  two machines: 8 words were typed in 4 pages. Missing: none
+ 53.672s  pass: two machines: who shares a pad sees every word
+ 53.683s  pass: no page lost its connection or opened another: {'red-1': {'opened': 1, 'lost': 0}, 'blue-1': {'opened': 1, 'lost': 0}, 'red-2': {'opened': 1, 'lost': 0}, 'blue-2': {'opened': 1, 'lost': 0}}
+ 60.155s  {'red-3': 'websocket', 'blue-3': 'websocket', 'red-4': 'websocket', 'blue-4': 'websocket', 'red-5': 'websocket', 'blue-5': 'websocket'}
+ 67.069s  three more pages of each pad: 18 words were typed in 10 pages. Missing: {'red-1': ['red-3-1'], 'blue-1': ['blue-1-3', 'blue-2-3'], 'red-2': ['red-3-1'], 'blue-2': ['blue-1-3', 'blue-2-3'], 'red-3': ['red-3-1'], 'blue-3': ['blue-1-3', 'blue-2-3'], 'red-4': ['red-3-1'], 'blue-4': ['blue-1-3', 'blue-2-3'], 'red-5': ['red-3-1'], 'blue-5': ['blue-1-3', 'blue-2-3']}
+ 67.069s  pass: all of them got in: {'red-3': 'websocket', 'blue-3': 'websocket', 'red-4': 'websocket', 'blue-4': 'websocket', 'red-5': 'websocket', 'blue-5': 'websocket'}
+ 67.069s  FAIL: and see every word of their pad, as the others see theirs
+ 67.077s  pass: the first four kept their connections: {'red-1': {'opened': 1, 'lost': 0}, 'blue-1': {'opened': 1, 'lost': 0}, 'red-2': {'opened': 1, 'lost': 0}, 'blue-2': {'opened': 1, 'lost': 0}, 'red-3': {'opened': 1, 'lost': 0}, 'blue-3': {'opened': 1, 'lost': 0}, 'red-4': {'opened': 1, 'lost': 0}, 'blue-4': {'opened': 1, 'lost': 0}, 'red-5': {'opened': 1, 'lost': 0}, 'blue-5': {'opened': 1, 'lost': 0}}
+1 failed
+14:33:58 pads.py pages at ff44b65, daemon 2bea3c244b7d, virtax 0.1.26: exit 1, FAIL lines: 1, of 8 processors 0.01 were missing
+
+===== begun at 14:38 UTC
+ 54.683s  docker.io/etherpad/etherpad:3.5.0 in mch_95bbfd27af3fb095980f, at 10.64.0.2
+ 55.856s  mch_95bbfd27af3fb095980f is the first of a family at 10.64.0.2
+ 84.563s  {'red-1': 'websocket', 'blue-1': 'websocket', 'red-2': 'websocket', 'blue-2': 'websocket'}
+ 87.092s  one machine: 4 words were typed in 4 pages. Missing: none
+ 87.092s  pass: one machine: who shares a pad sees every word
+ 89.692s  pass: it has divided, and no stray is left: {'moved': 2, 'stayed': 2, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 89.692s  ms: estimated 66, searched 502, forgotten 3, written ahead 875, listed 41, gate 0, capture 2, point ready 60, disks 3, placed 2, running 296, born 6, admit 0, open 33, told 35, reap 631, release 25 | gate shut 370
+ 89.730s  mch_95bbfd27af3fb095980f has 2 connections
+ 89.756s  mch_b1840e71a7540738eb1f has 2 connections
+ 91.638s  two machines: 8 words were typed in 4 pages. Missing: none
+ 91.638s  pass: two machines: who shares a pad sees every word
+ 91.648s  pass: no page lost its connection or opened another: {'red-1': {'opened': 1, 'lost': 0}, 'blue-1': {'opened': 1, 'lost': 0}, 'red-2': {'opened': 1, 'lost': 0}, 'blue-2': {'opened': 1, 'lost': 0}}
+ 98.006s  {'red-3': 'websocket', 'blue-3': 'websocket', 'red-4': 'websocket', 'blue-4': 'websocket', 'red-5': 'websocket', 'blue-5': 'websocket'}
+104.749s  three more pages of each pad: 18 words were typed in 10 pages. Missing: none
+104.749s  pass: all of them got in: {'red-3': 'websocket', 'blue-3': 'websocket', 'red-4': 'websocket', 'blue-4': 'websocket', 'red-5': 'websocket', 'blue-5': 'websocket'}
+104.749s  pass: and see every word of their pad, as the others see theirs
+104.757s  pass: the first four kept their connections: {'red-1': {'opened': 1, 'lost': 0}, 'blue-1': {'opened': 1, 'lost': 0}, 'red-2': {'opened': 1, 'lost': 0}, 'blue-2': {'opened': 1, 'lost': 0}, 'red-3': {'opened': 1, 'lost': 0}, 'blue-3': {'opened': 1, 'lost': 0}, 'red-4': {'opened': 1, 'lost': 0}, 'blue-4': {'opened': 1, 'lost': 0}, 'red-5': {'opened': 1, 'lost': 0}, 'blue-5': {'opened': 1, 'lost': 0}}
+pass
+14:39:54 pads.py pages at a901d5d, daemon 2bea3c244b7d, virtax 0.1.26: exit 0, FAIL lines: 0, of 8 processors 0.03 were missing
+
+===== begun at 14:46 UTC
+ 55.594s  docker.io/etherpad/etherpad:3.5.0 in mch_208835e44c41a7b1c588, at 10.64.0.2
+ 56.952s  mch_208835e44c41a7b1c588 is the first of a family at 10.64.0.2
+ 84.046s  {'red-1': 'websocket', 'blue-1': 'websocket', 'red-2': 'websocket', 'blue-2': 'websocket'}
+ 86.215s  one machine: 4 words were typed in 4 pages. Missing: none
+ 86.216s  pass: one machine: who shares a pad sees every word
+ 88.855s  pass: it has divided, and no stray is left: {'moved': 2, 'stayed': 2, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 88.855s  ms: estimated 70, searched 519, forgotten 3, written ahead 896, listed 37, gate 0, capture 2, point ready 95, disks 3, placed 2, running 260, born 5, admit 0, open 53, told 25, reap 622, release 28 | gate shut 367
+ 88.901s  mch_208835e44c41a7b1c588 has 2 connections
+ 88.929s  mch_426cecc9d201089ae18e has 2 connections
+ 91.716s  two machines: 8 words were typed in 4 pages. Missing: none
+ 91.716s  pass: two machines: who shares a pad sees every word
+ 91.724s  pass: no page lost its connection or opened another: {'red-1': {'opened': 1, 'lost': 0}, 'blue-1': {'opened': 1, 'lost': 0}, 'red-2': {'opened': 1, 'lost': 0}, 'blue-2': {'opened': 1, 'lost': 0}}
+ 98.227s  {'red-3': 'websocket', 'blue-3': 'websocket', 'red-4': 'websocket', 'blue-4': 'websocket', 'red-5': 'websocket', 'blue-5': 'websocket'}
+104.412s  three more pages of each pad: 18 words were typed in 10 pages. Missing: none
+104.412s  pass: all of them got in: {'red-3': 'websocket', 'blue-3': 'websocket', 'red-4': 'websocket', 'blue-4': 'websocket', 'red-5': 'websocket', 'blue-5': 'websocket'}
+104.412s  pass: and see every word of their pad, as the others see theirs
+104.421s  pass: the first four kept their connections: {'red-1': {'opened': 1, 'lost': 0}, 'blue-1': {'opened': 1, 'lost': 0}, 'red-2': {'opened': 1, 'lost': 0}, 'blue-2': {'opened': 1, 'lost': 0}, 'red-3': {'opened': 1, 'lost': 0}, 'blue-3': {'opened': 1, 'lost': 0}, 'red-4': {'opened': 1, 'lost': 0}, 'blue-4': {'opened': 1, 'lost': 0}, 'red-5': {'opened': 1, 'lost': 0}, 'blue-5': {'opened': 1, 'lost': 0}}
+pass
+14:47:51 pads.py pages at a901d5d, daemon 2bea3c244b7d, virtax 0.1.26: exit 0, FAIL lines: 0, of 8 processors 0.01 were missing
