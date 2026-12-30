@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// callers TALKING QUIET SECONDS [ADDRESS [PORT [LIFE [AWAY]]]]: opens connections to rig/server.c and checks every byte
-// the server sends on them.
+// callers TALKING QUIET SECONDS [ADDRESS [PORT [LIFE [AWAY]]]]: opens connections to rig/server.c and checks in every
+// answer its number and the hash of all that was sent on that connection. The padding behind them is not looked at.
 // TALKING connections go to PORT, 7000 unless given, and QUIET ones to the port two above it. The quiet ones send
 // nothing at all until the end, then ask once. longest_silence is measured while the others talk.
 // With LIFE each connection is closed in good order after about that many seconds, and opened again. A quiet one asks
