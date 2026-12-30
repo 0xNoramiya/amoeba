@@ -5,7 +5,7 @@ Each version runs on one release of virtax only. Every test and every run of eac
 
 ## Unreleased
 
-For virtax 0.1.27.
+For virtax 0.1.26.
 
 - Changed: the daemon asks whether the server has room for a daughter before it shuts the gate. Since 0.1.25 virtax promises a server's memory once and not twice, so about half as many members fit ([how many](docs/virtax-notes.md#the-upgrade-to-0125)).
 - Changed: newcomers with `--group-by` are kept from a member that is paused. Since 0.1.25 the clock of a machine stands still during a pause, and such newcomers were served up to 73 seconds late.

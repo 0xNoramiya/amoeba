@@ -51,7 +51,7 @@ rustup toolchain install stable --profile minimal -c clippy,rustfmt -t x86_64-un
 
 ## On a virtax server
 
-With virtax 0.1.27, `VIRTAX_API` and `VIRTAX_API_KEY` set, the package `strace`, and our guest service in the cluster:
+With virtax 0.1.26, `VIRTAX_API` and `VIRTAX_API_KEY` set, the package `strace`, and our guest service in the cluster:
 
 | Command | |
 |---|---|

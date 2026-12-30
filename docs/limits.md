@@ -49,7 +49,7 @@ With `--group-by` ([how it works](group-by.md)):
 
 ## virtax and the server
 
-**Versions.** Amoeba runs on virtax 0.1.27 on x86-64, and `deploy/install.sh` accepts no other ([what to repeat before an upgrade](virtax-notes.md#before-an-upgrade)). For 0.1.24 there is [v0.4.1](https://github.com/0xNoramiya/amoeba/tree/v0.4.1), for 0.1.23 [v0.3.0](https://github.com/0xNoramiya/amoeba/tree/v0.3.0), and for 0.1.21 [v0.2.1](https://github.com/0xNoramiya/amoeba/tree/v0.2.1). Only `oci` machines can be adopted: the others run no guest service.
+**Versions.** Amoeba runs on virtax 0.1.26 on x86-64, and `deploy/install.sh` accepts no other ([what to repeat before an upgrade](virtax-notes.md#before-an-upgrade)). For 0.1.24 there is [v0.4.1](https://github.com/0xNoramiya/amoeba/tree/v0.4.1), for 0.1.23 [v0.3.0](https://github.com/0xNoramiya/amoeba/tree/v0.3.0), and for 0.1.21 [v0.2.1](https://github.com/0xNoramiya/amoeba/tree/v0.2.1). Only `oci` machines can be adopted: the others run no guest service.
 
 **Commands in the mother.** Do not rely on a terminal or a command that an operator runs in the mother with `vx machine exec` in the daughter. As soon as one of them prints something there, all of them end in the daughter, also those that print nothing ([measured](divide.md#the-daughter-differs-from-the-mother-in-the-following-ways)). SSH sessions do continue.
 

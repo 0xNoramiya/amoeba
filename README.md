@@ -88,7 +88,7 @@ These commands go from an empty server to a divided machine, and back. You need
 
 Only the first line has to be changed.
 
-**1. On your own computer:** install [virtax](https://docs.virtax.dev/setup/install/one-server) 0.1.27, the only release this version runs on ([v0.4.1](https://github.com/0xNoramiya/amoeba/tree/v0.4.1) is for 0.1.24). Its pool file takes 64 GiB. Leave 20 beside it, or machines hang at their first write.
+**1. On your own computer:** install [virtax](https://docs.virtax.dev/setup/install/one-server) 0.1.26, the only release this version runs on ([v0.4.1](https://github.com/0xNoramiya/amoeba/tree/v0.4.1) is for 0.1.24). Its pool file takes 64 GiB. Leave 20 beside it, or machines hang at their first write.
 
 ```sh
 SERVER=ubuntu@203.0.113.10
@@ -96,9 +96,9 @@ AT=$(ssh "$SERVER" ip -4 route get 1.1.1.1 | sed -n 's/.* src \([^ ]*\).*/\1/p')
 CARD=$(ssh "$SERVER" ip -4 route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p')
 ssh "$SERVER" 'sudo apt-get update && sudo apt-get install -y linux-headers-$(uname -r)'
 mkdir -p ~/virtax-one && cd ~/virtax-one
-curl -fsSL https://storage.googleapis.com/virtax-releases/install-virtax-install.sh | VIRTAX_VERSION=0.1.27 sh
+curl -fsSL https://storage.googleapis.com/virtax-releases/install-virtax-install.sh | VIRTAX_VERSION=0.1.26 sh
 ./virtax-install init --example single-node
-sed -i "s/ubuntu@192.0.2.10/$SERVER/; s/192.0.2.10/$AT/; s/\"eth0\"/\"$CARD\"/; s/\"latest\"/\"0.1.27\"/" cluster.toml
+sed -i "s/ubuntu@192.0.2.10/$SERVER/; s/192.0.2.10/$AT/; s/\"eth0\"/\"$CARD\"/; s/\"latest\"/\"0.1.26\"/" cluster.toml
 ./virtax-install up cluster.toml
 ssh "$SERVER" 'umask 077; cat > virtax.env' <<< "export VIRTAX_API=$AT VIRTAX_API_KEY=$(cat .virtax-state/api-key)"
 ```
@@ -109,7 +109,7 @@ ssh "$SERVER" 'umask 077; cat > virtax.env' <<< "export VIRTAX_API=$AT VIRTAX_AP
 sudo apt-get update
 sudo apt-get install -y git curl jq make clang gcc libbpf-dev libelf-dev zlib1g-dev libzstd-dev musl-tools golang-go
 curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal -t x86_64-unknown-linux-musl
-curl -fsSL https://storage.googleapis.com/virtax-releases/install-vx.sh | VIRTAX_VERSION=0.1.27 sh
+curl -fsSL https://storage.googleapis.com/virtax-releases/install-vx.sh | VIRTAX_VERSION=0.1.26 sh
 git clone https://github.com/0xNoramiya/amoeba ~/amoeba
 ```
 
@@ -177,7 +177,7 @@ The most important ones. [All of them](docs/limits.md).
 - The first machine has to live as long as the family, and all members are on one server.
 - TCP over IPv4 only. Groups that are named in the request need clients that speak first and unencrypted.
 - Random generators that a program seeded itself continue alike in both halves.
-- It runs on virtax 0.1.27 only, on x86-64.
+- It runs on virtax 0.1.26 only, on x86-64.
 
 ## Find your way
 

@@ -10,8 +10,8 @@ cd "$(dirname "$0")/.."
 : "${VIRTAX_API:?}" "${VIRTAX_API_KEY:?}"
 # Not taken from the host module: when a new release brings no module, the one of an older release stays.
 version=$(head -n 1 /var/lib/virtax/installed-server-version-worker 2>/dev/null || echo unknown)
-[ "$version" = 0.1.27 ] || {
-	echo "The worker's virtax here is $version. This Amoeba is tested with 0.1.27 only." \
+[ "$version" = 0.1.26 ] || {
+	echo "The worker's virtax here is $version. This Amoeba is tested with 0.1.26 only." \
 		"For 0.1.24 take v0.4.1, for 0.1.23 take v0.3.0, for 0.1.21 v0.2.1" >&2
 	exit 1
 }
