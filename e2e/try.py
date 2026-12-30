@@ -100,7 +100,8 @@ model = next((l.split(':')[1].strip() for l in open('/proc/cpuinfo') if l.starts
 words += [
     '',
     f'Measured now, on this server: {os.cpu_count()} processors ({model}), Linux {os.uname().release}, '
-    f'{vx("version").strip().splitlines()[0]}, Amoeba {sh("git", "rev-parse", "--short", "HEAD").strip()}. '
+    f'virtax {re.search(r"[0-9.]+[0-9]", vx("version"))[0]}, '
+    f'Amoeba {sh("git", "rev-parse", "--short", "HEAD").strip()}. '
     'The callers ran in a machine of their own on the same server.',
 ]
 print('\n' + '\n'.join(words))
