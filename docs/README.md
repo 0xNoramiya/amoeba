@@ -30,6 +30,7 @@ Start with the [README](../README.md). It says what Amoeba is and has the comman
 | [`isolate`](isolate.md): one caller in a machine of its own | no |
 | [Minecraft](minecraft.md): four unmodified servers in one machine | no |
 | [Postgres](postgres.md): the second half becomes a read-only copy | it needs a setup |
+| [Etherpad](etherpad.md): shared texts behind one port, with real browsers | no, but browsers need a small proxy in the same machine |
 | [Watchers](watchers.md): one room with thousands of watchers | yes, some twenty lines |
 | [One world](one-world.md): the players of one room in several machines | yes |
 

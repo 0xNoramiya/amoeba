@@ -1,0 +1,56 @@
+# python3 e2e/pads.py bare, on amoeba, 8 processors, virtax 0.1.26, 30 December 2026. Every run, the failed ones too, in order of time.
+# The last line of each names the commit of the test, when it ended, and how it ended.
+
+===== begun at 14:30 UTC
+vx machine fs write mch_bbe0ddcc7f34d4ac0c99 /pads.mjs --input e2e/pads.mjs --mode 755: error: the machine's user may not do this here
+  path: L3BhZHMubWpz
+
+14:30:53 pads.py bare at f0cbe1c, daemon 2bea3c244b7d, virtax 0.1.26: exit 1, FAIL lines: 0, of 8 processors 0.03 were missing
+
+===== begun at 14:33 UTC
+ 59.573s  docker.io/etherpad/etherpad:3.5.0 in mch_6d34f0fd44acdc2393ff, at 10.64.0.2
+ 59.638s  mch_6d34f0fd44acdc2393ff is the first of a family at 10.64.0.2
+ 87.601s  {'red-1': 'websocket', 'blue-1': 'websocket', 'red-2': 'websocket', 'blue-2': 'websocket'}
+ 88.687s  one machine: 4 words were typed in 4 pages. Missing: none
+ 88.687s  pass: one machine: who shares a pad sees every word
+ 91.197s  pass: it has divided, and no stray is left: {'moved': 7, 'stayed': 10, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 91.197s  ms: estimated 69, searched 483, forgotten 3, written ahead 817, listed 41, gate 0, capture 2, point ready 49, disks 4, placed 2, running 292, born 11, admit 0, open 38, told 28, reap 624, release 27 | gate shut 361
+ 91.242s  mch_6d34f0fd44acdc2393ff has 12 connections
+ 91.269s  mch_b3ff06492f06903f41df has 8 connections
+ 96.931s  two machines: 8 words were typed in 4 pages. Missing: {'red-1': ['red-2-1'], 'blue-1': ['blue-2-1'], 'red-2': ['red-2-1'], 'blue-2': ['blue-2-1']}
+ 96.931s  FAIL: two machines: who shares a pad sees every word
+ 96.939s  pass: no page lost its connection or opened another: {'red-1': {'opened': 1, 'lost': 0}, 'blue-1': {'opened': 1, 'lost': 0}, 'red-2': {'opened': 1, 'lost': 0}, 'blue-2': {'opened': 1, 'lost': 0}}
+160.784s  {'red-3': 'polling', 'blue-3': 'polling', 'red-4': 'polling', 'blue-4': 'polling', 'red-5': None, 'blue-5': 'polling'}
+/type: Error: Invalid parameters
+    at wire.onmessage (file:///tmp/pages.mjs:26:30)
+    at [nodejs.internal.kHybridDispatch] (node:internal/event_target:869:20)
+    at WebSocket.dispatchEvent (node:internal/event_target:810:26)
+    at fireEvent (node:internal/deps/undici/undici:14613:14)
+    at #onMessage (node:internal/deps/undici/undici:15953:9)
+    at Object.onMessage (node:internal/deps/undici/undici:15660:76)
+    at websocketMessageReceived (node:internal/deps/undici/undici:14617:15)
+    at node:internal/deps/undici/undici:15362:21
+    at node:internal/deps/undici/undici:15133:11
+    at afterWrite (node:internal/streams/writable:712:5)
+14:36:41 pads.py bare at ff44b65, daemon 2bea3c244b7d, virtax 0.1.26: exit 1, FAIL lines: 1, of 8 processors 0.00 were missing
+
+===== begun at 14:41 UTC
+ 59.081s  docker.io/etherpad/etherpad:3.5.0 in mch_a03604f637e9134217a8, at 10.64.0.2
+ 59.168s  mch_a03604f637e9134217a8 is the first of a family at 10.64.0.2
+ 90.649s  {'red-1': 'websocket', 'blue-1': 'websocket', 'red-2': 'websocket', 'blue-2': 'websocket'}
+ 93.232s  one machine: 4 words were typed in 4 pages. Missing: none
+ 93.232s  pass: one machine: who shares a pad sees every word
+ 95.754s  pass: it has divided, and no stray is left: {'moved': 5, 'stayed': 6, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 95.754s  ms: estimated 77, searched 481, forgotten 4, written ahead 852, listed 43, gate 0, capture 2, point ready 61, disks 2, placed 1, running 250, born 13, admit 0, open 31, told 33, reap 630, release 23 | gate shut 330
+ 95.798s  mch_a03604f637e9134217a8 has 12 connections
+ 95.826s  mch_13e4cc35a51dfa83529d has 8 connections
+ 98.599s  two machines: 8 words were typed in 4 pages. Missing: none
+ 98.599s  pass: two machines: who shares a pad sees every word
+ 98.608s  pass: no page lost its connection or opened another: {'red-1': {'opened': 1, 'lost': 0}, 'blue-1': {'opened': 1, 'lost': 0}, 'red-2': {'opened': 1, 'lost': 0}, 'blue-2': {'opened': 1, 'lost': 0}}
+162.711s  {'red-3': 'polling', 'blue-3': None, 'red-4': 'polling', 'blue-4': 'polling', 'red-5': None, 'blue-5': None}
+201.992s  three more pages of each pad: 15 words were typed in 10 pages. Missing: {'red-1': ['red-3-1', 'red-4-1'], 'blue-1': ['blue-4-1'], 'red-2': ['red-3-1', 'red-4-1'], 'blue-2': ['blue-4-1'], 'red-3': ['red-1-3', 'red-2-3', 'red-3-1', 'red-4-1'], 'blue-3': ['blue-4-1'], 'red-4': ['red-3-1'], 'blue-4': ['blue-1-3', 'blue-2-3', 'blue-4-1'], 'red-5': ['red-3-1', 'red-4-1'], 'blue-5': ['blue-1-1', 'blue-2-1', 'blue-1-2', 'blue-2-2', 'blue-1-3', 'blue-2-3', 'blue-4-1']}
+201.992s  three more pages of each pad: no text ever appeared in ['blue-3', 'red-5', 'blue-5']
+201.992s  pass: without the proxy, some of them do not find the others: ['red-1-3', 'red-2-3', 'red-4-1', 'blue-1-1', 'blue-2-1', 'blue-1-2', 'blue-2-2', 'blue-1-3', 'blue-2-3', 'blue-3', 'red-5', 'blue-5']
+202.002s  pass: the first four kept their connections: {'red-1': {'opened': 1, 'lost': 0}, 'blue-1': {'opened': 1, 'lost': 0}, 'red-2': {'opened': 1, 'lost': 0}, 'blue-2': {'opened': 1, 'lost': 0}, 'red-3': {'opened': 3, 'lost': 3}, 'blue-3': {'opened': 5, 'lost': 4}, 'red-4': {'opened': 3, 'lost': 3}, 'blue-4': {'opened': 7, 'lost': 7}, 'red-5': {'opened': 2, 'lost': 2}, 'blue-5': {'opened': 7, 'lost': 7}}
+pass
+14:44:32 pads.py bare at a901d5d, daemon 2bea3c244b7d, virtax 0.1.26: exit 0, FAIL lines: 0, of 8 processors 0.02 were missing
