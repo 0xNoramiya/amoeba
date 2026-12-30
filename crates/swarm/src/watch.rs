@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Result, ensure};
 use serde::Serialize;
 
+use crate::at_play;
 use crate::socket::{self, Said, Way};
 
 /// After this time every player has got a tick, or never will.
@@ -65,6 +66,8 @@ pub struct Watch {
     watchers: Mutex<Vec<Arc<Watcher>>>,
     here: AtomicU64,
     lost: AtomicU64,
+    /// How many of the lost were never let in.
+    outside: AtomicU64,
     news: AtomicU64,
     back: AtomicU64,
     wrong_news: AtomicU64,
@@ -77,9 +80,10 @@ pub struct Watch {
 
 #[derive(Serialize)]
 pub struct Watched {
+    /// How many were let in, with those lost since, and how many were lost or never let in.
     here: u64,
     lost: u64,
-    /// Ticks a second that a watcher got since the last report, on average.
+    /// Ticks a second that a watcher who is left got since the last report, on average.
     rate: f64,
     /// The longest time any watcher received nothing, in milliseconds: since the last report, and ever.
     silence: u32,
@@ -111,6 +115,7 @@ impl Watch {
             watchers: Mutex::default(),
             here: 0.into(),
             lost: 0.into(),
+            outside: 0.into(),
             news: 0.into(),
             back: 0.into(),
             wrong_news: 0.into(),
@@ -146,10 +151,12 @@ impl Watch {
     }
 
     async fn hear(&self, address: &str, me: &Watcher) -> Result<()> {
-        let (mut read, _write) = socket::open(address, "/", Way::AtOnce).await?;
+        let open = socket::open(address, "/", Way::AtOnce).await;
+        let counted = if open.is_ok() { &self.here } else { &self.outside };
+        counted.fetch_add(1, Relaxed);
+        let (mut read, _write) = open?;
         let now = || self.start.elapsed().as_millis() as u64;
         me.heard.store(now(), Relaxed);
-        self.here.fetch_add(1, Relaxed);
         let mut before = None;
         loop {
             let Said::Bytes(news) = socket::next(&mut read).await? else { continue };
@@ -185,9 +192,9 @@ impl Watch {
         }
     }
 
-    /// How many watchers have connected, plus how many have ended.
+    /// How many watchers were let in or turned away. One that was let in and lost later is counted once.
     pub fn came(&self) -> u64 {
-        self.here.load(Relaxed) + self.lost.load(Relaxed)
+        self.here.load(Relaxed) + self.outside.load(Relaxed)
     }
 
     /// What happened since the last report, which was `seconds` ago.
@@ -222,10 +229,11 @@ impl Watch {
                 .unwrap_or(0) as u32
         };
         let (here, lost) = (self.here.load(Relaxed), self.lost.load(Relaxed));
+        let watching = at_play(here, lost, self.outside.load(Relaxed));
         Watched {
             here,
             lost,
-            rate: self.news.swap(0, Relaxed) as f64 / seconds / here.max(1) as f64,
+            rate: self.news.swap(0, Relaxed) as f64 / seconds / watching.max(1) as f64,
             silence,
             worst: watchers.iter().map(|it| it.silence.load(Relaxed)).max().unwrap_or(0).max(silence),
             back: self.back.load(Relaxed),
@@ -241,6 +249,9 @@ impl Watch {
 
 #[cfg(test)]
 mod tests {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+
     use super::*;
 
     #[test]
@@ -263,5 +274,39 @@ mod tests {
         let ticks = watch.ticks.lock().unwrap();
         assert_eq!(ticks[&7].wrong(), Some(1));
         assert_eq!(ticks[&8].wrong(), None, "no player has got this one yet");
+    }
+
+    /// Watches a server that answers the request with `answer` and then hangs up.
+    async fn watched(answer: &'static str) -> Arc<Watch> {
+        let server = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let watch = Arc::new(Watch::new(Instant::now()));
+        let watching = tokio::spawn(watch.clone().watch(server.local_addr().unwrap().to_string()));
+        let (mut caller, _) = server.accept().await.unwrap();
+        let mut asked = vec![];
+        while !asked.ends_with(b"\r\n\r\n") {
+            asked.push(caller.read_u8().await.unwrap());
+        }
+        caller.write_all(answer.as_bytes()).await.unwrap();
+        caller.shutdown().await.unwrap();
+        watching.await.unwrap();
+        watch
+    }
+
+    #[tokio::test]
+    async fn a_watcher_is_counted_once_whether_it_was_let_in_or_not() {
+        for (answer, here) in [("HTTP/1.1 101 Switching Protocols\r\n\r\n", 1), ("HTTP/1.1 503 Full\r\n\r\n", 0)] {
+            let watch = watched(answer).await;
+            let said = watch.report(1.0);
+            assert_eq!((said.here, said.lost, watch.came()), (here, 1, 1), "{answer:?}: {:?}", said.why);
+        }
+    }
+
+    #[test]
+    fn the_rate_is_that_of_the_watchers_who_are_left() {
+        let watch = Watch::new(Instant::now());
+        for (count, many) in [(&watch.here, 3), (&watch.lost, 2), (&watch.outside, 1), (&watch.news, 60)] {
+            count.store(many, Relaxed);
+        }
+        assert_eq!(watch.report(1.0).rate, 30.0, "one of three was lost, and another never got in");
     }
 }
