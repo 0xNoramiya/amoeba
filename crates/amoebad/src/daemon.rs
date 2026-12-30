@@ -26,7 +26,7 @@ use crate::divide::{Division, Who};
 use crate::family::{self, Belongs, Family, Member, Watch};
 use crate::groups::{Group, Named};
 use crate::held::{self, Held};
-use crate::programs::{self, ANYBODY, Home, MOST_HOMES, Programs, WAIT, tap_of};
+use crate::programs::{self, ANYBODY, Flow, Home, MOST_HOMES, Programs, WAIT, tap_of};
 use crate::record;
 use crate::strays;
 use crate::tend::Tended;
@@ -396,48 +396,64 @@ impl Daemon {
         let resetting = strays::reset(reports, daemon.wire.clone(), daemon.resets.clone(), move |tap| {
             if lock(&behind.untold).contains(&tap) { None } else { behind.programs().member(tap) }
         });
-        tokio::spawn(async move {
-            // Without this task strays stay and no division ends well, so the daemon ends too and has to start anew.
-            println!("resetting strays has ended: {:?}", resetting.await);
-            std::process::exit(1);
-        });
-        let holding = held::listen(daemon.programs().reports("HELD")?, daemon.clone());
-        tokio::spawn(async move {
-            // Without this task no held packet is delivered. Callers that move send theirs again, but newcomers to a
-            // port with groups that are asked for get no answer until the daemon is started anew.
-            println!("holding packets at the gate has ended: {:?}", holding.await);
-        });
+        // Without this task strays stay, and no division ends well.
+        needed("resetting strays", resetting);
+        // Without this task no held packet is delivered, and newcomers to a port with groups that are asked for get no
+        // answer.
+        needed("holding packets at the gate", held::listen(daemon.programs().reports("HELD")?, daemon.clone()));
         daemon.take_up().await?;
         Ok(daemon)
     }
 
+    /// Lifts the gate from connections that a division left behind it, because the daemon died or could not change the
+    /// tables. No division of this family may be under way. They go back to the mother: see `Programs::open_gate`.
+    pub fn lift_what_is_left(&self, family: &Family, shut: &[Flow]) -> Result<()> {
+        if shut.is_empty() {
+            return Ok(());
+        }
+        let mut programs = self.programs();
+        let (mut hers, mut back) = (Vec::new(), Vec::new());
+        for flow in shut {
+            // Except in a group already recorded as the daughter's. Part of it may be open to the daughter, so all of
+            // it goes there.
+            let owner = programs.owner(flow);
+            let home = match family.belongs(flow, owner) {
+                Belongs::Port(at) => Some(family.groups[at].home),
+                Belongs::Asked(group) => programs.home_of(family.door(), group),
+                Belongs::Alone | Belongs::First => None,
+            };
+            let there = |home: &u32| programs::name_of(*home).is_some();
+            match home.filter(|home| owner.is_some_and(|it| it.member != *home) && there(home)) {
+                Some(home) => {
+                    programs.open_gate(&[*flow], home)?;
+                    hers.push(*flow);
+                }
+                None => back.push(*flow),
+            }
+        }
+        let (lifted, done) = programs.lift(&back, family.door());
+        drop(programs);
+        if !lifted.is_empty() {
+            println!("{} connections of {} were behind a gate: they are the mother's again", lifted.len(), family.id());
+        }
+        self.play(&hers);
+        self.play(&lifted);
+        done
+    }
+
     async fn take_up(self: &Arc<Self>) -> Result<()> {
-        // A division was under way. Connections behind its gate go back to the mother: see `Programs::open_gate`.
-        let gated: Vec<_> = {
+        // A division was under way.
+        let mut gated: Vec<Flow> = {
             let owned = self.programs().owned()?;
             owned.into_iter().filter(|(_, owner)| owner.is_gated()).map(|(flow, _)| flow).collect()
         };
-        for family in lock(&self.families).iter() {
-            let here = family.address.octets();
-            let mut programs = self.programs();
-            // Except in a group already recorded as the daughter's. Part of it may be open to the daughter, so all of
-            // it goes there.
-            for flow in gated.iter().filter(|flow| flow.at == here) {
-                let home = match family.belongs(flow, programs.owner(flow)) {
-                    Belongs::Port(at) => Some(family.groups[at].home),
-                    Belongs::Asked(group) => programs.home_of(family.door(), group),
-                    Belongs::Alone | Belongs::First => None,
-                };
-                if let Some(home) = home.filter(|home| programs.owner(flow).is_some_and(|it| it.member != *home)) {
-                    programs.open_gate(&[*flow], home)?;
-                }
-            }
-            let lifted = programs.lift(gated.iter().filter(|flow| flow.at == here), family.door())?;
-            if lifted > 0 {
-                println!("{lifted} connections of {} were behind a gate: they are the mother's again", family.id());
+        let families = lock(&self.families).clone();
+        for family in &families {
+            let shut: Vec<Flow> = gated.extract_if(.., |flow| flow.at == family.address.octets()).collect();
+            if let Err(error) = self.lift_what_is_left(family, &shut) {
+                println!("lifting a gate in {}: {error:#}", family.id());
             }
         }
-        let families = lock(&self.families).clone();
         for family in families {
             // virtax may still be starting. The upkeep then has to find out which members are gone.
             if let Err(error) = self.look_after(&family).await {
@@ -1016,7 +1032,26 @@ impl Daemon {
     }
 }
 
+/// Runs a task that the daemon cannot do without. When it ends the daemon ends too, and is started anew.
+fn needed(what: &'static str, task: impl Future<Output = Result<()>> + Send + 'static) {
+    tokio::spawn(async move {
+        println!("{what} has ended: {:?}", task.await);
+        std::process::exit(1);
+    });
+}
+
+/// Ends the daemon when any of its tasks panics. Such a task leaves things half done, a gate shut or packets held, and
+/// nobody would notice. The next daemon takes all of it up, as after any other death.
+fn end_with_a_panic() {
+    let tell = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |what| {
+        tell(what);
+        std::process::exit(1);
+    }));
+}
+
 pub async fn serve(places: Places, socket: PathBuf) -> Result<()> {
+    end_with_a_panic();
     let daemon = Daemon::start(&places).await?;
     fs::create_dir_all(socket.parent().context("the socket needs a directory")?)?;
     match fs::remove_file(&socket) {
@@ -1068,5 +1103,30 @@ mod tests {
             assert!(!shown(wrong.as_bytes()).contains("hunter2"));
         }
         assert!(secrets(b"\n").is_err());
+    }
+
+    #[test]
+    fn the_daemon_ends_with_a_task_it_needs() {
+        const HOW: &str = "HOW_A_TASK_ENDS";
+        if let Ok(how) = std::env::var(HOW) {
+            end_with_a_panic();
+            let task = async move {
+                assert_eq!(how, "returns");
+                bail!("no more packets")
+            };
+            let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+            runtime.block_on(async {
+                needed("holding packets", task);
+                tokio::time::sleep(Duration::from_secs(20)).await;
+            });
+            return;
+        }
+        let this = "daemon::tests::the_daemon_ends_with_a_task_it_needs";
+        for (how, says) in [("returns", "holding packets has ended: Err(no more packets"), ("panics", "panicked at")] {
+            let mut test = std::process::Command::new(std::env::current_exe().unwrap());
+            let it = test.args(["--exact", this, "--nocapture"]).env(HOW, how).output().unwrap();
+            let said = [it.stdout, it.stderr].map(|it| String::from_utf8_lossy(&it).into_owned()).concat();
+            assert!(it.status.code() == Some(1) && said.contains(says), "{how}: {} {said}", it.status);
+        }
     }
 }

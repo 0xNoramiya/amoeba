@@ -51,6 +51,8 @@ pub struct Tended {
     answered: Vec<(Instant, u32)>,
     /// Members that did not answer at the last look.
     pub silent: BTreeSet<u32>,
+    /// Connections that were behind a gate at the last look.
+    shut: Vec<Flow>,
     judge: Judge,
     /// How many wishes of the watch have failed in a row. In practice these are divisions.
     failures: u32,
@@ -228,6 +230,9 @@ impl Daemon {
     /// Does the upkeep of a family once. The task that calls this has to hold the family's turn.
     pub async fn tend(self: &Arc<Self>, id: &str) -> Result<Option<Wish>> {
         let Some((family, seen, looks)) = self.look(id).await? else { return Ok(None) };
+        // No division is under way, or it would have the turn.
+        let shut = self.tended().get_mut(id).map(|it| std::mem::take(&mut it.shut)).unwrap_or_default();
+        self.lift_what_is_left(&family, &shut)?;
         if let Some(asks) = &family.asks {
             self.keep_time(&family, &seen);
             let asked = |port| self.programs().newcomers(family.door(), port) == Some(ASKS);
@@ -385,6 +390,8 @@ impl Daemon {
         }
         let group = |flow: &Flow| owned.get(flow).map(|owner| (*flow, owner.group)).filter(|(_, group)| *group != 0);
         tended.asked = theirs.values().flatten().filter_map(group).collect();
+        tended.shut =
+            owned.iter().filter(|(flow, it)| flow.at == here && it.is_gated()).map(|(flow, _)| *flow).collect();
         tended.callers = theirs;
         for (flow, owner) in tended.missing.closed(missing, asked, read) {
             programs.forget_closed(&flow, owner)?;

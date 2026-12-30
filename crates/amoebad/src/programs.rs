@@ -221,6 +221,15 @@ pub fn hardware(address: Ipv4Addr) -> [u8; 6] {
     [2, 0, a, b, c, d]
 }
 
+/// What a map has for a key, if anything. A failed look is not the same as nothing.
+fn found<T>(looked: Result<T, MapError>) -> Result<Option<T>> {
+    match looked {
+        Ok(it) => Ok(Some(it)),
+        Err(MapError::KeyNotFound) => Ok(None),
+        Err(error) => Err(error.into()),
+    }
+}
+
 /// The tap of the machine at `address`, from virtax's own map.
 pub fn tap_of(address: Ipv4Addr) -> Result<u32> {
     let nets = Map::HashMap(MapData::from_pin(NETS).context("virtax's map of nets: is this a worker?")?);
@@ -632,7 +641,7 @@ impl Programs {
     pub fn gate(&mut self, flows: &[Flow], tap: u32) -> Result<Vec<Flow>> {
         let mut unheard = Vec::new();
         for flow in flows {
-            let before = self.owner(flow);
+            let before = found(self.owners.get(flow, 0))?;
             let group = before.map_or(0, |owner| owner.group);
             self.owners.insert(flow, &Owner::gated(tap).asking(group), 0)?;
             if before.is_some_and(|owner| owner.state == COMING) {
@@ -646,23 +655,38 @@ impl Programs {
     /// for good, and until then it can still go back.
     pub fn open_gate(&mut self, flows: &[Flow], tap: u32) -> Result<()> {
         flows.iter().try_for_each(|flow| {
-            let group = self.owner(flow).map_or(0, |owner| owner.group);
+            let group = found(self.owners.get(flow, 0))?.map_or(0, |owner| owner.group);
             Ok(self.owners.insert(flow, &Owner::live(tap).asking(group), 0)?)
         })
     }
 
-    /// Lifts the gate from those of `flows` that are still behind it. The mother has them as before.
-    pub fn lift<'a>(&mut self, flows: impl IntoIterator<Item = &'a Flow>, door: u32) -> Result<usize> {
-        let mut lifted = 0;
+    /// Lifts the gate from those of `flows` that are still behind it: the mother has them as before. Returns those. If
+    /// it cannot be lifted from some, it is lifted from the others all the same, and the error says how many wait.
+    pub fn lift<'a>(&mut self, flows: impl IntoIterator<Item = &'a Flow>, door: u32) -> (Vec<Flow>, Result<()>) {
+        let (mut lifted, mut shut, mut why) = (Vec::new(), 0, None);
         for flow in flows {
-            let Some(owner) = self.owner(flow).filter(|owner| owner.is_gated()) else { continue };
-            match owner.lifted(door, self.newcomers(door, flow.port()) == Some(ASKS)) {
-                Some(back) => self.owners.insert(flow, &back, 0)?,
-                None => self.forget(flow)?,
+            match self.lift_one(flow, door) {
+                Ok(true) => lifted.push(*flow),
+                Ok(false) => {}
+                Err(error) => {
+                    shut += 1;
+                    why.get_or_insert(error);
+                }
             }
-            lifted += 1;
         }
-        Ok(lifted)
+        let left = |error: anyhow::Error| Err(error.context(format!("{shut} connections are still behind the gate")));
+        (lifted, why.map_or(Ok(()), left))
+    }
+
+    /// Whether this connection was behind the gate. Not to know it is an error.
+    fn lift_one(&mut self, flow: &Flow, door: u32) -> Result<bool> {
+        let Some(owner) = found(self.owners.get(flow, 0))?.filter(|owner| owner.is_gated()) else { return Ok(false) };
+        let asks = found(self.ports.get(&Port { door, port: flow.port, pad: [0; 2] }, 0))? == Some(ASKS);
+        match owner.lifted(door, asks) {
+            Some(back) => self.owners.insert(flow, &back, 0)?,
+            None => self.forget(flow)?,
+        }
+        Ok(true)
     }
 
     pub fn forget(&mut self, flow: &Flow) -> Result<()> {

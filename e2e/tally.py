@@ -4,7 +4,7 @@
 import collections, re
 
 # The daemon's message when a division was called off and the mother kept all callers. If the gate could not be lifted,
-# the message begins with that instead, and the division counts as failed.
+# the message goes on differently, and the division counts as failed.
 CALLED_OFF = 'the division was called off, and nobody lost a connection: '
 
 

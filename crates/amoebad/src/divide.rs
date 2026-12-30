@@ -267,6 +267,15 @@ struct Birth {
     number: u64,
 }
 
+/// What the operator is told about a division that was called off. Whoever is still behind its gate has lost nothing
+/// yet, but waits.
+fn called_off(why: anyhow::Error, lifted: Result<()>) -> anyhow::Error {
+    why.context(match lifted {
+        Ok(()) => "the division was called off, and nobody lost a connection".into(),
+        Err(error) => format!("the division was called off, but {error:#}. The daemon goes on trying to lift it"),
+    })
+}
+
 /// What has to be undone when a division is called off.
 struct Gated<'a> {
     moving: &'a [Flow],
@@ -740,8 +749,9 @@ impl Daemon {
         Gated { moving, asked, tap, prepared, number }: Gated<'_>,
         why: anyhow::Error,
     ) -> anyhow::Error {
-        let lifted = self.programs().lift(moving, family.door());
-        self.play(moving);
+        let (lifted, done) = self.programs().lift(moving, family.door());
+        // What is held of the others waits with them.
+        self.play(&lifted);
         self.spare_no_more(tap.into_iter().chain([mother.tap]));
         // Callers may be waiting for this. It is not waited for here.
         if prepared {
@@ -749,17 +759,17 @@ impl Daemon {
             tokio::spawn(async move { daemon.after_call_off(&mother, number).await });
         }
         self.dish.tell("called off", &mother.machine, Value::Null);
-        println!("called off: {why:#}; {lifted:?} connections are {}'s as before", mother.machine);
-        let mut why = why.context("the division was called off, and nobody lost a connection");
-        if let Err(error) = lifted {
-            why = why.context(format!("the gate could not be lifted, restart the daemon: {error:#}"));
-        }
+        println!("called off: {why:#}; {} connections are {}'s as before", lifted.len(), mother.machine);
+        let why = called_off(why, done);
         // Takes out a daughter that was recorded and never had the gate opened to it.
         let known = family.machines();
-        let _ = self.change(family.id(), |now| {
+        let recorded = self.change(family.id(), |now| {
             now.members.retain(|member| known.contains(&member.machine));
             now.groups.clone_from(&family.groups);
         });
+        if let Err(error) = recorded {
+            println!("  the daughter stays on record until her tap is gone: {error:#}");
+        }
         {
             let mut programs = self.programs();
             // These groups are in the table already, so there is room for them.
@@ -889,6 +899,15 @@ mod tests {
     use super::*;
     use crate::asks::Asks;
     use crate::groups::Group;
+
+    #[test]
+    fn who_is_still_behind_a_gate_is_not_said_to_be_well() {
+        let said = |lifted| format!("{:#}", called_off(anyhow::anyhow!("not ready after 5s"), lifted));
+        assert_eq!(said(Ok(())), "the division was called off, and nobody lost a connection: not ready after 5s");
+        let shut = said(Err(anyhow::anyhow!("not permitted").context("100 connections are still behind the gate")));
+        assert!(shut.starts_with("the division was called off, but 100 connections are still behind the gate: not"));
+        assert!(shut.ends_with(": not ready after 5s") && !shut.contains("nobody lost"), "{shut}");
+    }
 
     #[test]
     fn a_slow_disk_is_known_early_but_not_at_once() {

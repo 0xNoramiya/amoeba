@@ -36,7 +36,8 @@ class When(unittest.TestCase):
     def test_a_division_that_fails_otherwise_is_a_failure(self):
         for why in (
             'amoeba: the daemon ended before it answered: see its log',
-            'amoeba: the gate could not be lifted, restart the daemon: ' + OFF[8:],
+            'amoeba: the division was called off, but 3 connections are still behind the gate: not permitted. The '
+            'daemon goes on trying to lift it: not ready after 5s',
         ):
             self.assertTrue(soak(1000, others=[why])[1], why)
 
