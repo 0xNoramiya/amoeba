@@ -97,7 +97,7 @@ virtax's Move, which takes a whole machine to another server, is quicker: 164 ms
 
 ## Run it
 
-**Without a server of your own:** fork this repository, open *Actions*, allow workflows if GitHub asks, choose *try* and press *Run workflow*. In about six minutes GitHub installs virtax on one of its free runners, divides a machine there while callers talk to it, and says on the page of the run what became of them ([the workflow](.github/workflows/try.yml), [what it printed for us](docs/evidence/m49/try-1.txt)).
+**Without a server of your own:** fork this repository, open *Actions*, allow workflows if GitHub asks, choose *try* and press *Run workflow*. In six to eight minutes GitHub installs virtax on one of its free runners, divides a machine there while callers talk to it, and says on the page of the run what became of them ([the workflow](.github/workflows/try.yml), [what it printed for us](docs/evidence/m49/try-1.txt)).
 
 **On your server:** these commands go from an empty server to a divided machine, and back. You need
 

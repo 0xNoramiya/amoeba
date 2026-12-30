@@ -20,6 +20,8 @@ For virtax 0.1.26. Compared with v0.4.1 on the same server, [what the newer virt
 - Fixed: the README said that we found no earlier use of a division of open connections between a machine and its copy. A US patent filed in 2010 describes the idea ([related work](docs/related-work.md)). The documents of the older versions still have the old sentence.
 - Added: the two faults of v0.4.1 that are repaired here, in the [limits](docs/limits.md).
 - Fixed: "Run it" in the README waits until the example server listens. Before, its first call was refused now and then.
+- Added: a [workflow](docs/build.md#on-a-free-runner-of-github) with which anybody can divide a machine on a free runner of GitHub, without a server.
+- Fixed: comments in the tests said that the callers compare every byte. They compare the number and the hash in each answer, not its padding, as the evaluation says.
 - Changed: all sources are formatted with standard tools, and `make check` checks format, line length, links and figures.
 
 ## [0.4.1](https://github.com/0xNoramiya/amoeba/releases/tag/v0.4.1), 29 December 2026

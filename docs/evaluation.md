@@ -40,7 +40,7 @@ Two servers, both boxd machines in Frankfurt with kernel 6.18.0-boxd6 and 32 GiB
 | Pause, `e2e/pause.py 20` | 1 processor, 1 GiB, an echo server that also sends unasked four times a second | 200, on one machine of the same server | send a request as soon as the last one is answered. 100 of them move in each division. New callers for each of 20 divisions, and 10 runs of the same length without one |
 | Soak, `e2e/soak.py 1000` | four families at once, each with that server | 200 at a time for each family. Each hangs up after 1 to 3 seconds and dials again, and 40 of the 200 say nothing until just before that | in each family a random member is divided, while up to two random daughters are drained. In each answer its number and a running hash of all requests are checked |
 | Demo, `demo/demo.py 2000 16` | 1 processor, a game in Node with 16 rooms at 16 ports | 2,000 players in one machine | each player sends its input and receives its room's state in every tick. The daemon divides by itself any member above 50% load for 5 s |
-| Test list, `make e2e` | | up to 2,000 | 54 tests of functions and failures, 67 with v0.5.0, most of them with something broken on purpose |
+| Test list, `make e2e` | | up to 2,000 | 54 tests of functions and failures, 68 with v0.5.0, most of them with something broken on purpose |
 
 The callers are not TCP libraries under test but ordinary Linux sockets, `rig/callers.c` and `crates/swarm`. They know nothing of a division.
 
@@ -182,6 +182,29 @@ Two things this does not show. The eight machines have eight processors, so the 
 
 virtax's Move takes a running machine to another server with all its connections, so a connection that outlives a change of machine is nothing new and not ours. The two were not measured under equal conditions, and a Move is quicker. [What differs, and why a division takes longer](move.md).
 
+## What v0.5.0 adds
+
+Measured on 30 December 2026 on `amoeba`, with 8 processors, and virtax 0.1.26, except where a row names another server. Do not compare these times with the ones above, which are from `amoeba-2` with 16.
+
+| Question | Answer | Runs |
+|---|---|---|
+| Does it work with a well known program that nobody changed? | Yes, with a small proxy for browsers. [Etherpad](etherpad.md) divided twice while 80 people wrote in 16 pads: 40 of 80 people moved, then 24 of 48. Everybody kept the connection, and every word was there once. The longest wait of anybody was 1.0 to 2.8 s, of which the gate was shut for 0.44 to 0.62 | [people](evidence/m47/people.txt), [pages](evidence/m47/pages.txt) |
+| What is left when somebody dies in the middle of a division? | The daemon, the command and the daughter were killed 737 times, at every step. Every caller ended up with one half or was told that it was lost, and only callers that had moved to the dead daughter, or were just moving, were lost. It needed [five repairs](deaths.md#what-it-found) to get there | [the five files](deaths.md#what-happened) |
+| Does it work on a server that is not ours? | Yes, on [free runners of GitHub](build.md#on-a-free-runner-of-github) with 4 processors: 63 of 63 tries that began to divide made four machines of one with 220 callers connected, and nobody was cut off. **Four tries hung before the first division**, because Amazon's registry refused to hand out the image of our test. The test now asks Docker Hub first | [every run](evidence/m49) |
+| Does newer virtax change anything? | As many members fit and the clocks behave as before. Reading memory after a snapshot is free now. **The longest pauses got longer**, see below | [fits](evidence/m46/fits.txt), [clocks](evidence/m46/clocks.txt), [times](evidence/m46/times.txt) |
+
+**The pause with virtax 0.1.25 and 0.1.26**, on the same server and day, `e2e/pause.py 20` three times with each while the host was quiet, in ms. No connection was lost in any of the six runs.
+
+| | 0.1.25 | 0.1.26 |
+|---|---|---|
+| Silence of a caller that moves, p50 | 375, 367, 382 | 407, 382, 369 |
+| the worst | 417, 451, 433 | **704, 683, 623** |
+| Silence of a caller that stays, the worst | 71, 73, 68 | 79, 79, 71 |
+| Gate shut, p50 | 360, 352, 365 | 394, 370, 355 |
+| the worst | 398, 425, 396 | **684, 655, 592** |
+
+The median is the same within what differs from run to run. But in 12 of the 60 divisions with 0.1.26 some caller received nothing for 568 to 704 ms. In the other 48 it was 450 at most, and with 0.1.25 in all 60 at most 451. The time is lost in the step `point ready`, in which virtax writes down the state of the snapshot: 359.0 ms at worst instead of 78.9. We do not know why.
+
 ## Older results
 
 Not repeated with v0.4.1. Each is a program or a scale that the runs above do not have. Postgres and the one world also ran once each with v0.4.0 on virtax 0.1.24: two divisions with no connection lost ([`m37/postgres.txt`](evidence/m37/postgres.txt)), and from 16.7 ticks a second in one machine to 30.0 in four ([`m37/world.txt`](evidence/m37/world.txt)). Unless a row says otherwise: `amoeba-2`, quiet.
@@ -205,7 +228,7 @@ A failed run is kept, listed and explained. The complete list, with stopped runs
 
 | Version | What happened | Cause | Now |
 |---|---|---|---|
-| before v0.5.0, virtax 0.1.26 | A daughter was killed during its division. Dead before the gate opened, it got the callers all the same, and 21 of 30 were cut off for nothing. Killed together with the daemon, it left up to 20 of 60 callers hanging ([`m48/before.txt`](evidence/m48/before.txt), [`late-before.txt`](evidence/m48/late-before.txt)) | the daemon did not look whether the daughter was still alive, and after a late start it forgot too early who had owned what | repaired in v0.5.0 ([what was found](deaths.md#what-it-found)) |
+| before v0.5.0, virtax 0.1.26 | A daughter was killed during its division. Dead before the gate opened, it got the callers all the same, and up to 30 of 30 were cut off for nothing. Killed together with the daemon, it left up to 20 of 60 callers hanging ([`m48/before.txt`](evidence/m48/before.txt), [`before-open.txt`](evidence/m48/before-open.txt), [`late-before.txt`](evidence/m48/late-before.txt)) | the daemon did not look whether the daughter was still alive, and after a late start it forgot too early who had owned what | repaired in v0.5.0 ([what was found](deaths.md#what-it-found)) |
 | v0.4.0, virtax 0.1.24 | A daughter was hibernated by hand: 160 of 320 players cut off, twice ([`m39/hibernated-before.txt`](evidence/m39/hibernated-before.txt)) | the daemon removed a member that did not answer | repaired in v0.4.1. On the way there 39 of 1,200, 4 of 51 and 378 of 1,800 newcomers were cut off by first versions of the repair ([`m39/hibernated-between.txt`](evidence/m39/hibernated-between.txt)) |
 | v0.4.0, virtax 0.1.24 | Four Minecraft servers with a heap of 384 MiB: in two of three runs servers ended themselves, once with 6 players after a division, once with all 24 before any ([`m38/heap.txt`](evidence/m38/heap.txt)) | too little memory for the game, and a slow disk | [a limit](minecraft.md#a-smaller-heap-does-not-help) |
 | before v0.4.0, virtax 0.1.23 and 0.1.24 | Four Minecraft servers ended themselves in four divisions of four, with 24 players ([`m30/watchdog.txt`](evidence/m30/watchdog.txt), [`m35/ended.txt`](evidence/m35/ended.txt)). In a fifth, on a disk slowed on purpose, one server with 6 players ([`m35/cause.txt`](evidence/m35/cause.txt)) | writing the memory took over 20 s on a slow disk, and each page is slow until then | `divide` measures the disk and refuses |
@@ -247,7 +270,7 @@ These are the ones that say something about Amoeba. All others, single tests inc
 The commands need a server set up as in [Run it](../README.md#run-it), and `source ~/virtax.env`.
 
 ```sh
-make e2e                                   # the 67 tests, over an hour
+make e2e                                   # the 68 tests, over an hour
 python3 e2e/quiet.py 0.64 python3 e2e/pause.py 20
 python3 e2e/quiet.py 0.96 python3 demo/demo.py 2000 16
 python3 e2e/quiet.py 1.2 python3 e2e/soak.py 1000

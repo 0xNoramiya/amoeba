@@ -1,0 +1,716 @@
+# The workflow of the branch try-often: "try" on eight free runners of GitHub at once, up to five tries on each. Round 1: https://github.com/0xNoramiya/amoeba/actions/runs/52804382088
+# at bf97cc2, from 17:38:30 to 17:50:14 UTC on 2026-12-30: three of the eight hung, because the registry of the image refused them with 429 Too Many Requests.
+# Only what e2e/try.py printed is here, and what virtax said about the image where a runner failed.
+
+===== runner 1
+=== try 1
+  2.220s  mother mch_0a29089b8cacbbb20828 at 10.64.0.4, callers mch_b5e6bd5afa73b79944d5
+  2.242s  mch_0a29089b8cacbbb20828 is the first of a family at 10.64.0.4
+  7.412s  220 connections, one machine
+ 12.003s  First division: 110 moved, 110 stayed, held for 364 ms
+ 15.745s  The first machine again: 55 moved, 55 stayed, held for 355 ms
+ 19.501s  The second machine too: 55 moved, 55 stayed, held for 424 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 364 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 355 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 424 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 715,263. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 446 ms.** In the five seconds before the first division it was 12 ms.
+
+Measured now, on this server: 4 processors (AMD EPYC 9V45 96-Core Processor), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 2
+  2.066s  mother mch_b07f6773a24a5b52eb7d at 10.64.0.4, callers mch_eb0da41a57eb574bf78c
+  2.090s  mch_b07f6773a24a5b52eb7d is the first of a family at 10.64.0.4
+  7.261s  220 connections, one machine
+ 11.666s  First division: 110 moved, 110 stayed, held for 343 ms
+ 15.606s  The first machine again: 55 moved, 55 stayed, held for 419 ms
+ 19.368s  The second machine too: 55 moved, 55 stayed, held for 421 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 343 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 419 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 421 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 709,413. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 437 ms.** In the five seconds before the first division it was 10 ms.
+
+Measured now, on this server: 4 processors (AMD EPYC 9V45 96-Core Processor), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 3
+  1.891s  mother mch_b61db16c9318fd0e74bf at 10.64.0.4, callers mch_c4cbaf97260700294516
+  1.912s  mch_b61db16c9318fd0e74bf is the first of a family at 10.64.0.4
+  7.078s  220 connections, one machine
+ 11.342s  First division: 110 moved, 110 stayed, held for 344 ms
+ 15.137s  The first machine again: 55 moved, 55 stayed, held for 414 ms
+ 18.782s  The second machine too: 55 moved, 55 stayed, held for 382 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 344 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 414 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 382 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 692,817. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 422 ms.** In the five seconds before the first division it was 10 ms.
+
+Measured now, on this server: 4 processors (AMD EPYC 9V45 96-Core Processor), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 4
+  2.018s  mother mch_836af8f0d43e3e111d90 at 10.64.0.4, callers mch_9748aaa7d539678a84bf
+  2.041s  mch_836af8f0d43e3e111d90 is the first of a family at 10.64.0.4
+  7.216s  220 connections, one machine
+ 11.708s  First division: 110 moved, 110 stayed, held for 431 ms
+ 15.508s  The first machine again: 55 moved, 55 stayed, held for 423 ms
+ 19.111s  The second machine too: 55 moved, 55 stayed, held for 387 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 431 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 423 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 387 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 708,910. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 445 ms.** In the five seconds before the first division it was 11 ms.
+
+Measured now, on this server: 4 processors (AMD EPYC 9V45 96-Core Processor), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 5
+  2.006s  mother mch_257e55bba587b951a798 at 10.64.0.4, callers mch_2ac4a9a51878820eed4d
+  2.027s  mch_257e55bba587b951a798 is the first of a family at 10.64.0.4
+  7.197s  220 connections, one machine
+ 11.684s  First division: 110 moved, 110 stayed, held for 479 ms
+ 15.454s  The first machine again: 55 moved, 55 stayed, held for 382 ms
+ 19.077s  The second machine too: 55 moved, 55 stayed, held for 388 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 479 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 382 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 388 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 697,897. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 504 ms.** In the five seconds before the first division it was 12 ms.
+
+Measured now, on this server: 4 processors (AMD EPYC 9V45 96-Core Processor), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+
+===== runner 2
+=== try 1
+  2.545s  mother mch_e62674f3ea3927161e26 at 10.64.0.4, callers mch_3f910329101031e3cc50
+  2.572s  mch_e62674f3ea3927161e26 is the first of a family at 10.64.0.4
+  7.726s  220 connections, one machine
+ 11.008s  First division: 110 moved, 110 stayed, held for 301 ms
+ 14.262s  The first machine again: 55 moved, 55 stayed, held for 313 ms
+ 17.484s  The second machine too: 55 moved, 55 stayed, held for 325 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 301 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 313 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 325 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 878,958. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 334 ms.** In the five seconds before the first division it was 10 ms.
+
+Measured now, on this server: 4 processors (Intel(R) Xeon(R) 6975P-C), Linux 7.0.0-1018-aws, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 2
+  2.021s  mother mch_6d5b4e47047d718dd7c4 at 10.64.0.4, callers mch_bdd01101ebf2a099f972
+  2.043s  mch_6d5b4e47047d718dd7c4 is the first of a family at 10.64.0.4
+  7.207s  220 connections, one machine
+ 10.452s  First division: 110 moved, 110 stayed, held for 278 ms
+ 13.612s  The first machine again: 55 moved, 55 stayed, held for 273 ms
+ 16.911s  The second machine too: 55 moved, 55 stayed, held for 345 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 278 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 273 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 345 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 865,730. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 355 ms.** In the five seconds before the first division it was 10 ms.
+
+Measured now, on this server: 4 processors (Intel(R) Xeon(R) 6975P-C), Linux 7.0.0-1018-aws, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 3
+  1.931s  mother mch_73421ba028bcc0261d44 at 10.64.0.4, callers mch_449ac91fd79a638bbf71
+  1.956s  mch_73421ba028bcc0261d44 is the first of a family at 10.64.0.4
+  7.116s  220 connections, one machine
+ 10.328s  First division: 110 moved, 110 stayed, held for 275 ms
+ 13.508s  The first machine again: 55 moved, 55 stayed, held for 271 ms
+ 16.659s  The second machine too: 55 moved, 55 stayed, held for 282 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 275 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 271 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 282 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 841,708. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 300 ms.** In the five seconds before the first division it was 9 ms.
+
+Measured now, on this server: 4 processors (Intel(R) Xeon(R) 6975P-C), Linux 7.0.0-1018-aws, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 4
+  2.029s  mother mch_547fd8e19a7eb3f34dd8 at 10.64.0.4, callers mch_c538bf9b6fda8e8015ef
+  2.055s  mch_547fd8e19a7eb3f34dd8 is the first of a family at 10.64.0.4
+  7.215s  220 connections, one machine
+ 10.417s  First division: 110 moved, 110 stayed, held for 261 ms
+ 13.565s  The first machine again: 55 moved, 55 stayed, held for 277 ms
+ 16.784s  The second machine too: 55 moved, 55 stayed, held for 301 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 261 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 277 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 301 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 862,263. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 311 ms.** In the five seconds before the first division it was 10 ms.
+
+Measured now, on this server: 4 processors (Intel(R) Xeon(R) 6975P-C), Linux 7.0.0-1018-aws, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 5
+  1.979s  mother mch_969a09dbc8c04e753438 at 10.64.0.4, callers mch_5429b34a8f6d7f9aa70e
+  2.006s  mch_969a09dbc8c04e753438 is the first of a family at 10.64.0.4
+  7.166s  220 connections, one machine
+ 10.398s  First division: 110 moved, 110 stayed, held for 284 ms
+ 13.599s  The first machine again: 55 moved, 55 stayed, held for 329 ms
+ 16.829s  The second machine too: 55 moved, 55 stayed, held for 295 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 284 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 329 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 295 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 849,737. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 350 ms.** In the five seconds before the first division it was 8 ms.
+
+Measured now, on this server: 4 processors (Intel(R) Xeon(R) 6975P-C), Linux 7.0.0-1018-aws, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+
+===== runner 3
+=== try 1
+  3.629s  mother mch_0c182fb39e9ae1a6662f at 10.64.0.4, callers mch_b50d9ba76a5e59633b0e
+  3.661s  mch_0c182fb39e9ae1a6662f is the first of a family at 10.64.0.4
+  8.883s  220 connections, one machine
+ 13.135s  First division: 110 moved, 110 stayed, held for 577 ms
+ 17.615s  The first machine again: 55 moved, 55 stayed, held for 526 ms
+ 21.754s  The second machine too: 55 moved, 55 stayed, held for 554 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 577 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 526 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 554 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 353,726. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 610 ms.** In the five seconds before the first division it was 19 ms.
+
+Measured now, on this server: 4 processors (AMD EPYC 7763 64-Core Processor), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 2
+  2.846s  mother mch_77250638a16b14c218a6 at 10.64.0.4, callers mch_29f1c4bd488ba3139c10
+  2.874s  mch_77250638a16b14c218a6 is the first of a family at 10.64.0.4
+  8.089s  220 connections, one machine
+ 12.224s  First division: 110 moved, 110 stayed, held for 454 ms
+ 16.556s  The first machine again: 55 moved, 55 stayed, held for 534 ms
+ 20.761s  The second machine too: 55 moved, 55 stayed, held for 536 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 454 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 534 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 536 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 352,584. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 574 ms.** In the five seconds before the first division it was 20 ms.
+
+Measured now, on this server: 4 processors (AMD EPYC 7763 64-Core Processor), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 3
+  2.903s  mother mch_2840d111430b63e33b50 at 10.64.0.4, callers mch_7ff4ae2e37da0da58ed0
+  2.929s  mch_2840d111430b63e33b50 is the first of a family at 10.64.0.4
+  8.143s  220 connections, one machine
+ 12.293s  First division: 110 moved, 110 stayed, held for 477 ms
+ 16.835s  The first machine again: 55 moved, 55 stayed, held for 570 ms
+ 20.916s  The second machine too: 55 moved, 55 stayed, held for 553 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 477 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 570 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 553 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 358,501. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 589 ms.** In the five seconds before the first division it was 20 ms.
+
+Measured now, on this server: 4 processors (AMD EPYC 7763 64-Core Processor), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 4
+  3.981s  mother mch_52bbdc944a42048fa9ad at 10.64.0.4, callers mch_b2a8862fa81faad1f6d9
+  4.011s  mch_52bbdc944a42048fa9ad is the first of a family at 10.64.0.4
+  9.216s  220 connections, one machine
+ 13.278s  First division: 110 moved, 110 stayed, held for 448 ms
+ 17.857s  The first machine again: 55 moved, 55 stayed, held for 543 ms
+ 22.180s  The second machine too: 55 moved, 55 stayed, held for 578 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 448 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 543 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 578 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 361,451. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 618 ms.** In the five seconds before the first division it was 19 ms.
+
+Measured now, on this server: 4 processors (AMD EPYC 7763 64-Core Processor), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 5
+  2.802s  mother mch_f2e132646e370b3263af at 10.64.0.4, callers mch_77e32002a61bf7e442b6
+  2.832s  mch_f2e132646e370b3263af is the first of a family at 10.64.0.4
+  8.056s  220 connections, one machine
+ 12.167s  First division: 110 moved, 110 stayed, held for 460 ms
+ 16.522s  The first machine again: 55 moved, 55 stayed, held for 539 ms
+ 20.690s  The second machine too: 55 moved, 55 stayed, held for 533 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 460 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 539 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 533 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 345,948. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 573 ms.** In the five seconds before the first division it was 18 ms.
+
+Measured now, on this server: 4 processors (AMD EPYC 7763 64-Core Processor), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+
+===== runner 4
+=== try 1
+  3.370s  mother mch_c105f660658c9c1e07f3 at 10.64.0.4, callers mch_0b7213f4b11474eb9ad4
+  3.395s  mch_c105f660658c9c1e07f3 is the first of a family at 10.64.0.4
+  8.605s  220 connections, one machine
+ 12.380s  First division: 110 moved, 110 stayed, held for 390 ms
+ 16.516s  The first machine again: 55 moved, 55 stayed, held for 465 ms
+ 20.334s  The second machine too: 55 moved, 55 stayed, held for 477 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 390 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 465 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 477 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 458,584. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 506 ms.** In the five seconds before the first division it was 18 ms.
+
+Measured now, on this server: 4 processors (AMD EPYC 9V74 80-Core Processor), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 2
+  2.665s  mother mch_5c383f47970e0dfb75ed at 10.64.0.4, callers mch_dfb63ed7d6aa946ccaf9
+  2.689s  mch_5c383f47970e0dfb75ed is the first of a family at 10.64.0.4
+  7.887s  220 connections, one machine
+ 11.730s  First division: 110 moved, 110 stayed, held for 467 ms
+ 15.879s  The first machine again: 55 moved, 55 stayed, held for 480 ms
+ 19.665s  The second machine too: 55 moved, 55 stayed, held for 474 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 467 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 480 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 474 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 446,889. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 519 ms.** In the five seconds before the first division it was 17 ms.
+
+Measured now, on this server: 4 processors (AMD EPYC 9V74 80-Core Processor), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 3
+  4.005s  mother mch_74fecf02881ef918d4e6 at 10.64.0.4, callers mch_c95dfa4b3b4ade45aea1
+  4.030s  mch_74fecf02881ef918d4e6 is the first of a family at 10.64.0.4
+  9.241s  220 connections, one machine
+ 13.169s  First division: 110 moved, 110 stayed, held for 433 ms
+ 17.292s  The first machine again: 55 moved, 55 stayed, held for 466 ms
+ 21.288s  The second machine too: 55 moved, 55 stayed, held for 472 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 433 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 466 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 472 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 452,700. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 488 ms.** In the five seconds before the first division it was 16 ms.
+
+Measured now, on this server: 4 processors (AMD EPYC 9V74 80-Core Processor), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 4
+  2.667s  mother mch_519827690310bda1f4a4 at 10.64.0.4, callers mch_1f918068544bba9b897d
+  2.691s  mch_519827690310bda1f4a4 is the first of a family at 10.64.0.4
+  7.880s  220 connections, one machine
+ 11.744s  First division: 110 moved, 110 stayed, held for 430 ms
+ 15.903s  The first machine again: 55 moved, 55 stayed, held for 521 ms
+ 19.844s  The second machine too: 55 moved, 55 stayed, held for 457 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 430 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 521 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 457 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 475,095. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 539 ms.** In the five seconds before the first division it was 17 ms.
+
+Measured now, on this server: 4 processors (AMD EPYC 9V74 80-Core Processor), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 5
+  4.011s  mother mch_36e43a5a828c2ca78746 at 10.64.0.4, callers mch_39c34f002c2642001a9b
+  4.036s  mch_36e43a5a828c2ca78746 is the first of a family at 10.64.0.4
+  9.237s  220 connections, one machine
+ 13.134s  First division: 110 moved, 110 stayed, held for 462 ms
+ 17.218s  The first machine again: 55 moved, 55 stayed, held for 512 ms
+ 21.222s  The second machine too: 55 moved, 55 stayed, held for 503 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 462 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 512 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 503 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 452,145. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 532 ms.** In the five seconds before the first division it was 15 ms.
+
+Measured now, on this server: 4 processors (AMD EPYC 9V74 80-Core Processor), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+
+===== runner 5
+=== try 1
+Timeout (0:04:00)!
+Thread 0x00007ff79488b080 (most recent call first):
+  File "/usr/lib/python3.12/selectors.py", line 415 in select
+  File "/usr/lib/python3.12/subprocess.py", line 2115 in _communicate
+  File "/usr/lib/python3.12/subprocess.py", line 1209 in communicate
+  File "/usr/lib/python3.12/subprocess.py", line 550 in run
+  File "/home/runner/amoeba/e2e/lab.py", line 20 in sh
+  File "/home/runner/amoeba/e2e/lab.py", line 27 in vx
+  File "/home/runner/amoeba/e2e/lab.py", line 233 in __init__
+  File "/home/runner/amoeba/e2e/try.py", line 44 in <module>
+##[error]Process completed with exit code 1.
+
+virtax-worker:
+2026-12-30T17:45:17.947634Z  INFO virtax_worker::work: resolving the disk's image disk=dsk_53f11624e0fa2e028adb image="public.ecr.aws/docker/library/busybox:1.37"
+2026-12-30T17:45:18.083748Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_53f11624e0fa2e028adb pause=1s
+2026-12-30T17:45:19.180361Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_53f11624e0fa2e028adb pause=2s
+2026-12-30T17:45:21.273958Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_53f11624e0fa2e028adb pause=4s
+2026-12-30T17:45:25.369828Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_53f11624e0fa2e028adb pause=8s
+2026-12-30T17:45:33.470595Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_53f11624e0fa2e028adb pause=16s
+2026-12-30T17:45:49.567916Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_53f11624e0fa2e028adb pause=32s
+2026-12-30T17:46:21.665819Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_53f11624e0fa2e028adb pause=60s
+2026-12-30T17:47:21.803141Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_53f11624e0fa2e028adb pause=60s
+2026-12-30T17:48:21.936383Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_53f11624e0fa2e028adb pause=60s
+
+===== runner 6
+=== try 1
+Timeout (0:04:00)!
+Thread 0x00007fcca8652080 (most recent call first):
+  File "/usr/lib/python3.12/selectors.py", line 415 in select
+  File "/usr/lib/python3.12/subprocess.py", line 2115 in _communicate
+  File "/usr/lib/python3.12/subprocess.py", line 1209 in communicate
+  File "/usr/lib/python3.12/subprocess.py", line 550 in run
+  File "/home/runner/amoeba/e2e/lab.py", line 20 in sh
+  File "/home/runner/amoeba/e2e/lab.py", line 27 in vx
+  File "/home/runner/amoeba/e2e/lab.py", line 233 in __init__
+  File "/home/runner/amoeba/e2e/try.py", line 44 in <module>
+##[error]Process completed with exit code 1.
+
+virtax-worker:
+2026-12-30T17:46:12.714701Z  INFO virtax_worker::work: resolving the disk's image disk=dsk_6c42d1083f7fda6d9ca5 image="public.ecr.aws/docker/library/busybox:1.37"
+2026-12-30T17:46:12.792542Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_6c42d1083f7fda6d9ca5 pause=1s
+2026-12-30T17:46:13.848562Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_6c42d1083f7fda6d9ca5 pause=2s
+2026-12-30T17:46:15.915104Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_6c42d1083f7fda6d9ca5 pause=4s
+2026-12-30T17:46:19.973297Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_6c42d1083f7fda6d9ca5 pause=8s
+2026-12-30T17:46:28.031383Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_6c42d1083f7fda6d9ca5 pause=16s
+2026-12-30T17:46:44.090948Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_6c42d1083f7fda6d9ca5 pause=32s
+2026-12-30T17:47:16.148457Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_6c42d1083f7fda6d9ca5 pause=60s
+2026-12-30T17:48:16.234336Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_6c42d1083f7fda6d9ca5 pause=60s
+2026-12-30T17:49:16.340022Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_6c42d1083f7fda6d9ca5 pause=60s
+
+===== runner 7
+=== try 1
+  2.836s  mother mch_aaf109df5c5b08cfbe0a at 10.64.0.4, callers mch_4364f16d6d48c9152906
+  2.864s  mch_aaf109df5c5b08cfbe0a is the first of a family at 10.64.0.4
+  8.039s  220 connections, one machine
+ 12.824s  First division: 110 moved, 110 stayed, held for 483 ms
+ 17.009s  The first machine again: 55 moved, 55 stayed, held for 485 ms
+ 20.998s  The second machine too: 55 moved, 55 stayed, held for 552 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 483 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 485 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 552 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 505,638. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 571 ms.** In the five seconds before the first division it was 20 ms.
+
+Measured now, on this server: 4 processors (INTEL(R) XEON(R) PLATINUM 8573C), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 2
+  2.342s  mother mch_7b4db2d4ccf72a3bbe40 at 10.64.0.4, callers mch_56ca8c2da11b39c9e1c2
+  2.372s  mch_7b4db2d4ccf72a3bbe40 is the first of a family at 10.64.0.4
+  7.551s  220 connections, one machine
+ 12.160s  First division: 110 moved, 110 stayed, held for 419 ms
+ 16.171s  The first machine again: 55 moved, 55 stayed, held for 456 ms
+ 20.007s  The second machine too: 55 moved, 55 stayed, held for 472 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 419 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 456 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 472 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 505,176. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 487 ms.** In the five seconds before the first division it was 15 ms.
+
+Measured now, on this server: 4 processors (INTEL(R) XEON(R) PLATINUM 8573C), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 3
+  2.212s  mother mch_33fab3f5317051b9b541 at 10.64.0.4, callers mch_c281196c4a443b115846
+  2.232s  mch_33fab3f5317051b9b541 is the first of a family at 10.64.0.4
+  7.405s  220 connections, one machine
+ 11.988s  First division: 110 moved, 110 stayed, held for 423 ms
+ 15.992s  The first machine again: 55 moved, 55 stayed, held for 457 ms
+ 19.811s  The second machine too: 55 moved, 55 stayed, held for 493 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 423 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 457 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 493 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 502,998. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 505 ms.** In the five seconds before the first division it was 21 ms.
+
+Measured now, on this server: 4 processors (INTEL(R) XEON(R) PLATINUM 8573C), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 4
+  2.254s  mother mch_223f9c6daebcf232f65a at 10.64.0.4, callers mch_4ae8a174a81fb7e09f71
+  2.276s  mch_223f9c6daebcf232f65a is the first of a family at 10.64.0.4
+  7.452s  220 connections, one machine
+ 11.972s  First division: 110 moved, 110 stayed, held for 424 ms
+ 16.044s  The first machine again: 55 moved, 55 stayed, held for 466 ms
+ 19.958s  The second machine too: 55 moved, 55 stayed, held for 505 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 424 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 466 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 505 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 506,220. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 511 ms.** In the five seconds before the first division it was 18 ms.
+
+Measured now, on this server: 4 processors (INTEL(R) XEON(R) PLATINUM 8573C), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+=== try 5
+  2.266s  mother mch_7de5603cd98164cb5d47 at 10.64.0.4, callers mch_ff18fd4e42e024a6dd7c
+  2.290s  mch_7de5603cd98164cb5d47 is the first of a family at 10.64.0.4
+  7.456s  220 connections, one machine
+ 11.984s  First division: 110 moved, 110 stayed, held for 436 ms
+ 16.018s  The first machine again: 55 moved, 55 stayed, held for 486 ms
+ 19.826s  The second machine too: 55 moved, 55 stayed, held for 486 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 436 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 486 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 486 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 518,037. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 500 ms.** In the five seconds before the first division it was 15 ms.
+
+Measured now, on this server: 4 processors (INTEL(R) XEON(R) PLATINUM 8573C), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba bf97cc2. The callers ran in a machine of their own on the same server.
+
+===== runner 8
+=== try 1
+Timeout (0:04:00)!
+Thread 0x00007f60a7a61080 (most recent call first):
+  File "/usr/lib/python3.12/selectors.py", line 415 in select
+  File "/usr/lib/python3.12/subprocess.py", line 2115 in _communicate
+  File "/usr/lib/python3.12/subprocess.py", line 1209 in communicate
+  File "/usr/lib/python3.12/subprocess.py", line 550 in run
+  File "/home/runner/amoeba/e2e/lab.py", line 20 in sh
+  File "/home/runner/amoeba/e2e/lab.py", line 27 in vx
+  File "/home/runner/amoeba/e2e/lab.py", line 233 in __init__
+  File "/home/runner/amoeba/e2e/try.py", line 44 in <module>
+##[error]Process completed with exit code 1.
+
+virtax-worker:
+2026-12-30T17:44:27.142337Z  INFO virtax_worker::work: resolving the disk's image disk=dsk_8bf7b3ff8ac01c5ebc93 image="public.ecr.aws/docker/library/busybox:1.37"
+2026-12-30T17:44:27.223188Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_8bf7b3ff8ac01c5ebc93 pause=1s
+2026-12-30T17:44:28.277898Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_8bf7b3ff8ac01c5ebc93 pause=2s
+2026-12-30T17:44:30.332521Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_8bf7b3ff8ac01c5ebc93 pause=4s
+2026-12-30T17:44:34.385507Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_8bf7b3ff8ac01c5ebc93 pause=8s
+2026-12-30T17:44:42.438187Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_8bf7b3ff8ac01c5ebc93 pause=16s
+2026-12-30T17:44:58.492426Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_8bf7b3ff8ac01c5ebc93 pause=32s
+2026-12-30T17:45:30.552407Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_8bf7b3ff8ac01c5ebc93 pause=60s
+2026-12-30T17:46:30.623207Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_8bf7b3ff8ac01c5ebc93 pause=60s
+2026-12-30T17:47:30.699145Z  WARN virtax_worker::work: the disk's image's registry answered what may change: it is asked again: the registry of public.ecr.aws/docker/library/busybox:1.37 answered: GET https://public.ecr.aws/v2/docker/library/busybox/manifests/1.37: unexpected status code 429 Too Many Requests: TOOMANYREQUESTS disk=dsk_8bf7b3ff8ac01c5ebc93 pause=60s

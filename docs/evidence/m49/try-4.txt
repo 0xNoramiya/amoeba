@@ -1,0 +1,104 @@
+# The workflow .github/workflows/try.yml on a free runner of GitHub, run 4: https://github.com/0xNoramiya/amoeba/actions/runs/52809710194
+# at da6ac74, from 18:08:43 to 18:16:47 UTC on 2026-12-30, result: success. What apt, cargo and virtax's installer print is left out.
+
+# Step "Install virtax and Amoeba's guest service, with the README's commands", 18:08:49 to 18:14:47. What our script says about the server:
+
+== The server: 4 processors, 15 GiB, Linux 7.0.0-1020-azure
+
+== Room on the disk
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   34G  111G  24% /
+/dev/root       145G   34G  111G  24% /
+
+== Nothing in the way of the machines' packets
+
+== SSH from this server to itself, as virtax's installer works over SSH
+Warning: Permanently added '127.0.0.1' (ED25519) to the list of known hosts.
+
+== Blocks 1 to 3 of "Run it" in the README, word for word
+
+# Step "Block 4 of the README, word for word. Two callers, one division", 18:14:47 to 18:16:13, from the line on that makes the network:
+NET=$(vx network create --name first --json | jq -r .id)
+DISK=$(vx disk from-image docker.io/library/busybox:1.37 --json | jq -r .id)
+vx disk wait "$DISK"
+│ Waiting for the disk dsk_79b97519b7f415e0557d…
+The disk dsk_79b97519b7f415e0557d is ready.
+M=$(vx machine create "$DISK" --net "eth0=$NET" --service amoeba --json -- nc -ll -p 7000 -e cat | jq -r .id)
+vx machine wait "$M" running
+│ Waiting for the machine mch_23c5e464ead9bd6a5b1e to be running…
+          ID: mch_23c5e464ead9bd6a5b1e
+        Kind: oci
+Architecture: x86-64
+       Phase: running
+      Worker: worker-0
+  Processors: 1 of at most 1
+      Memory: 1 GiB of at most 1 GiB
+     Devices: boot  block  dsk_79b97519b7f415e0557d
+              eth0  net  net_dde59d79098adbb32e35  10.64.0.2  out: everything
+     Command: nc -ll -p 7000 -e cat
+   Variables: PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    Services: amoeba
+
+AT=$(vx machine get "$M" --json | jq -r '.shape.devices[] | select(.kind == "net").address')
+
+until (exec 3<> "/dev/tcp/$AT/7000") 2>/dev/null; do sleep 0.1; done    # until the echo server listens
+exec 3<> "/dev/tcp/$AT/7000" 4<> "/dev/tcp/$AT/7000"
+sudo amoeba adopt "$M" --port 7000              # the connections on port 7000 may move, each by itself
+mch_23c5e464ead9bd6a5b1e is the first of a family at 10.64.0.2
+sudo amoeba divide "$M"
+mch_16e0f9d1b7fefd4e691b is born of mch_23c5e464ead9bd6a5b1e
+  1 connections moved to her, 1 stayed
+  the gate was shut for 489 ms
+    estimated       337.2 ms
+    searched         10.9 ms
+    forgotten         0.0 ms
+    written ahead    943.4 ms
+    listed           43.8 ms
+    gate              0.0 ms
+    capture         145.9 ms
+    point ready     107.1 ms
+    disks            51.1 ms
+    placed            2.1 ms
+    running         170.4 ms
+    born             11.8 ms
+    admit             0.1 ms
+    open              0.0 ms
+    told             69.3 ms
+    reap            615.0 ms
+    release          16.8 ms
+  0 strays left after 1 rounds
+sudo amoeba family                              # two machines, with one caller each
+the family at 10.64.0.2, ports 7000
+  divides only when virtax can write a member's memory down within 10 s
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_23c5e464ead9bd6a5b1e   0          10.64.0.2              1      ?
+  mch_16e0f9d1b7fefd4e691b   1          10.64.0.3              1      ?
+for caller in 3 4; do echo "caller $caller is still here" >&$caller; read -rt 10 said <&$caller; echo "$said"; done
+caller 3 is still here
+caller 4 is still here
+
+# Step "Divide a machine into four while callers talk to it", 18:16:13 to 18:16:44:
+  4.097s  mother mch_3d12a9cc05c2a43fa0c9 at 10.64.0.4, callers mch_cbdd6a018677c51a62b8
+  4.121s  mch_3d12a9cc05c2a43fa0c9 is the first of a family at 10.64.0.4
+  9.294s  220 connections, one machine
+ 14.535s  First division: 110 moved, 110 stayed, held for 396 ms
+ 18.772s  The first machine again: 55 moved, 55 stayed, held for 539 ms
+ 22.843s  The second machine too: 55 moved, 55 stayed, held for 474 ms
+
+# One running machine became four, and nobody was cut off
+
+220 callers had a TCP connection to one running machine of [virtax](https://github.com/boxd-sh/virtax). 200 of them asked it something all the time and 20 said nothing. Meanwhile Amoeba divided the machine, and then each half again. The program in the machine was not told, and neither were the callers.
+
+| | Machines | Connections in each | Changed machine | Held back for |
+|---|---|---|---|---|
+| Before | 1 | 220 | | |
+| First division | 2 | 110, 110 | 110 | 396 ms |
+| The first machine again | 3 | 55, 110, 55 | 55 | 539 ms |
+| The second machine too | 4 | 55, 55, 55, 55 | 55 | 474 ms |
+
+- **Connections broken: 0. Left hanging: 0.** These callers never dial again, so a loss stays counted.
+- **Answers checked: 683,379. Wrong: 0.** Each has a number and a hash of all that this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.
+- **The 20 quiet callers** asked once at the end, and 20 of them had the right answer.
+- **The longest time that any caller heard nothing: 547 ms.** In the five seconds before the first division it was 13 ms.
+
+Measured now, on this server: 4 processors (AMD EPYC 9V74 80-Core Processor), Linux 7.0.0-1020-azure, virtax 0.1.26, Amoeba da6ac74. The callers ran in a machine of their own on the same server.

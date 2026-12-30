@@ -1,0 +1,81 @@
+# The workflow .github/workflows/try.yml on a free runner of GitHub, run 3: https://github.com/0xNoramiya/amoeba/actions/runs/52800032704
+# at 8346839, from 17:13:57 to 17:36:31 UTC on 2026-12-30, result: cancelled. What apt, cargo and virtax's installer print is left out.
+
+# Step "Install virtax and Amoeba's guest service, with the README's commands", 17:14:02 to 17:19:27. What our script says about the server:
+
+== The server: 4 processors, 15 GiB, Linux 7.0.0-1020-azure
+
+== Room on the disk
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   34G  111G  24% /
+/dev/root       145G   34G  111G  24% /
+
+== Nothing in the way of the machines' packets
+
+== SSH from this server to itself, as virtax's installer works over SSH
+Warning: Permanently added '127.0.0.1' (ED25519) to the list of known hosts.
+
+== Blocks 1 to 3 of "Run it" in the README, word for word
+
+# Step "Block 4 of the README, word for word. Two callers, one division", 17:19:27 to 17:20:44, from the line on that makes the network:
+NET=$(vx network create --name first --json | jq -r .id)
+DISK=$(vx disk from-image docker.io/library/busybox:1.37 --json | jq -r .id)
+vx disk wait "$DISK"
+│ Waiting for the disk dsk_17270b8e8a5f02994dc8…
+The disk dsk_17270b8e8a5f02994dc8 is ready.
+M=$(vx machine create "$DISK" --net "eth0=$NET" --service amoeba --json -- nc -ll -p 7000 -e cat | jq -r .id)
+vx machine wait "$M" running
+│ Waiting for the machine mch_4d2bcf12580ddbf1a2f1 to be running…
+          ID: mch_4d2bcf12580ddbf1a2f1
+        Kind: oci
+Architecture: x86-64
+       Phase: running
+      Worker: worker-0
+  Processors: 1 of at most 1
+      Memory: 1 GiB of at most 1 GiB
+     Devices: boot  block  dsk_17270b8e8a5f02994dc8
+              eth0  net  net_eaf88d8262eaa50899db  10.64.0.2  out: everything
+     Command: nc -ll -p 7000 -e cat
+   Variables: PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    Services: amoeba
+
+AT=$(vx machine get "$M" --json | jq -r '.shape.devices[] | select(.kind == "net").address')
+
+until (exec 3<> "/dev/tcp/$AT/7000") 2>/dev/null; do sleep 0.1; done    # until the echo server listens
+exec 3<> "/dev/tcp/$AT/7000" 4<> "/dev/tcp/$AT/7000"
+sudo amoeba adopt "$M" --port 7000              # the connections on port 7000 may move, each by itself
+mch_4d2bcf12580ddbf1a2f1 is the first of a family at 10.64.0.2
+sudo amoeba divide "$M"
+mch_09c269ec698016b6a199 is born of mch_4d2bcf12580ddbf1a2f1
+  1 connections moved to her, 1 stayed
+  the gate was shut for 315 ms
+    estimated       331.2 ms
+    searched         10.7 ms
+    forgotten         0.0 ms
+    written ahead    804.2 ms
+    listed           46.8 ms
+    gate              0.0 ms
+    capture           1.5 ms
+    point ready     132.1 ms
+    disks             1.8 ms
+    placed            1.2 ms
+    running         171.2 ms
+    born              6.3 ms
+    admit             0.1 ms
+    open              0.0 ms
+    told             53.2 ms
+    reap            613.1 ms
+    release          13.3 ms
+  0 strays left after 1 rounds
+sudo amoeba family                              # two machines, with one caller each
+the family at 10.64.0.2, ports 7000
+  divides only when virtax can write a member's memory down within 10 s
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_4d2bcf12580ddbf1a2f1   0          10.64.0.2              1      ?
+  mch_09c269ec698016b6a199   1          10.64.0.3              1      ?
+for caller in 3 4; do echo "caller $caller is still here" >&$caller; read -rt 10 said <&$caller; echo "$said"; done
+caller 3 is still here
+caller 4 is still here
+
+# Step "Divide a machine into four while callers talk to it", 17:20:44 to 17:36:28. We stopped it after 15 minutes, and it had printed nothing:
+##[error]The operation was canceled.

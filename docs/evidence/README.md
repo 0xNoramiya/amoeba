@@ -6,7 +6,7 @@ The raw outputs of tests and measurements, as the commands printed them. The fir
 Outputs quote messages of our programs, and some of those say "she" for a machine. They are left as printed.
 
 - [By claim](#by-claim): from a claim to its result, command, raw output and commit
-- [By folder](#by-folder): what each of `m0` to `m47` holds
+- [By folder](#by-folder): what each of `m0` to `m49` holds
 
 ## By claim
 
@@ -27,6 +27,7 @@ The server is `amoeba-2` with 16 processors or `amoeba` with 8. The version is t
 | Claim | Result | Command | Raw output | Commit | Measured on |
 |---|---|---|---|---|---|
 | "Run it" in the README leads from an empty server to a divided machine and back | all five blocks, word for word, in four and a half minutes | `bash <(bash e2e/first-run.sh 4 5)` prints and runs blocks 4 and 5 | [`m45/first-run.txt`](m45/first-run.txt) | [`03af078`](https://github.com/0xNoramiya/amoeba/commit/03af078) | `amoeba`, 0.1.24 |
+| It works on a server that is not ours | on a free runner of GitHub, with nothing installed before: one machine became four with 220 callers connected, 0 lost, hung or with a wrong answer, six to eight minutes in all | the workflow [`try`](../../.github/workflows/try.yml) | [`m49/try-1.txt`](m49/try-1.txt) | [`af7d10c`](https://github.com/0xNoramiya/amoeba/commit/af7d10c) | a runner with 4 processors, 0.1.26 |
 
 ### The pause
 
@@ -128,3 +129,4 @@ In the order in which the parts were made. `*-before.txt` is a test on the code 
 | `m45` | After the sources were reformatted and the documents rewritten, on 30 December, with virtax 0.1.24: the README's "Run it" word for word from an empty server, with what went wrong in three tries before (`first-run.txt`), the whole list, in which **1 of 54 tests failed** because virtax waited 1.9 s for its pool file (`list.txt`), and that test three times more (`grow.txt`). Five visits to the live site (`site.txt`): the fourth had silences of 1.5 to 2.0 s that are not explained, and the fifth is the recording in the README |
 | `m46` | virtax 0.1.26 on `amoeba`, on 30 December, beside 0.1.25 on the same day: what a point costs a machine afterwards, and the pause, three runs each (`times.txt`), how many members fit (`fits.txt`), and what a pause, a hibernation and 50 divisions do to the clocks (`clocks.txt`). And two faults of the daemon of v0.4.1 that a test provokes, before the repair, **where all three tests fail**, and after it (`broken.txt`) |
 | `m47` | An unmodified [Etherpad](../etherpad.md) 3.5.0 that divides while people write, on `amoeba` with virtax 0.1.26, on 30 December, with code that was not released. Four tests, each with every run, **the failed ones too, all by faults of the tests**: people who are programs (`people.txt`), the same without `--group-by`, where the check has to notice what is broken (`torn.txt`), pages in a real browser behind a small proxy (`pages.txt`), and without the proxy, where those who come later do not find the others (`bare.txt`). What a browser does with its connections, without Amoeba (`browser.txt`, recorded with `wire.mjs`) |
+| `m49` | The workflow `try` on free runners of GitHub, on 30 December, with virtax 0.1.26: every run, what our scripts printed and the address of the full log (`try-1.txt` and so on). **The third hung** before its first division and was stopped. To find out why, the same ran on eight runners at once, up to five times on each: in `often-1.txt` **three of the eight hung**, because Amazon's registry refused them the image of the test, and in `often-2.txt`, after the repair, seven passed all five, and the eighth, which was given no registry that it could reach, said so and failed as it should. `try-4.txt` is the workflow with the repair. `try-1.txt` still says that every byte is compared. That was wrong: the number and the hash in each answer are, its padding is not |

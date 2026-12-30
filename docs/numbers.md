@@ -97,6 +97,15 @@ All on `amoeba`, 30 December 2026 ([what the upgrade changed](virtax-notes.md#th
 | 15:22 to 15:24 | 0.1.26, 14 | `both 85 12` with the daemon before the repairs, to see it fail | it did not, in the five deaths that we waited for ([`m48/late-before.txt`](evidence/m48/late-before.txt)) |
 | 15:24 to 15:32 | 0.1.26, 14 | `late 85 24`, in which that daemon comes back only when virtax has removed the daughter | **failed** in all 12 deaths: up to 20 of 60 callers hung ([`m48/late-before.txt`](evidence/m48/late-before.txt)) |
 | 15:32 to 15:33 | 0.1.26, 14 | the same with the repaired daemon | **failed** in two of three deaths: the repair did nothing right after a start of the daemon ([`m48/late-before.txt`](evidence/m48/late-before.txt)) |
+| 15:36 to 16:09 | 0.1.26, 14 | the full run of `e2e/deaths.py` with the daemon that is repaired: `late 85 24`, `late 86 3` and `both 85 3` | the first two passed. The third **failed** in one of 70 deaths, call 292, by a fault of the test ([what it was](deaths.md#what-happened), [`m48/both.txt`](evidence/m48/both.txt)) |
+| 16:09 to 16:49 | 0.1.26, 14 | the same run: `daughter 74 1` | **failed** in six of 220 deaths, calls 289 to 294, by the same fault of the test ([`m48/daughter.txt`](evidence/m48/daughter.txt)) |
+| 16:49 to 18:03 | 0.1.26, 14 | the same run: `command 1 4` and `daemon 1 1` | passed, both: 366 deaths and nobody cut off ([`m48/command.txt`](evidence/m48/command.txt), [`m48/daemon.txt`](evidence/m48/daemon.txt)) |
+| 18:03 to 18:08 | 0.1.26, 14 | `daughter 284 1` and `both 284 1` with the test corrected | passed, both: 18 deaths |
+| 18:08 to 18:13 | 0.1.26, 14 | `daughter 86 1 12` with the daemon before the repairs, to see it fail with the corrected test | **failed** in six of 12 deaths, as it was meant to ([`m48/before-open.txt`](evidence/m48/before-open.txt)) |
+| 18:13 | 0.1.26, 14 | `e2e/broken.py often`, in which the daemon dies eight times in a row, with the service file before its repair | **failed**, as it was meant to: after the sixth death nothing started the daemon again ([`m48/often.txt`](evidence/m48/often.txt)) |
+| 18:13 to 18:16 | 0.1.26, 14 | the same with the repaired file, three times | passed, all three |
+
+The runs on [free runners of GitHub](build.md#on-a-free-runner-of-github) on the same day are in [`m49`](evidence/m49): the workflow passed twice and hung once. Then it ran on eight runners at once, up to five times on each: three of them hung at the first try, and none after the repair. The workflow with the repair passed.
 
 <a id="next-25"></a>
 ### Every run with virtax 0.1.25
@@ -613,8 +622,9 @@ The game makes 30 ticks a second and no more. With 400 players one machine makes
 - `e2e/by-hand.py --restart-worker` waited 4 seconds after virtax's worker was restarted, and then asked it for something. Now it waits until the worker answers, a minute at most, and says how long that took. A worker took 2 to 9 seconds, with 0.1.24 and with 0.1.25. That all machines run on, that both programs are still attached and that nobody is cut off is asked for as before.
 - In `demo/arena/one-world.test.js` the players of the second machine call from another address. They dial another port than the first machine's, and in 102 of 12,179 tries the kernel gave two of them the same port. Then the world, which knows a player by address and port, took two for one. In a family all dial the same address and port, and it cannot be.
 
-**30 December, with virtax 0.1.26.** Two more, and no limit is different:
+**30 December, with virtax 0.1.26.** Three more, and no limit is different:
 
+- `e2e/deaths.py` wanted the answer of `divide` to say in every round that the daughter had died. If it dies when the division is over and only the answer is still to be sent, no answer can say so, and seven of 737 rounds failed by that. Now the test asks it only of a daughter that dies while the division is going on. That the callers are told and that the daemon logs the death is asked in every round, as before ([more](deaths.md#what-happened)).
 - `e2e/asked.py` reads a machine's clock in its kernel's own ticks. It took them for 1,000 a second, and since 0.1.26 they are 250. Now it asks each machine's kernel how fast it counts.
 - `e2e/broken.py shut half`, a new test, let every second system call of the daemon to the programs' tables fail. Nearly every try to lift a gate failed as a whole, and the test is there for a gate that is lifted in part. Now one call in ten fails, and it is called `shut some`.
 
