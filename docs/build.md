@@ -64,6 +64,12 @@ Not among the 61, because they download images and programs of others: the examp
 
 How to repeat a measurement is [in the evaluation](evaluation.md#how-to-repeat-it).
 
+## On a free runner of GitHub
+
+The workflow [`try`](../.github/workflows/try.yml) needs no server. It turns an `ubuntu-24.04` runner, which has 4 processors, 16 GB and `/dev/kvm`, into one with [`e2e/runner.sh`](../e2e/runner.sh), runs blocks 1 to 4 of the README's "Run it" word for word, and then [`e2e/try.py`](../e2e/try.py), which divides one machine into four while 220 callers are connected. It fails when a caller is cut off, hangs or gets a wrong answer. Start it by hand under *Actions*, in this repository or in a fork, or push a branch called `try`.
+
+It shows that Amoeba works on a server that is not ours. Its times are not measurements: nobody knows what else runs beside the runner.
+
 ## Rules that a change must keep
 
 1. The gate is shut before the capture. Otherwise [connections hang](design.md#the-invariant-and-the-model).
