@@ -510,7 +510,7 @@ function words() {
     const why = { disk: 'The disk of the server is too slow right now. Amoeba looks first, and would rather not cut than let everybody stand still for long.', room: 'The server has no room for another machine right now.', alone: 'There has to be somebody to stay and somebody to go.' }[notice.cut.kind] ?? 'Something was not as it has to be, so it was called off.';
     return ['This cut was refused', `<p>${why} Nobody moved. You can try again.</p><p>In Amoeba&rsquo;s words: ${safe(notice.cut.why)}</p>${lostWords(notice.cut)}`];
   }
-  if (notice?.kind === 'idle' && at - notice.at < 60000 && at - aimed[2] > at - notice.at) return ['Are you still there?', `<p>Move, or your place is free again in ${Math.max(0, Math.round(notice.secs - (at - notice.at) / 1000))} s.</p>`];
+  if (notice?.kind === 'idle' && at - notice.at < 70000 && at - aimed[2] > at - notice.at) return ['Are you still there?', `<p>Move, or your place is free again in ${Math.max(0, Math.round(notice.secs - (at - notice.at) / 1000))} s.</p>`];
   const company = `<p>${people > 0 ? `With you in here: ${many(people, 'other person', 'other people')} and ${many(programs, 'program', 'programs')}. Programs have corners, people have eyes.` : `No other person is in here. ${programs > 1 ? `The ${programs} squares are programs.` : programs ? 'The square is a program.' : ''}`}</p>`;
   const closes = dish.closes ? `<p><b>This closes at ${clock(dish.closes)}.</b> The server has a limit for each day.</p>` : '';
   if (me.way.filter((it) => it.opened === me.opened).length > 1) return [`You are in machine ${L(me.letter)}`, `<p>${full ? 'It is full again. Cut it, and go on in another one.' : 'Eat until it is full, and it can be cut again.'}</p>${company}${closes}`];
