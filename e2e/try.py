@@ -6,8 +6,11 @@ what the workflow "try" shows to somebody who has no server.
 The words are Markdown and also go to the file in $GITHUB_STEP_SUMMARY. It ends with 1 if a caller was cut off, got a
 wrong answer or was left without one, or if the machine could not be divided."""
 
+import faulthandler
 from lab import *
 
+# Half a minute is usual. After ten minutes this prints the line that still waits, and ends the test with 1.
+faulthandler.dump_traceback_later(600, exit=True)
 CALLERS, QUIET = int(sys.argv[1]) if len(sys.argv) > 1 else 200, 20
 NAMES = ['First division', 'The first machine again', 'The second machine too']
 for p in 'server', 'callers', 'upstream', 'bulk', 'toobig':

@@ -33,5 +33,10 @@ jobs:
       - name: What the programs said, if something went wrong
         if: failure()
         run: |
-          sudo journalctl -u amoeba -u virtax-worker -u virtax-control --no-pager -o cat | tail -150
+          . ~/virtax.env; PATH=~/.local/bin:$PATH
+          pgrep -af 'vx |amoeba ' || true
+          for kind in disk machine point; do timeout 20 vx $kind list || true; done
+          for unit in amoeba virtax-worker virtax-control virtax-storage; do
+            echo "== $unit"; sudo journalctl -u $unit --no-pager -o cat | tail -60
+          done
           sudo dmesg | tail -30; df -h; free -m
