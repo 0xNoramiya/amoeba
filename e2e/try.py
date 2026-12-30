@@ -86,8 +86,8 @@ for name, spread, it in rows:
 words += [
     '',
     f'- **Connections broken: {lost}. Left hanging: {hung}.** These callers never dial again, so a loss stays counted.',
-    f'- **Answers checked: {int(final["replies"]):,}. Wrong: {wrong}.** Every byte is compared. The machine keeps a '
-    'count for each connection in its memory, so an answer is only right if that memory came along.',
+    f'- **Answers checked: {int(final["replies"]):,}. Wrong: {wrong}.** Each has a number and a hash of all that '
+    'this caller sent before. The machine keeps both in its memory, so an answer is only right if that came along.',
     f'- **The {QUIET} quiet callers** asked once at the end, and {QUIET - mute} of them had the right answer.',
     f'- **The longest time that any caller heard nothing: {during} ms.** In the five seconds before the first '
     f'division it was {before} ms.',

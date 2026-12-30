@@ -32,7 +32,7 @@ bash rig/twins.sh && sudo python3 rig/twins.py    # two copies of a machine with
 
 The rig is four emulated machines. One is a host, with three network cards that stand for three taps. The others are guests. A daughter is a QEMU snapshot of its mother, restored beside it, with the same memory and the same sockets.
 
-- **Real:** the eBPF programs on a real kernel, the TCP of the guests, and the copies. Every byte is checked end to end.
+- **Real:** the eBPF programs on a real kernel, the TCP of the guests, and the copies. Every answer is checked end to end.
 - **Replaced:** virtax's own program at the tap. `standin.bpf.c` applies the two rules of it that matter here: a machine sends only from its own addresses, and an ARP question is answered only if it is asked from the machine's own address. It is last in the chain, as virtax's program is.
 - **Left out:** taps with unfinished checksums and large segments, the ingress node, several workers, and time.
 
@@ -60,7 +60,7 @@ STAT ... strayed=149 resets=146 ... standin_spoofed=104 standin_arp_refused=0
 | | |
 |---|---|
 | `server.c` | the server in the machine that is divided. It keeps a running hash for each connection, sends numbered ticks, and holds one connection to `upstream`. It knows nothing about Amoeba |
-| `callers.c` | opens connections and checks every byte. Some stay silent until the end |
+| `callers.c` | opens connections and checks the number and the hash in every answer. Some stay silent until the end |
 | `upstream.c` | stands in for a database, and checks that heartbeats count up |
 | `hostd.c` | Amoeba's host side for use by hand. It also works on a real worker, with `-` in place of the stand-in |
 | `standin.bpf.c` | virtax's program at the tap, as far as it matters here |
