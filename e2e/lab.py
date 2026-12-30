@@ -223,13 +223,13 @@ class Lab:
     itself connects to.
     `work`: processor time for each request, in µs. `holds`: MiB of memory the server fills. `limit`: seconds the server
     may take to go through that memory. `given`: further arguments for vx when it creates the mother. `two_nets`:
-    whether the mother has a second network."""
+    whether the mother has a second network. `disk`: a ready disk to copy, instead of one made from BUSYBOX."""
 
-    def __init__(self, name, memory=None, work=0, holds=0, limit=0, given=(), two_nets=False):
+    def __init__(self, name, memory=None, work=0, holds=0, limit=0, given=(), two_nets=False, disk=None):
         self.name, self.label, self.bad = name, ['--label', f'amoeba.family={name}'], 0
         self.clean()
         self.network = self.made('network', 'create')
-        first = self.made('disk', 'from-image', BUSYBOX)
+        first = self.made('disk', *(['copy', disk] if disk else ['from-image', BUSYBOX]))
         vx('disk', 'wait', first)
         second = self.made('disk', 'copy', first)
         vx('disk', 'wait', second)

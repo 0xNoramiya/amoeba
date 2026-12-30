@@ -17,6 +17,29 @@ for p in 'server', 'callers', 'upstream', 'bulk', 'toobig':
     sh('gcc', '-O2', '-static', '-o', f'rig/{p}', f'rig/{p}.c')
 
 
+def shown(words):
+    """Prints the words, and puts them on the page of the run."""
+    print('\n' + '\n'.join(words))
+    if place := os.environ.get('GITHUB_STEP_SUMMARY'):
+        with open(place, 'a') as f:
+            f.write('\n'.join(words) + '\n')
+
+
+def fetched(*images):
+    """A disk made from the first of these images that arrives within a minute. A registry may refuse, and virtax then
+    asks it again without end: Amazon's refused three of eight runners of GitHub, with 429 Too Many Requests."""
+    for image in images:
+        disk = json.loads(vx('disk', 'from-image', image, '--label', 'amoeba.try=image', '--json'))['id']
+        for _ in range(60):
+            if json.loads(vx('disk', 'get', disk, '--json'))['ready']:
+                return disk
+            time.sleep(1)
+        say(f'{image} did not arrive within a minute')
+        vx('disk', 'remove', disk, check=False)
+    shown(['# FAILED: no registry gave out the image that the machine starts from. Nothing was divided'])
+    sys.exit(1)
+
+
 def longest(callers):
     """The longest time that any caller has heard nothing so far, in ms."""
     told = lambda: [line for line in callers.read() if line.endswith(' told')]
@@ -41,7 +64,8 @@ def divided(m):
 
 
 refused, rows = [], []
-with Lab('try') as lab:
+disk = fetched('docker.io/library/busybox:1.37', BUSYBOX)
+with Lab('try', disk=disk) as lab:
     lab.adopt()
     callers = lab.callers(CALLERS, QUIET, 600)
     time.sleep(5)
@@ -60,7 +84,7 @@ with Lab('try') as lab:
     during = longest(callers)
     inside(lab.outside, 'killall', '-USR1', 'callers')
     final = dict(w.split('=') for w in callers.until('FINAL', 90).split() if '=' in w)
-    machines = lab.members()
+vx('disk', 'remove', disk, check=False)
 
 lost, hung, wrong, mute = (int(final[k]) for k in ('lost', 'hung', 'wrong', 'quiet_unanswered'))
 good = len(rows) == 4 and int(final['connections']) == CALLERS + QUIET and not lost + hung + wrong + mute
@@ -107,8 +131,5 @@ words += [
     f'Amoeba {sh("git", "rev-parse", "--short", "HEAD").strip()}. '
     'The callers ran in a machine of their own on the same server.',
 ]
-print('\n' + '\n'.join(words))
-if place := os.environ.get('GITHUB_STEP_SUMMARY'):
-    with open(place, 'a') as f:
-        f.write('\n'.join(words) + '\n')
+shown(words)
 sys.exit(not good)
