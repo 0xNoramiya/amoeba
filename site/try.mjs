@@ -4,7 +4,7 @@
 //   SITE=https://... PLAYWRIGHT=/path/to/playwright-core node try.mjs WHAT [BROWSER] [SECONDS]
 //
 //   visit     one visitor cuts twice. Screenshots go to $SHOTS. The page has desktop size, or phone size with
-//             SIZE=390x844
+//             SIZE=390x844. With VIDEO=DIRECTORY the visitor cuts once, and the visit is recorded
 //   many      twenty visitors at once, who all cut whenever they can
 //   frantic   one visitor who presses everything as fast as possible, next to two who play calmly
 //   lost      one visitor without a network for ten seconds. OFF and ON are the commands that turn it off and on
@@ -17,7 +17,7 @@ import { execSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { connect } from 'node:tls';
 
-const { SITE, PLAYWRIGHT, SHOTS, SIZE = '1280x800', OFF, ON, LOCAL } = process.env,
+const { SITE, PLAYWRIGHT, SHOTS, SIZE = '1280x800', VIDEO, OFF, ON, LOCAL } = process.env,
   [what, kind = 'chromium', seconds = '45'] = process.argv.slice(2);
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms)),
   [width, height] = SIZE.split('x').map(Number),
@@ -226,6 +226,7 @@ async function browser() {
         viewport: { width, height },
         deviceScaleFactor: phone && !slow ? 2 : 1,
         hasTouch: phone,
+        ...(VIDEO ? { recordVideo: { dir: VIDEO, size: { width, height } } } : {}),
         ...(phone && kind !== 'firefox' ? { isMobile: true } : {}),
       }),
       it = await context.newPage();
@@ -257,7 +258,7 @@ const doings = {
     await inside(it);
     say(`inside after ${Date.now() - began} ms`);
     await it.evaluate(play, false);
-    for (let i = 1; i <= 2; i++) {
+    for (let i = 1; i <= (VIDEO ? 1 : 2); i++) {
       await it.waitForFunction(() => eye.mayCut(), null, { timeout: 60_000 });
       const before = await it.evaluate(() => eye.tale().cuts.length),
         button = await it.evaluate(() => eye.button());
@@ -272,6 +273,7 @@ const doings = {
     await it.waitForTimeout(400);
     await shot(it, `${kind}-${width}-3`);
     judge('visitor', await it.evaluate(tale));
+    await it.context().close(); // Without this the video has no end.
     await close();
   },
 

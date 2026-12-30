@@ -4,6 +4,10 @@ Visitors play a small game together that runs in one virtax machine. When they h
 
 It uses Amoeba v0.4.1 as it is, through its commands `adopt`, `divide` and `retire`, and changes nothing in it.
 
+![A visitor swims in machine A among eleven programs and presses "Split machine". The page says that the memory is being copied, and messages keep coming. Then none come for 0.65 seconds, and there are two machines. The visitor is in B, and the page says: You moved from A to B. Same connection. No messages missed.](page.webp)
+
+*One visit to the live site on 30 December 2026, at its real speed: 6.8 seconds of a [recording](../docs/evidence/m45/site.txt) by `try.mjs`. The visitor is a test program in a real browser, and the robots are programs too. The machine had 12 connections, 6 of them moved, and none was lost. The gate was shut for 523 ms, and the page received nothing for 649 ms.*
+
 ## What is moved
 
     browser ==HTTPS==> boxd's proxy --TCP--> machine
@@ -44,6 +48,8 @@ It takes the public port 30000 of the server. While it runs it creates and remov
     node site/local.mjs           takes the place of the server on your own computer, to work on the page
     node --test site/*.test.mjs
     SITE=https://... PLAYWRIGHT=/path/to/playwright-core node site/try.mjs visit
+    VIDEO=/tmp/video SIZE=960x600 SITE=... PLAYWRIGHT=... node site/try.mjs visit      records it, for the picture above
+    ffmpeg -ss 10.4 -t 6.8 -i VIDEO.webm -vf fps=10,scale=680:-1 -c:v libwebp -loop 0 -q:v 45 site/page.webp
 
 `try.mjs` tests the site from outside with real browsers: one visitor, twenty at once, one who presses everything, one who loses their network, and connections that no browser makes.
 

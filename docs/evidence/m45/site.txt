@@ -1,0 +1,34 @@
+# The recording of the live site (site/page.webp) and two more visits, 30 December 2026, 07:59 to 08:01 UTC, to https://halves.amoeba-2.boxd.sh, with a real browser (Chromium) on a laptop,
+# through boxd's proxy. The server: 16 processors, virtax 0.1.24, Amoeba v0.4.1. All programs in the machines beside the visitor are site/programs.mjs.
+# Each visit is `node site/try.mjs visit`. In the first and the third the visitor cuts once and is recorded (VIDEO, SIZE=960x600), in the second twice.
+#
+# The first visit, which is site/page.webp from second 10.4 to 17.2 of the recording, at its real speed:
+  4.4 page after 2563 ms
+  9.8 inside after 7883 ms
+  9.8 cut 1 7905
+ 18.5 You moved from A to B! | Same connection. No messages missed. | A · #126 0.65 s pause, #127 to #129 between B · #130 | Connected | A → B · 0.65 s pause
+ 19.0 visitor {"here":"B","way":"AB","opened":1,"broke":0,"missing":0,"odd":0,"heard":197,"over":null,"head":"You moved from A to B! | Same connection. No messages missed. | A · #126 0.65 s pause, #127 to #129 between B · #130 | Connected | A → B · 0.65 s pause","usual":200,"people":1,"sums":{"since":"2026-12-30","cuts":92,"refused":0,"lost":0,"visitors":224},"machines":2,"cuts":[{"moved":true,"gap":649,"gate":523,"lost":0,"by":true}],"silent":[],"moments":[{"from":"A","to":"B","number":130,"pause":649,"behind":0,"after":14.7,"shown":"A · #126 0.65 s pause, #127 to #129 between B · #130"}]}
+ 18.7 all well
+
+# The second visit:
+  3.6 page after 2646 ms
+  5.1 inside after 4171 ms
+  9.6 You moved from A to C! | Same connection. No messages missed. | A · #46 0.36 s pause, #47 to #50 between C · #51 | Connected | A → C · 0.36 s pause
+ 22.5 You moved from C to D! | Same connection. No messages missed. | C · #299 0.40 s pause, #300 to #303 between D · #304 | Connected | C → D · 0.40 s pause
+ 22.9 visitor {"here":"D","way":"ACD","opened":1,"broke":0,"missing":0,"odd":0,"heard":367,"over":null,"head":"You moved from C to D! | Same connection. No messages missed. | C · #299 0.40 s pause, #300 to #303 between D · #304 | Connected | C → D · 0.40 s pause","usual":228,"people":1,"sums":{"since":"2026-12-30","cuts":94,"refused":0,"lost":0,"visitors":225},"machines":3,"cuts":[{"moved":true,"gap":365,"gate":442,"lost":0,"by":true},{"moved":true,"gap":404,"gate":482,"lost":0,"by":true}],"silent":[],"moments":[{"from":"A","to":"C","number":51,"pause":365,"behind":0,"after":10.5,"shown":"A · #46 0.36 s pause, #47 to #50 between C · #51"},{"from":"C","to":"D","number":304,"pause":404,"behind":0,"after":5.7,"shown":"C · #299 0.40 s pause, #300 to #303 between D · #304"}]}
+ 23.0 all well
+
+# The third visit:
+  3.5 page after 2790 ms
+  4.9 inside after 4136 ms
+ 11.8 You moved from D to E! | Same connection. No messages missed. | D · #81 0.44 s pause, #82 to #85 between E · #86 | Connected | D → E · 0.44 s pause
+ 12.2 visitor {"here":"E","way":"DE","opened":1,"broke":0,"missing":0,"odd":0,"heard":152,"over":null,"head":"You moved from D to E! | Same connection. No messages missed. | D · #81 0.44 s pause, #82 to #85 between E · #86 | Connected | D → E · 0.44 s pause","usual":225,"people":1,"sums":{"since":"2026-12-30","cuts":95,"refused":0,"lost":0,"visitors":226},"machines":4,"cuts":[{"moved":true,"gap":436,"gate":416,"lost":0,"by":true}],"silent":[],"moments":[{"from":"D","to":"E","number":86,"pause":436,"behind":0,"after":6.9,"shown":"D · #81 0.44 s pause, #82 to #85 between E · #86"}]}
+ 12.4 all well
+
+# What the server wrote about them, /var/lib/amoeba-site/log.jsonl. All times are in ms. "lost" counts the callers that a cut disconnected, and "people" the visitors among them:
+{"at":"2026-12-30T07:59:39.564Z","what":"open","ms":3280,"steps":[["awake",55],["disk",24],["machine",2259],["program",848],["open",84]]}
+{"at":1798617584510,"what":"cut","from":0,"to":1,"ok":true,"moved":6,"stayed":6,"gate":523,"lost":0,"people":0,"took":3557,"steps":[["estimated",620],["searched",233],["forgotten",0],["written ahead",1131],["listed",30],["gate",0],["capture",3],["point ready",99],["disks",2],["placed",2],["running",406],["born",11],["admit",0],["open",0],["told",81],["reap",618],["release",24]],"strays":0,"remarks":[],"presser":"moved"}
+{"at":"2026-12-30T08:00:19.238Z","what":"retired","letter":1,"people":false}
+{"at":1798617650575,"what":"cut","from":0,"to":2,"ok":true,"moved":6,"stayed":6,"gate":442,"lost":0,"people":0,"took":2039,"steps":[["estimated",88],["searched",298],["forgotten",0],["written ahead",145],["listed",31],["gate",0],["capture",2],["point ready",34],["disks",2],["placed",2],["running",385],["born",17],["admit",0],["open",2],["told",97],["reap",623],["release",17]],"strays":0,"remarks":[],"presser":"moved"}
+{"at":1798617663404,"what":"cut","from":2,"to":3,"ok":true,"moved":3,"stayed":3,"gate":482,"lost":0,"people":0,"took":1770,"steps":[["estimated",22],["searched",171],["forgotten",0],["written ahead",54],["listed",58],["gate",0],["capture",3],["point ready",37],["disks",3],["placed",1],["running",410],["born",28],["admit",0],["open",1],["told",55],["reap",620],["release",15]],"strays":0,"remarks":[],"presser":"moved"}
+{"at":1798617676245,"what":"cut","from":3,"to":4,"ok":true,"moved":1,"stayed":1,"gate":416,"lost":0,"people":0,"took":1743,"steps":[["estimated",40],["searched",193],["forgotten",0],["written ahead",67],["listed",41],["gate",0],["capture",2],["point ready",37],["disks",3],["placed",2],["running",363],["born",9],["admit",0],["open",1],["told",50],["reap",619],["release",13]],"strays":0,"remarks":[],"presser":"moved"}

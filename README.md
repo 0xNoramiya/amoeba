@@ -9,7 +9,7 @@
 
 *A recording of `make demo` at twice its speed: a game server with 2,000 players becomes eight. A cell is a machine, a dot is a player's connection, a cluster is one room of the game. The red dot is the browser in which this was recorded.*
 
-**Try it: [halves.amoeba-2.boxd.sh](https://halves.amoeba-2.boxd.sh).** You press a button, and the machine that serves you is divided while you are connected to it. What moves there is the TCP connection that boxd's web proxy holds into the machine for you, one for each visitor. The server may be asleep or closed for the day.
+**Try it: [halves.amoeba-2.boxd.sh](https://halves.amoeba-2.boxd.sh).** You press a button, and the machine that serves you is divided while you are connected to it. What moves there is the TCP connection that boxd's web proxy holds into the machine for you, one for each visitor. The server may be asleep or closed for the day: [this is what it looks like](site/README.md).
 
 ## Why it is hard
 
@@ -56,7 +56,7 @@ If anything fails before the gate opens, the daughter is destroyed and the mothe
 1. **A division of a live machine that keeps every connection**, by a hold on the moving connections around the snapshot. The program, guest kernel, clients and hypervisor are not changed. *Evidence:* [2,000 connections, open through seven divisions](docs/evidence/m42/demo-1.txt), and [1,000 divisions under 726,918 connections of 1 to 3 seconds](docs/evidence/m42/soak.txt), none lost in either.
 2. **An argument that the hold is enough, and that connections break without it.** In a TLA+ model of one connection, all 195,777 states keep the invariant, and it breaks when nothing holds what the mother sends. Leaving out one step at a time on real machines shows what each is for. *Evidence:* [model](docs/design.md#the-invariant-and-the-model), [ablation](docs/design.md#why-each-step-is-needed).
 3. **Either half can complete a TCP handshake that the other began**, because the copied kernel holds the same SYN cookie secret. This lets connections to one port be assigned by what they request, with no proxy in the connection and no socket state moved. The daemon holds only a client's first request, and passes it on. *Evidence:* [a recorded handshake](docs/group-by.md), [320 players in 16 rooms, none split](docs/evidence/m25/outside-rooms.txt).
-4. **An implementation for unmodified virtax**, with recovery at every step, and measurements that include the runs that failed. *Evidence:* [54 tests](docs/evidence/m42/list-3.txt), [evaluation](docs/evaluation.md), [notebook](docs/numbers.md).
+4. **An implementation for unmodified virtax**, with recovery at every step, and measurements that include the runs that failed. *Evidence:* 54 tests, of which [all passed](docs/evidence/m42/list-3.txt) on 29 December and [53](docs/evidence/m45/list.txt) the day after, [evaluation](docs/evaluation.md), [notebook](docs/numbers.md).
 
 We found no earlier use of 1 or 3. Not ours: that a connection can outlive a change of machine, which live migration and virtax's own [Move](docs/move.md) do, that machines can be copied while they run, and that copies must draw new random numbers. [Related work](docs/related-work.md) says what each did and how this differs, and [questions](docs/questions.md) has short answers to what a sceptical reader asks. All of this repository was made during the hackathon.
 

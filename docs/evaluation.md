@@ -65,7 +65,7 @@ In all runs of v0.4.1 listed above, yes: lost 0, hung 0, wrong 0. The runs show 
 
 So no run shows one connection that outlives a hundred divisions, and we do not claim it.
 
-The test list goes where it is harder: callers that connect while a gate is shut, 5% packet loss, a daemon that is killed at the gate, a daughter that is removed while it starts, a disk that stops for 12 seconds, a virtax that does not answer. Callers are cut off only where the test removes the machine they are connected to. The list passed as a whole, [all 54](evidence/m42/list-3.txt), after [three that failed](#runs-that-failed).
+The test list goes where it is harder: callers that connect while a gate is shut, 5% packet loss, a daemon that is killed at the gate, a daughter that is removed while it starts, a disk that stops for 12 seconds, a virtax that does not answer. Callers are cut off only where the test removes the machine they are connected to. The list passed as a whole on 29 December, [all 54](evidence/m42/list-3.txt), after [three that failed](#runs-that-failed). On 30 December, when only the layout of the tests had changed, [53 passed and one failed](evidence/m45/list.txt), because a newcomer waited 2.5 s at a gate and 2 is the limit.
 
 Why a connection survives, and what breaks without each step, is in the [design](design.md#why-each-step-is-needed).
 
@@ -214,6 +214,7 @@ A failed run is kept, listed and explained. The complete list, with stopped runs
 
 | Version | What happened | Cause |
 |---|---|---|
+| v0.4.1, after the tests were reformatted, 30 December | 1 of 54 tests ([`m45/list.txt`](evidence/m45/list.txt)): a newcomer waited 2.5 s at a gate, where the test allows 2. Alone it passed three times | virtax waited 1.9 s for its pool file, on a disk that is slow now and then |
 | v0.4.1, the released daemon with earlier states of the tests | 1 of 54, 5 of 54 and 22 of 54 tests ([`m41/list-v041.txt`](evidence/m41/list-v041.txt), [`m42/list-1.txt`](evidence/m42/list-1.txt), [`list-2.txt`](evidence/m42/list-2.txt)) | a slow disk in four, faults of the tests in the rest. 22 failed by one: a test filled its small file system with an old journal |
 | v0.4.0 | 2 of 53 tests ([`m41/list-v040.txt`](evidence/m41/list-v040.txt)) | a slow disk, and a test that waited without end |
 | before v0.4.0 | 2 of 45 and 2 of 52 tests ([`m34/list.txt`](evidence/m34/list.txt), [`m36/list-failed.txt`](evidence/m36/list-failed.txt)) | a slow disk, a busy host, a division refused though virtax had only not begun yet, a newcomer 4 ms over the limit |
