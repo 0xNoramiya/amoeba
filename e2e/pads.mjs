@@ -9,8 +9,9 @@
 // On 127.0.0.1:8080:
 //   /join    one more person enters each pad and types too
 //   /ports   the local ports of the connections of each pad
-//   /check   everybody stops typing and waits until all their edits are confirmed. A new reader opens each pad, and the
-//            pad is exported as text. Then every text is compared with what was typed. Afterwards they type on
+//   /check   everybody stops typing and waits until all their edits are confirmed. A new reader opens each pad. Then
+//            every text is compared with what was typed. Two of the pads are also exported as text, two others the next
+//            time: Etherpad allows an address 10 exports in 90 seconds. Afterwards they type on
 //   /end     ends the program
 import { createServer, get } from 'node:http';
 import { createRequire } from 'node:module';
@@ -29,7 +30,8 @@ const [address, pads, many, every = '1000'] = process.argv.slice(2),
   people = [],
   gone = [],
   bad = [];
-let typing = true;
+let typing = true,
+  exports = 0;
 // Etherpad's tracker reads the person's author id from the page.
 globalThis.window = { pad: { myUserInfo: {} } };
 
@@ -192,12 +194,12 @@ async function check() {
   while (busy().length && now() - since < 30_000) await sleep(50);
   const unconfirmed = busy().map((it) => it.name);
   await sleep(500);
-  const readers = await enter('reader', true),
+  const exported = [exports++, exports++].map((nth) => names[nth % names.length]),
+    readers = await enter('reader', true),
     result = { typed: 0, removed: 0, missing: [], twice: [], back: [], strange: [], differ: [], unconfirmed };
   for (const reader of readers) {
     const of = people.filter((it) => it.pad === reader.pad),
-      { text } = reader.text,
-      exported = (await fetched(`/p/${reader.pad}/export/txt`)).text;
+      { text } = reader.text;
     for (const it of of)
       for (const [word, there] of it.words) {
         const seen = count(text, word);
@@ -212,7 +214,11 @@ async function check() {
     for (const it of of)
       if (it.there && (it.text.text !== text || it.rev !== reader.rev))
         result.differ.push(`${it.name} at revision ${it.rev}, the reader at ${reader.rev}`);
-    if (exported.trimEnd() !== text.trimEnd()) result.differ.push(`the export of ${reader.pad}`);
+    if (exported.includes(reader.pad)) {
+      const { status, text: file } = await fetched(`/p/${reader.pad}/export/txt`);
+      if (status !== 200) result.differ.push(`no export of ${reader.pad}: ${status}`);
+      else if (file.trimEnd() !== text.trimEnd()) result.differ.push(`the export of ${reader.pad}`);
+    }
     reader.quits();
   }
   result.took = Math.round(now() - since);
