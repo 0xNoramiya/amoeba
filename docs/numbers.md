@@ -12,8 +12,8 @@ The newest version comes first. Each part has the results, and then a list of ev
 
 | Part | virtax | Measured on | Server | Every run |
 |---|---|---|---|---|
-| [Not released](#next) | 0.1.25 | 28 December 2026 | `amoeba` | [with virtax 0.1.25](#next-25) |
-| [**Amoeba v0.4.1**](#v041), the released version | 0.1.24 | 29 December 2026 | `amoeba-2` | [with the code of v0.4.1](#v041-runs), [on the way to it](#v041-before) |
+| [**Amoeba v0.5.0**](#next) | 0.1.26 | 30 December 2026 | `amoeba` | [with virtax 0.1.26](#next-26), [on the way to it](#next-25), with 0.1.25 |
+| [Amoeba v0.4.1](#v041) | 0.1.24 | 29 December 2026 | `amoeba-2` | [with the code of v0.4.1](#v041-runs), [on the way to it](#v041-before) |
 | [Amoeba v0.4.0](#v040) | 0.1.24 | 28 and 29 December | `amoeba-2` | [with the code of v0.4.0](#v040-runs), [on the way to it](#v040-before), also with virtax 0.1.23 and on `amoeba` |
 | [Amoeba v0.3.0](#v030) | 0.1.23 | 27 December | `amoeba-2` | [list](#v030-runs) |
 | [Amoeba v0.2.1](#v021) | 0.1.21 | 27 December | `amoeba-2` | [list](#v021-runs), also on `amoeba` |
@@ -69,7 +69,34 @@ The callers were machines on the same server, unless a line says that they came 
 All times are UTC. A single time is when the run began. Some raw outputs of 26 December name commits by an older hash: [`commits.md`](evidence/commits.md) has the new ones.
 
 <a id="next"></a>
-## Not released: the code after v0.4.1, on newer releases of virtax
+## Amoeba v0.5.0, virtax 0.1.26
+
+All of it was measured on `amoeba`, which has 8 processors. The series of v0.4.1 come from `amoeba-2`, which has 16, so no number here belongs beside one of those.
+
+<a id="next-26"></a>
+### Every run with virtax 0.1.26
+
+All on `amoeba`, 30 December 2026 ([what the upgrade changed](virtax-notes.md#the-upgrade-to-0126)). The first rows are the same tests with 0.1.25, on the same day, to compare with. **Nobody was cut off in any of them, except by the tests that kill machines on purpose**, and there only callers of the machine that was killed or was just getting them.
+
+| When, UTC | virtax, rules | What | |
+|---|---|---|---|
+| 11:23 to 11:27 | 0.1.25, 13 | `e2e/broken.py` `shut`, `shut half` and `deaf` with a daemon that has both faults of v0.4.1 | **failed**, all three, as they were meant to ([`m46/broken.txt`](evidence/m46/broken.txt)) |
+| 11:27 to 11:30 | 0.1.25, 13 | the same with the daemon that is repaired | passed, all three |
+| 11:30 to 12:19 | 0.1.25, 13 | `e2e/asked.py` `paused`, `hibernated`, `late`, `turn`, `grow` and `often`, `e2e/room.py`, `e2e/fits.py`, and `e2e/touch.py 256` and `e2e/pause.py 20` three times each | passed, all 14 ([`m46`](evidence/m46)) |
+| 13:25 to 13:27 | 0.1.25, 13 | `e2e/asked.py turn` and `e2e/broken.py shut some`, both changed that day ([how](#conditions)) | passed, both |
+| 13:28 | 0.1.25, 13 | the upgrade to 0.1.27 | **refused by its installer** before it changed anything: the kernel lacks a module ([more](virtax-notes.md#the-upgrade-to-0126)). `e2e/smoke.sh` with 0.1.25 passed after it |
+| 13:37 to 13:42 | 0.1.26, 13 | the upgrade to 0.1.26, and `e2e/smoke.sh` | passed. The upgrade took 94 seconds |
+| 13:42 to 14:30 | 0.1.26, 13 | the 14 runs of 11:30 again | passed, all 14 ([`m46`](evidence/m46)) |
+| 14:29 to 14:33 | 0.1.26, 13 | `e2e/pads.py` with [Etherpad](etherpad.md), eight runs | **failed**, all eight, by faults of the tests: four could not write their files into the machine and connected nobody, two ran into Etherpad's limit for exports, and in two two pages typed at the same place ([`m47`](evidence/m47)) |
+| 14:36 to 14:46 | 0.1.26, 13 | the same, repaired: people twice, pages in a browser twice, without `--group-by`, and without the proxy | passed, all six ([`m47`](evidence/m47)) |
+| 14:47 to 14:54 | 0.1.26, 13 | `e2e/deaths.py daemon 1 20` and `command 1 25`, which [kill the daemon or the command](deaths.md) in the middle of a division | passed, both: 27 deaths and nobody cut off ([`m48/before.txt`](evidence/m48/before.txt)) |
+| 14:54 to 15:05 | 0.1.26, 14 | `e2e/deaths.py daughter 1 12`, which kills the daughter | **failed** in 18 of 19 deaths. One that was dead before the gate opened got the callers behind it all the same, no answer said that it had died, and its machine and disk stayed ([`m48/before.txt`](evidence/m48/before.txt)) |
+| 15:06 to 15:10 | 0.1.26, 14 | `e2e/state.py died`, before and after a repair | the first **failed** as it was meant to, the second passed ([`m48/before.txt`](evidence/m48/before.txt), [`m48/repairs.txt`](evidence/m48/repairs.txt)) |
+| 15:10 to 15:14 | 0.1.26, 14 | `e2e/deaths.py daughter 85 12` after the repair | stopped by us after four deaths: the answer still did not say that the daughter had died ([`m48/repairs.txt`](evidence/m48/repairs.txt)) |
+| 15:14 to 15:21 | 0.1.26, 14 | the same after the next repair, and `both 85 12`, which kills the daughter and the daemon | passed, both ([`m48/repairs.txt`](evidence/m48/repairs.txt)) |
+| 15:22 to 15:24 | 0.1.26, 14 | `both 85 12` with the daemon before the repairs, to see it fail | it did not, in the five deaths that we waited for ([`m48/late-before.txt`](evidence/m48/late-before.txt)) |
+| 15:24 to 15:32 | 0.1.26, 14 | `late 85 24`, in which that daemon comes back only when virtax has removed the daughter | **failed** in all 12 deaths: up to 20 of 60 callers hung ([`m48/late-before.txt`](evidence/m48/late-before.txt)) |
+| 15:32 to 15:33 | 0.1.26, 14 | the same with the repaired daemon | **failed** in two of three deaths: the repair did nothing right after a start of the daemon ([`m48/late-before.txt`](evidence/m48/late-before.txt)) |
 
 <a id="next-25"></a>
 ### Every run with virtax 0.1.25
@@ -585,6 +612,11 @@ The game makes 30 ticks a second and no more. With 400 players one machine makes
 - `e2e/room.py later` slows the disk to 60 MB a second until the program has written its GiB, and then no more. Before that it was 100 all the time, and once the last point ahead of the gate took 5.0 seconds, for which a division is given up before anybody asks for room again. We tried 200 first, and then the program was not done before the gate and there was room. The family's limit is 90 seconds in it and not 60.
 - `e2e/by-hand.py --restart-worker` waited 4 seconds after virtax's worker was restarted, and then asked it for something. Now it waits until the worker answers, a minute at most, and says how long that took. A worker took 2 to 9 seconds, with 0.1.24 and with 0.1.25. That all machines run on, that both programs are still attached and that nobody is cut off is asked for as before.
 - In `demo/arena/one-world.test.js` the players of the second machine call from another address. They dial another port than the first machine's, and in 102 of 12,179 tries the kernel gave two of them the same port. Then the world, which knows a player by address and port, took two for one. In a family all dial the same address and port, and it cannot be.
+
+**30 December, with virtax 0.1.26.** Two more, and no limit is different:
+
+- `e2e/asked.py` reads a machine's clock in its kernel's own ticks. It took them for 1,000 a second, and since 0.1.26 they are 250. Now it asks each machine's kernel how fast it counts.
+- `e2e/broken.py shut half`, a new test, let every second system call of the daemon to the programs' tables fail. Nearly every try to lift a gate failed as a whole, and the test is there for a gate that is lifted in part. Now one call in ten fails, and it is called `shut some`.
 
 ## Seeing the demo
 

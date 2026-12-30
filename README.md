@@ -3,7 +3,7 @@
 
 [![check](https://github.com/0xNoramiya/amoeba/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/0xNoramiya/amoeba/actions/workflows/check.yml)
 
-**Amoeba divides a running virtual machine in two and distributes its open TCP connections between the halves.** Each connection continues with exactly one half. No client reconnects, and neither the program, the guest kernel, the clients nor the hypervisor is changed. The machine runs a small service of ours beside the program. It works with [virtax](https://github.com/boxd-sh/virtax) 0.1.24.
+**Amoeba divides a running virtual machine in two and distributes its open TCP connections between the halves.** Each connection continues with exactly one half. No client reconnects, and neither the program, the guest kernel, the clients nor the hypervisor is changed. The machine runs a small service of ours beside the program. It works with [virtax](https://github.com/boxd-sh/virtax) 0.1.26.
 
 ![Recording of the demo: one machine with 2,001 connections becomes eight, and the marked connection stays open throughout.](docs/dish.webp)
 
@@ -62,7 +62,7 @@ The idea of 1 is older than Amoeba: a [US patent filed in 2010](docs/related-wor
 
 ## Results
 
-v0.4.1 on virtax 0.1.24, 29 December 2026, one server with 16 processors, callers on the same server.
+v0.4.1 on virtax 0.1.24, 29 December 2026, one server with 16 processors, callers on the same server. v0.5.0 was measured on another server, with 8: [what differs](docs/virtax-notes.md#the-upgrade-to-0126).
 
 **No connection was lost, hung or got a wrong answer in any of these runs.** *Silence* is the longest time in which one client received nothing.
 
@@ -79,9 +79,15 @@ That game should make 30 ticks a second. One machine made 13.5, 12.9 and 14.7 in
 
 virtax's Move, which takes a whole machine to another server, is quicker: 164 ms at the median and 441 at worst, measured under other conditions. It prepares the machine at its new place while the old one runs on. The [evaluation](docs/evaluation.md) has the setup, the distributions, older results with Postgres, Minecraft and callers from another network, the runs that failed, and what these numbers do not show.
 
+**A program that nobody changed.** An [Etherpad](docs/etherpad.md), a server for texts that people write together, was divided while they wrote. People who share a text stayed together, nobody connected again, and every word was there exactly once. With browsers it needs a small proxy in the same machine.
+
+**Death at every step.** We killed the daemon, the command that ordered the division, the daughter, or the daughter and the daemon together, at every step of a division. Each connection ended up with exactly one half, or its caller was told that it is lost: [what that found](docs/deaths.md).
+
 ## Run it
 
-These commands go from an empty server to a divided machine, and back. You need
+**Without a server of your own:** fork this repository, open *Actions*, choose *try* and press *Run workflow*. GitHub then installs virtax on one of its free machines, divides a machine there while callers talk to it, and says on the page of the run what became of them ([the workflow](.github/workflows/try.yml)).
+
+**On your server:** these commands go from an empty server to a divided machine, and back. You need
 
 - an x86-64 server with KVM, Ubuntu 24.04 or later, a kernel of 6.17 or later ([how to get one](https://docs.virtax.dev/setup/install/servers#what-you-need)) and 90 GiB of free disk;
 - a computer with Linux that reaches it over SSH as a user with passwordless `sudo`.

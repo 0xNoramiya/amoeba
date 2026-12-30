@@ -82,10 +82,18 @@ With `--group-by` ([how it works](group-by.md)):
 
 **The daemon is needed to divide, not to run.** Connections continue without it, and it takes up its families when it is back. Until then newcomers are distributed by the last counts that it wrote down.
 
-**Two known faults of the daemon in v0.4.1.** We found both by reading the code, on 30 December 2026. They are repaired in the code after v0.4.1, which is not released. `e2e/broken.py` provokes both from outside, and fails with the daemon before the repair ([`m46`](evidence/m46)). We know of no other run in which one of them happened.
+**Known faults of the daemon in v0.4.1**, all found on 30 December 2026 and repaired in v0.5.0. We know of no run in which one of them happened by itself: tests provoke each from outside, and they fail with the daemon before the repair.
+
+We found two by reading the code (`e2e/broken.py`, [`m46`](evidence/m46)):
 
 - **The task that reads held packets can end while the daemon runs on.** Nothing starts it again, and nothing ends the daemon. From then on newcomers to `--group-by` ports hang: their handshake completes, and their request is never read. In the test 0 of 30 were served. Packets held in a division are lost too, so their senders have to retransmit them. Restarting the daemon helps. Now the daemon ends with that task, and systemd starts it again.
 - **A division that is called off says "nobody lost a connection" even when the gate could not be lifted.** The callers that were to move are then still held. In one of the two ways this happens the message does not even say that the gate could not be lifted, and only the next division of that machine freed the callers, after 28 seconds in the test. Restarting the daemon frees them too. Now the message says how many are still held, and the daemon tries again twice a second.
+
+And three by killing the daughter, or the daughter and the daemon, [at every step of a division](deaths.md#what-it-found) ([`m48`](evidence/m48)):
+
+- A daughter that dies just before the gate opens is given the callers that wait behind it, and they are cut off for nothing.
+- If the daughter and the daemon die together and the daemon is back only when virtax has removed the daughter, the callers that had moved hang.
+- In a family adopted with `--stateful`, the next division deletes the disks of a daughter that has died.
 
 ## Isolating a caller
 

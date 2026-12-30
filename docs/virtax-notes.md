@@ -100,7 +100,7 @@ These are the same results as in the rig.
 
 ### Memory after a point
 
-After virtax has taken a point of a machine, each page of its memory is slow to touch once more: in the machine itself, and in every machine started from the point. **A page that is read first and written later costs about twice as much as one that is written at once. In the machine itself both take the same number of faults. The one difference KVM counts is a flush: exactly one more for each page.** virtax 0.1.24 does not change that, and its release notes list it under "Known limits": "A page a machine reads first and writes later still costs one unmap of its own" ([2412](https://github.com/boxd-sh/virtax/issues/2412), open).
+After virtax has taken a point of a machine, each page of its memory is slow to touch once more: in the machine itself, and in every machine started from the point. **A page that is read first and written later costs about twice as much as one that is written at once. In the machine itself both take the same number of faults. The one difference KVM counts is a flush: exactly one more for each page.** virtax 0.1.24 does not change that, and its release notes list it under "Known limits": "A page a machine reads first and writes later still costs one unmap of its own" ([2412](https://github.com/boxd-sh/virtax/issues/2412), open). **0.1.26 changes it for the machine itself:** reading costs nothing there any more, and writing a page that was not read before costs that flush too ([the times](#the-upgrade-to-0126)). What follows was measured with 0.1.23 and 0.1.24.
 
 **How fast the disk is makes no difference to how slow the pages are. It does decide how long a program that is copied twice stays slow.** A program that writes to 1 GiB again and again needed 30.4 s for the first pass after a point with a fast disk, and 30.5 with one slowed to 100 MB a second. The point was ready after 0.9 s and after 12.2, and the program was slow from the first moment, not only from then on ([`m35/cause.txt`](evidence/m35/cause.txt)). A second point makes everything slow again. So a program that is copied twice stands still from the first point until it has gone through its memory once more after the second, and all the time that the disk needs in between counts too.
 
@@ -258,9 +258,30 @@ These are members of one family on `amoeba`, 32 GiB, divided until there was no 
 
 The last row is work of ours that virtax has no part in, and it is faster by as much. Before the upgrade the server's host kept 0.15 to 0.28 of 8 processors to itself, and after it 0.01. So we put the difference down to the hour and not to the release.
 
+## The upgrade to 0.1.26
+
+Done in place on `amoeba` on 30 December, in 94 seconds, with no machine running. The host module is a new one. Our code needed no change but the version it asks for. The raw outputs are in [`m46`](evidence/m46), and [every run is listed](numbers.md#next-26).
+
+**As many members fit as before**: 32 of 512 MiB, 13 of 2 GiB, 7 of 4 GiB and 3 of 8 GiB ([`fits.txt`](evidence/m46/fits.txt)). **A machine's clock behaves as before** in every test that looks at it: a member paused for 70 seconds was 70.2 behind and its callers were served, and after a division the daughter's clock was 142 to 184 ms behind the mother's, with 0.1.25 it was 140 to 186 ([`clocks.txt`](evidence/m46/clocks.txt)).
+
+**Reading memory after a point costs nothing any more.** Up to 0.1.25 the first look at each page after a point took a page fault, in the machine that went on. 0.1.26 leaves the pages in the processors' sight. Copies are as before. Three runs each of `touch.py 256` on the same server and day, µs a page, with the faults and the flushes that each page took ([`times.txt`](evidence/m46/times.txt)):
+
+| After a point | 0.1.25 | 0.1.26 |
+|---|---|---|
+| The machine: first read | 36, 1 fault | **3, none** |
+| first write to a page not read before | 50 to 51, 2 faults | **77 to 78, 2 faults and a flush** |
+| first write to a page that was read | 114 to 116, 2 and a flush | 119 to 121, the same |
+| The copy: first read | 38 to 39, 1 fault | 38 to 40, the same |
+| first write to a page not read before | 39, 1 fault | 39 to 42, the same |
+| first write to a page that was read | 115 to 118, 2 and a flush | 117 to 121, the same |
+
+So a mother that mostly reads is hardly slowed by a division now, and one that writes to pages without having read them is slowed by half as much again.
+
+**0.1.27 does not install on our servers.** Its installer asks for the kernel module `nf_conntrack_netlink`, with which the worker removes the connections that a rule no longer allows. The kernel of a boxd machine (6.18.0-boxd6) does not have it, neither built in nor as a module, and the module does not build there from the unchanged source of the kernel, which lacks functions that it needs. The installer said so before it changed anything, and 0.1.25 ran on. So this Amoeba is made for 0.1.26, and we have not tried it on 0.1.27.
+
 ## Before an upgrade
 
-Nothing measured with one release is known to hold for the next until all of this has passed on it. We did it for 0.1.23 and for 0.1.24, and for 0.1.25 all of it but the soak:
+Nothing measured with one release is known to hold for the next until all of this has passed on it. We did it for 0.1.23 and for 0.1.24, and for 0.1.25 and 0.1.26 all of it but the soak:
 
 ```sh
 make decide && make e2e                       # the programs packet by packet, and every way a division can go
