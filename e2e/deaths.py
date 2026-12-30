@@ -94,7 +94,10 @@ class Round:
     def last_step(self):
         """The last step of the division that is done. What the daemon has printed by now is in the journal first."""
         sh('sudo', 'journalctl', '--sync')
-        return (re.findall(r'^  ([a-z ]+): [0-9.]+ ms$', self.journal(), re.M) or ['the order'])[-1]
+        said = self.journal()
+        if re.search(r'^divided: ', said, re.M):
+            return 'divided'
+        return (re.findall(r'^  ([a-z ]+): [0-9.]+ ms$', said, re.M) or ['the order'])[-1]
 
     def daemon(self, held, _):
         held.goes_on('kill')
@@ -188,7 +191,8 @@ class Round:
         if self.lost and 'is gone, and with her the connections she had' not in self.journal():
             self.wrong.append('callers were cut off, and the daemon has not said so')
         divided = '"divided"' in self.answer.lower()
-        if self.lost and divided and 'died before the division was over' not in self.answer:
+        # When the daemon has written down that the machine is divided, only the answer is still to be sent.
+        if self.lost and divided and self.step != 'divided' and 'died before the division was over' not in self.answer:
             self.wrong.append('callers were cut off, and the answer does not say so')
 
     def journal(self):
