@@ -4,43 +4,47 @@ syntax = "proto3";
 package amoeba.v1;
 
 service Newborn {
-  // The mother, before the gate: notes the family address, so that a daughter wakes up knowing it.
+  // To the mother, before the gate shuts: notes the family address, so that the daughter knows it when it starts, and
+  // finds the generators that the daughter has to renew.
   rpc Prepare(PrepareRequest) returns (PrepareAnswer);
-  // The daughter, once she runs: whether she is born, and how it went.
+  // To the daughter, once it runs: whether it is born, and how that went.
   rpc Report(ReportRequest) returns (ReportAnswer);
   // Every live TCP connection over IPv4, in every network namespace of the machine.
   rpc Sockets(SocketsRequest) returns (SocketsAnswer);
-  // The daughter, once her strays are reset: lets go of the addresses she borrowed. The mother: forgets the note.
+  // To the daughter, once its strays are reset: gives up the addresses it borrowed. To the mother: forgets the note.
   rpc Release(ReleaseRequest) returns (ReleaseAnswer);
-  // The daughter, before the gate opens: puts fakes where secrets are, in her files and in the memory of her processes.
+  // To the daughter, before the gate opens: replaces secrets with fakes, in its files and in the memory of its
+  // processes.
   rpc Swap(SwapRequest) returns (SwapAnswer);
-  // The first machine, when her newcomers are led to where what they ask for is: has her kernel answer them with SYN
-  // cookies, and makes one, so that all her descendants have her secret. Or sets things back to how they were.
+  // To the first machine, if newcomers are to reach the member that has the group they ask for: has the kernel answer
+  // them with SYN cookies, and makes one, so that all descendants have the same secret. Or restores the previous
+  // settings.
   rpc Cookies(CookiesRequest) returns (CookiesAnswer);
-  // The mother, before anybody has to wait: runs the command her owner wants run before a division. If it fails there
+  // To the mother, before any caller has to wait: runs the operator's command for before a division. If it fails there
   // is no division.
   rpc Before(BeforeRequest) returns (BeforeAnswer);
-  // The mother, once her memory and her disks are in the point: runs the command for after the capture. Nothing it does
-  // is in the daughter. Once for each Before, and never after its After.
+  // To the mother, once its memory and its disks are in the point: runs the command for after the capture. The daughter
+  // has nothing of what it does. Once for each Before, and never after its After.
   rpc Captured(CapturedRequest) returns (CapturedAnswer);
-  // The mother, as soon as it is settled whether there is a daughter: runs the command for afterwards. Once for each
-  // Before, and by herself when nobody asks for it in time.
+  // To the mother, as soon as it is settled whether there is a daughter: runs the command for after the division. Once
+  // for each Before. If this is not asked in time, the mother runs it by itself.
   rpc After(AfterRequest) returns (AfterAnswer);
-  // Either half, as soon as it is settled which callers each has and before the copies of the other's are reset: leaves
-  // word of it for the program, in /run/amoeba/moved.
+  // To either half, as soon as it is settled which callers each has, and before the strays are reset: writes this for
+  // the program, to /run/amoeba/moved.
   rpc Moved(MovedRequest) returns (MovedAnswer);
-  // The daughter, after Release: leaves word of where she can call the machines she comes from, in /run/amoeba/born,
-  // and runs the command her owner wants run then. Only the first time.
+  // To the daughter, after Release: writes to /run/amoeba/born where it can call the machines it descends from, and
+  // runs the operator's command for this moment. Only the first time.
   rpc Settled(SettledRequest) returns (SettledAnswer);
-  // Runs the command her owner wants run in a mother when a daughter of hers is gone. Asked again until it succeeds.
+  // To the mother, when one of its daughters is gone: runs the operator's command for that. Asked again until it
+  // succeeds.
   rpc Gone(GoneRequest) returns (GoneAnswer);
 }
 
 message PrepareRequest {
   string family = 1;      // the family address
   uint32 generation = 2;  // the daughter's: 1 for a daughter of the first machine
-  uint32 seconds = 3;     // how long the note is good for; 60 when 0
-  uint64 division = 4;    // the number of this division: no other of the family has it
+  uint32 seconds = 3;     // how long the note is valid; 60 when 0
+  uint64 division = 4;    // the number of this division: no other division of the family has it
 }
 message PrepareAnswer { uint32 processes = 1; }
 
@@ -49,16 +53,16 @@ message ReportAnswer {
   bool born = 1;
   string family = 2;
   uint32 generation = 3;
-  repeated string borrowed = 4;  // addresses held for strays alone, until Release
+  repeated string borrowed = 4;  // addresses held only for strays, until Release
   uint32 processes = 5;
-  uint32 wiped = 6;       // pieces of memory a library marked to be wiped on fork
+  uint32 wiped = 6;       // pieces of memory that a library had marked to be wiped on fork
   uint32 generators = 7;  // OpenSSL generators made to reseed
   repeated string failed = 8;  // what could not be done, in words
   double hold_ms = 9;
   double fresh_ms = 10;
-  bool fresh = 11;             // no program in her draws what her mother's do, as far as we know how to tell
-  repeated string stale = 12;  // those that may, and what was in the way
-  bool prepared = 13;          // she was copied between her mother's two commands, before and after a division
+  bool fresh = 11;             // no program here draws what the mother's programs draw, as far as we can tell
+  repeated string stale = 12;  // the processes that may, each with the reason
+  bool prepared = 13;          // copied between the mother's two commands, before and after a division
 }
 
 message SocketsRequest { bool closed = 1; }
@@ -70,10 +74,10 @@ message Socket {
 }
 message SocketsAnswer {
   repeated Socket sockets = 1;
-  // Neither live nor gone: still being opened, or waiting for the caller's last word.
+  // Neither live nor gone: still being opened, or waiting for the caller's last ACK.
   repeated Socket passing = 2;
-  uint64 clock = 3;  // her CLOCK_MONOTONIC in microseconds: TCP goes by it, and in a copy it is behind
-  // If they were asked for: those the program is done with, which only the kernel remembers, for a minute at most.
+  uint64 clock = 3;  // CLOCK_MONOTONIC in microseconds: TCP uses it, and in a copy it is behind
+  // If asked for: those the program has closed. Only the kernel remembers them, for a minute at most.
   repeated Socket closed = 4;
 }
 
@@ -89,21 +93,21 @@ message BeforeRequest {
   uint32 seconds = 3;     // how long After may take to come once the command has ended
   uint64 division = 4;
 }
-message BeforeAnswer { bool ran = 1; }  // false when she has no such command, nor one for afterwards
-message CapturedRequest { uint64 division = 1; }  // nothing runs if another one was the last
+message BeforeAnswer { bool ran = 1; }  // false without a command for before or after a division or after the capture
+message CapturedRequest { uint64 division = 1; }  // nothing runs if the last division was another one
 message CapturedAnswer { bool ran = 1; }
 message AfterRequest {
   string outcome = 1;   // divided, called-off
-  string daughter = 2;  // her id, when there is one
-  string address = 3;   // and the address she has for herself
-  uint64 division = 4;  // nothing runs if another one was the last
+  string daughter = 2;  // its id, if there is one
+  string address = 3;   // and the daughter's own address
+  uint64 division = 4;  // nothing runs if the last division was another one
 }
 message AfterAnswer { bool ran = 1; }
 
 message ReleaseRequest {}
 message ReleaseAnswer { uint32 released = 1; }
 
-// The secret itself is not said: it is `masked` with the bytes of `mask` over it. All three have one length.
+// The secret itself is not sent: `masked` is the secret XORed with `mask`. All three have the same length.
 message Pair {
   bytes mask = 1;
   bytes masked = 2;
@@ -113,30 +117,30 @@ message SwapRequest { repeated Pair pairs = 1; }
 message SwapAnswer {
   uint32 in_files = 1;   // places
   uint32 in_memory = 2;
-  uint32 passes = 3;     // the last one found nothing
-  uint32 left = 4;       // places that could not be written; 0 when all is done
+  uint32 passes = 3;     // the last one found nothing, unless `left` is more than 0
+  uint32 left = 4;       // places that could not be written or searched; 0 when all is done
 }
 message MovedRequest {
   string family = 1;
   uint32 generation = 2;         // the daughter's
   bool daughter = 3;             // which half this is
-  repeated Socket callers = 4;   // the copies in this half of the connections the other half has now
+  repeated Socket callers = 4;   // this half's copies of the connections that the other half has now
 }
 message MovedAnswer {}
 
-// Addresses that are theirs alone. The first machine's own is the family's, which the daughter holds herself: she has
-// another only if she has a second net. Empty when there is none.
+// Addresses that only the named machine has. The first machine's own is the family address, which the daughter holds
+// too: the first machine has another only on a second network. Empty when there is none.
 message SettledRequest {
   string mother = 1;
   string first = 2;
-  string net = 3;  // the second net, by which the first machine is reached at that address
+  string net = 3;  // the daughter's link to the second network, by which it reaches the first machine at that address
 }
 message SettledAnswer { bool ran = 1; }
 
 message GoneRequest {
   string family = 1;
   uint32 generation = 2;
-  uint64 division = 3;   // the one she came by
+  uint64 division = 3;   // the one that created the daughter
   string daughter = 4;
 }
 message GoneAnswer { bool ran = 1; }

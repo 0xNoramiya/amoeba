@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
-//! The memory of other processes, from `/proc`: where it is, and what to do about a part that cannot be got at.
+//! The memory of other processes, from `/proc`: where it is, and what to do when a part cannot be read or written.
 
 use std::fs::{self, File};
 use std::io::{self, BufRead, BufReader};
 use std::os::unix::fs::FileExt;
 use std::path::{Path, PathBuf};
 
-/// How often we begin again when a program goes on under our hands.
+/// How often we try before we give up, when a program changes while we work on it.
 const TRIES: u32 = 3;
-/// From Documentation/admin-guide/mm/pagemap.rst: what the kernel says of a page.
+/// The flags of a page, from Documentation/admin-guide/mm/pagemap.rst.
 const PRESENT: u64 = 1 << 63;
 const SWAPPED: u64 = 1 << 62;
 const GUARD: u64 = 1 << 58;
 
-/// A stretch of memory worth looking at.
+/// A mapping worth searching.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Stretch {
     pub from: u64,
@@ -21,9 +21,10 @@ pub struct Stretch {
     pub wiped_on_fork: bool,
 }
 
-/// The private, writable, anonymous memory in the text of a `/proc/PID/smaps`. Not what the kernel may drop at any time
-/// (`MAP_DROPPABLE`), although it says that a fork would wipe that too: it is there for `getrandom` without a call to the
-/// kernel, and who keeps numbers in it asks each time whether the kernel has a new seed since. A daughter's has.
+/// The private, writable, anonymous mappings in the text of a `/proc/PID/smaps`, without those that the kernel may drop
+/// at any time (`MAP_DROPPABLE`). The kernel says that a fork would wipe these too. They exist for `getrandom` without
+/// a system call, and code that keeps numbers there checks each time whether the kernel has a new seed since. In a
+/// daughter it has.
 fn stretches(smaps: impl BufRead) -> io::Result<Vec<Stretch>> {
     let mut found = Vec::new();
     let mut at = None;
@@ -43,8 +44,8 @@ fn stretches(smaps: impl BufRead) -> io::Result<Vec<Stretch>> {
     Ok(found)
 }
 
-/// The first line of a mapping: its range when it is the program's own memory, `Some(None)` when it is another
-/// mapping, `None` when the line is none.
+/// The first line of a mapping: its range if it is the program's own memory, `Some(None)` if it is another mapping, and
+/// `None` if the line is not the first line of a mapping.
 fn header(line: &str) -> Option<Option<(u64, u64)>> {
     let mut words = line.split_ascii_whitespace();
     let (from, to) = words.next()?.split_once('-')?;
@@ -54,12 +55,12 @@ fn header(line: &str) -> Option<Option<(u64, u64)>> {
     Some((rights.starts_with("rw") && rights.ends_with('p') && inode == "0").then_some((from, to)))
 }
 
-/// What a `/proc/PID/status` calls the process.
+/// The name of the process in a `/proc/PID/status`.
 fn name(status: &str) -> &str {
     status.lines().find_map(|line| line.strip_prefix("Name:")).unwrap_or("?").trim()
 }
 
-/// Whether the process has memory of its own. A thread of the kernel has none, nor has one that has ended.
+/// Whether the process has memory of its own. A kernel thread has none, and neither has a process that has ended.
 fn has_memory(status: &str) -> bool {
     status.lines().any(|line| line.starts_with("VmSize:"))
 }
@@ -67,13 +68,13 @@ fn has_memory(status: &str) -> bool {
 /// A process with memory of its own.
 pub struct Process {
     pub pid: i32,
-    /// Its directory in `/proc`, or when its first thread has ended, that of one who goes on.
+    /// Its directory in `/proc`. If its first thread has ended, that of a thread that still runs.
     pub of: PathBuf,
     pub status: String,
 }
 
 impl Process {
-    /// `None` when there is nobody: it has ended, or is a thread of the kernel.
+    /// `None` if the process has ended or is a kernel thread.
     pub fn look(proc: &Path, pid: i32) -> io::Result<Option<Self>> {
         let first = proc.join(pid.to_string());
         let status = |of: &Path| match fs::read_to_string(of.join("status")) {
@@ -92,7 +93,7 @@ impl Process {
         Ok(None)
     }
 
-    /// Does `what` with a process that may go on, start another program or end meanwhile. `None` when there is nobody.
+    /// Does `what` with a process that may continue, start another program or end meanwhile. `None` as for `look`.
     pub fn attempt<T>(
         proc: &Path,
         pid: i32,
@@ -118,8 +119,8 @@ impl Process {
         stretches(BufReader::new(File::open(self.of.join("smaps"))?)).map_err(|error| about("its smaps", &error))
     }
 
-    /// Where to go on when the page at `at` cannot be got at, if that is no loss: nothing was ever there, or the
-    /// program has forbidden the page to itself, or has given the memory back since we looked.
+    /// Where to continue when the page at `at` cannot be read or written, provided that nothing is lost: nothing was
+    /// ever there, or the program has forbidden the page to itself, or has given the memory back since we looked.
     pub fn past(&self, at: u64, error: &io::Error) -> io::Result<u64> {
         // SAFETY: only asks for a number.
         let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) } as u64;
@@ -137,7 +138,7 @@ impl Process {
     }
 }
 
-/// Whether a process that was asked about is no more.
+/// Whether the error means that the process has ended.
 fn is_gone(error: &io::Error) -> bool {
     error.kind() == io::ErrorKind::NotFound || error.raw_os_error() == Some(libc::ESRCH)
 }
@@ -146,8 +147,8 @@ pub fn about(what: &str, error: &io::Error) -> io::Error {
     io::Error::new(error.kind(), format!("{what}: {error}"))
 }
 
-/// Reads piece by piece from one place to another, as long as it is `wanted`. Where nothing can be read, `past` says where
-/// to go on. What lies across two pieces and is at most one byte longer than `overlap` is seen whole, in one of them.
+/// Reads a range piece by piece, as long as it is `wanted`. Where nothing can be read, `past` says where to continue.
+/// What lies across two pieces and is at most one byte longer than `overlap` is seen whole in one of them.
 pub fn walk(
     (from, to): (u64, u64),
     (piece, overlap): (&mut [u8], usize),
@@ -193,12 +194,12 @@ mod tests {
 
     #[test]
     fn a_page_nobody_may_touch_is_no_loss() {
-        // SAFETY: memory of our own, given back at the end.
+        // SAFETY: the memory is our own, and is given back at the end.
         unsafe {
             let (rights, how) = (libc::PROT_READ | libc::PROT_WRITE, libc::MAP_PRIVATE | libc::MAP_ANONYMOUS);
             let pages = libc::mmap(std::ptr::null_mut(), 3 * 4096, rights, how, -1, 0).cast::<u8>();
             pages.write_bytes(1, 3 * 4096);
-            // MADV_GUARD_INSTALL, since Linux 6.13. The page says so of itself since 6.15.
+            // MADV_GUARD_INSTALL, since Linux 6.13. `pagemap` shows it since 6.15.
             if libc::madvise(pages.cast(), 4096, 102) != 0 {
                 return println!("this kernel has no such pages");
             }

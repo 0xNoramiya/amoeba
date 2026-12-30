@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="310.6" viewBox="0 0 760 310.6" role="img" aria-labelledby="pause-t pause-d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title id="pause-t">How much callers notice of a division</title>
+<desc id="pause-d">p50, p99 and worst in milliseconds. Longest silence: callers that move 405, 451, 464; callers that stay 50, 81, 84; nothing divides 15, 34, 35. Longest wait for an answer: callers that move 400, 450, 450; callers that stay 11, 47, 62; nothing divides 12, 24, 25.</desc>
+<rect width="760" height="310.6" fill="#0d1117"/>
+<circle cx="18" cy="14" r="4.5" fill="#9198a1" stroke="#0d1117" stroke-width="2"/>
+<text x="30" y="18" font-size="12" fill="#9198a1">p50</text>
+<path d="M74 8 L74 20" fill="none" stroke="#9198a1" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="86" y="18" font-size="12" fill="#9198a1">p99</text>
+<circle cx="130" cy="14" r="4" fill="#0d1117" stroke="#9198a1" stroke-width="2"/>
+<text x="142" y="18" font-size="12" fill="#9198a1">worst</text>
+<path d="M190 59.2 L190 267.2" fill="none" stroke="#3d444d" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="190" y="283.2" font-size="11.5" fill="#9198a1" text-anchor="middle">0</text>
+<path d="M282 59.2 L282 267.2" fill="none" stroke="#3d444d" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="282" y="283.2" font-size="11.5" fill="#9198a1" text-anchor="middle">100</text>
+<path d="M374 59.2 L374 267.2" fill="none" stroke="#3d444d" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="374" y="283.2" font-size="11.5" fill="#9198a1" text-anchor="middle">200</text>
+<path d="M466 59.2 L466 267.2" fill="none" stroke="#3d444d" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="466" y="283.2" font-size="11.5" fill="#9198a1" text-anchor="middle">300</text>
+<path d="M558 59.2 L558 267.2" fill="none" stroke="#3d444d" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="558" y="283.2" font-size="11.5" fill="#9198a1" text-anchor="middle">400</text>
+<path d="M650 59.2 L650 267.2" fill="none" stroke="#3d444d" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="650" y="283.2" font-size="11.5" fill="#9198a1" text-anchor="middle">500</text>
+<text x="650" y="299.2" font-size="11.5" fill="#9198a1" text-anchor="end">ms</text>
+<text x="12" y="51.2" font-size="13" fill="#f0f6fc" font-weight="600" stroke="#0d1117" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Longest silence: time without receiving anything</text>
+<text x="176" y="77.2" font-size="12.5" fill="#9198a1" text-anchor="end">callers that move</text>
+<text x="176" y="117.2" font-size="12.5" fill="#9198a1" text-anchor="end">callers that stay</text>
+<text x="176" y="143.2" font-size="12.5" fill="#9198a1" text-anchor="end">nothing divides</text>
+<text x="12" y="177.2" font-size="13" fill="#f0f6fc" font-weight="600" stroke="#0d1117" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Longest wait for the answer to a request</text>
+<text x="176" y="203.2" font-size="12.5" fill="#9198a1" text-anchor="end">callers that move</text>
+<text x="176" y="229.2" font-size="12.5" fill="#9198a1" text-anchor="end">callers that stay</text>
+<text x="176" y="255.2" font-size="12.5" fill="#9198a1" text-anchor="end">nothing divides</text>
+<path d="M548.8 84.2 L548.8 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M551.6 84.2 L551.6 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M553.4 84.2 L553.4 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M556.2 84.2 L556.2 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M559.8 84.2 L559.8 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M560.8 84.2 L560.8 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M560.8 84.2 L560.8 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M562.6 84.2 L562.6 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M564.4 84.2 L564.4 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M565.4 84.2 L565.4 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M573.6 84.2 L573.6 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M576.4 84.2 L576.4 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M577.3 84.2 L577.3 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M587.4 84.2 L587.4 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M594.8 84.2 L594.8 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M595.7 84.2 L595.7 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M596.6 84.2 L596.6 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M599.4 84.2 L599.4 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M604.9 84.2 L604.9 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M616.9 84.2 L616.9 91.2" fill="none" stroke="#e76624" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="539.6" y="91.2" font-size="11.5" fill="#9198a1" text-anchor="end" stroke="#0d1117" stroke-width="4" stroke-linejoin="round" paint-order="stroke">worst of each of the 20 divisions</text>
+<path d="M562.6 73.2 L616.9 73.2" fill="none" stroke="#e76624" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M604.9 67.2 L604.9 79.2" fill="none" stroke="#e76624" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="616.9" cy="73.2" r="4" fill="#0d1117" stroke="#e76624" stroke-width="2"/>
+<circle cx="562.6" cy="73.2" r="5" fill="#e76624" stroke="#0d1117" stroke-width="2"/>
+<text x="628.9" y="77.2" font-size="12" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" stroke-linejoin="round" paint-order="stroke">405, 451, 464</text>
+<path d="M236 113.2 L267.3 113.2" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M264.5 107.2 L264.5 119.2" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="267.3" cy="113.2" r="4" fill="#0d1117" stroke="#338ced" stroke-width="2"/>
+<circle cx="236" cy="113.2" r="5" fill="#338ced" stroke="#0d1117" stroke-width="2"/>
+<text x="279.3" y="117.2" font-size="12" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" stroke-linejoin="round" paint-order="stroke">50, 81, 84</text>
+<path d="M203.8 139.2 L222.2 139.2" fill="none" stroke="#656c76" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M221.3 133.2 L221.3 145.2" fill="none" stroke="#656c76" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="222.2" cy="139.2" r="4" fill="#0d1117" stroke="#656c76" stroke-width="2"/>
+<circle cx="203.8" cy="139.2" r="5" fill="#656c76" stroke="#0d1117" stroke-width="2"/>
+<text x="234.2" y="143.2" font-size="12" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" stroke-linejoin="round" paint-order="stroke">15, 34, 35</text>
+<path d="M558 199.2 L604 199.2" fill="none" stroke="#e76624" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M604 193.2 L604 205.2" fill="none" stroke="#e76624" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="604" cy="199.2" r="4" fill="#0d1117" stroke="#e76624" stroke-width="2"/>
+<circle cx="558" cy="199.2" r="5" fill="#e76624" stroke="#0d1117" stroke-width="2"/>
+<text x="616" y="203.2" font-size="12" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" stroke-linejoin="round" paint-order="stroke">400, 450, 450</text>
+<path d="M200.1 225.2 L247 225.2" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M233.2 219.2 L233.2 231.2" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="247" cy="225.2" r="4" fill="#0d1117" stroke="#338ced" stroke-width="2"/>
+<circle cx="200.1" cy="225.2" r="5" fill="#338ced" stroke="#0d1117" stroke-width="2"/>
+<text x="259" y="229.2" font-size="12" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" stroke-linejoin="round" paint-order="stroke">11, 47, 62</text>
+<path d="M201 251.2 L213 251.2" fill="none" stroke="#656c76" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M212.1 245.2 L212.1 257.2" fill="none" stroke="#656c76" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="213" cy="251.2" r="4" fill="#0d1117" stroke="#656c76" stroke-width="2"/>
+<circle cx="201" cy="251.2" r="5" fill="#656c76" stroke="#0d1117" stroke-width="2"/>
+<text x="225" y="255.2" font-size="12" fill="#f0f6fc" stroke="#0d1117" stroke-width="4" stroke-linejoin="round" paint-order="stroke">12, 24, 25</text>
+</svg>

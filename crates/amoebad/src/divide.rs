@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-//! One division, step by step as `docs/divide.md` tells it. Before the gate opens everything can be taken back; after
-//! it, nothing.
+//! One division, step by step as in `docs/design.md`. Until the gate opens everything can be undone, after that
+//! nothing.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::{Ipv4Addr, SocketAddrV4};
@@ -24,48 +24,48 @@ use crate::family::{Belongs, Family, Member, half};
 use crate::groups::share;
 use crate::programs::{self, Flow, MOST_HOMES, Owner, name_of, tap_of};
 
-/// How long the gate may stay shut. Four families that divide at once take 1.5 seconds at p99: what takes longer than
-/// this is stuck, and the callers are better off with the mother.
+/// How long the gate may stay shut. Four families that divide at once had it shut for 0.9 seconds at p99. A division
+/// that takes longer than this is stuck, and its callers are better off with the mother.
 const PATIENCE: Duration = Duration::from_secs(5);
-/// While virtax writes the mother's memory we look this often how far it is.
+/// How often we look how far virtax is while it writes the mother's memory.
 const LOOKS: Duration = Duration::from_millis(250);
-/// virtax may leave her alone for a while before it works on her: for 5 seconds after something of hers has failed, for
-/// 30 after the second time, and for 30 when a point of hers was removed while it was being taken. Nothing of hers is
-/// slow meanwhile, and nobody waits.
+/// How long virtax may take to begin with a point. It leaves a machine alone for 5 seconds after something of the
+/// machine's has failed, for 30 after the second time, and for 30 when a point of it was removed while it was being
+/// taken. Meanwhile nothing in the machine is slow, and no caller waits.
 const BEGINS_WITHIN: Duration = Duration::from_secs(120);
 /// A point that took longer than this had much to write, and meanwhile much may have changed again.
 const QUICK: Duration = Duration::from_millis(500);
 const WRITTEN_AT_MOST: u32 = 3;
-/// A socket answers a provocation at most every half second.
+/// Time between two rounds. A socket answers a provocation at most every half second.
 const BETWEEN_ROUNDS: Duration = Duration::from_millis(600);
 const ROUNDS: u32 = 20;
-/// How soon we look again when somebody waits for a reset. A machine's answers to a round take less, as a rule.
+/// How soon we look again while something waits for a reset. A machine usually answers a round in less.
 const SOON: Duration = Duration::from_millis(50);
 
-/// Whose connections move to the daughter.
+/// Which connections move to the daughter.
 pub enum Who {
     Half,
-    /// One caller, to a daughter who can reach nobody else and has fakes in place of these secrets.
+    /// One caller, to a daughter that can reach nothing else and has fakes in place of these secrets.
     One(SocketAddrV4, Vec<Pair>),
 }
 
-/// Who moves in one division.
+/// What moves in one division.
 #[derive(Debug, Default)]
 struct Chosen {
-    /// How many callers the mother has at ports that are named.
+    /// How many callers the mother has at the family's ports.
     movable: usize,
-    /// The callers of hers who move.
+    /// The mother's callers that move.
     callers: Vec<Flow>,
-    /// The groups that move, by their place in the family's list.
+    /// The groups that move, by their index in the family's list.
     groups: Vec<usize>,
-    /// And those that were asked for.
+    /// The groups that move, of those that callers asked for.
     asked: Vec<u64>,
-    /// Every connection the gate shuts for: the callers, and what is just being opened or closed in the groups.
+    /// Every connection the gate shuts for: the callers, and those just being opened or closed in the groups that move.
     gated: Vec<Flow>,
 }
 
-/// Whoever is alone goes by halves, and so do groups, each of them whole. `asked` are the groups of hers that callers
-/// asked for, and `owned` the connections with an entry.
+/// Chooses what moves: half of the connections in no group, and whole groups with about half of the other callers.
+/// `asked` are the mother's groups that callers asked for, `owned` the connections with an entry.
 fn choose(
     family: &Family,
     mother: u32,
@@ -98,7 +98,7 @@ fn choose(
         movable.into_iter().partition(|flow| belongs(flow) == Belongs::Alone);
     let mut callers = half(alone);
     callers.extend(together.into_iter().filter(goes));
-    // Of a group also those the mother has just heard of, or has not heard of yet: they are to meet the others.
+    // Of a group, connections being opened or closed, or not known to the mother yet, move with the others.
     let here = family.address.octets();
     let passing = seen.passing.iter().map(|socket| Flow::from(*socket)).filter(|flow| flow.at == here);
     let passing = passing.filter(|flow| family.owns(mother, owner(flow)));
@@ -117,7 +117,7 @@ impl Who {
     }
 }
 
-/// How a division went.
+/// The result of a division.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Division {
     pub mother: String,
@@ -127,21 +127,21 @@ pub struct Division {
     /// Each step and how long it took, in milliseconds.
     pub steps: Vec<(String, f64)>,
     pub gate_shut_ms: f64,
-    /// Rounds it took until no stray was left, and how many were left if it was given up.
+    /// Rounds of reaping until no stray was left, and how many were left if it gave up.
     pub rounds: u32,
     pub strays_left: usize,
-    /// Where fakes were put, and where what is said to an isolated daughter is recorded.
+    /// For an isolated daughter: how many fakes were put in, and where its traffic is recorded.
     #[serde(default)]
     pub swapped: Option<Swapped>,
     #[serde(default)]
     pub recording: Option<PathBuf>,
-    /// What did not go as it should and was not worth calling the division off.
+    /// What failed and was no reason to call the division off.
     pub remarks: Vec<String>,
 }
 
-/// Whether a daughter who says this of her birth may have callers: she holds the family's address, and none of her
-/// programs draws the random numbers of her mother's. If the owner's command ran before the division, she has to be the
-/// copy of a mother in whom the one for afterwards had not run yet.
+/// Checks from a daughter's report of its birth that it may have callers. It has to hold the family's address, and none
+/// of its programs may draw the mother's random numbers. If the operator's command ran before the division, the
+/// daughter has to be a copy from before the one for afterwards ran.
 fn may_have_callers(report: &ReportAnswer, family: Ipv4Addr, generation: u32, prepared: bool) -> Result<()> {
     ensure!(
         report.family == family.to_string() && report.generation == generation,
@@ -150,16 +150,17 @@ fn may_have_callers(report: &ReportAnswer, family: Ipv4Addr, generation: u32, pr
     );
     ensure!(report.prepared || !prepared, "she was copied after the owner's command for afterwards had run");
     ensure!(report.stale.is_empty(), "random numbers may be the mother's in {}", report.stale.join("; "));
-    // A guest service of before it was asked leaves it at that. She has the one that was in her mother.
+    // A guest service too old to be asked this leaves both empty. The daughter has the one that was in its mother.
     ensure!(
         report.fresh && report.processes > 0,
-        "her guest service does not say that her programs draw random numbers of their own: is it older than the daemon?"
+        "her guest service does not say that her programs draw random numbers of their own: is it older than the \
+         daemon?"
     );
     Ok(())
 }
 
-/// The tap virtax gives the machine at `address`, as soon as there is one. What the map says of a machine that had the
-/// address before leads to a tap that is gone.
+/// Waits for the tap that virtax gives the machine at `address`. An entry that virtax's map still has of an earlier
+/// machine with that address leads to a tap that is gone.
 async fn tapped(address: Ipv4Addr) -> u32 {
     loop {
         match tap_of(address) {
@@ -169,7 +170,7 @@ async fn tapped(address: Ipv4Addr) -> u32 {
     }
 }
 
-/// How many packets the machine behind a tap has said.
+/// How many packets the machine behind a tap has sent.
 fn said_by(tap: u32) -> Result<u64> {
     let name = name_of(tap).context("her tap is gone")?;
     let said = std::fs::read_to_string(format!("/sys/class/net/{name}/statistics/rx_packets"))?;
@@ -178,21 +179,21 @@ fn said_by(tap: u32) -> Result<u64> {
 
 const MB: u64 = 1_000_000;
 
-/// How long all of `much` is going to take when `so_far` took that long, if that is clearly longer than it may. The
-/// storage server writes in pieces and also for others, so we don't judge by the first moments, nor by a little.
+/// How long all of `much` is going to take if `so_far` took this long, when that is clearly longer than it may. The
+/// storage server writes in pieces and also for others, so neither the first moments nor a small excess counts.
 fn whole(took: Duration, so_far: u64, much: u64, within: Duration) -> Option<Duration> {
     let whole = took.mul_f64(much as f64 / so_far.max(1) as f64).max(took);
     (took > within / 5 && whole > within * 3 / 2).then_some(whole)
 }
 
-/// How far virtax is with the points ahead of the gate.
+/// How far virtax is with the points taken before the gate shuts.
 struct Ahead {
-    /// How long all of it may take, from when her memory is frozen: that is when it becomes slow to touch.
+    /// How long all of it may take, from when the mother's memory is frozen: that is when it becomes slow to touch.
     within: Duration,
-    /// How many bytes the first point has, if anybody knows.
+    /// How many bytes the first point has, if known.
     much: Option<u64>,
     ordered: Instant,
-    /// The last look at which virtax had not frozen her memory yet, and how many bytes it had written then, for whomever.
+    /// The last look before virtax froze the memory, and the bytes it had written by then, for all machines.
     began: Instant,
     before: Option<u64>,
     begun: bool,
@@ -203,7 +204,7 @@ impl Ahead {
         Ahead { within, much, ordered: now, began: now, before: written, begun: false }
     }
 
-    /// Fails as soon as it is clear that this takes too long. `begun` is whether her memory is frozen by now.
+    /// Fails as soon as it is clear that this takes too long. `begun` is whether the mother's memory is frozen by now.
     fn look(&mut self, now: Instant, begun: bool, written: Option<u64>) -> Result<()> {
         self.begun |= begun;
         if !self.begun {
@@ -243,30 +244,30 @@ impl Steps {
     }
 }
 
-/// A daughter who runs, is born into the family and may be admitted.
+/// A daughter that runs, is born into the family and may be admitted.
 struct Born {
     machine: Machine,
     point: Point,
     member: Member,
     borrowed: BTreeSet<Ipv4Addr>,
-    /// The owner's command for after the capture, which may still run.
+    /// The operator's command for after the capture, which may still run.
     captured: Option<JoinHandle<Result<()>>>,
     remarks: Vec<String>,
     swapped: Option<Swapped>,
     recording: Option<PathBuf>,
 }
 
-/// How she is born.
+/// How the daughter is born.
 #[derive(Clone, Copy)]
 struct Birth {
     isolated: bool,
-    /// The owner's command for before a division has run in her mother.
+    /// The mother has commands for this division, and the one for before it has run.
     prepared: bool,
-    /// The division's.
+    /// The number of the division.
     number: u64,
 }
 
-/// What a division that is called off has to give back.
+/// What has to be undone when a division is called off.
 struct Gated<'a> {
     moving: &'a [Flow],
     asked: &'a [u64],
@@ -277,7 +278,7 @@ struct Gated<'a> {
 
 impl Daemon {
     /// Divides `mother`. One division of a family at a time.
-    /// `within` is how many seconds virtax may take to write her memory down, in place of the family's.
+    /// `within` is how many seconds virtax may take to write the mother's memory, in place of the family's limit.
     pub async fn divide(self: &Arc<Self>, mother: &str, who: &Who, within: Option<u64>) -> Result<Division> {
         let turn = self.turn_of(mother)?;
         let _turn = turn.lock().await;
@@ -289,7 +290,7 @@ impl Daemon {
         ensure!(!mother.asleep, "{} hibernates", mother.machine);
         let groups = if who.is_one() { Vec::new() } else { family.groups_of(mother.tap) };
         let one_group = || format!("{} has one group, and a group is never split", mother.machine);
-        // Those of a port that asks are not known before the look.
+        // The groups at a port that asks are known only once the connections are listed.
         let others = family.ports.len() - family.groups.iter().map(|group| group.ports.len()).sum::<usize>();
         ensure!(who.is_one() || others > 0 || groups.len() > 1, one_group());
         let nothing = family.free(groups.clone()).0.is_empty();
@@ -302,25 +303,26 @@ impl Daemon {
         let machine = self.cluster.machine(&mother.machine).await?;
         let nets = machine.shape.nets().count();
         ensure!(!who.is_one() || nets == 1, "{} has {nets} nets, and we watch only the family's", mother.machine);
-        // Before anything is done to her: when it says no she is as she was.
+        // Before anything is done to the mother: if this refuses, the mother is unchanged.
         let within = Duration::from_secs(within.unwrap_or(family.written_within));
         let much = self.fits(&mother.machine, within).await?;
-        // Of a small mother one point is taken ahead of the gate, and one behind it.
+        // Even a small mother has two points captured: one ahead of the gate, and one behind it.
         let room = self.cluster.has_room(&machine, much, 2).await;
         room.map_err(|error| anyhow!("{error:#}. Nothing was done to her mother"))?;
         steps.done("estimated");
-        // Written down before anybody is told, so that no other division ever has this number.
+        // Saved before anything else learns of it, so that no other division ever has this number.
         let number = family.divisions + 1;
         self.change(family.id(), |family| family.divisions = number)?;
         let which = Which { family: family.address, generation: mother.generation + 1, division: number };
-        // The search of her memory first: after a capture it is many times slower.
+        // The mother's memory is searched first: after a capture the search is many times slower.
         let good_for = 2 * (within + PATIENCE) + BEGINS_WITHIN;
         self.cluster.prepare(&mother.machine, which, good_for).await?;
         steps.done("searched");
         let remembered = self.forget_closed(&family, &mother).await?;
         steps.done("forgotten");
         let earlier = self.write_ahead(&mother.machine, family.id(), much, within).await?;
-        // That can have taken a minute. What she has written in it is under her now, and so is a layer for each point.
+        // That may have taken a minute. What the mother has written meanwhile is under it now, with a layer for each
+        // point.
         let since = disk::unwritten(&mother.machine).map(|it| it.bytes).ok();
         if let Err(error) = self.cluster.has_room(&machine, since, 1).await {
             self.leave_no_point(&earlier).await;
@@ -340,7 +342,7 @@ impl Daemon {
                 return Err(error.context("the owner's command for before a division failed, so there is none"));
             }
         };
-        // Nobody may come to a group between the look and the gate, or they would be left behind.
+        // No newcomer may come to a group between the look and the gate, or it would be left behind.
         let listed = async {
             self.halt(&family, &groups)?;
             if !who.is_one() {
@@ -356,7 +358,7 @@ impl Daemon {
             if let Who::One(caller, _) = who {
                 ensure!(!chosen.callers.is_empty(), "{caller} is no caller of {}", mother.machine);
             }
-            // Of groups that are asked for only those with callers count: a name that nobody uses is no group.
+            // Of the groups that were asked for only those with callers count: a name without callers is no group.
             let together = if family.asks.is_some() { chosen.movable > 0 } else { !groups.is_empty() };
             ensure!(!together || !chosen.groups.is_empty() || !chosen.callers.is_empty(), one_group());
             Ok(chosen)
@@ -408,17 +410,18 @@ impl Daemon {
         };
         steps.done("admit");
         self.spare([mother.tap]);
-        // The point of no return, for each connection by itself. Of those who have not been answered the daughter may know
-        // nothing. They wait until she can take newcomers.
+        // The point of no return, for each connection separately. The daughter may not know the callers that have had
+        // no answer yet. They wait until it can take newcomers.
         let known: Vec<Flow> = moving.iter().filter(|flow| !unheard.contains(flow)).copied().collect();
         if let Err(error) = self.programs().open_gate(&known, born.member.tap) {
-            // Some are hers and some still wait. A daemon that starts gives those back to the mother, and ends the rest.
+            // Some are open and some still wait. The next daemon gives those back to the mother, or in a group that
+            // moves to the daughter, and finishes the rest.
             println!("the gate opened only in part, starting anew: {error:#}");
             std::process::exit(1);
         }
         let gate_shut_ms = shut.elapsed().as_secs_f64() * 1e3;
         self.play(&known);
-        // Callers may be waiting for it.
+        // Callers may be waiting for this.
         let after = prepared.then(|| {
             let (cluster, mother, she) = (self.cluster.clone(), mother.machine.clone(), born.member.clone());
             tokio::spawn(async move { cluster.after(&mother, number, Some(&she)).await })
@@ -456,9 +459,9 @@ impl Daemon {
                 division.remarks.push(format!("{what}: {error:#}"));
             }
         };
-        // The upkeep does it again if it fails.
+        // If it fails, the upkeep does it again.
         remark("sending newcomers to her groups", settled);
-        // Before any of the copies is reset, and side by side: the program may be waiting for it.
+        // Before any of the copies is reset, and side by side: a program may be waiting for it.
         let told = async |member: &Member| {
             let copies = self.copies(&family, member).await?;
             self.tell_who_moved(&family, member, &born.member, &copies).await
@@ -474,7 +477,7 @@ impl Daemon {
         remark("the mother's release", self.cluster.release(&mother.machine).await.map(drop));
         remark("removing the point", self.cluster.remove_point(&born.point).await);
         remark("removing the point before it", self.cluster.remove_point(&earlier).await);
-        // The owner's commands may take a minute.
+        // The operator's commands may take a minute.
         let commands = async {
             let settled = self.settled(&family, &born.member).await;
             let ended = async |command: Option<JoinHandle<Result<()>>>| match command {
@@ -494,15 +497,16 @@ impl Daemon {
         }
         division.steps = steps.1;
         println!(
-            "divided: {} has {} of {movable}, the gate was shut for {gate_shut_ms:.0} ms, {} strays left after {} rounds",
+            "divided: {} has {} of {movable}, the gate was shut for {gate_shut_ms:.0} ms, {} strays left after {} \
+             rounds",
             division.daughter, division.moved, division.strays_left, division.rounds
         );
         division.remarks.iter().for_each(|remark| println!("  {remark}"));
         Ok(division)
     }
 
-    /// Whether virtax would have her memory written within this time, by how much that is and how fast the disk takes it
-    /// right now. Returns how many bytes there are to write, if anybody knows.
+    /// Fails if virtax could not write the mother's memory within this time, going by how much that is and how fast the
+    /// disk is right now. Returns how many bytes there are to write, if known.
     async fn fits(&self, mother: &str, within: Duration) -> Result<Option<u64>> {
         let machine = mother.to_owned();
         let asked = tokio::task::spawn_blocking(move || {
@@ -520,8 +524,8 @@ impl Daemon {
                 );
                 ensure!(
                     takes <= within,
-                    "the disk is too slow for her now: it takes {:.0} MB a second, so her {} MB would take about {:.0} s, and \
-                     {} s is the most it may (--written-within). Nothing was done to her",
+                    "the disk is too slow for her now: it takes {:.0} MB a second, so her {} MB would take about \
+                     {:.0} s, and {} s is the most it may (--written-within). Nothing was done to her",
                     speed / 1e6,
                     much / MB,
                     takes.as_secs_f64(),
@@ -529,7 +533,7 @@ impl Daemon {
                 );
                 Ok(Some(much))
             }
-            // Then we have to find out while it writes.
+            // Then it has to show while virtax writes.
             Err(error) => {
                 println!("  nobody knows how long her memory takes to write: {error:#}");
                 Ok(None)
@@ -537,13 +541,13 @@ impl Daemon {
         }
     }
 
-    /// Has virtax write the mother's memory while her callers still talk to her. Of the next point it writes only what
-    /// has changed since this one. All of it has to be done `within` this time, and as soon as it is clear that it will
-    /// not be there is no division: every point makes her memory slow to touch once more.
+    /// Has virtax write the mother's memory while its callers are still served. For the next point it writes only what
+    /// has changed since this one. All of it has to be done `within` this time. As soon as it is clear that it will not
+    /// be, there is no division: every point makes the mother's memory slow to touch once more.
     async fn write_ahead(&self, mother: &str, family: &str, much: Option<u64>, within: Duration) -> Result<Point> {
         let layers = || disk::unwritten(mother).map(|it| it.layers).ok();
         let (hers, mut ahead) = (layers(), Ahead::new(within, much, Instant::now(), disk::written()));
-        // When nobody can tell, virtax begins at once.
+        // If the layers cannot be read, virtax counts as having begun.
         let begun = || hers.is_none() || layers() != hers;
         let mut earlier: Option<Point> = None;
         for time in 1.. {
@@ -558,7 +562,7 @@ impl Daemon {
                 }
             };
             let written = self.written(&point, &mut ahead, begun).await;
-            // Only of the first we know how much it is, and it has begun.
+            // Only the size of the first point is known, and virtax has begun by now.
             (ahead.much, ahead.begun) = (None, true);
             if let Some(earlier) = earlier.replace(point.clone()) {
                 self.cluster.remove_point(&earlier).await?;
@@ -582,15 +586,15 @@ impl Daemon {
         earlier.context("no point")
     }
 
-    /// Removes the point ahead of a gate that is not going to shut. What virtax has written of it is not lost: the next
-    /// try has less to write.
+    /// Removes the point taken before a gate that is not going to shut. What virtax has written of it is not lost: the
+    /// next attempt has less to write.
     async fn leave_no_point(&self, point: &Point) {
         if let Err(error) = self.cluster.remove_point(point).await {
             println!("  {} stays until the next division: {error:#}", point.id);
         }
     }
 
-    /// Waits until a point is written, but not when that is going to take longer than it may.
+    /// Waits until a point is written, but gives up if that is going to take longer than it may.
     async fn written(&self, point: &Point, ahead: &mut Ahead, begun: impl Fn() -> bool) -> Result<()> {
         let ready = self.cluster.ready(point);
         tokio::pin!(ready);
@@ -604,8 +608,8 @@ impl Daemon {
         }
     }
 
-    /// From the capture until the daughter is born and says so herself.
-    /// `tap` is hers as soon as she has one, also when she is never born.
+    /// From the capture until the daughter's guest service reports that it is born.
+    /// `tap` is set as soon as the daughter has one, also when it is never born.
     async fn birth(
         self: &Arc<Self>,
         family: &Family,
@@ -619,8 +623,8 @@ impl Daemon {
         steps.done("capture");
         let point = self.cluster.ready(&point).await.context("the point")?;
         steps.done("point ready");
-        // She is copied, and need not wait for her daughter. If there is to be none after all, the command for after the
-        // division comes later than this one all the same: her guest service sees to that.
+        // The mother is copied, and need not wait for the daughter. If the division is called off, the command for
+        // after the division still comes later than this one: the mother's guest service sees to that.
         let captured = prepared.then(|| {
             let (cluster, mother) = (self.cluster.clone(), mother.machine.clone());
             tokio::spawn(async move { cluster.captured(&mother, number).await })
@@ -641,17 +645,17 @@ impl Daemon {
             division: number,
             asleep: false,
         };
-        // Her tap is there long before she runs, and the programs can wait at it for her. Whatever she says before the
-        // gate opens is stopped by them then, as virtax's own program would.
+        // The daughter's tap is there long before the daughter runs, so the programs can be attached by then. They stop
+        // what it sends from the family address before the gate opens, as virtax's own program would.
         let admitted = async {
             let member = member(tapped(address).await);
             *tap = Some(member.tap);
             let (daemon, family, she) = (self.clone(), family.clone(), member.clone());
-            // Counted at once: what she says from here on our programs judge, and it is not held against her.
+            // Counted at once: from here on our programs judge what it sends, and that does not count against it.
             self.spare([she.tap]);
             let bring_in = move || daemon.bring_in(&family, &she).and_then(|()| said_by(she.tap));
             let said = tokio::task::spawn_blocking(bring_in).await?.context("her programs")?;
-            // On a network of her own she still reaches virtax's name server.
+            // On a network of its own it can still reach virtax's name server.
             ensure!(!isolated || said == 0, "she said {said} packets before our programs could judge them");
             Ok(member)
         };
@@ -674,8 +678,8 @@ impl Daemon {
         Ok(Born { machine: daughter, point, member, borrowed, captured, remarks, swapped: None, recording: None })
     }
 
-    /// What has to be done before the caller of an isolated daughter hears from her. Whatever of it fails calls the
-    /// division off: a caller who is moved here is one the owner does not trust.
+    /// Does what has to be done before an isolated daughter answers its caller. Any failure calls the division off: the
+    /// operator does not trust a caller that is moved here.
     async fn isolate(self: &Arc<Self>, born: &mut Born, pairs: &[Pair], steps: &mut Steps) -> Result<()> {
         if !pairs.is_empty() {
             let swapped = self.cluster.swap(&born.member.machine, pairs).await?;
@@ -684,10 +688,10 @@ impl Daemon {
             born.swapped = Some(swapped);
             steps.done("swap");
         }
-        // After the swap: virtax removes the files it no longer has for her, except those somebody else has written
-        // into. A file without a fake is gone in her then, and one with a fake stays.
+        // After the swap: virtax removes the files it no longer has for the daughter, except those that something else
+        // has written to. So a file without a fake is gone from it, and one with a fake stays.
         self.cluster.without_secrets(&born.machine).await.context("taking virtax's secrets off her")?;
-        // It is on a disk, which can stand still.
+        // The recording is on a disk, which can stall.
         let (daemon, she) = (self.clone(), born.member.clone());
         let recording = tokio::task::spawn_blocking(move || daemon.record(&she));
         born.recording =
@@ -695,7 +699,7 @@ impl Daemon {
         Ok(())
     }
 
-    /// From here the page shows those who moved with the daughter, also at the next look.
+    /// From here on the dish shows the callers that moved with the daughter, also at the next look.
     fn show_opened(&self, family: &Family, mother: &Member, daughter: &Member, moved: &[Flow], ms: f64) {
         let mut tended = self.tended();
         let callers = &mut tended.entry(family.id().to_owned()).or_default().callers;
@@ -708,8 +712,8 @@ impl Daemon {
         self.dish.tell("opened", &mother.machine, more);
     }
 
-    /// Writes her down as a member, before the gate opens: a daemon that dies in between must not take a machine with
-    /// callers for one that was left behind.
+    /// Records the daughter as a member before the gate opens. If the daemon dies in between, the next one must not
+    /// take a machine with callers for one that was left behind.
     fn admit(&self, family: &Family, born: &Born, groups: &[usize], asked: &[u64]) -> Result<()> {
         self.change(family.id(), |family| {
             family.members.push(born.member.clone());
@@ -719,16 +723,16 @@ impl Daemon {
         asked.iter().try_for_each(|group| programs.give_group(family.door(), *group, born.member.tap))
     }
 
-    /// Runs the owner's command for after a division that was called off. Nobody is there any more who could be told that
-    /// it failed.
+    /// Runs the operator's command for after a division that was called off. A failure is only logged: there is nothing
+    /// left to report it to.
     async fn after_call_off(&self, mother: &Member, number: u64) {
         if let Err(error) = self.cluster.after(&mother.machine, number, None).await {
             println!("  the owner's command for after a division: {error:#}");
         }
     }
 
-    /// The daughter is not to be. The gate is lifted first: nothing was said on those connections since it shut, so
-    /// the mother carries on with all of them.
+    /// Calls a division off. The gate is lifted first: nothing has passed on those connections since it shut, so the
+    /// mother carries on with all of them.
     async fn call_off(
         self: &Arc<Self>,
         family: &Family,
@@ -739,7 +743,7 @@ impl Daemon {
         let lifted = self.programs().lift(moving, family.door());
         self.play(moving);
         self.spare_no_more(tap.into_iter().chain([mother.tap]));
-        // Callers may be waiting for it. It is not waited for here.
+        // Callers may be waiting for this. It is not waited for here.
         if prepared {
             let (daemon, mother) = (self.clone(), mother.clone());
             tokio::spawn(async move { daemon.after_call_off(&mother, number).await });
@@ -750,7 +754,7 @@ impl Daemon {
         if let Err(error) = lifted {
             why = why.context(format!("the gate could not be lifted, restart the daemon: {error:#}"));
         }
-        // Whoever was written down and never opened to is taken out again.
+        // Takes out a daughter that was recorded and never had the gate opened to it.
         let known = family.machines();
         let _ = self.change(family.id(), |now| {
             now.members.retain(|member| known.contains(&member.machine));
@@ -758,7 +762,7 @@ impl Daemon {
         });
         {
             let mut programs = self.programs();
-            // They are in the table, so there is room for them.
+            // These groups are in the table already, so there is room for them.
             asked.iter().for_each(|group| drop(programs.give_group(family.door(), *group, mother.tap)));
         }
         self.halt_nobody(family);
@@ -769,18 +773,18 @@ impl Daemon {
         match self.cluster.sweep(family.id(), &known).await {
             Ok(removed) => {
                 println!("  removed {removed:?}");
-                // Only now that she runs no more.
+                // Only now that the daughter no longer runs.
                 if let Some(Err(error)) = tap.map(|tap| self.programs().dismiss(tap)) {
                     println!("  her programs stay: {error:#}");
                 }
             }
-            // She may run on, so our programs stay at her tap. The upkeep takes them away once it is gone.
+            // The daughter may run on, so our programs stay at its tap. The upkeep removes them once the tap is gone.
             Err(error) => println!("  what is left of it goes before the next division: {error:#}"),
         }
         why
     }
 
-    /// The copies a member has of callers whom another member has.
+    /// The copies a member has of connections that another member owns.
     pub async fn copies(&self, family: &Family, member: &Member) -> Result<Vec<Socket>> {
         let sockets = self.cluster.sockets(&member.machine).await?;
         let programs = self.programs();
@@ -792,8 +796,8 @@ impl Daemon {
         Ok(sockets.into_iter().filter(is_copy).collect())
     }
 
-    /// Leaves word for a member's program that these callers are with the other half, after the division `daughter` came
-    /// by.
+    /// Leaves a note for a member's program that these callers are with the other half, after the division that
+    /// `daughter` came from.
     pub async fn tell_who_moved(
         &self,
         family: &Family,
@@ -805,10 +809,11 @@ impl Daemon {
         self.cluster.moved(&member.machine, family.address, daughter.generation, is_she, copies).await
     }
 
-    /// Has a machine's kernel forget the connections her programs have closed, at the ports that ask. Returns how many it
-    /// still remembers. From `adopt` on it remembers none, but it keeps those of before for a minute, and would answer who
-    /// dials again from such a port with a number of its own instead of a cookie. So would the copies of it in all halves,
-    /// each by its own clock, and whoever then has the caller refuses their words, or does not hear them at all.
+    /// Makes a machine's kernel forget the connections its programs have closed, at the ports that ask. Returns how
+    /// many it still remembers. From `adopt` on it remembers no new ones, but it keeps older ones for a minute. To a
+    /// caller that dials again from such a port it would answer with a number of its own instead of a cookie. So would
+    /// its copies in all halves, each by its own clock, and the member that then has the caller would refuse or ignore
+    /// its words.
     async fn forget_closed(&self, family: &Family, member: &Member) -> Result<usize> {
         let Some(asks) = &family.asks else { return Ok(0) };
         let (mut disowned, mut round, mut last) = (BTreeSet::new(), 0, None::<Instant>);
@@ -821,7 +826,7 @@ impl Daemon {
             let closed: BTreeSet<Flow> = closed.into_iter().filter(here).map(Flow::from).collect();
             {
                 let mut programs = self.programs();
-                // Whoever dials from there now is heard again.
+                // A caller that dials from there now is served again.
                 disowned.difference(&closed).try_for_each(|flow| programs.forget_nobodys(flow))?;
                 disowned.retain(|flow| closed.contains(flow));
                 if closed.is_empty() || round == ROUNDS {
@@ -829,7 +834,7 @@ impl Daemon {
                 }
                 if last.is_none_or(|last| last.elapsed() >= BETWEEN_ROUNDS) {
                     for flow in closed {
-                        // She answers like any copy, and is reset like one.
+                        // The machine answers for it as for any stray, and it is reset like one.
                         if programs.disown(&flow, member.tap)? {
                             self.wire.provoke(member.tap, programs::hardware(member.address), &flow, round)?;
                             disowned.insert(flow);
@@ -845,8 +850,8 @@ impl Daemon {
         left
     }
 
-    /// Has every stray of these members speak and be reset, in rounds, until none is left. Returns the rounds and
-    /// how many strays are left.
+    /// Makes every stray of these members send a packet, and resets it, in rounds until none is left. Returns the
+    /// rounds and how many strays are left.
     pub async fn reap(&self, family: &Family, of: &[(&Member, &BTreeSet<Ipv4Addr>)]) -> Result<(u32, usize)> {
         let mut left = 0;
         for round in 0..=ROUNDS {
@@ -855,7 +860,7 @@ impl Daemon {
             for (member, borrowed) in of {
                 let sockets = match self.cluster.sockets(&member.machine).await {
                     Ok(sockets) => sockets,
-                    // She may be gone. The strays of the others are reset all the same.
+                    // The member may be gone. The strays of the others are reset all the same.
                     Err(error) => {
                         failed = Some(error);
                         continue;
@@ -1009,7 +1014,7 @@ mod tests {
         let by = "GET /room/([^ /?]+)".parse().unwrap();
         let asks = Asks { ports: [8080].into(), by, pinned: [].into() };
         let family = Family { asks: Some(asks), ..family(&[8080], &[]) };
-        // Three rooms of 30, 20 and 5, and 7 who were there before.
+        // Three rooms of 30, 20 and 5, and 7 callers from before the port asked.
         let seen = live(&[(8080, 62)]);
         let room =
             |at: usize| [(30, 11), (50, 12), (55, 13)].into_iter().find(|(end, _)| at < *end).map_or(0, |it| it.1);
@@ -1029,7 +1034,7 @@ mod tests {
         let mut seen = live(&[(7000, 3), (7001, 2)]);
         let (dialing, staying) = (socket(7001, 50000), socket(7000, 50001));
         seen.passing = [dialing, staying].into();
-        // The mother has not heard of this one: the packet is on its way to her.
+        // The mother does not know this one yet: the packet is on its way.
         let unheard = Flow::from(socket(7001, 50002));
         let owned = [(unheard, Owner::live(DOOR)), (Flow::from(socket(7001, 50003)), Owner::live(9))].into();
         let chosen = choose(&family(&[], &[7000, 7001]), DOOR, &Who::Half, &seen, &[], &owned);

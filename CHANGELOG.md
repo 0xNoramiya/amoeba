@@ -1,0 +1,56 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+# Changelog
+
+Each version runs on one release of virtax only. Every test and every run of each version is in the [laboratory notebook](docs/numbers.md).
+
+## Unreleased
+
+No change to the daemon, the guest service or the eBPF programs.
+
+- Added: a public page on which visitors divide a machine that they are connected to ([`site/`](site/README.md)).
+- Added: a design document, an evaluation, an index of the evidence by claim, and figures that `make figures` draws from the raw outputs.
+- Fixed: the README, the evaluation and the notebook said that 800 connections stayed open through 1,000 divisions. There were 800 callers at a time, each of which hangs up after 1 to 3 seconds and dials again: 726,918 connections, none lost. The documents of the older versions still have the wrong sentence.
+- Fixed: the README said that we found no earlier use of a division of open connections between a machine and its copy. A US patent filed in 2010 describes the idea ([related work](docs/related-work.md)). The documents of the older versions still have the old sentence.
+- Added: two known faults of the daemon, in the [limits](docs/limits.md).
+- Fixed: "Run it" in the README waits until the example server listens. Before, its first call was refused now and then.
+- Changed: all sources are formatted with standard tools, and `make check` checks format, line length, links and figures.
+
+## [0.4.1](https://github.com/0xNoramiya/amoeba/releases/tag/v0.4.1), 29 December 2026
+
+For virtax 0.1.24. **Take this instead of 0.4.0.**
+
+- Fixed: hibernating a member by hand cut off all its callers, 160 of 320 players in each of two runs. They now wait until it is woken, and continue.
+- Fixed: hibernating the first machine ended the whole family. The family now stays, and continues when the machine does.
+- Fixed: when a division was called off after the mother's memory had been written ahead, that snapshot could stay behind and hold memory of the server until the next division.
+
+## [0.4.0](https://github.com/0xNoramiya/amoeba/releases/tag/v0.4.0), 28 December 2026
+
+For virtax 0.1.24.
+
+- Added: before a division the daemon measures how fast the disk is, and refuses if writing the mother's memory would take longer than `--written-within`, 10 seconds by default. Before this, a slow disk made Minecraft servers end themselves.
+- Added: a third command for programs that want help, `after_capture`, which runs in the mother as soon as it has been copied.
+- Fixed: newcomers that connect during a division are answered sooner.
+
+## [0.3.0](https://github.com/0xNoramiya/amoeba/releases/tag/v0.3.0), 27 December 2026
+
+For virtax 0.1.23.
+
+- Added: `--stateful`, for families whose daughters must not be removed by mistake.
+- Added: the example of one world in several machines.
+- Changed: a daughter's program learns where the first machine is before the strays are reset.
+- Fixed: a SYN cookie of the coming minute was taken for a refusal.
+
+## [0.2.1](https://github.com/0xNoramiya/amoeba/releases/tag/v0.2.1), 27 December 2026
+
+For virtax 0.1.21. Measurements on two servers. The daemon is that of 0.2.0.
+
+## [0.2.0](https://github.com/0xNoramiya/amoeba/releases/tag/v0.2.0), 27 December 2026
+
+For virtax 0.1.21.
+
+- Added: `--group-by`, for groups that share one port and are named in the first request.
+- Added: commands before and after a division, for programs that want help, with Postgres and the watchers as examples.
+
+## [0.1.0](https://github.com/0xNoramiya/amoeba/releases/tag/v0.1.0), 26 December 2026
+
+For virtax 0.1.21. The first version: `adopt`, `divide`, `retire`, `watch`, `isolate`, and groups by port.

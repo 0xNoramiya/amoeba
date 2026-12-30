@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! `amoeba serve` is the daemon; every other command is an order to it.
+//! `amoeba serve` is the daemon. Every other command sends it an order.
 
 mod asks;
 mod cluster;
@@ -28,11 +28,11 @@ use daemon::{Answer, Order, Places, Shown};
 use divide::Division;
 use family::{Member, Watch};
 
-/// Divides a running virtax machine in two without dropping its callers
+/// Divide a running virtax machine in two without dropping its callers
 #[derive(Parser)]
 #[command(version)]
 struct Words {
-    /// Where the daemon takes orders
+    /// Socket where the daemon takes orders
     #[arg(long, global = true, default_value = "/run/amoeba/amoeba.sock")]
     socket: PathBuf,
     /// Print the answer as JSON
@@ -44,7 +44,7 @@ struct Words {
 
 #[derive(clap::Subcommand)]
 enum Command {
-    /// Runs the daemon, as root, on the worker the machines are on
+    /// Run the daemon, as root, on the worker that has the machines
     Serve(Places),
     #[command(flatten)]
     Order(Order),
@@ -68,7 +68,7 @@ fn main() -> ExitCode {
     })
 }
 
-/// Passes on every line that comes in, and prints it too.
+/// Passes every line of standard input to the daemon, and prints it too.
 fn relay(socket: &PathBuf) -> Result<ExitCode> {
     for line in std::io::stdin().lines() {
         let line = line?;

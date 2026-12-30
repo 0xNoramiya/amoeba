@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Who belongs together, and what the daemon must still know after a restart.
+//! Which machines belong together, and what the daemon must still know after a restart.
 
 use std::collections::BTreeSet;
 use std::net::Ipv4Addr;
@@ -16,33 +16,33 @@ use crate::programs::{Flow, Owner};
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Member {
     pub machine: String,
-    /// The address virtax gave her; the family's, for the first machine.
+    /// The address virtax gave the member. For the first machine it is the family's.
     pub address: Ipv4Addr,
     pub tap: u32,
     pub generation: u32,
     pub mother: Option<String>,
-    /// She gets no newcomers, and is removed when her last caller has left.
+    /// It gets no newcomers, and is removed when its last caller has left.
     #[serde(default)]
     pub leaving: bool,
-    /// She has one caller, and can reach nobody else.
+    /// It has one caller, and can reach nothing else.
     #[serde(default)]
     pub isolated: bool,
-    /// The number of the division she came by. The first machine came by none.
+    /// The number of the division it came from. For the first machine, which came from none, 0.
     #[serde(default)]
     pub division: u64,
-    /// She hibernates. She has no tap then, and gets another one when she is woken.
+    /// It hibernates. It has no tap then, and gets another one when it is woken.
     #[serde(default)]
     pub asleep: bool,
 }
 
-/// When a family divides and shrinks by itself. Loads are percent of a machine's processors.
+/// When a family divides and shrinks automatically. Loads are percent of a machine's processors.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Watch {
-    /// A member who is busier than this is divided.
+    /// A member that is busier than this is divided.
     pub above: u32,
     /// When the others could do all the work and stay below this, a daughter is retired.
     pub below: u32,
-    /// How long it has to be so.
+    /// How long the condition has to hold.
     pub seconds: u64,
     pub at_most: usize,
 }
@@ -51,36 +51,36 @@ pub struct Watch {
 pub struct Family {
     /// The first machine's address, which every member holds.
     pub address: Ipv4Addr,
-    /// The net the family lives on, by its name in every member.
+    /// The net the family uses, by its name in every member.
     pub net: String,
-    /// The ports whose connections may move, those of groups too.
+    /// The ports whose connections may move, including those of groups.
     pub ports: BTreeSet<u16>,
-    /// Connections that belong together, by their ports. Those at any other port go each their own way.
+    /// Connections that belong together, by port. Others move independently, except at the ports of `asks`.
     #[serde(default)]
     pub groups: Vec<Group>,
-    /// The ports at which a newcomer says what group they want.
+    /// The ports where a newcomer's first words name its group.
     #[serde(default)]
     pub asks: Option<Asks>,
-    /// The first machine first.
+    /// The first machine comes first.
     pub members: Vec<Member>,
     #[serde(default)]
     pub watch: Option<Watch>,
-    /// How many divisions there have been, those too that were called off.
+    /// How many divisions there have been, including those that were called off.
     #[serde(default)]
     pub divisions: u64,
-    /// Daughters who are gone and whose mothers have not been told.
+    /// Daughters that are gone and whose mothers have not been told.
     #[serde(default)]
     pub gone: Vec<Member>,
-    /// Its members keep something that has to last. What a daughter's groups changed since her division is only with her,
-    /// so she goes only when somebody orders it who has been told so, and no group is forgotten.
+    /// The members keep state that must not be lost. What a daughter's groups changed since its division exists only in
+    /// the daughter. So it is removed only by an order with --lose-state, and no group is forgotten to make room.
     #[serde(default)]
     pub stateful: bool,
-    /// How many seconds virtax may take to write a member's memory down before a division of hers.
+    /// How many seconds virtax may take to write a member's memory before that member is divided.
     #[serde(default = "ten")]
     pub written_within: u64,
 }
 
-/// The worlds in `docs/minecraft.md` got over 4 to 6 seconds, and with 17 to 20 their servers ended themselves.
+/// The default limit: the servers in `docs/minecraft.md` survived 4 to 6 seconds, and with 17 to 20 they shut down.
 pub fn ten() -> u64 {
     10
 }
@@ -88,14 +88,14 @@ pub fn ten() -> u64 {
 /// What a connection belongs to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Belongs {
-    /// Nothing: it may go its own way.
+    /// Nothing: it may move independently.
     Alone,
-    /// The group at its port, by the group's place in the list.
+    /// The group at its port, by the group's index in the list.
     Port(usize),
     /// The group its caller has asked for.
     Asked(u64),
-    /// The first machine keeps it: its group is pinned, or nobody knows of one. Then it was there before anybody was
-    /// asked, or its caller named none.
+    /// The first machine keeps it: its group is pinned or not known. It is not known if the connection is older than
+    /// the question, or if the caller named none.
     First,
 }
 
@@ -119,7 +119,7 @@ impl Family {
         self.members.iter().map(|member| member.machine.clone()).collect()
     }
 
-    /// Takes out a daughter who is gone. Nobody is left in her groups: whoever comes next finds them at the first
+    /// Takes out a daughter that is gone. Its groups have no callers left: the next newcomer finds them at the first
     /// machine.
     pub fn take_out(&mut self, machine: &str) {
         let Some(at) = self.members.iter().position(|member| member.machine == machine) else { return };
@@ -128,7 +128,7 @@ impl Family {
         self.gone.push(she);
     }
 
-    /// She is awake, with everything she had, and virtax has given her another tap.
+    /// The member is awake, with everything it had, and virtax has given it another tap.
     pub fn wake(&mut self, machine: &str, tap: u32) {
         let Some(she) = self.member_mut(machine) else { return };
         let before = std::mem::replace(&mut she.tap, tap);
@@ -136,41 +136,41 @@ impl Family {
         self.groups.iter_mut().filter(|it| it.home == before).for_each(|it| it.home = tap);
     }
 
-    /// Whoever came by the last division, if anybody did. She may be gone again.
+    /// The daughter that came from the last division, if any. It may be gone again.
     pub fn last_born(&self) -> Option<&Member> {
         let all = self.members.iter().chain(&self.gone);
         all.filter(|she| she.mother.is_some()).find(|she| she.division == self.divisions)
     }
 
-    /// Who hears that a daughter is gone: her mother, or the first machine if she is gone too.
+    /// The machine that is told when a daughter is gone: its mother, or the first machine if the mother is gone too.
     pub fn mother_of(&self, daughter: &Member) -> &str {
         let mother = daughter.mother.as_deref().and_then(|mother| self.member(mother));
         mother.map_or(self.id(), |mother| &mother.machine)
     }
 
-    /// The groups the member at `tap` has, by their place in the list.
+    /// The groups of the member at `tap`, by their index in the list.
     pub fn groups_of(&self, tap: u32) -> Vec<usize> {
         (0..self.groups.len()).filter(|at| self.groups[*at].home == tap).collect()
     }
 
-    /// Of these groups those that may move, and how many are pinned.
+    /// Those of these groups that may move, and how many are pinned.
     pub fn free(&self, groups: Vec<usize>) -> (Vec<usize>, usize) {
         let (pinned, free): (Vec<usize>, _) = groups.into_iter().partition(|at| self.groups[*at].pinned);
         (free, pinned.len())
     }
 
-    /// The group a connection belongs to, if any.
+    /// The group a connection belongs to by its port, if any.
     pub fn group_of(&self, flow: &Flow) -> Option<usize> {
         self.groups.iter().position(|group| group.ports.contains(&flow.port()))
     }
 
-    /// The ports whose connections go each their own way.
+    /// The ports whose connections move independently.
     pub fn alone(&self) -> impl Iterator<Item = &u16> {
         let grouped = |port: &u16| self.groups.iter().any(|group| group.ports.contains(port));
         self.ports.iter().filter(move |port| !grouped(port) && !self.asks_at(**port))
     }
 
-    /// Whether newcomers say at this port what group they want.
+    /// Whether newcomers at this port name their group in their first words.
     pub fn asks_at(&self, port: u16) -> bool {
         self.asks.as_ref().is_some_and(|asks| asks.ports.contains(&port))
     }
@@ -186,25 +186,25 @@ impl Family {
         }
     }
 
-    /// Whether the member at `tap` owns this connection, going by its entry. The first machine has what nobody was
-    /// given.
+    /// Whether the member at `tap` owns this connection, judging by its entry. The first machine owns connections
+    /// without one.
     pub fn owns(&self, tap: u32, owner: Option<Owner>) -> bool {
         owner.map_or(tap == self.door(), |owner| owner.member == tap)
     }
 
-    /// Whether this socket of the member at `tap` is a stray: a copy of a connection another member owns, or of a
-    /// call her mother made, which has an address only her mother has.
+    /// Whether this socket of the member at `tap` is a stray: a copy of a connection another member owns, or of a call
+    /// its mother made, from an address that only the mother has.
     pub fn is_stray(&self, tap: u32, socket: &Socket, owner: Option<Owner>, borrowed: &BTreeSet<Ipv4Addr>) -> bool {
         if socket.here == self.address { !self.owns(tap, owner) } else { borrowed.contains(&socket.here) }
     }
 
-    /// Whether this socket of the member at `tap` is a caller of hers: only those can move.
+    /// Whether this socket of the member at `tap` is one of its callers: only those can move.
     pub fn is_caller(&self, tap: u32, socket: &Socket, owner: Option<Owner>) -> bool {
         socket.here == self.address && self.ports.contains(&socket.port) && self.owns(tap, owner)
     }
 }
 
-/// Whether callers who belong to these can be divided: two at least who do not belong together.
+/// Whether callers that belong to these can be divided: at least two must not belong together.
 pub fn can_part(callers: impl IntoIterator<Item = Belongs>) -> bool {
     let (mut groups, mut alone, mut first) = (BTreeSet::new(), 0, 0);
     for it in callers {
@@ -214,18 +214,18 @@ pub fn can_part(callers: impl IntoIterator<Item = Belongs>) -> bool {
             Belongs::Port(_) | Belongs::Asked(_) => drop(groups.insert(it)),
         }
     }
-    // One group and one caller without any are not enough: groups and those callers are halved each by themselves. But
-    // whoever the first machine keeps anyway makes up her half.
+    // One group and one caller without a group are not enough: groups and such callers are halved separately. But
+    // callers that the first machine keeps anyway make up its half.
     groups.len() > 1 || alone > 1 || (groups.len() == 1 && first > 0)
 }
 
-/// Every second one, so that both halves have callers of every kind that lie next to each other in order.
+/// Every second one, so that both halves have callers of every kind that are next to each other in sorted order.
 pub fn half<T: Ord>(mut all: Vec<T>) -> Vec<T> {
     all.sort_unstable();
     all.into_iter().skip(1).step_by(2).collect()
 }
 
-/// Reads the families. None is not an error, a file that cannot be read is.
+/// Reads the families. A missing file means none. A file that cannot be read is an error.
 pub fn load(path: &Path) -> io::Result<Vec<Family>> {
     match fs::read(path) {
         Ok(text) => Ok(serde_json::from_slice(&text)?),
@@ -234,7 +234,7 @@ pub fn load(path: &Path) -> io::Result<Vec<Family>> {
     }
 }
 
-/// Writes them whole or not at all. It does not wait for a disk: whoever is behind a gate would wait too.
+/// Writes the families whole or not at all. It does not wait for a disk, because callers behind a gate would wait too.
 pub fn save(path: &Path, families: &[Family]) -> io::Result<()> {
     let beside = path.with_extension("new");
     fs::write(&beside, serde_json::to_vec_pretty(families)?)?;

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Puts fakes where secrets are, in every file and every process of this machine.
+//! Replaces secrets with fakes, in every file and every process of this machine.
 //!
-//! The secrets themselves never come here: each is given as a mask and the secret with the mask over it, so that what
-//! searches for them is not one more place where they can be found.
+//! The secrets themselves are never sent here. Each comes as a mask and as the secret XORed with that mask, so that the
+//! program that searches is not one more place where they can be found.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read};
@@ -14,15 +14,15 @@ use serde::{Deserialize, Serialize};
 use crate::memory::{Process, about, walk};
 use crate::sockets::processes;
 
-/// A shorter one would be found where it is not meant.
+/// The least length of a secret. A shorter one would also be found where it is not meant.
 pub const SHORTEST: usize = 8;
 const PIECE: usize = 1 << 20;
-/// How often everything is searched before we say that it does not come to an end.
+/// How many passes are made before we report that secrets keep turning up.
 const PASSES: u32 = 10;
 /// Filesystems that hold files of the machine: ext4, tmpfs, overlay, xfs, btrfs. The others are views of the kernel.
 const FILES: [i64; 5] = [0xef53, 0x0102_1994, 0x794c_7630, 0x5846_5342, 0x9123_683e];
 
-/// A secret nobody can read here, and what to put in its place.
+/// A secret that cannot be read here, and what to put in its place.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Pair {
     pub mask: Vec<u8>,
@@ -30,7 +30,7 @@ pub struct Pair {
     pub fake: Vec<u8>,
 }
 
-/// How many places were changed, and in how many passes. The last one found nothing, unless `left` is more than 0.
+/// How many places were changed, and in how many passes. The last pass found nothing, unless `left` is more than 0.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Swapped {
     pub in_files: u32,
@@ -40,14 +40,15 @@ pub struct Swapped {
 }
 
 impl Pair {
-    /// `None` for one that cannot be swapped in place, or would be found everywhere.
+    /// `None` if the lengths differ, so that nothing can be replaced in place, if the secret is too short, or if the
+    /// fake is the secret.
     pub fn new(mask: Vec<u8>, masked: Vec<u8>, fake: Vec<u8>) -> Option<Self> {
         let same = mask.len() == masked.len() && masked.len() == fake.len();
         let it = Self { mask, masked, fake };
         (same && it.len() >= SHORTEST && !it.is_at(&it.fake)).then_some(it)
     }
 
-    /// Hides a secret behind a mask of random bytes.
+    /// Hides a secret under a mask of random bytes.
     pub fn hide(secret: &[u8], fake: &[u8]) -> io::Result<Option<Self>> {
         let mut mask = vec![0; secret.len()];
         File::open("/dev/urandom")?.read_exact(&mut mask)?;
@@ -63,7 +64,7 @@ impl Pair {
             && bytes.iter().zip(&self.mask).zip(&self.masked).all(|((byte, mask), masked)| byte ^ mask == *masked)
     }
 
-    /// Puts the fake over every secret in `bytes`, and says where.
+    /// Puts the fake over every secret in `bytes`, and reports where.
     fn replace(&self, bytes: &mut [u8], mut at: impl FnMut(usize)) {
         let first = self.mask[0] ^ self.masked[0];
         let mut from = 0;
@@ -78,15 +79,15 @@ impl Pair {
     }
 }
 
-/// Something with bytes at places: a file, or the memory of a process.
+/// What to search for, and the buffer for the piece being searched, of a file or of the memory of a process.
 struct Search<'a> {
     pairs: &'a [Pair],
     piece: Vec<u8>,
 }
 
 impl Search<'_> {
-    /// Replaces between two places, and says how many it did and how many cannot be written. Where nothing can be read,
-    /// `past` says where to go on.
+    /// Replaces in a range. Returns how many places it replaced and how many cannot be written. Where nothing can be
+    /// read, `past` says where to continue.
     fn through(
         &mut self,
         bytes: &File,
@@ -109,7 +110,7 @@ impl Search<'_> {
 
     /// Replaces in a file.
     fn file(&mut self, file: &File) -> io::Result<(u32, u32)> {
-        // One that has become shorter meanwhile ends there.
+        // If the file has become shorter meanwhile, it ends there.
         let past = |_, error: &io::Error| match error.kind() {
             io::ErrorKind::UnexpectedEof => Ok(u64::MAX),
             _ => Err(about("a file", error)),
@@ -131,7 +132,7 @@ impl Search<'_> {
 }
 
 impl Drop for Search<'_> {
-    /// What was read last may end with the beginning of a secret.
+    /// The buffer may still hold the beginning of a secret.
     fn drop(&mut self) {
         self.piece.fill(0);
         std::hint::black_box(&self.piece);
@@ -140,7 +141,7 @@ impl Drop for Search<'_> {
 
 fn holds_files(path: &Path) -> bool {
     let Ok(path) = std::ffi::CString::new(path.as_os_str().as_encoded_bytes()) else { return false };
-    // SAFETY: statfs only writes into the struct, which is ours and may be all zeros.
+    // SAFETY: statfs writes only to the struct, which is our own and may be all zeros.
     let kind = unsafe {
         let mut it: libc::statfs = std::mem::zeroed();
         if libc::statfs(path.as_ptr(), &mut it) != 0 {
@@ -151,8 +152,8 @@ fn holds_files(path: &Path) -> bool {
     FILES.contains(&kind)
 }
 
-/// Every file below `root`, those of other filesystems too. Links are not followed: what they lead to is reached by its
-/// own name.
+/// Every file below `root`, also on other mounted filesystems if they are in `FILES`. Links are not followed: their
+/// targets are reached by their own names.
 fn files(root: &Path, mut with: impl FnMut(&Path)) {
     let mut open = vec![root.to_path_buf()];
     while let Some(directory) = open.pop() {
@@ -170,20 +171,20 @@ fn files(root: &Path, mut with: impl FnMut(&Path)) {
     }
 }
 
-/// The mappings of a process that can be read, by the text of its `/proc/PID/maps`.
+/// The mappings of a process that can be read, from the text of its `/proc/PID/maps`.
 fn readable(maps: &str) -> impl Iterator<Item = (u64, u64)> + '_ {
     maps.lines().filter_map(|line| {
         let mut words = line.split_ascii_whitespace();
         let (from, to) = words.next()?.split_once('-')?;
         let rights = words.next()?;
-        // The kernel's own pages in every process.
+        // Pages of the kernel that every process has, such as [vvar] and [vdso].
         let kernels = words.nth(3).is_some_and(|name| name.starts_with("[v"));
         let range = (u64::from_str_radix(from, 16).ok()?, u64::from_str_radix(to, 16).ok()?);
         (rights.starts_with('r') && !kernels).then_some(range)
     })
 }
 
-/// The roots all processes have, each once, and the files that are open but have no name any more.
+/// The root directories of the processes, each once, and the files that are open but have no name any more.
 fn roots_and_nameless(proc: &Path, pids: &[i32]) -> (Vec<PathBuf>, Vec<PathBuf>) {
     let (mut seen, mut roots, mut nameless) = (Vec::new(), Vec::new(), Vec::new());
     for pid in pids {
@@ -204,8 +205,8 @@ fn roots_and_nameless(proc: &Path, pids: &[i32]) -> (Vec<PathBuf>, Vec<PathBuf>)
     (roots, nameless)
 }
 
-/// Swaps in all files first and then in all memory, again and again until nothing is found: a program that runs may
-/// have copied a secret behind our back.
+/// Replaces in all files first and then in all memory, and starts again until nothing is found: a running program may
+/// have copied a secret meanwhile.
 pub fn swap(proc: &Path, pairs: &[Pair]) -> io::Result<Swapped> {
     let mut all = Swapped::default();
     let mut search = Search { pairs, piece: vec![0; PIECE] };
@@ -213,13 +214,13 @@ pub fn swap(proc: &Path, pairs: &[Pair]) -> io::Result<Swapped> {
         all.passes += 1;
         all.left = 0;
         let mut found = 0;
-        // This one too: it was started with the machine's environment.
+        // Our own process too: it was started with the machine's environment.
         let pids: Vec<i32> = processes(proc)?.into_iter().collect();
         let (roots, nameless) = roots_and_nameless(proc, &pids);
         let mut in_file = |path: &Path| {
-            // Never one that would make us wait, as a pipe that took the file's place could.
+            // O_NONBLOCK, because the file may have been replaced by a pipe, which would make us wait.
             let how = |write| OpenOptions::new().read(true).write(write).custom_flags(libc::O_NONBLOCK).open(path);
-            // One that cannot be written may be a program that runs: those hold a secret only as part of an image.
+            // A program that runs cannot be opened for writing. It holds a secret only if its image did.
             let Ok(file) = how(true).or_else(|_| how(false)) else { return };
             let (done, left) = search.file(&file).unwrap_or((0, 1));
             (all.in_files, all.left, found) = (all.in_files + done, all.left + left, found + done + left);
@@ -227,7 +228,7 @@ pub fn swap(proc: &Path, pairs: &[Pair]) -> io::Result<Swapped> {
         roots.iter().for_each(|root| files(root, &mut in_file));
         nameless.iter().for_each(|path| in_file(path));
         for pid in pids {
-            // What cannot be searched may hold one.
+            // A process that cannot be searched may hold a secret.
             let searched = Process::attempt(proc, pid, |process| search.memory(process));
             let (done, left) = searched.map_or((0, 1), Option::unwrap_or_default);
             (all.in_memory, all.left, found) = (all.in_memory + done, all.left + left, found + done + left);
@@ -236,7 +237,7 @@ pub fn swap(proc: &Path, pairs: &[Pair]) -> io::Result<Swapped> {
             return Ok(all);
         }
     }
-    // The last pass still found some. What it put a fake over is gone, but there may be more.
+    // The last pass still found some. Those are replaced, but there may be more.
     all.left = all.left.max(1);
     Ok(all)
 }
@@ -248,7 +249,7 @@ mod tests {
     const MASK: &[u8] = &[0x5a; 16];
     const FAKE: &[u8] = b"FAKE-FAKE-FAKE-1";
 
-    /// The secret of these tests, made where it is needed: written out, it would be found in this program too.
+    /// The secret of these tests, computed where it is needed: as a literal it would be found in this program too.
     fn secret() -> Vec<u8> {
         (0..16).map(|at| b'a' + at).collect()
     }

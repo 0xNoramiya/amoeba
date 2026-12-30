@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-//! `newborn serve SOCKET` is the guest service. The other commands are those of `guest/newborn.c`, for a look by hand.
+//! `newborn serve SOCKET` is the guest service. It uses `newborn within` to run the operator's commands. The other
+//! commands are for use by hand. All but `cookies` are those of `guest/newborn.c`.
 
 use std::ffi::OsString;
 use std::net::Ipv4Addr;

@@ -13,7 +13,7 @@ dependencies = [
 
 [[package]]
 name = "amoebad"
-version = "0.1.0"
+version = "0.4.1"
 dependencies = [
  "anyhow",
  "aya",
@@ -697,7 +697,7 @@ checksum = "1d87ecb2933e8aeadb3e3a02b828fed80a7528047e68b4f424523a0981a3a084"
 
 [[package]]
 name = "newborn"
-version = "0.1.0"
+version = "0.4.1"
 dependencies = [
  "anyhow",
  "libc",
@@ -1206,7 +1206,7 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
 name = "swarm"
-version = "0.1.0"
+version = "0.4.1"
 dependencies = [
  "anyhow",
  "clap",

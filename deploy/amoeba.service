@@ -4,16 +4,17 @@ Description=Amoeba, which divides running virtax machines
 After=virtax-worker.service
 
 [Service]
-# VIRTAX_API and VIRTAX_API_KEY
+# Holds VIRTAX_API and VIRTAX_API_KEY
 EnvironmentFile=/etc/amoeba/env
 ExecStart=/usr/local/bin/amoeba serve
-# While it is down no machine divides and no stray is reset. Connections flow, but those behind a gate wait for it.
+# While the daemon is down, no machine divides and no stray is reset. Connections flow, but those behind a gate wait for
+# it.
 Restart=always
 RestartSec=100ms
 StartLimitIntervalSec=0
 RuntimeDirectory=amoeba
 RuntimeDirectoryMode=0700
-# The families are written down there, and are still there when it is back.
+# The families are recorded there, and the record has to survive a restart of the daemon.
 RuntimeDirectoryPreserve=yes
 StateDirectory=amoeba
 StateDirectoryMode=0700

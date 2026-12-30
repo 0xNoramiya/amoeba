@@ -14,10 +14,10 @@ use tokio::io::unix::AsyncFd;
 use crate::programs::{Member, Stray};
 use crate::wire::Wire;
 
-/// At most this many resets a second for each tap: a machine that floods us with nonsense costs nothing.
+/// Limit of resets per second for each tap, so that a machine that floods us with nonsense costs next to nothing.
 const AT_MOST: u32 = 4000;
 
-/// Counts what each tap was given in the second that runs.
+/// Counts the resets granted to each tap in the current second.
 #[derive(Default)]
 struct Allowance(HashMap<u32, (Instant, u32)>);
 
@@ -32,14 +32,14 @@ impl Allowance {
     }
 }
 
-/// Reads the programs' reports for ever. `member` tells who is behind a tap.
+/// Reads the programs' reports in an endless loop. `member` looks up the member behind a tap.
 pub async fn reset(
     strays: RingBuf<MapData>,
     wire: Arc<Wire>,
     resets: Arc<AtomicU64>,
     member: impl Fn(u32) -> Option<Member>,
 ) -> Result<()> {
-    // SAFETY: the ring buffer owns its descriptor and keeps it open and the same for as long as it lives.
+    // SAFETY: the ring buffer owns its descriptor, which stays open and the same for as long as the ring buffer lives.
     let mut strays = unsafe { AsyncFd::register_with_interest(strays, Interest::READABLE) }?;
     let mut allowance = Allowance::default();
     loop {
@@ -50,7 +50,8 @@ pub async fn reset(
             if report.len() < size_of::<Stray>() {
                 continue;
             }
-            // SAFETY: the report is as long as a Stray, which is plain numbers; its place need not be aligned.
+            // SAFETY: the report is at least as long as a Stray, which is plain numbers, and the read needs no
+            // alignment.
             let stray: Stray = unsafe { report.as_ptr().cast::<Stray>().read_unaligned() };
             if !allowance.grant(stray.member, Instant::now()) {
                 continue;
@@ -58,7 +59,7 @@ pub async fn reset(
             let Some(member) = member(stray.member) else { continue };
             match wire.reset(stray.member, member.hardware, &stray.flow, stray.acknowledged) {
                 Ok(()) => drop(resets.fetch_add(1, Ordering::Relaxed)),
-                // Her tap can be gone by now, and she with it.
+                // The tap may be gone by now, and its machine too.
                 Err(error) => println!("resetting a stray at tap {}: {error}", stray.member),
             }
             if taken == 256 {

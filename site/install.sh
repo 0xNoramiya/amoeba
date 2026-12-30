@@ -1,21 +1,28 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Puts the site on this server: bash site/install.sh. It needs virtax and Amoeba installed, a boxd machine, and node.
-# Run it again after a change. Everybody who plays at that moment is cut off.
+# Installs the site on this server: bash site/install.sh. It needs virtax and Amoeba installed, a boxd machine, and
+# node. Run it again after a change. This cuts off all visitors who are playing at that moment.
 set -euo pipefail
 cd "$(dirname "$0")"
-[ "$(id -u)" != 0 ] || { echo "run it as the user who has virtax's key, not as root" >&2; exit 1; }
-keys=${SITE_ENV:-$HOME/virtax-one/env}
-[ -r "$keys" ] || { echo "no file with virtax's key at $keys" >&2; exit 1; }
+[ "$(id -u)" != 0 ] || {
+	echo "run it as the user who has virtax's key, not as root" >&2
+	exit 1
+}
+keys=${SITE_ENV:-$HOME/virtax.env}
+[ -r "$keys" ] || {
+	echo "no file with virtax's key at $keys" >&2
+	exit 1
+}
 sudo systemctl stop amoeba-site-door amoeba-site-programs amoeba-site 2>/dev/null || true
 sudo rm -rf /opt/amoeba-site/front /opt/amoeba-site/fonts /opt/amoeba-site/page.html
 sudo install -d /opt/amoeba-site/front/fonts
 sudo install -m 755 "$(readlink -f "$(command -v node)")" /opt/amoeba-site/node
-sudo install -m 644 cell.mjs world.mjs socket.mjs web.mjs page.mjs rules.mjs keeper.mjs door.mjs programs.mjs /opt/amoeba-site/
+sudo install -m 644 cell.mjs world.mjs socket.mjs web.mjs page.mjs rules.mjs keeper.mjs door.mjs programs.mjs \
+	/opt/amoeba-site/
 sudo install -m 644 front/*.* /opt/amoeba-site/front/
 sudo install -m 644 front/fonts/* /opt/amoeba-site/front/fonts/
 
-# What talks to the world, or only to the machines, is a user of its own that exists while it runs and may do nothing.
+# The services that talk to the internet, or only to the machines, each run as a temporary user without privileges.
 harmless='DynamicUser=yes
 NoNewPrivileges=yes
 CapabilityBoundingSet=
@@ -76,13 +83,15 @@ $harmless
 [Install]
 WantedBy=multi-user.target
 UNIT
-# The programs call from an address that nobody outside can have, and that comes before all of theirs (world.mjs).
+# The programs connect from an address that no caller from outside can have, and that sorts before all of theirs
+# (world.mjs).
 sudo tee /etc/systemd/system/amoeba-site-programs.service >/dev/null <<UNIT
 # SPDX-License-Identifier: Apache-2.0
 [Unit]
 Description=Amoeba's site: the programs that play along
 [Service]
-ExecStartPre=+/bin/sh -c 'ip link show site0 >/dev/null 2>&1 || ip link add site0 type dummy; ip addr replace 10.9.9.9/32 dev site0; ip link set site0 up'
+ExecStartPre=+/bin/sh -c 'ip link show site0 >/dev/null 2>&1 || ip link add site0 type dummy'
+ExecStartPre=+/bin/sh -c 'ip addr replace 10.9.9.9/32 dev site0; ip link set site0 up'
 ExecStart=/opt/amoeba-site/node /opt/amoeba-site/programs.mjs /run/amoeba-site/programs.json 10.9.9.9
 IPAddressDeny=any
 IPAddressAllow=10.64.0.0/10

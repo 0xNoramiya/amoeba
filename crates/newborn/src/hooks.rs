@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Commands of the owner's, run where the program runs: one in the mother before anybody has to wait, one in her as soon
-//! as it is settled whether there is a daughter, one in the daughter at her birth.
+//! Commands of the operator, run in the namespaces of the machine's program. The mother runs them before a division,
+//! after the capture, after the division and when a daughter is gone. The daughter runs them at its birth and once it
+//! has settled.
 
 use std::io;
 use std::process::Stdio;
@@ -8,10 +9,10 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
-/// The longest a command may take. The daemon waits a little longer than this for an answer.
+/// The longest time a command may take. The daemon waits a little longer than this for an answer.
 pub const LONGEST: Duration = Duration::from_secs(60);
 
-/// A command and how many seconds it may take. When they are over it is killed, with all it has started.
+/// A command and how many seconds it may take. After that it is killed, with everything it has started.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Hook {
@@ -39,11 +40,11 @@ impl Hook {
         Duration::from_secs(self.seconds.into())
     }
 
-    /// Runs it where `program` is, and waits for it.
+    /// Runs it in the namespaces of `program`, and waits for it.
     pub async fn run(&self, program: Option<i32>, environment: &[(&str, String)]) -> io::Result<()> {
         let mut command = command(program, &self.command);
         command.envs(environment.iter().map(|(name, value)| (name, value)));
-        // Its own group, so that all of it can be killed.
+        // A process group of its own, so that everything in it can be killed.
         let mut child = command.process_group(0).spawn()?;
         let group = child.id().and_then(|pid| i32::try_from(pid).ok());
         if let Ok(status) = tokio::time::timeout(self.limit(), child.wait()).await {
@@ -51,7 +52,8 @@ impl Hook {
             return if status.success() { Ok(()) } else { Err(io::Error::other(format!("it ended with {status}"))) };
         }
         if let Some(group) = group {
-            // SAFETY: a call without pointers. The child has not been waited for, so the number is still its own.
+            // SAFETY: a call without pointers. The child has not been waited for, so its pid cannot belong to another
+            // process.
             unsafe { libc::kill(-group, libc::SIGKILL) };
         }
         child.wait().await?;
@@ -59,7 +61,7 @@ impl Hook {
     }
 }
 
-/// `words` as a command that runs in the namespaces of `program`, or right here without one.
+/// `words` as a command that runs in the namespaces of `program`, or in our own if there is none.
 pub fn command(program: Option<i32>, words: &[String]) -> tokio::process::Command {
     let mut command = match program {
         Some(pid) => {

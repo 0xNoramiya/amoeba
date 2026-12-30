@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-//! What is said while the gate is shut, by the callers and by the daughter. It is kept, and played when the gate opens.
-//! Without it everybody waits for their own retransmission timer, which has doubled a few times by then.
+//! Keeps what the callers and the daughter send while the gate is shut, and delivers it when the gate opens. Without
+//! this each sender waits for its own retransmission timer, which has doubled a few times by then.
 
 use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap};
@@ -18,26 +18,26 @@ use crate::daemon::Daemon;
 use crate::programs::{ANYBODY, Flow, Owner, WAIT, mtu_of};
 use crate::wire::{self, Place, cut};
 
-/// All that is kept at most, in bytes. What does not fit is lost, and whoever said it says it again.
+/// Limit for all packets kept, in bytes. What does not fit is lost, and its sender retransmits it.
 const MOST: usize = 64 << 20;
-/// What the programs say in front of each packet: the connection, how long the packet is, and who said it.
+/// What the programs put before each packet: the connection, the length of the packet, and its sender.
 const HEAD: usize = size_of::<Flow>() + 8;
 
-/// A caller, or the machine behind a tap.
+/// A caller, or the machine behind this tap.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum By {
     Caller,
     Machine(u32),
 }
 
-/// What was said on one connection, in the order it came, and where in it the packet is that says the same.
+/// The packets of one connection in the order they came. `places` finds the one that a retransmission replaces.
 #[derive(Default)]
 struct Said {
     packets: Vec<(By, Vec<u8>)>,
     places: HashMap<(By, Place), usize>,
 }
 
-/// Packets by their connection.
+/// All packets kept, by connection.
 #[derive(Default)]
 pub struct Held {
     said: HashMap<Flow, Said>,
@@ -45,7 +45,7 @@ pub struct Held {
 }
 
 impl Held {
-    /// Keeps a packet. One that says the same bytes again replaces the earlier one: it acknowledges as much or more.
+    /// Keeps a packet. A retransmission replaces the earlier packet, because it acknowledges as much or more.
     pub fn keep(&mut self, flow: Flow, by: By, packet: &[u8]) {
         let Some(place) = wire::place(packet) else { return };
         if self.bytes + packet.len() + BESIDE > MOST {
@@ -66,7 +66,7 @@ impl Held {
         }
     }
 
-    /// The connections to these ports of `address` of which something is kept.
+    /// The connections to these ports of `address` that have packets here.
     pub fn at(&self, address: Ipv4Addr, ports: &BTreeSet<u16>) -> Vec<Flow> {
         let there = |flow: &&Flow| flow.at == address.octets() && ports.contains(&flow.port());
         self.said.keys().filter(there).copied().collect()
@@ -79,7 +79,7 @@ impl Held {
     }
 }
 
-/// The connection, who spoke and the packet in one report of the programs.
+/// The connection, the sender and the packet in one report of the programs.
 fn read(report: &[u8]) -> Option<(Flow, By, &[u8])> {
     let (head, rest) = report.split_at_checked(HEAD)?;
     // SAFETY: a Flow is plain bytes, and the head is longer than one.
@@ -90,15 +90,15 @@ fn read(report: &[u8]) -> Option<(Flow, By, &[u8])> {
     Some((flow, by, rest.get(..length as usize)?))
 }
 
-/// Whether a member refused these words before she had the connection, and has it by now. The caller must not hear of it.
-/// If she has it no more, she says so again to whatever they say next.
+/// Whether this is a refusal from before the member had the connection, which it has by now. The caller must not
+/// receive it. If the member has lost it since, it refuses the next packet too.
 fn is_past(owner: Option<Owner>, member: u32, packet: &[u8]) -> bool {
     wire::refuses(packet) && owner.is_some_and(|owner| owner.is_live() && owner.member == member)
 }
 
-/// Reads what the programs held, for ever.
+/// Reads the packets the programs hold, in an endless loop.
 pub async fn listen(reports: RingBuf<MapData>, daemon: Arc<Daemon>) -> Result<()> {
-    // SAFETY: the ring buffer owns its descriptor and keeps it open and the same for as long as it lives.
+    // SAFETY: the ring buffer owns its descriptor, which stays open and the same for as long as the ring buffer lives.
     let mut reports = unsafe { AsyncFd::register_with_interest(reports, Interest::READABLE) }?;
     loop {
         let mut ready = reports.readable_mut().await?;
@@ -120,10 +120,10 @@ pub async fn listen(reports: RingBuf<MapData>, daemon: Arc<Daemon>) -> Result<()
 }
 
 impl Daemon {
-    /// Keeps a packet while its gate is shut, or a newcomer's while the group is moving. That may be over since the
-    /// program saw it: then it is played now.
+    /// Keeps a packet while its gate is shut, or a newcomer's while its group is moving. If that has ended since the
+    /// program saw the packet, it is delivered now.
     fn hold(self: &Arc<Self>, flow: Flow, by: By, packet: &[u8]) {
-        // Whatever we pass on gets new sums, and then nobody could tell any more.
+        // All packets we pass on get new checksums, and then the damage no longer shows.
         if by == By::Caller && !wire::is_sound(packet) {
             self.damaged.fetch_add(1, Ordering::Relaxed);
             return;
@@ -141,7 +141,7 @@ impl Daemon {
             }
         }
         let door = self.door_at(flow.at.into()).filter(|_| by == By::Caller && wire::dials(packet));
-        // Under the lock of the programs, so that no gate opens between the look and the keeping.
+        // Under the lock of the programs, so that no gate opens between this check and keeping the packet.
         let mut programs = self.programs();
         let home = door.and_then(|door| programs.newcomers(door, flow.port()));
         if home == Some(WAIT) || programs.owner(&flow).is_some_and(|owner| owner.is_gated()) {
@@ -151,14 +151,14 @@ impl Daemon {
         if let Some(home) = home.filter(|home| *home != ANYBODY)
             && let Err(error) = programs.welcome(&flow, home)
         {
-            // They dial again, and the programs know where to then.
+            // The caller sends its SYN again, and the programs know the member by then.
             return println!("a newcomer who waited is not let in: {error:#}");
         }
         drop(programs);
         self.say(&flow, by, packet);
     }
 
-    /// Plays what was held of these connections, now that their gate is open again.
+    /// Delivers what was kept of these connections, now that their gate is open again.
     pub fn play(&self, flows: &[Flow]) {
         for flow in flows.iter().filter(|_| !cfg!(feature = "without-open")) {
             let packets = self.held().take(flow);
@@ -166,10 +166,11 @@ impl Daemon {
         }
     }
 
-    /// A caller's packet to whoever owns the connection, or the owner's to the caller. What anybody else said, as a
-    /// daughter who was not to be, is nobody's word. One that gets lost is said again by whoever said it.
+    /// Sends a caller's packet to the owner of the connection, or the owner's to the caller. Those of any other machine
+    /// are dropped, such as a daughter whose division was called off. A packet that gets lost is retransmitted by its
+    /// sender.
     pub fn say(&self, flow: &Flow, by: By, packet: &[u8]) {
-        // The first machine has whatever nobody was given.
+        // A connection without an entry belongs to the first machine.
         let door = self.door_at(flow.at.into());
         let programs = self.programs();
         let owner = programs.owner(flow).map(|owner| owner.member).or(door);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// The random numbers Java offers, drawn without a rest, one round each millisecond, as a busy server would. Whoever calls gets
-// the rounds of the last seconds: which one, the time of day, and what was drawn.
+// Draws from every random number generator Java offers, one round each millisecond, as a busy server would. A client
+// that connects gets the last 20,000 rounds: the number of each round, the time of day, and what was drawn.
 import java.io.*;
 import java.net.*;
 import java.security.*;

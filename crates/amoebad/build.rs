@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Compiles the programs, which are C: one short file is easy to audit.
+//! Compiles the BPF programs. They are in C: one short file is easy to audit.
 use std::{env, process::Command};
 
 fn main() {

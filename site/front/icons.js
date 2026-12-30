@@ -22,13 +22,13 @@ const paths = {
   copy: '<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5c0-2-1-2-3-2H6q-3 0-3 3v6q0 3 2 3"/>',
   star: '<path d="M10 3Q12-1 14 3l2 4.8 5.1.7Q25 9 22 12l-3.7 3.6.8 5Q20 24 16 22l-4-2.4L7.3 22Q4 24 4.8 20l.8-4.7L2 12Q-1 9 3 8.5l5.1-.8Z" stroke-width="1.6" fill="#ffcb2f"/><path d="m11 8 .9-2" stroke="white" stroke-width="1.8"/>',
   redo: '<path d="M3 4v7h7M4 10a8.5 8.5 0 1 1 .5 6"/>',
-}
+};
 export const icon = (name) =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`
+  `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
 export function drawIcons() {
   document.querySelectorAll('[data-icon]').forEach((el) => {
-    el.innerHTML = icon(el.dataset.icon)
-  })
+    el.innerHTML = icon(el.dataset.icon);
+  });
 }
 
 export const pointerArt = `<svg viewBox="0 0 100 78" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -37,7 +37,7 @@ export const pointerArt = `<svg viewBox="0 0 100 78" fill="none" stroke="current
     <path d="M36 13 81 40 60 43 70 64 59 69 49 47 35 62Z" fill="#fffef7"/>
     <path d="m17 7 7 6M9 25l12 1m-3 15 6-3M50 5l-2 6"/>
   </g>
-</svg>`
+</svg>`;
 
 // Small marginal drawings. The interior of the dish belongs to the game.
 export const doodles = `
@@ -61,4 +61,4 @@ export const doodles = `
   <svg class="bubbles" viewBox="0 0 66 61"><circle cx="23" cy="38" r="17"/><circle cx="48" cy="11" r="7"/><path d="M13 37q1-6 6-7"/></svg>
   <svg class="bubbles two" viewBox="0 0 50 58"><circle cx="33" cy="33" r="13"/><circle cx="24" cy="7" r="4"/><circle cx="7" cy="19" r="3"/></svg>
   <svg class="rays" viewBox="0 0 50 45"><path d="m5 33 14 1M11 10l16 13M36 4l2 12"/></svg>
-  <svg class="rays two" viewBox="0 0 50 45"><path d="m5 33 14 1M11 10l16 13M36 4l2 12"/></svg>`
+  <svg class="rays two" viewBox="0 0 50 45"><path d="m5 33 14 1M11 10l16 13M36 4l2 12"/></svg>`;

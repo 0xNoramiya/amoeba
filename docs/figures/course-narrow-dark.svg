@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="534" viewBox="0 0 380 534" role="img" aria-labelledby="course-t course-d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title id="course-t">The course of one division, to scale</title>
+<desc id="course-d">The gate is shut for 390 ms at the median of 20 divisions, 356 ms at least and 436 ms at most. Of this, virtax takes 341 ms to start the daughter and answers the capture call after 2.5 ms. The mother runs on after the capture. Callers that stay continue throughout. Callers that move receive nothing while the gate is shut, and then hear from the daughter.</desc>
+<rect width="380" height="534" fill="#0d1117"/>
+<text x="20" y="18" font-size="13" fill="#f0f6fc" font-weight="600">One division to scale (median gate, 390 ms)</text>
+<rect x="104.4" y="32" width="83.8" height="200" fill="#0c2c2b"/>
+<text x="146.3" y="47" font-size="12" fill="#f0f6fc" text-anchor="middle" font-weight="600">gate shut</text>
+<text x="20" y="71" font-size="11.5" fill="#9198a1">Amoeba</text>
+<rect x="53" y="75" width="5" height="10" fill="#656c76" rx="2"/>
+<rect x="59" y="75" width="22.4" height="10" fill="#656c76" rx="2"/>
+<rect x="82.4" y="75" width="9.1" height="10" fill="#656c76" rx="2"/>
+<rect x="92.5" y="75" width="10.9" height="10" fill="#656c76" rx="2"/>
+<rect x="104.5" y="75" width="1" height="10" fill="#00a888" rx="2"/>
+<rect x="105.1" y="75" width="5.3" height="10" fill="#00a888" rx="2"/>
+<rect x="111.5" y="75" width="1" height="10" fill="#00a888" rx="2"/>
+<rect x="111.9" y="75" width="1" height="10" fill="#00a888" rx="2"/>
+<rect x="112.3" y="75" width="71.2" height="10" fill="#00a888" rx="2"/>
+<rect x="184.6" y="75" width="1" height="10" fill="#00a888" rx="2"/>
+<rect x="186.5" y="75" width="1" height="10" fill="#00a888" rx="2"/>
+<rect x="188.2" y="75" width="20.4" height="10" fill="#656c76" rx="2"/>
+<rect x="209.6" y="75" width="131.3" height="10" fill="#656c76" rx="2"/>
+<rect x="341.8" y="75" width="4.3" height="10" fill="#656c76" rx="2"/>
+<text x="20" y="105" font-size="11.5" fill="#9198a1">Mother</text>
+<rect x="53" y="109" width="51.5" height="10" fill="#338ced" rx="2"/>
+<rect x="105.1" y="109" width="242" height="10" fill="#338ced" rx="2"/>
+<text x="20" y="139" font-size="11.5" fill="#9198a1">Daughter</text>
+<rect x="184.6" y="143" width="162.6" height="10" fill="#e76624" rx="2"/>
+<path d="M112.3 148 L184.6 148" fill="none" stroke="#e76624" stroke-width="2" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="3 3"/>
+<text x="20" y="173" font-size="11.5" fill="#9198a1">Callers that stay</text>
+<rect x="53" y="180" width="294.2" height="4" fill="#338ced" rx="2"/>
+<text x="20" y="207" font-size="11.5" fill="#9198a1">Callers that move</text>
+<rect x="53" y="214" width="51.4" height="4" fill="#338ced" rx="2"/>
+<rect x="188.2" y="214" width="158.9" height="4" fill="#e76624" rx="2"/>
+<path d="M104.4 216 L188.2 216" fill="none" stroke="#9198a1" stroke-width="2" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="2 4"/>
+<text x="20" y="252" font-size="11.5" fill="#9198a1">While the gate is shut, virtax starts the daughter: 342 of the 390</text>
+<text x="20" y="267.5" font-size="11.5" fill="#9198a1">ms. Before: check the disk, search and write memory. After: tell</text>
+<text x="20" y="283" font-size="11.5" fill="#9198a1">both programs, reset the stray copies, clean up.</text>
+<text x="20" y="312.6" font-size="13" fill="#f0f6fc" font-weight="600">All 20 divisions, by gate time</text>
+<rect x="53.4" y="324.6" width="50" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="324.6" width="74.9" height="5" fill="#00a888" rx="1"/>
+<rect x="180.3" y="324.6" width="159.8" height="5" fill="#656c76" rx="1"/>
+<rect x="58.8" y="332.6" width="44.5" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="332.6" width="78.4" height="5" fill="#00a888" rx="1"/>
+<rect x="183.8" y="332.6" width="153.8" height="5" fill="#656c76" rx="1"/>
+<rect x="56.7" y="340.6" width="46.7" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="340.6" width="79.3" height="5" fill="#00a888" rx="1"/>
+<rect x="184.7" y="340.6" width="157.3" height="5" fill="#656c76" rx="1"/>
+<rect x="59.8" y="348.6" width="43.6" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="348.6" width="77.9" height="5" fill="#00a888" rx="1"/>
+<rect x="183.3" y="348.6" width="156.7" height="5" fill="#656c76" rx="1"/>
+<rect x="59.5" y="356.6" width="43.9" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="356.6" width="79.7" height="5" fill="#00a888" rx="1"/>
+<rect x="185" y="356.6" width="158.5" height="5" fill="#656c76" rx="1"/>
+<rect x="50.1" y="364.6" width="53.3" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="364.6" width="82.1" height="5" fill="#00a888" rx="1"/>
+<rect x="187.5" y="364.6" width="159.2" height="5" fill="#656c76" rx="1"/>
+<rect x="50.5" y="372.6" width="52.9" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="372.6" width="81.4" height="5" fill="#00a888" rx="1"/>
+<rect x="186.8" y="372.6" width="161.3" height="5" fill="#656c76" rx="1"/>
+<rect x="50.5" y="380.6" width="52.9" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="380.6" width="82.5" height="5" fill="#00a888" rx="1"/>
+<rect x="187.9" y="380.6" width="156.6" height="5" fill="#656c76" rx="1"/>
+<rect x="60" y="388.6" width="43.4" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="388.6" width="81.5" height="5" fill="#00a888" rx="1"/>
+<rect x="186.9" y="388.6" width="157" height="5" fill="#656c76" rx="1"/>
+<rect x="51.3" y="396.6" width="52.1" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="396.6" width="82.5" height="5" fill="#00a888" rx="1"/>
+<rect x="187.9" y="396.6" width="155.8" height="5" fill="#656c76" rx="1"/>
+<rect x="53" y="404.6" width="50.4" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="404.6" width="82.8" height="5" fill="#00a888" rx="1"/>
+<rect x="188.2" y="404.6" width="158.9" height="5" fill="#656c76" rx="1"/>
+<rect x="59.4" y="412.6" width="44" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="412.6" width="85.2" height="5" fill="#00a888" rx="1"/>
+<rect x="190.6" y="412.6" width="161.6" height="5" fill="#656c76" rx="1"/>
+<rect x="50.9" y="420.6" width="52.5" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="420.6" width="84" height="5" fill="#00a888" rx="1"/>
+<rect x="189.4" y="420.6" width="156.7" height="5" fill="#656c76" rx="1"/>
+<rect x="51.1" y="428.6" width="52.3" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="428.6" width="89.4" height="5" fill="#00a888" rx="1"/>
+<rect x="194.8" y="428.6" width="156.2" height="5" fill="#656c76" rx="1"/>
+<rect x="57.4" y="436.6" width="46" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="436.6" width="86" height="5" fill="#00a888" rx="1"/>
+<rect x="191.4" y="436.6" width="163.4" height="5" fill="#656c76" rx="1"/>
+<rect x="54.5" y="444.6" width="48.9" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="444.6" width="89.1" height="5" fill="#00a888" rx="1"/>
+<rect x="194.5" y="444.6" width="162.3" height="5" fill="#656c76" rx="1"/>
+<rect x="61.3" y="452.6" width="42.1" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="452.6" width="92.7" height="5" fill="#00a888" rx="1"/>
+<rect x="198" y="452.6" width="156.6" height="5" fill="#656c76" rx="1"/>
+<rect x="57.9" y="460.6" width="45.5" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="460.6" width="89.9" height="5" fill="#00a888" rx="1"/>
+<rect x="195.3" y="460.6" width="158.5" height="5" fill="#656c76" rx="1"/>
+<rect x="57.2" y="468.6" width="46.2" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="468.6" width="91.3" height="5" fill="#00a888" rx="1"/>
+<rect x="196.7" y="468.6" width="156" height="5" fill="#656c76" rx="1"/>
+<rect x="52.6" y="476.6" width="50.8" height="5" fill="#656c76" rx="1"/>
+<rect x="104.4" y="476.6" width="93.5" height="5" fill="#00a888" rx="1"/>
+<rect x="198.9" y="476.6" width="161.8" height="5" fill="#656c76" rx="1"/>
+<path d="M20 486.6 L20 491.6" fill="none" stroke="#9198a1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="20" y="505.6" font-size="11.5" fill="#9198a1" text-anchor="middle">−400</text>
+<path d="M104.4 486.6 L104.4 491.6" fill="none" stroke="#9198a1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="104.4" y="505.6" font-size="11.5" fill="#9198a1" text-anchor="middle">0</text>
+<path d="M188.8 486.6 L188.8 491.6" fill="none" stroke="#9198a1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="188.8" y="505.6" font-size="11.5" fill="#9198a1" text-anchor="middle">400</text>
+<path d="M273.2 486.6 L273.2 491.6" fill="none" stroke="#9198a1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="273.2" y="505.6" font-size="11.5" fill="#9198a1" text-anchor="middle">800</text>
+<path d="M357.6 486.6 L357.6 491.6" fill="none" stroke="#9198a1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="357.6" y="505.6" font-size="11.5" fill="#9198a1" text-anchor="middle">1,200</text>
+<text x="366" y="522.6" font-size="11.5" fill="#9198a1" text-anchor="end">ms from the moment the gate shuts</text>
+</svg>

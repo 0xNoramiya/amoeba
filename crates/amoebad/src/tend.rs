@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-//! What a family needs between divisions: entries of closed connections are forgotten, newcomers spread, daughters who
-//! are leaving removed, and members who are watched divided when they are busy.
+//! The upkeep of a family between divisions: entries of closed connections are forgotten, newcomers spread, daughters
+//! that are leaving removed, and watched members divided when they are busy.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
@@ -19,17 +19,17 @@ use crate::divide::Who;
 use crate::family::{Family, Member, Watch, can_part};
 use crate::programs::{ASKS, Flow, Home, Owner, name_of, tap_of};
 
-/// How long a watched family is left alone after a division of it was called off. After each that fails again it is twice
-/// as long, up to the longest: what was wrong is often still wrong, as with a slow disk, and a try can cost the family
+/// How long a watched family is left alone after one of its divisions failed. The pause doubles with each further
+/// failure, up to the longest: the cause often persists, as with a slow disk, and an attempt can cost the family
 /// something.
 const AFTER_A_FAILURE: Duration = Duration::from_secs(30);
 const LONGEST: Duration = Duration::from_secs(16 * 60);
 
-/// How long a machine must not have known a connection before its entry is forgotten. A busy machine hears of a new one
-/// late: a SYN was seen to wait 150 ms, and forgetting it right then cuts the connection off as it is born.
+/// How long a machine must have been without a connection before its entry is forgotten. A busy machine learns of a new
+/// one late: a SYN was seen to wait 150 ms, and forgetting the entry then cuts the connection off as it opens.
 const LINGER: Duration = Duration::from_secs(2);
 
-/// No cookie is believed for longer.
+/// No SYN cookie is accepted for longer.
 const COOKIE: Duration = Duration::from_secs(120);
 
 /// What the daemon remembers of a family from one look to the next. A restart may lose it.
@@ -37,29 +37,29 @@ const COOKIE: Duration = Duration::from_secs(120);
 pub struct Tended {
     missing: Missing,
     processors: HashMap<u32, Processors>,
-    /// How busy each member is, by her tap: percent of her processors since the last look.
+    /// Each member's load, by its tap: percent of its processors since the last look.
     pub loads: HashMap<u32, f64>,
-    /// The callers of each member, by her tap.
+    /// Each member's callers, by its tap.
     pub callers: HashMap<u32, Vec<Flow>>,
-    /// What callers have asked for, those who did.
+    /// The group each caller has asked for. Callers that asked for none are not in it.
     pub asked: HashMap<Flow, u64>,
-    /// How far behind ours each member's clock is, by her tap.
+    /// How far each member's clock is behind ours, by its tap.
     pub clocks: HashMap<u32, Clock>,
-    /// Whose clock is too far behind those of the others for newcomers to get to her.
+    /// Members whose clock is too far behind the others' to get newcomers.
     pub left: BTreeSet<u32>,
-    /// When it changed who answers newcomers, and who did until then, by her tap. The oldest first.
+    /// When the member that answers newcomers changed, and the tap of the one before. The oldest change first.
     answered: Vec<(Instant, u32)>,
-    /// Who did not answer at the last look.
+    /// Members that did not answer at the last look.
     pub silent: BTreeSet<u32>,
     judge: Judge,
-    /// How many divisions in a row have failed that nobody but the watch had asked for.
+    /// How many wishes of the watch have failed in a row. In practice these are divisions.
     failures: u32,
-    /// Said once, not at every look.
+    /// The last message, so that it is printed once and not at every look.
     said: String,
 }
 
 impl Tended {
-    /// Has the watch leave the family alone, and returns for how long.
+    /// Makes the watch leave the family alone, and returns for how long.
     fn failed(&mut self, now: Instant) -> Duration {
         let pause = (AFTER_A_FAILURE * 2u32.pow(self.failures.min(10))).min(LONGEST);
         self.failures += 1;
@@ -76,22 +76,22 @@ impl Tended {
         self.answered.push((now, tap));
     }
 
-    /// Who answered a caller who dialed so long `ago`, if it is somebody else by now. When nobody knows how long that is, it
-    /// may have been before any change.
+    /// The tap of the member that answered a caller whose SYN came so long `ago`, if another member answers by now. If
+    /// `ago` is not known, the SYN may have come before any change.
     pub fn answered_before(&self, ago: Option<Duration>, now: Instant) -> Option<u32> {
         let was = |changed: Instant| ago.is_none_or(|ago| now.duration_since(changed) < ago);
         self.answered.iter().find(|(changed, _)| was(*changed)).map(|(_, tap)| *tap)
     }
 }
 
-/// Entries their machine did not know at the last look, and since when. An entry says when its caller dialed: another
-/// connection from the same port is another entry.
+/// Entries whose machine did not know the connection at the last look, and since when. An entry has the time of its
+/// caller's SYN: another connection from the same port is another entry.
 #[derive(Debug, Default)]
 struct Missing(BTreeMap<(Flow, Owner), Instant>);
 
 impl Missing {
-    /// Takes what was missing at one look, and returns what is closed. The machines were asked at `asked`; the entries
-    /// were read after that, at `read`, so one of them can be of a connection that is newer than the answer.
+    /// Takes what was missing at one look, and returns what is closed. The machines were asked at `asked`, and the
+    /// entries read after that, at `read`. So an entry can be of a connection that is newer than the answer.
     fn closed(&mut self, missing: BTreeSet<(Flow, Owner)>, asked: Instant, read: Instant) -> Vec<(Flow, Owner)> {
         self.0.retain(|entry, _| missing.contains(entry));
         for entry in missing {
@@ -102,10 +102,10 @@ impl Missing {
     }
 }
 
-/// A family, what its members say, and what that comes to.
+/// A family, the answers of its members, and one `Look` for each.
 type Looked = (Family, BTreeMap<u32, Result<Seen>>, Vec<Look>);
 
-/// The processors of a member, and what she had used of them at the last look.
+/// The processors of a member, and what it had used of them at the last look.
 struct Processors {
     count: u32,
     vmm: i32,
@@ -118,7 +118,7 @@ struct Processors {
 pub struct Look {
     pub tap: u32,
     pub callers: usize,
-    /// Whether two of them at least can go different ways.
+    /// Whether at least two of the callers can go to different members.
     pub can_part: bool,
     pub load: Option<f64>,
     pub leaving: bool,
@@ -128,11 +128,11 @@ pub struct Look {
 pub enum Wish {
     Divide(u32),
     Retire(u32),
-    /// She was about to leave, and is needed after all.
+    /// The member was about to leave, and is needed after all.
     Keep(u32),
 }
 
-/// Since when what is true now has been true.
+/// Since when members have been busy, and the family idle.
 #[derive(Debug, Default)]
 pub struct Judge {
     busy: HashMap<u32, Instant>,
@@ -141,8 +141,8 @@ pub struct Judge {
 }
 
 impl Judge {
-    /// What a watched family should do now. Every wish starts all over: a division shows in the load only later.
-    /// Nobody is retired from a family that keeps something that has to last.
+    /// What a watched family should do now. Every wish resets the judge, because a division shows in the load only
+    /// later. No member of a stateful family is retired.
     pub fn wish(&mut self, watch: &Watch, now: Instant, door: u32, stateful: bool, looks: &[Look]) -> Option<Wish> {
         if self.not_before.is_some_and(|then| now < then) {
             return None;
@@ -155,7 +155,7 @@ impl Judge {
         }
         let leaving = looks.iter().find(|look| look.leaving);
         let staying: Vec<&Look> = looks.iter().filter(|look| !look.leaving).collect();
-        // The others could do the work of all, and not be busy.
+        // The others could do all the work and stay below the limit.
         let work: Option<f64> = staying.iter().map(|look| look.load).sum();
         let easy = !stateful
             && leaving.is_none()
@@ -164,7 +164,7 @@ impl Judge {
         self.idle = easy.then(|| self.idle.unwrap_or(now));
 
         let load = |look: &&&Look| look.load.unwrap_or_default();
-        // One caller cannot be halved, nor one group.
+        // One caller cannot be halved, nor can one group.
         let busiest = staying
             .iter()
             .filter(|look| look.can_part && self.busy.get(&look.tap).is_some_and(lasted))
@@ -202,19 +202,19 @@ fn is_vmm(pid: i32) -> bool {
 
 /// The processor time in the text of a `/proc/PID/stat`, in ticks.
 fn ticks(stat: &str) -> Option<u64> {
-    // The name comes first, in brackets, and may hold anything.
+    // The name of the process comes first, in parentheses, and may contain anything.
     let mut words = stat.rsplit_once(") ")?.1.split(' ').skip(11);
     Some(words.next()?.parse::<u64>().ok()? + words.next()?.parse::<u64>().ok()?)
 }
 
 fn used(vmm: i32) -> Option<Duration> {
-    // SAFETY: only asks for a number.
+    // SAFETY: a call without pointers.
     let a_second = unsafe { libc::sysconf(libc::_SC_CLK_TCK) } as f64;
     let ticks = ticks(&fs::read_to_string(format!("/proc/{vmm}/stat")).ok()?)?;
     Some(Duration::from_secs_f64(ticks as f64 / a_second))
 }
 
-/// How often somebody looks whether a tap has come or gone.
+/// How often the daemon checks whether a tap has come or gone.
 const STIRS: Duration = Duration::from_millis(5);
 
 fn stirs(member: &Member, door: u32) -> bool {
@@ -225,7 +225,7 @@ fn stirs(member: &Member, door: u32) -> bool {
 }
 
 impl Daemon {
-    /// Looks after a family once. Whoever calls has its turn.
+    /// Does the upkeep of a family once. The task that calls this has to hold the family's turn.
     pub async fn tend(self: &Arc<Self>, id: &str) -> Result<Option<Wish>> {
         let Some((family, seen, looks)) = self.look(id).await? else { return Ok(None) };
         if let Some(asks) = &family.asks {
@@ -250,7 +250,7 @@ impl Daemon {
             }
         }
         let loads = self.loads(&family).await?;
-        // Who is isolated takes no part in the work.
+        // An isolated member takes no part in the work.
         let works = |look: &Look| family.members.iter().any(|it| it.tap == look.tap && !it.isolated);
         let looks = looks.into_iter().filter(works);
         let looks: Vec<Look> = looks.map(|look| Look { load: loads.get(&look.tap).copied(), ..look }).collect();
@@ -262,15 +262,16 @@ impl Daemon {
         Ok(family.watch.as_ref().and_then(wish))
     }
 
-    /// Nobody new gets to a member who is paused. She keeps her tap, and what waits there is the first she hears when she
-    /// goes on. By then her clock has stood still, and nobody knows for how long: whom she takes from the one who answered
-    /// hears nothing from her until her clock has passed that moment. So they wait here, and she is looked at first.
+    /// A paused member gets no newcomers. It keeps its tap, and the packets that wait there are the first it receives
+    /// when it continues. Its clock has stood still until then, and nobody knows for how long: a caller that it takes
+    /// over from the member that answered the SYN receives nothing from it until its clock has passed that moment. So
+    /// newcomers wait here, and its clock is measured first.
     async fn keep_from_the_paused(self: &Arc<Self>, family: &Family, silent: &BTreeSet<u32>) -> Result<()> {
         for member in family.members.iter().filter(|member| !member.asleep) {
             let (is_silent, was_paused) = (silent.contains(&member.tap), self.coming().is_paused(member.tap));
             if is_silent && !was_paused {
-                let she = self.cluster.look_up(&member.machine).await?;
-                if she.is_some_and(|she| she.phase == Phase::Paused) {
+                let machine = self.cluster.look_up(&member.machine).await?;
+                if machine.is_some_and(|machine| machine.phase == Phase::Paused) {
                     println!("{} is paused, and newcomers wait until she goes on", member.machine);
                     self.coming().pauses(member.tap);
                     self.take_back(member.tap);
@@ -286,11 +287,11 @@ impl Daemon {
         Ok(())
     }
 
-    /// What cannot wait: who is gone, whose connections are closed and who gets the next newcomer. `None` when the family
-    /// is no more.
+    /// The part of the upkeep that cannot wait: which members are gone, which connections are closed, and which member
+    /// gets the next newcomer. `None` when the family no longer exists.
     async fn look(self: &Arc<Self>, id: &str) -> Result<Option<Looked>> {
         self.look_after(&self.family_of(id)?).await?;
-        // She may have been the first.
+        // The first machine may have been among those that are gone.
         let Ok(family) = self.family_of(id) else { return Ok(None) };
         self.tell_of_the_gone(&family);
         let asked = Instant::now();
@@ -299,7 +300,7 @@ impl Daemon {
         Ok(Some((family, seen, looks)))
     }
 
-    /// Does `work` for a family whose turn it has, and that much of the upkeep meanwhile.
+    /// Does `work` for a family whose turn is held, and `look` every `UPKEEP` meanwhile.
     pub async fn beside<T>(self: &Arc<Self>, id: &str, work: impl Future<Output = T>) -> T {
         let looking = async {
             loop {
@@ -315,7 +316,7 @@ impl Daemon {
         }
     }
 
-    /// The connections of every member, or why one did not say.
+    /// The connections of every member, or why it did not answer.
     pub async fn seen(&self, family: &Family) -> BTreeMap<u32, Result<Seen>> {
         self.seen_of(&family.members).await
     }
@@ -324,7 +325,7 @@ impl Daemon {
         let mut asked = JoinSet::new();
         for member in members {
             let (cluster, machine, tap) = (self.cluster.clone(), member.machine.clone(), member.tap);
-            // One who hibernates does not answer, and whoever waits for her has the family's turn.
+            // A member that hibernates does not answer, and waiting for it would hold the family's turn.
             let gone = async move {
                 while name_of(tap).is_some() {
                     tokio::time::sleep(STIRS).await;
@@ -341,14 +342,14 @@ impl Daemon {
         asked.join_all().await.into_iter().collect()
     }
 
-    /// Forgets closed connections, and spreads newcomers over the members who answered.
+    /// Forgets closed connections, and spreads newcomers over the members that answered.
     fn keep_up(&self, family: &Family, seen: &BTreeMap<u32, Result<Seen>>, asked: Instant) -> Result<Vec<Look>> {
         let mut programs = self.programs();
         let here = family.address.octets();
         let (mut missing, mut looks, mut theirs) = (BTreeSet::new(), Vec::new(), HashMap::new());
         let owned = programs.owned()?;
         let read = Instant::now();
-        // She may be too busy to take a connection, and be told of it all the while.
+        // Their first words are still sent again and again: the member may only be too busy to take the connection.
         let insists: HashSet<Flow> = {
             let coming = self.coming();
             let new = owned.iter().filter(|(_, owner)| !owner.is_live() && !owner.is_gated());
@@ -376,7 +377,7 @@ impl Daemon {
         }
         let mut tended = self.tended();
         let tended = tended.entry(family.id().to_owned()).or_default();
-        // One who did not say has whom she had.
+        // A member that did not answer keeps the callers it had.
         for member in &family.members {
             if let (false, Some(before)) = (theirs.contains_key(&member.tap), tended.callers.remove(&member.tap)) {
                 theirs.insert(member.tap, before);
@@ -388,7 +389,7 @@ impl Daemon {
         for (flow, owner) in tended.missing.closed(missing, asked, read) {
             programs.forget_closed(&flow, owner)?;
         }
-        // Given to a daughter in the moment she was taken out.
+        // These were given to a daughter at the moment it was taken out.
         let known: BTreeSet<u32> = family.members.iter().map(|member| member.tap).collect();
         for (flow, _) in owned.iter().filter(|(flow, owner)| flow.at == here && !known.contains(&owner.member)) {
             programs.forget(flow)?;
@@ -399,14 +400,14 @@ impl Daemon {
         let mut homes: Vec<Home> =
             answered.map(|look| Home { tap: look.tap, callers: look.callers.try_into().unwrap_or(u32::MAX) }).collect();
         if homes.is_empty() {
-            // As if there were no family.
+            // As if there were no family: the first machine takes them.
             homes.push(Home { tap: family.door(), callers: 0 });
         }
         programs.set_homes(family.door(), homes)?;
         Ok(looks)
     }
 
-    /// Percent of her processors each member used since the last look.
+    /// Percent of its processors that each member used since the last look.
     async fn loads(&self, family: &Family) -> Result<HashMap<u32, f64>> {
         let mut before = std::mem::take(&mut self.tended().entry(family.id().to_owned()).or_default().processors);
         let (mut now, mut loads) = (HashMap::new(), HashMap::new());
@@ -432,8 +433,8 @@ impl Daemon {
         Ok(loads)
     }
 
-    /// Removes a daughter nobody calls any more. Until virtax has removed her she is written down, so that a failure
-    /// is tried again. Our programs are at her tap for as long as she runs.
+    /// Removes a daughter that has no callers left. It stays recorded until virtax has removed it, so that a failure is
+    /// tried again. Our programs are at its tap for as long as it runs.
     async fn part(&self, family: &Family, machine: &str) -> Result<()> {
         let member = family.member(machine).context("she is no member any more")?;
         self.cluster.destroy(machine).await?;
@@ -444,7 +445,7 @@ impl Daemon {
         Ok(())
     }
 
-    /// Tends every family that nobody else is busy with, each by itself: one that is stuck holds up no other.
+    /// Does the upkeep of every family whose turn is free, each in its own task: one that is stuck delays no other.
     pub fn tend_all(self: &Arc<Self>) {
         if let Err(error) = self.forget_taps(|tap| name_of(tap).is_none()) {
             println!("taps that are gone: {error:#}");
@@ -479,9 +480,9 @@ impl Daemon {
         }
     }
 
-    /// Waits for the first machine to go, and for whoever hibernates to be woken, and has them looked after at once. The
-    /// upkeep would do it too, but the callers of all members come in at the first machine's tap: until our programs
-    /// are at her new one, she hears those of her daughters and refuses them.
+    /// Waits for the first machine's tap to go, and for a member that hibernates to be woken, and looks after them at
+    /// once. The upkeep would do it too, but the packets of all callers arrive at the first machine's tap. Until our
+    /// programs are at its new tap, it receives those of its daughters' callers and refuses them.
     pub async fn wait_for_the_woken(self: Arc<Self>) {
         loop {
             tokio::time::sleep(STIRS).await;

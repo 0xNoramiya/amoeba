@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Records what passes at a machine's tap, as a file that tcpdump and Wireshark read.
+//! Records the packets at a machine's tap, in a file that tcpdump and Wireshark read.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
@@ -8,9 +8,9 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-/// A recording ends here: what somebody else sends does not fill the disk.
+/// A recording ends at this size, so that traffic from others cannot fill the disk.
 const MOST: u64 = 256 << 20;
-/// The largest a packet gets at a tap, with its Ethernet header.
+/// The largest packet at a tap, with its Ethernet header.
 const LARGEST: usize = 65_600;
 
 fn header() -> [u8; 24] {
@@ -34,7 +34,7 @@ fn entry(at: Duration, packet: &[u8]) -> Vec<u8> {
     it
 }
 
-/// A socket that sees every packet at this tap, both ways.
+/// A socket that receives every packet at this tap, in both directions.
 fn listen(tap: u32) -> io::Result<OwnedFd> {
     let all = (libc::ETH_P_ALL as u16).to_be();
     let check = |result: i32| if result < 0 { Err(io::Error::last_os_error()) } else { Ok(result) };
@@ -49,7 +49,7 @@ fn listen(tap: u32) -> io::Result<OwnedFd> {
     }
 }
 
-/// Goes on with the recording at `path`, or begins it, for as long as the tap is there. Returns once it listens.
+/// Continues the recording at `path`, or begins it, until the tap is gone or it is full. Returns once it listens.
 pub fn record(tap: u32, path: &Path) -> io::Result<()> {
     fs::create_dir_all(path.parent().ok_or(io::ErrorKind::InvalidInput)?)?;
     let mut file = OpenOptions::new().create(true).append(true).mode(0o600).open(path)?;

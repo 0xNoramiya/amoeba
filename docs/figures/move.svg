@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="360.6" viewBox="0 0 760 360.6" role="img" aria-labelledby="move-t move-d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title id="move-t">virtax's Move and a division</title>
+<desc id="move-d">A Move takes one machine with all its callers to another server. A division makes two machines of one, on the same server, and half of the callers go to the second. Longest silence of a caller, p50, p99 and worst in milliseconds: Move 164, 238, 441; division with virtax 0.1.21 417, 488, 491; division with virtax 0.1.24 405, 451, 464.</desc>
+<rect width="760" height="360.6" fill="#ffffff"/>
+<text x="12" y="18" font-size="13" fill="#1f2328" font-weight="600">Move: one machine goes elsewhere</text>
+<text x="12" y="35" font-size="12" fill="#59636e">All its callers go along. Good for emptying a server.</text>
+<rect x="12" y="68" width="92" height="104" fill="#f6f8fa" rx="6" stroke="#d1d9e0" stroke-width="1"/>
+<text x="58" y="165" font-size="11" fill="#59636e" text-anchor="middle">server A</text>
+<rect x="132" y="68" width="92" height="104" fill="#f6f8fa" rx="6" stroke="#d1d9e0" stroke-width="1"/>
+<text x="178" y="165" font-size="11" fill="#59636e" text-anchor="middle">server B</text>
+<rect x="21" y="76" width="74" height="34" fill="none" rx="5" stroke="#afb8c1" stroke-width="1" stroke-dasharray="3 3"/>
+<rect x="141" y="76" width="74" height="34" fill="#e5f0fc" rx="5" stroke="#257de0" stroke-width="1"/>
+<text x="178" y="97" font-size="12" fill="#1f2328" text-anchor="middle">machine</text>
+<path d="M98 93 L138 93" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="139.5,93 131,97.5 131,88.5" fill="#257de0"/>
+<circle cx="162" cy="128" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="173" cy="128" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="184" cy="128" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="195" cy="128" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="162" cy="139" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="173" cy="139" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="184" cy="139" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="195" cy="139" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<path d="M178 122 L178 113" fill="none" stroke="#257de0" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="178,111.5 182.5,120 173.5,120" fill="#257de0"/>
+<text x="392" y="18" font-size="13" fill="#1f2328" font-weight="600">Division: one machine becomes two</text>
+<text x="392" y="35" font-size="12" fill="#59636e">Half of its callers go to the second. Good for a machine with</text>
+<text x="392" y="51.2" font-size="12" fill="#59636e">too many.</text>
+<rect x="392" y="68" width="212" height="104" fill="#f6f8fa" rx="6" stroke="#d1d9e0" stroke-width="1"/>
+<text x="498" y="165" font-size="11" fill="#59636e" text-anchor="middle">one server</text>
+<rect x="401" y="76" width="74" height="34" fill="#e5f0fc" rx="5" stroke="#257de0" stroke-width="1"/>
+<text x="438" y="97" font-size="12" fill="#1f2328" text-anchor="middle">mother</text>
+<rect x="521" y="76" width="74" height="34" fill="#fdece3" rx="5" stroke="#f47230" stroke-width="1"/>
+<text x="558" y="97" font-size="12" fill="#1f2328" text-anchor="middle">daughter</text>
+<path d="M478 93 L518 93" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="519.5,93 511,97.5 511,88.5" fill="#f47230"/>
+<circle cx="422" cy="133" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="433" cy="133" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="444" cy="133" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="455" cy="133" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="542" cy="133" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="553" cy="133" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="564" cy="133" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="575" cy="133" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<path d="M438 125 L438 113" fill="none" stroke="#257de0" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="438,111.5 442.5,120 433.5,120" fill="#257de0"/>
+<path d="M558 125 L558 113" fill="none" stroke="#f47230" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="558,111.5 562.5,120 553.5,120" fill="#f47230"/>
+<text x="12" y="202" font-size="13" fill="#1f2328" font-weight="600">Longest silence of a caller: time without receiving anything</text>
+<circle cx="18" cy="218" r="4.5" fill="#59636e" stroke="#ffffff" stroke-width="2"/>
+<text x="30" y="222" font-size="12" fill="#59636e">p50</text>
+<path d="M74 212 L74 224" fill="none" stroke="#59636e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="86" y="222" font-size="12" fill="#59636e">p99</text>
+<circle cx="130" cy="218" r="4" fill="#ffffff" stroke="#59636e" stroke-width="2"/>
+<text x="142" y="222" font-size="12" fill="#59636e">worst</text>
+<path d="M290 239.2 L290 317.2" fill="none" stroke="#d1d9e0" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="290" y="333.2" font-size="11.5" fill="#59636e" text-anchor="middle">0</text>
+<path d="M362 239.2 L362 317.2" fill="none" stroke="#d1d9e0" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="362" y="333.2" font-size="11.5" fill="#59636e" text-anchor="middle">100</text>
+<path d="M434 239.2 L434 317.2" fill="none" stroke="#d1d9e0" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="434" y="333.2" font-size="11.5" fill="#59636e" text-anchor="middle">200</text>
+<path d="M506 239.2 L506 317.2" fill="none" stroke="#d1d9e0" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="506" y="333.2" font-size="11.5" fill="#59636e" text-anchor="middle">300</text>
+<path d="M578 239.2 L578 317.2" fill="none" stroke="#d1d9e0" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="578" y="333.2" font-size="11.5" fill="#59636e" text-anchor="middle">400</text>
+<path d="M650 239.2 L650 317.2" fill="none" stroke="#d1d9e0" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="650" y="333.2" font-size="11.5" fill="#59636e" text-anchor="middle">500</text>
+<text x="650" y="349.2" font-size="11.5" fill="#59636e" text-anchor="end">ms</text>
+<text x="276" y="251.2" font-size="12.5" fill="#59636e" text-anchor="end">Move, two servers, virtax 0.1.21</text>
+<text x="276" y="277.2" font-size="12.5" fill="#59636e" text-anchor="end">division, one server, virtax 0.1.21</text>
+<text x="276" y="303.2" font-size="12.5" fill="#59636e" text-anchor="end">division, one server, virtax 0.1.24</text>
+<path d="M408.1 247.2 L607.5 247.2" fill="none" stroke="#afb8c1" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M461.4 241.2 L461.4 253.2" fill="none" stroke="#afb8c1" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="607.5" cy="247.2" r="4" fill="#ffffff" stroke="#afb8c1" stroke-width="2"/>
+<circle cx="408.1" cy="247.2" r="5" fill="#afb8c1" stroke="#ffffff" stroke-width="2"/>
+<text x="619.5" y="251.2" font-size="12" fill="#1f2328" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">164, 238, 441</text>
+<path d="M590.2 273.2 L643.5 273.2" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M641.4 267.2 L641.4 279.2" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="643.5" cy="273.2" r="4" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="590.2" cy="273.2" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="655.5" y="277.2" font-size="12" fill="#1f2328" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">417, 488, 491</text>
+<path d="M581.6 299.2 L624.1 299.2" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M614.7 293.2 L614.7 305.2" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="624.1" cy="299.2" r="4" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="581.6" cy="299.2" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="636.1" y="303.2" font-size="12" fill="#1f2328" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">405, 451, 464</text>
+</svg>

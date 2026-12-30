@@ -15,46 +15,47 @@ pub struct Socket {
     pub there_port: u16,
 }
 
-/// Established, or closing with one side still talking. A connection in any other state has nothing left to move.
+/// Established, or closing while one side may still send. A connection in any other state has nothing left to move.
 const LIVE: [u8; 4] = [0x01, 0x04, 0x05, 0x08];
-/// Being opened, or waiting for the other end's last word: not live, and not gone.
+/// Being opened, or waiting for the last ACK of the other end: not live, and not gone.
 const PASSING: [u8; 3] = [0x03, 0x09, 0x0b];
-/// The timer of a connection the program has closed, and that only the kernel still remembers, for a minute at most.
+/// The timer of a connection that the program has closed. Only the kernel still remembers it, for a minute at most.
 const CLOSED: &str = "03";
-/// `::ffff:0:0`, before an IPv4 address in `tcp6`, as `/proc` prints it: a server on `::` lists its callers there.
+/// `::ffff:0:0`, which stands before an IPv4 address in `tcp6`, as `/proc` prints it. A server on `::` has its IPv4
+/// callers there.
 const MAPPED: &str = "0000000000000000FFFF0000";
-/// How often we list the processes anew when all we knew of a namespace have ended.
+/// How often we list the processes before we give up, when all those known in a namespace have ended.
 const TRIES: u32 = 3;
 
-/// The connections of a machine at one look.
+/// The connections of a machine at one moment.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Seen {
     pub live: BTreeSet<Socket>,
     pub passing: BTreeSet<Socket>,
-    /// Those the program is done with. One the caller has yet to close is `live` too.
+    /// Those the program has closed. One that the caller has yet to close is in `live` too.
     pub closed: BTreeSet<Socket>,
-    /// When another machine asked.
+    /// Set if another machine asked.
     pub clock: Option<Clock>,
 }
 
-/// How far the clock TCP goes by in one machine is behind that of whoever asked, and by how much that may be wrong. In
-/// microseconds.
+/// How far the clock that TCP uses in one machine is behind that of the machine that asked, and by how much that may be
+/// wrong. In microseconds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Clock {
     pub behind: i64,
     pub unsure: i64,
 }
 
-/// That clock here, in microseconds.
+/// The clock that TCP uses in this machine, in microseconds.
 pub fn clock() -> u64 {
     let mut now = libc::timespec { tv_sec: 0, tv_nsec: 0 };
-    // SAFETY: writes the time to where it is told.
+    // SAFETY: writes the time to `now` and nothing else.
     unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &raw mut now) };
     now.tv_sec as u64 * 1_000_000 + now.tv_nsec as u64 / 1_000
 }
 
 impl Seen {
-    /// Adds what the text of a `/proc/net/tcp` or `/proc/net/tcp6` says. What calls itself is left out.
+    /// Adds the connections in the text of a `/proc/net/tcp` or `/proc/net/tcp6`, except those over loopback.
     pub fn add(&mut self, text: &str) {
         for (socket, state, timer) in parse(text) {
             if timer == CLOSED {
@@ -68,22 +69,22 @@ impl Seen {
         }
     }
 
-    /// Adds the connections of one network namespace: `net` is a `/proc/PID/net`. False when the process has ended.
-    /// Whoever takes a table that could not be read for an empty one cuts off everybody in it.
+    /// Adds the connections of one network namespace: `net` is a `/proc/PID/net`. False if the process has ended. A
+    /// table that cannot be read must not be taken for an empty one: every connection in it would be cut off.
     fn look(&mut self, net: &Path) -> io::Result<bool> {
         let (v4, v6) = (net.join("tcp"), net.join("tcp6"));
         let Some(text) = unless_gone(fs::read_to_string(&v4))? else { return Ok(false) };
         self.add(&text);
         match unless_gone(fs::read_to_string(v6))? {
             Some(text) => self.add(&text),
-            // A kernel can be without IPv6. Or the process has ended just now.
+            // A kernel can be without IPv6. Or the process has just ended.
             None => return Ok(unless_gone(fs::metadata(v4))?.is_some()),
         }
         Ok(true)
     }
 }
 
-/// `None` for what is not there.
+/// `None` if it does not exist.
 fn unless_gone<T>(asked: io::Result<T>) -> io::Result<Option<T>> {
     match asked {
         Ok(it) => Ok(Some(it)),
@@ -111,12 +112,12 @@ fn end(text: &str) -> Option<(Ipv4Addr, u16)> {
         32 => address.strip_prefix(MAPPED)?,
         _ => return None,
     };
-    // The kernel prints the four bytes as one number of the machine's own byte order.
+    // The kernel prints the four bytes as one number in the machine's own byte order.
     let address = u32::from_str_radix(address, 16).ok()?;
     Some((Ipv4Addr::from(address.to_ne_bytes()), u16::from_str_radix(port, 16).ok()?))
 }
 
-/// The processes there are.
+/// The pids of all processes.
 pub fn processes(proc: &Path) -> io::Result<Vec<i32>> {
     let mut pids = Vec::new();
     for entry in fs::read_dir(proc)? {
@@ -141,7 +142,7 @@ pub fn all(proc: &Path) -> io::Result<Seen> {
     Err(io::Error::other("the processes end before they can be asked for their connections"))
 }
 
-/// The network namespaces of the machine, and for each process in one where it shows the connections there.
+/// The network namespaces of the machine, and for each process in one the directory that shows its connections.
 pub fn spaces(proc: &Path) -> io::Result<BTreeMap<PathBuf, Vec<PathBuf>>> {
     let mut spaces = BTreeMap::<_, Vec<_>>::new();
     for pid in processes(proc)? {
@@ -152,7 +153,7 @@ pub fn spaces(proc: &Path) -> io::Result<BTreeMap<PathBuf, Vec<PathBuf>>> {
     Ok(spaces)
 }
 
-/// `None` when all processes of a namespace have ended since they were listed: others may be in it by now.
+/// `None` if all processes of a namespace have ended since they were listed: others may be in it by now.
 fn look_through(proc: &Path) -> io::Result<Option<Seen>> {
     let mut all = Seen::default();
     for nets in spaces(proc)?.into_values() {
@@ -174,15 +175,15 @@ fn look_through(proc: &Path) -> io::Result<Option<Seen>> {
     Ok(Some(all))
 }
 
-/// The network namespace of a process, and where it shows the connections in it. When its first thread has ended, the
-/// others know. `None` when it has ended itself.
+/// The network namespace of a process, and the directory that shows the connections in it. If its first thread has
+/// ended, the other threads are asked. `None` if the process has ended.
 fn space_of(process: PathBuf) -> io::Result<Option<(PathBuf, PathBuf)>> {
     let others = process.join("task");
     let others = iter::once_with(|| fs::read_dir(others).into_iter().flatten().flatten().map(|it| it.path())).flatten();
     for of in iter::once(process).chain(others) {
         match fs::read_link(of.join("ns/net")) {
             Ok(space) => return Ok(Some((space, of.join("net")))),
-            // The kernel also says that we may not look when it ends in this moment.
+            // The kernel also refuses access when the process ends at this moment.
             Err(_) if unless_gone(fs::metadata(&of))?.is_none() => {}
             Err(error) => drop(unless_gone::<()>(Err(error))?),
         }
@@ -218,7 +219,7 @@ mod tests {
     fn a_closed_one_is_known_by_its_timer() {
         let table = include_str!("../tests/proc/tcp");
         assert_eq!(seen(table).closed, [socket("10.64.0.3", 7001, "10.64.0.4", 43301)].into());
-        // The caller has yet to close it.
+        // The caller has not closed it yet.
         let half = table.replace(" 06 ", " 05 ");
         assert!(seen(&half).closed.is_subset(&seen(&half).live) && seen(&half).closed.len() == 1);
     }
@@ -243,8 +244,8 @@ mod tests {
         }
     }
 
-    /// A directory like `/proc`. Each process has the namespace `net:[1]`, and what is in `net` as it is given: a table,
-    /// or nothing at all, as when it has ended since. A table that is `None` cannot be read.
+    /// A directory like `/proc`. Each process is in the namespace `net:[1]`, and its `net` holds the tables given, or
+    /// nothing if it has ended since. A table that is `None` cannot be read.
     fn proc(name: &str, processes: &[(i32, &[Table])]) -> io::Result<Seen> {
         let proc = std::env::temp_dir().join(format!("newborn-{name}-{}", std::process::id()));
         for (pid, tables) in processes {
