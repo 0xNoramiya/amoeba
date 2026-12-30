@@ -1,0 +1,422 @@
+# Every step of the 20 divisions in m42/pause.txt: python3 e2e/pause.py 20 at e1f7269, on amoeba-2, 29 December 2026, 23:28 to 23:32 UTC, virtax 0.1.24, 16 processors.
+# journalctl -u amoeba, 23:30:00 to 23:32:40, complete. Times are UTC. A step's time is how long it took, not when it began. "open" includes the playing of the held packets,
+# "the gate was shut for" does not.
+23:30:06.002581 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:30:06.033306   to write: 8 MB, about 0.0 s at 820 MB a second
+23:30:06.033306   estimated: 30.7 ms
+23:30:06.125099   searched: 91.6 ms
+23:30:06.125099   forgotten: 0.0 ms
+23:30:06.181092   written ahead: 56.2 ms
+23:30:06.256540   listed: 75.2 ms
+23:30:06.256540   gate: 0.2 ms
+23:30:06.259044   capture: 2.5 ms
+23:30:06.292667   point ready: 33.6 ms
+23:30:06.295362   disks: 2.7 ms
+23:30:06.298101   placed: 2.7 ms
+23:30:06.641422   running: 343.3 ms
+23:30:06.654695   born: 13.2 ms
+23:30:06.654809   admit: 0.1 ms
+23:30:06.659358   open: 4.5 ms
+23:30:06.750033   told: 90.6 ms
+23:30:07.375946   reap: 625.8 ms
+23:30:07.402338   release: 26.4 ms
+23:30:07.402338 divided: mch_7b7f6947bc3d11a5c91d has 100 of 200, the gate was shut for 399 ms, 0 strays left after 1 rounds
+23:30:12.340463 mch_7b7f6947bc3d11a5c91d is retired
+23:30:13.529040 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:30:13.551326   to write: 5 MB, about 0.0 s at 1110 MB a second
+23:30:13.551326   estimated: 22.3 ms
+23:30:13.664115   searched: 112.7 ms
+23:30:13.664115   forgotten: 0.0 ms
+23:30:13.711538   written ahead: 47.4 ms
+23:30:13.780712   listed: 69.1 ms
+23:30:13.780854   gate: 0.2 ms
+23:30:13.783171   capture: 2.3 ms
+23:30:13.816978   point ready: 33.8 ms
+23:30:13.819483   disks: 2.5 ms
+23:30:13.821304   placed: 1.8 ms
+23:30:14.158901   running: 337.4 ms
+23:30:14.168753   born: 10.0 ms
+23:30:14.168862   admit: 0.1 ms
+23:30:14.176696   open: 7.8 ms
+23:30:14.268425   told: 91.7 ms
+23:30:14.893173   reap: 624.7 ms
+23:30:14.915239   release: 22.0 ms
+23:30:14.915239 divided: mch_880d6870772dad87a01e has 100 of 200, the gate was shut for 389 ms, 0 strays left after 1 rounds
+23:30:20.336714 mch_880d6870772dad87a01e is retired
+23:30:21.511185 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:30:21.535425   to write: 5 MB, about 0.0 s at 993 MB a second
+23:30:21.535425   estimated: 24.2 ms
+23:30:21.609201   searched: 73.7 ms
+23:30:21.609201   forgotten: 0.0 ms
+23:30:21.656253   written ahead: 47.0 ms
+23:30:21.724184   listed: 67.9 ms
+23:30:21.724348   gate: 0.2 ms
+23:30:21.726663   capture: 2.3 ms
+23:30:21.759270   point ready: 32.5 ms
+23:30:21.761597   disks: 2.3 ms
+23:30:21.763252   placed: 1.7 ms
+23:30:22.079122   running: 315.9 ms
+23:30:22.096926   born: 17.8 ms
+23:30:22.097085   admit: 0.2 ms
+23:30:22.106560   open: 9.4 ms
+23:30:22.207822   told: 101.3 ms
+23:30:22.834428   reap: 626.6 ms
+23:30:22.857712   release: 23.3 ms
+23:30:22.857712 divided: mch_ae79022b1808ff48c4f3 has 100 of 200, the gate was shut for 374 ms, 0 strays left after 1 rounds
+23:30:28.338485 mch_ae79022b1808ff48c4f3 is retired
+23:30:29.495559 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:30:29.521685   to write: 6 MB, about 0.0 s at 889 MB a second
+23:30:29.521685   estimated: 26.1 ms
+23:30:29.624934   searched: 103.2 ms
+23:30:29.624934   forgotten: 0.0 ms
+23:30:29.671591   written ahead: 46.6 ms
+23:30:29.741419   listed: 69.7 ms
+23:30:29.746039   gate: 0.2 ms
+23:30:29.746195   capture: 4.7 ms
+23:30:29.783274   point ready: 37.0 ms
+23:30:29.785511   disks: 2.2 ms
+23:30:29.787011   placed: 1.5 ms
+23:30:30.162863   running: 375.8 ms
+23:30:30.176826   born: 14.0 ms
+23:30:30.176912   admit: 0.1 ms
+23:30:30.189228   open: 12.3 ms
+23:30:30.302651   told: 113.4 ms
+23:30:30.929417   reap: 626.7 ms
+23:30:30.956479   release: 27.0 ms
+23:30:30.956479 divided: mch_dbcc50803dd4447c45ae has 100 of 200, the gate was shut for 436 ms, 0 strays left after 1 rounds
+23:30:35.879613 mch_dbcc50803dd4447c45ae is retired
+23:30:37.033332 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:30:37.059333   to write: 5 MB, about 0.0 s at 903 MB a second
+23:30:37.059333   estimated: 26.0 ms
+23:30:37.149436   searched: 90.1 ms
+23:30:37.149436   forgotten: 0.0 ms
+23:30:37.195472   written ahead: 46.0 ms
+23:30:37.253603   listed: 58.1 ms
+23:30:37.253759   gate: 0.2 ms
+23:30:37.256112   capture: 2.3 ms
+23:30:37.285690   point ready: 29.6 ms
+23:30:37.287502   disks: 1.8 ms
+23:30:37.289239   placed: 1.7 ms
+23:30:37.667340   running: 378.1 ms
+23:30:37.676549   born: 9.2 ms
+23:30:37.676651   admit: 0.1 ms
+23:30:37.684592   open: 7.9 ms
+23:30:37.782072   told: 97.4 ms
+23:30:38.410158   reap: 628.1 ms
+23:30:38.436123   release: 26.0 ms
+23:30:38.436123 divided: mch_300f3c367555bfce58bd has 100 of 200, the gate was shut for 423 ms, 0 strays left after 1 rounds
+23:30:43.928591 mch_300f3c367555bfce58bd is retired
+23:30:45.082975 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:30:45.129080   to write: 5 MB, about 0.0 s at 519 MB a second
+23:30:45.129080   estimated: 46.1 ms
+23:30:45.211641   searched: 82.5 ms
+23:30:45.211641   forgotten: 0.0 ms
+23:30:45.262042   written ahead: 50.4 ms
+23:30:45.324681   listed: 62.6 ms
+23:30:45.324832   gate: 0.2 ms
+23:30:45.327100   capture: 2.2 ms
+23:30:45.358902   point ready: 31.8 ms
+23:30:45.361247   disks: 2.3 ms
+23:30:45.362768   placed: 1.5 ms
+23:30:45.671495   running: 308.7 ms
+23:30:45.680061   born: 8.5 ms
+23:30:45.680223   admit: 0.1 ms
+23:30:45.684642   open: 4.4 ms
+23:30:45.790500   told: 105.8 ms
+23:30:46.416928   reap: 626.4 ms
+23:30:46.442192   release: 25.3 ms
+23:30:46.442192 divided: mch_f01fa12fe1ce9a564d70 has 100 of 200, the gate was shut for 356 ms, 0 strays left after 1 rounds
+23:30:51.425732 mch_f01fa12fe1ce9a564d70 is retired
+23:30:52.612422 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:30:52.657055   to write: 5 MB, about 0.0 s at 593 MB a second
+23:30:52.657055   estimated: 44.7 ms
+23:30:52.725244   searched: 68.2 ms
+23:30:52.725244   forgotten: 0.0 ms
+23:30:52.813789   written ahead: 88.5 ms
+23:30:52.869956   listed: 55.9 ms
+23:30:52.870131   gate: 0.2 ms
+23:30:52.873245   capture: 3.2 ms
+23:30:52.909000   point ready: 35.7 ms
+23:30:52.911459   disks: 2.4 ms
+23:30:52.912874   placed: 1.4 ms
+23:30:53.237064   running: 324.2 ms
+23:30:53.251840   born: 14.8 ms
+23:30:53.251966   admit: 0.1 ms
+23:30:53.263818   open: 11.8 ms
+23:30:53.363691   told: 99.9 ms
+23:30:53.992196   reap: 628.5 ms
+23:30:54.018325   release: 26.1 ms
+23:30:54.018325 divided: mch_f5052897567d2bb7dd09 has 100 of 200, the gate was shut for 382 ms, 0 strays left after 1 rounds
+23:30:59.463320 mch_f5052897567d2bb7dd09 is retired
+23:31:00.650563 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:31:00.671804   to write: 6 MB, about 0.0 s at 1193 MB a second
+23:31:00.671804   estimated: 21.2 ms
+23:31:00.765335   searched: 93.5 ms
+23:31:00.765335   forgotten: 0.0 ms
+23:31:00.816278   written ahead: 50.9 ms
+23:31:00.887372   listed: 71.1 ms
+23:31:00.887523   gate: 0.2 ms
+23:31:00.890030   capture: 2.5 ms
+23:31:00.922398   point ready: 32.3 ms
+23:31:00.924847   disks: 2.4 ms
+23:31:00.929713   placed: 4.8 ms
+23:31:01.291041   running: 361.3 ms
+23:31:01.300122   born: 9.1 ms
+23:31:01.300282   admit: 0.2 ms
+23:31:01.314408   open: 14.1 ms
+23:31:01.422903   told: 108.5 ms
+23:31:02.052952   reap: 630.0 ms
+23:31:02.083815   release: 30.9 ms
+23:31:02.083815 divided: mch_428d8825aade4502791f has 100 of 200, the gate was shut for 413 ms, 0 strays left after 1 rounds
+23:31:07.484629 mch_428d8825aade4502791f is retired
+23:31:08.561308 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:31:08.589831   to write: 5 MB, about 0.0 s at 891 MB a second
+23:31:08.589831   estimated: 28.5 ms
+23:31:08.700961   searched: 111.1 ms
+23:31:08.700961   forgotten: 0.0 ms
+23:31:08.748788   written ahead: 47.9 ms
+23:31:08.805171   listed: 56.3 ms
+23:31:08.805597   gate: 0.4 ms
+23:31:08.808779   capture: 3.1 ms
+23:31:08.838784   point ready: 30.0 ms
+23:31:08.841181   disks: 2.3 ms
+23:31:08.843002   placed: 1.8 ms
+23:31:09.185392   running: 342.4 ms
+23:31:09.194290   born: 8.9 ms
+23:31:09.194504   admit: 0.1 ms
+23:31:09.202875   open: 8.4 ms
+23:31:09.304162   told: 101.2 ms
+23:31:09.931043   reap: 626.9 ms
+23:31:09.956209   release: 25.2 ms
+23:31:09.956209 divided: mch_b6a2dcc2a5410f311030 has 100 of 200, the gate was shut for 390 ms, 0 strays left after 1 rounds
+23:31:15.450822 mch_b6a2dcc2a5410f311030 is retired
+23:31:16.637436 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:31:16.662798   to write: 5 MB, about 0.0 s at 957 MB a second
+23:31:16.662798   estimated: 25.3 ms
+23:31:16.783370   searched: 120.5 ms
+23:31:16.783370   forgotten: 0.0 ms
+23:31:16.826650   written ahead: 43.3 ms
+23:31:16.893085   listed: 66.2 ms
+23:31:16.893437   gate: 0.5 ms
+23:31:16.896240   capture: 2.8 ms
+23:31:16.930185   point ready: 33.8 ms
+23:31:16.932652   disks: 2.4 ms
+23:31:16.934426   placed: 1.8 ms
+23:31:17.271215   running: 336.8 ms
+23:31:17.281017   born: 9.8 ms
+23:31:17.281097   admit: 0.1 ms
+23:31:17.289118   open: 8.0 ms
+23:31:17.383416   told: 94.3 ms
+23:31:18.006505   reap: 623.1 ms
+23:31:18.031550   release: 25.0 ms
+23:31:18.031550 divided: mch_4d3d1053b1f57bace1e2 has 100 of 200, the gate was shut for 388 ms, 0 strays left after 1 rounds
+23:31:23.047695 mch_4d3d1053b1f57bace1e2 is retired
+23:31:24.090098 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:31:24.114223   to write: 5 MB, about 0.0 s at 1001 MB a second
+23:31:24.114223   estimated: 24.1 ms
+23:31:24.182089   searched: 67.8 ms
+23:31:24.182089   forgotten: 0.0 ms
+23:31:24.229666   written ahead: 47.6 ms
+23:31:24.294542   listed: 64.8 ms
+23:31:24.294706   gate: 0.2 ms
+23:31:24.297346   capture: 2.6 ms
+23:31:24.332217   point ready: 34.8 ms
+23:31:24.334998   disks: 2.8 ms
+23:31:24.336825   placed: 1.8 ms
+23:31:24.704767   running: 367.9 ms
+23:31:24.715512   born: 10.7 ms
+23:31:24.715655   admit: 0.1 ms
+23:31:24.738689   open: 23.0 ms
+23:31:24.822970   told: 84.2 ms
+23:31:25.450088   reap: 627.1 ms
+23:31:25.481349   release: 31.2 ms
+23:31:25.481349 divided: mch_25d50c0cc2bf4e7ceaa9 has 100 of 200, the gate was shut for 422 ms, 0 strays left after 1 rounds
+23:31:30.499072 mch_25d50c0cc2bf4e7ceaa9 is retired
+23:31:31.666485 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:31:31.695905   to write: 5 MB, about 0.0 s at 875 MB a second
+23:31:31.695905   estimated: 29.4 ms
+23:31:31.810196   searched: 114.2 ms
+23:31:31.810196   forgotten: 0.0 ms
+23:31:31.857721   written ahead: 47.6 ms
+23:31:31.919235   listed: 61.4 ms
+23:31:31.919355   gate: 0.2 ms
+23:31:31.921767   capture: 2.4 ms
+23:31:31.953576   point ready: 31.8 ms
+23:31:31.956406   disks: 2.8 ms
+23:31:31.957953   placed: 1.5 ms
+23:31:32.310375   running: 352.4 ms
+23:31:32.322552   born: 12.2 ms
+23:31:32.322731   admit: 0.2 ms
+23:31:32.347911   open: 25.1 ms
+23:31:32.440033   told: 92.1 ms
+23:31:33.069544   reap: 629.5 ms
+23:31:33.088207   release: 18.6 ms
+23:31:33.088207 divided: mch_89875572bd483368cb74 has 100 of 200, the gate was shut for 404 ms, 0 strays left after 1 rounds
+23:31:38.512459 mch_89875572bd483368cb74 is retired
+23:31:39.700109 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:31:39.745508   to write: 6 MB, about 0.0 s at 532 MB a second
+23:31:39.745508   estimated: 45.4 ms
+23:31:39.821782   searched: 76.2 ms
+23:31:39.821782   forgotten: 0.0 ms
+23:31:39.869959   written ahead: 48.2 ms
+23:31:39.926055   listed: 56.1 ms
+23:31:39.926259   gate: 0.2 ms
+23:31:39.928885   capture: 2.6 ms
+23:31:39.961976   point ready: 33.1 ms
+23:31:39.965222   disks: 3.2 ms
+23:31:39.967400   placed: 2.2 ms
+23:31:40.288181   running: 320.7 ms
+23:31:40.296712   born: 8.5 ms
+23:31:40.296831   admit: 0.1 ms
+23:31:40.306951   open: 10.1 ms
+23:31:40.395292   told: 88.3 ms
+23:31:41.026292   reap: 631.0 ms
+23:31:41.052490   release: 26.2 ms
+23:31:41.052490 divided: mch_c18bbb009f4c8e1b7337 has 100 of 200, the gate was shut for 371 ms, 0 strays left after 1 rounds
+23:31:46.529409 mch_c18bbb009f4c8e1b7337 is retired
+23:31:47.699386 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:31:47.741015   to write: 5 MB, about 0.0 s at 627 MB a second
+23:31:47.741015   estimated: 41.6 ms
+23:31:47.811243   searched: 70.2 ms
+23:31:47.811243   forgotten: 0.0 ms
+23:31:47.865746   written ahead: 54.5 ms
+23:31:47.923402   listed: 57.6 ms
+23:31:47.923838   gate: 0.5 ms
+23:31:47.926838   capture: 3.0 ms
+23:31:47.962908   point ready: 36.1 ms
+23:31:47.964987   disks: 2.1 ms
+23:31:47.967025   placed: 2.0 ms
+23:31:48.342423   running: 375.4 ms
+23:31:48.351898   born: 9.4 ms
+23:31:48.351988   admit: 0.1 ms
+23:31:48.360835   open: 8.8 ms
+23:31:48.442254   told: 81.4 ms
+23:31:49.072202   reap: 629.9 ms
+23:31:49.100141   release: 28.0 ms
+23:31:49.100141 divided: mch_d9ec4bbf773edd37749f has 100 of 200, the gate was shut for 429 ms, 0 strays left after 1 rounds
+23:31:54.057684 mch_d9ec4bbf773edd37749f is retired
+23:31:55.245196 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:31:55.270584   to write: 5 MB, about 0.0 s at 934 MB a second
+23:31:55.270584   estimated: 25.4 ms
+23:31:55.349201   searched: 78.5 ms
+23:31:55.349201   forgotten: 0.0 ms
+23:31:55.396155   written ahead: 46.9 ms
+23:31:55.461244   listed: 65.1 ms
+23:31:55.461642   gate: 0.4 ms
+23:31:55.463772   capture: 2.1 ms
+23:31:55.502807   point ready: 39.0 ms
+23:31:55.504933   disks: 2.1 ms
+23:31:55.506660   placed: 1.7 ms
+23:31:55.821763   running: 315.1 ms
+23:31:55.830369   born: 8.6 ms
+23:31:55.830517   admit: 0.1 ms
+23:31:55.837597   open: 7.1 ms
+23:31:55.913909   told: 76.3 ms
+23:31:56.539770   reap: 625.8 ms
+23:31:56.566863   release: 27.1 ms
+23:31:56.566863 divided: mch_5b9f6b662ea22e88707b has 100 of 200, the gate was shut for 370 ms, 0 strays left after 1 rounds
+23:32:02.078141 mch_5b9f6b662ea22e88707b is retired
+23:32:03.141578 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:32:03.165347   to write: 5 MB, about 0.0 s at 1048 MB a second
+23:32:03.165347   estimated: 23.8 ms
+23:32:03.241219   searched: 75.8 ms
+23:32:03.241219   forgotten: 0.0 ms
+23:32:03.285695   written ahead: 44.5 ms
+23:32:03.352925   listed: 67.2 ms
+23:32:03.353080   gate: 0.2 ms
+23:32:03.354930   capture: 1.8 ms
+23:32:03.383030   point ready: 28.1 ms
+23:32:03.385250   disks: 2.2 ms
+23:32:03.386980   placed: 1.7 ms
+23:32:03.714662   running: 327.7 ms
+23:32:03.723614   born: 8.9 ms
+23:32:03.723762   admit: 0.1 ms
+23:32:03.727098   open: 3.3 ms
+23:32:03.817810   told: 90.7 ms
+23:32:04.446092   reap: 628.3 ms
+23:32:04.469892   release: 23.8 ms
+23:32:04.469892 divided: mch_0db0e7c385e6f8f5af66 has 100 of 200, the gate was shut for 371 ms, 0 strays left after 1 rounds
+23:32:10.096973 mch_0db0e7c385e6f8f5af66 is retired
+23:32:11.255341 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:32:11.280510   to write: 6 MB, about 0.0 s at 957 MB a second
+23:32:11.280510   estimated: 25.2 ms
+23:32:11.353297   searched: 72.8 ms
+23:32:11.353297   forgotten: 0.0 ms
+23:32:11.401297   written ahead: 48.0 ms
+23:32:11.465803   listed: 64.5 ms
+23:32:11.466053   gate: 0.3 ms
+23:32:11.468373   capture: 2.3 ms
+23:32:11.499695   point ready: 31.3 ms
+23:32:11.502921   disks: 3.1 ms
+23:32:11.504666   placed: 1.8 ms
+23:32:11.843497   running: 338.8 ms
+23:32:11.853449   born: 10.0 ms
+23:32:11.853591   admit: 0.1 ms
+23:32:11.856914   open: 3.3 ms
+23:32:11.948658   told: 91.6 ms
+23:32:12.577609   reap: 629.0 ms
+23:32:12.601328   release: 23.7 ms
+23:32:12.601328 divided: mch_7f0d39be7ab575da7223 has 100 of 200, the gate was shut for 388 ms, 0 strays left after 1 rounds
+23:32:18.096930 mch_7f0d39be7ab575da7223 is retired
+23:32:19.286748 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:32:19.310277   to write: 5 MB, about 0.0 s at 1000 MB a second
+23:32:19.310277   estimated: 23.5 ms
+23:32:19.400593   searched: 90.2 ms
+23:32:19.400593   forgotten: 0.0 ms
+23:32:19.445726   written ahead: 45.2 ms
+23:32:19.509833   listed: 64.0 ms
+23:32:19.509981   gate: 0.2 ms
+23:32:19.512154   capture: 2.1 ms
+23:32:19.546259   point ready: 34.1 ms
+23:32:19.548393   disks: 2.1 ms
+23:32:19.550128   placed: 1.7 ms
+23:32:19.901101   running: 350.9 ms
+23:32:19.913561   born: 12.4 ms
+23:32:19.913685   admit: 0.1 ms
+23:32:19.922381   open: 8.7 ms
+23:32:20.034902   told: 112.4 ms
+23:32:20.669866   reap: 635.0 ms
+23:32:20.696755   release: 26.9 ms
+23:32:20.696755 divided: mch_5a2e5fdae394e3216c83 has 100 of 200, the gate was shut for 404 ms, 0 strays left after 1 rounds
+23:32:25.632523 mch_5a2e5fdae394e3216c83 is retired
+23:32:26.697109 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:32:26.721862   to write: 5 MB, about 0.0 s at 952 MB a second
+23:32:26.721862   estimated: 24.8 ms
+23:32:26.807366   searched: 85.5 ms
+23:32:26.807366   forgotten: 0.0 ms
+23:32:26.850103   written ahead: 42.7 ms
+23:32:26.910286   listed: 60.1 ms
+23:32:26.910454   gate: 0.2 ms
+23:32:26.912677   capture: 2.2 ms
+23:32:26.942706   point ready: 30.0 ms
+23:32:26.945073   disks: 2.3 ms
+23:32:26.946993   placed: 2.0 ms
+23:32:27.295819   running: 348.8 ms
+23:32:27.308213   born: 12.4 ms
+23:32:27.308319   admit: 0.1 ms
+23:32:27.318791   open: 10.4 ms
+23:32:27.428229   told: 109.4 ms
+23:32:28.054865   reap: 626.6 ms
+23:32:28.084639   release: 29.8 ms
+23:32:28.084639 divided: mch_d7143d32b24ccf315570 has 100 of 200, the gate was shut for 398 ms, 0 strays left after 1 rounds
+23:32:33.660748 mch_d7143d32b24ccf315570 is retired
+23:32:34.830051 dividing mch_432e1105e009abb14f28, generation 0, of the family mch_432e1105e009abb14f28
+23:32:34.860815   to write: 5 MB, about 0.0 s at 807 MB a second
+23:32:34.860815   estimated: 30.8 ms
+23:32:34.979137   searched: 118.2 ms
+23:32:34.979137   forgotten: 0.0 ms
+23:32:35.026917   written ahead: 47.8 ms
+23:32:35.085877   listed: 58.8 ms
+23:32:35.085996   gate: 0.2 ms
+23:32:35.089000   capture: 2.9 ms
+23:32:35.119902   point ready: 30.9 ms
+23:32:35.122657   disks: 2.7 ms
+23:32:35.124102   placed: 1.4 ms
+23:32:35.453615   running: 329.5 ms
+23:32:35.467586   born: 13.9 ms
+23:32:35.467682   admit: 0.1 ms
+23:32:35.476483   open: 8.8 ms
+23:32:35.583604   told: 107.1 ms
+23:32:36.210684   reap: 627.1 ms
+23:32:36.240944   release: 30.2 ms
+23:32:36.240944 divided: mch_fb5045b475d3d6a87ff0 has 100 of 200, the gate was shut for 382 ms, 0 strays left after 1 rounds

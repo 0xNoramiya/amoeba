@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="428" viewBox="0 0 760 428" role="img" aria-labelledby="where-t where-d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title id="where-t">Where Amoeba sits</title>
+<desc id="where-d">Callers reach a family at one TCP address. Their packets arrive at the tap of the first machine, called the door. Two eBPF programs of Amoeba are attached to the tap of each machine: to_guest for packets to the machine, and from_guest for packets from it, ahead of virtax's own program. Packets of the daughter's callers are redirected from the door to the daughter's tap and back. The daemon amoebad records in eBPF maps which member owns which connection, holds packets while a gate is shut, and asks virtax through its public API for a snapshot and for a machine started from it. The guest service newborn runs in each machine beside the program.</desc>
+<rect width="760" height="428" fill="#ffffff"/>
+<rect x="142" y="8" width="610" height="412" fill="none" rx="8" stroke="#d1d9e0" stroke-width="1"/>
+<text x="152" y="28" font-size="12.5" fill="#59636e">one server with virtax</text>
+<rect x="156" y="44" width="280" height="122" fill="#e5f0fc" rx="6" stroke="#257de0" stroke-width="1"/>
+<text x="166" y="63" font-size="13" fill="#1f2328" font-weight="600">mother, the first machine</text>
+<rect x="166" y="74" width="260" height="22" fill="#ffffff" rx="4" stroke="#d1d9e0" stroke-width="1"/>
+<text x="296" y="89" font-size="11.5" fill="#1f2328" text-anchor="middle">its program</text>
+<rect x="166" y="102" width="260" height="22" fill="#ffffff" rx="4" stroke="#d1d9e0" stroke-width="1"/>
+<text x="296" y="117" font-size="11.5" fill="#1f2328" text-anchor="middle">its kernel: TCP sockets</text>
+<rect x="166" y="130" width="260" height="22" fill="#dff6f1" rx="4" stroke="#00b894" stroke-width="1"/>
+<text x="296" y="145" font-size="11.5" fill="#1f2328" text-anchor="middle">newborn, guest service</text>
+<rect x="464" y="44" width="280" height="122" fill="#fdece3" rx="6" stroke="#f47230" stroke-width="1"/>
+<text x="474" y="63" font-size="13" fill="#1f2328" font-weight="600">daughter</text>
+<rect x="474" y="74" width="260" height="22" fill="#ffffff" rx="4" stroke="#d1d9e0" stroke-width="1"/>
+<text x="604" y="89" font-size="11.5" fill="#1f2328" text-anchor="middle">its program</text>
+<rect x="474" y="102" width="260" height="22" fill="#ffffff" rx="4" stroke="#d1d9e0" stroke-width="1"/>
+<text x="604" y="117" font-size="11.5" fill="#1f2328" text-anchor="middle">its kernel: TCP sockets</text>
+<rect x="474" y="130" width="260" height="22" fill="#dff6f1" rx="4" stroke="#00b894" stroke-width="1"/>
+<text x="604" y="145" font-size="11.5" fill="#1f2328" text-anchor="middle">newborn, guest service</text>
+<rect x="156" y="190" width="280" height="92" fill="#f6f8fa" rx="6" stroke="#d1d9e0" stroke-width="1"/>
+<text x="166" y="207" font-size="12" fill="#59636e">tap: the door</text>
+<rect x="166" y="216" width="125" height="22" fill="#dff6f1" rx="4" stroke="#00b894" stroke-width="1"/>
+<text x="228.5" y="231" font-size="11.5" fill="#1f2328" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">to_guest</text>
+<rect x="301" y="216" width="125" height="22" fill="#dff6f1" rx="4" stroke="#00b894" stroke-width="1"/>
+<text x="363.5" y="231" font-size="11.5" fill="#1f2328" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">from_guest</text>
+<rect x="301" y="248" width="125" height="22" fill="#ffffff" rx="4" stroke="#d1d9e0" stroke-width="1"/>
+<text x="363.5" y="262.9" font-size="11" fill="#1f2328" text-anchor="middle">virtax's rules</text>
+<path d="M228.5 188 L228.5 170" fill="none" stroke="#1f2328" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="228.5,168.5 233,177 224,177" fill="#1f2328"/>
+<path d="M363.5 168 L363.5 186" fill="none" stroke="#1f2328" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="363.5,187.5 359,179 368,179" fill="#1f2328"/>
+<rect x="464" y="190" width="280" height="92" fill="#f6f8fa" rx="6" stroke="#d1d9e0" stroke-width="1"/>
+<text x="474" y="207" font-size="12" fill="#59636e">tap</text>
+<rect x="474" y="216" width="125" height="22" fill="#dff6f1" rx="4" stroke="#00b894" stroke-width="1"/>
+<text x="536.5" y="231" font-size="11.5" fill="#1f2328" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">to_guest</text>
+<rect x="609" y="216" width="125" height="22" fill="#dff6f1" rx="4" stroke="#00b894" stroke-width="1"/>
+<text x="671.5" y="231" font-size="11.5" fill="#1f2328" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">from_guest</text>
+<rect x="609" y="248" width="125" height="22" fill="#ffffff" rx="4" stroke="#d1d9e0" stroke-width="1"/>
+<text x="671.5" y="262.9" font-size="11" fill="#1f2328" text-anchor="middle">virtax's rules</text>
+<path d="M536.5 188 L536.5 170" fill="none" stroke="#1f2328" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="536.5,168.5 541,177 532,177" fill="#1f2328"/>
+<path d="M671.5 168 L671.5 186" fill="none" stroke="#1f2328" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="671.5,187.5 667,179 676,179" fill="#1f2328"/>
+<path d="M438 227 L461 227" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="462.5,227 454,231.5 454,222.5" fill="#f47230"/>
+<polygon points="436.5,227 445,222.5 445,231.5" fill="#f47230"/>
+<circle cx="28" cy="218" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="40" cy="218" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="52" cy="218" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="64" cy="218" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="28" cy="230" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="40" cy="230" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="52" cy="230" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="64" cy="230" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="16" y="200" font-size="13" fill="#1f2328" font-weight="600">callers</text>
+<text x="16" y="256" font-size="11.5" fill="#59636e">from anywhere, to</text>
+<text x="16" y="270" font-size="11.5" fill="#59636e">one TCP address</text>
+<path d="M84 224 L152 224" fill="none" stroke="#1f2328" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="153.5,224 145,228.5 145,219.5" fill="#1f2328"/>
+<polygon points="82.5,224 91,219.5 91,228.5" fill="#1f2328"/>
+<rect x="156" y="320" width="380" height="88" fill="#dff6f1" rx="6" stroke="#00b894" stroke-width="1"/>
+<text x="166" y="339" font-size="13" fill="#1f2328" font-weight="600">amoebad, our daemon</text>
+<text x="166" y="358" font-size="11.5" fill="#59636e">writes which member owns which connection, holds packets</text>
+<text x="166" y="373.5" font-size="11.5" fill="#59636e">while a gate is shut, resets stray copies, and takes a division</text>
+<text x="166" y="389" font-size="11.5" fill="#59636e">through its steps</text>
+<path d="M236 317 L236 287" fill="none" stroke="#00b894" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="236,285.5 240.5,294 231.5,294" fill="#00b894"/>
+<polygon points="236,318.5 231.5,310 240.5,310" fill="#00b894"/>
+<text x="246" y="306" font-size="11.5" fill="#59636e">maps, held packets, strays</text>
+<path d="M539 360 L580 360" fill="none" stroke="#1f2328" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="581.5,360 573,364.5 573,355.5" fill="#1f2328"/>
+<text x="560" y="350" font-size="11" fill="#59636e" text-anchor="middle">API</text>
+<rect x="584" y="320" width="160" height="88" fill="#f6f8fa" rx="6" stroke="#d1d9e0" stroke-width="1"/>
+<text x="594" y="339" font-size="13" fill="#1f2328" font-weight="600">virtax, not changed</text>
+<text x="594" y="356.9" font-size="11.5" fill="#59636e">snapshot, start, stop;</text>
+<text x="594" y="372.4" font-size="11.5" fill="#59636e">asks the guest service</text>
+<text x="594" y="387.9" font-size="11.5" fill="#59636e">for us</text>
+</svg>

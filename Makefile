@@ -14,6 +14,7 @@ DISH ?= 127.0.0.1:8090
 check:
 	bash tools/format.sh --check
 	python3 tools/lint.py
+	python3 tools/figures --check
 	cargo clippy --all-targets -- -D warnings
 	cargo test
 	node --test demo/arena/arena.test.js demo/arena/world.test.js demo/arena/one-world.test.js site/site.test.mjs
@@ -21,6 +22,9 @@ check:
 	python3 e2e/lab_test.py
 format:
 	bash tools/format.sh
+# The charts and diagrams, and their captions in the documents, from the raw outputs in docs/evidence.
+figures:
+	python3 tools/figures
 newborn:
 	cargo build --release --target $(MUSL) -p newborn
 # The model of the gate, state by state. Needs Java.
@@ -85,5 +89,5 @@ demo: install
 
 clean:
 	$(SUDO) rm -rf rig/out
-	rm -f bpf/*.o rig/*.o guest/newborn $(addprefix rig/,hostd server callers upstream bulk decide wipes reseed find \
-		knock asks flood ticks late lossy much boring toobig layers)
+	rm -f bpf/*.o rig/*.o guest/newborn $(addprefix rig/,hostd server callers upstream bulk decide wipes reseed \
+		find knock asks flood ticks late lossy much boring toobig layers)

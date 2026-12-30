@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="328" viewBox="0 0 760 328" role="img" aria-labelledby="states-t states-d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title id="states-t">The states of one connection</title>
+<desc id="states-d">A connection is LIVE and owned by the mother. When the gate shuts it becomes GATED: packets to the machine are held, packets from the mother are dropped, packets from the daughter are held. When the gate opens it is LIVE and owned by the daughter, and this cannot be undone. If the division is called off, it is LIVE and owned by the mother again. A new connection whose request names a group is COMING until the member that has the group answers it.</desc>
+<rect width="760" height="328" fill="#0d1117"/>
+<text x="8" y="18" font-size="11.5" fill="#9198a1">a new caller: the member with the fewest callers</text>
+<path d="M28 24 L28 46" fill="none" stroke="#f0f6fc" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="28,47.5 23.5,39 32.5,39" fill="#f0f6fc"/>
+<rect x="8" y="50" width="214" height="96" fill="#12283f" rx="6" stroke="#338ced" stroke-width="1"/>
+<text x="18" y="69" font-size="13" fill="#f0f6fc" font-weight="600">LIVE, owner: mother</text>
+<text x="18" y="86.9" font-size="11.5" fill="#9198a1">Its packets pass, both ways. A</text>
+<text x="18" y="102.4" font-size="11.5" fill="#9198a1">connection without an entry is the</text>
+<text x="18" y="118" font-size="11.5" fill="#9198a1">first machine's.</text>
+<rect x="273" y="50" width="214" height="96" fill="#151b23" rx="6" stroke="#f0f6fc" stroke-width="1"/>
+<text x="283" y="69" font-size="13" fill="#f0f6fc" font-weight="600">GATED</text>
+<text x="283" y="86.9" font-size="11.5" fill="#9198a1">Packets to the machine: held.</text>
+<text x="283" y="102.4" font-size="11.5" fill="#9198a1">From the mother: dropped. From</text>
+<text x="283" y="118" font-size="11.5" fill="#9198a1">the daughter: held.</text>
+<rect x="538" y="50" width="214" height="96" fill="#35201a" rx="6" stroke="#e76624" stroke-width="1"/>
+<text x="548" y="69" font-size="13" fill="#f0f6fc" font-weight="600">LIVE, owner: daughter</text>
+<text x="548" y="86.9" font-size="11.5" fill="#9198a1">Packets to it: handed to its tap.</text>
+<text x="548" y="102.4" font-size="11.5" fill="#9198a1">From it: out at the door. The</text>
+<text x="548" y="118" font-size="11.5" fill="#9198a1">mother's are dropped.</text>
+<path d="M225 80 L269 80" fill="none" stroke="#f0f6fc" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="270.5,80 262,84.5 262,75.5" fill="#f0f6fc"/>
+<text x="247.5" y="72" font-size="11.5" fill="#f0f6fc" text-anchor="middle">shuts</text>
+<path d="M270 120 L226 120" fill="none" stroke="#f0f6fc" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="4 3"/>
+<polygon points="224.5,120 233,115.5 233,124.5" fill="#f0f6fc"/>
+<text x="247.5" y="112" font-size="11.5" fill="#f0f6fc" text-anchor="middle">called</text>
+<text x="247.5" y="135" font-size="11.5" fill="#f0f6fc" text-anchor="middle">off</text>
+<path d="M490 98 L534 98" fill="none" stroke="#f0f6fc" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="535.5,98 527,102.5 527,93.5" fill="#f0f6fc"/>
+<text x="512.5" y="90" font-size="11.5" fill="#f0f6fc" text-anchor="middle">opens</text>
+<text x="380" y="38" font-size="11.5" fill="#9198a1" text-anchor="middle">a division, for each moving connection</text>
+<rect x="273" y="198" width="214" height="96" fill="#151b23" rx="6" stroke="#3d444d" stroke-width="1"/>
+<text x="283" y="217" font-size="13" fill="#f0f6fc" font-weight="600">COMING</text>
+<text x="283" y="234.9" font-size="11.5" fill="#9198a1">The daemon has read which group</text>
+<text x="283" y="250.4" font-size="11.5" fill="#9198a1">the caller asks for, and passes the</text>
+<text x="283" y="265.9" font-size="11.5" fill="#9198a1">request to the member that has it.</text>
+<text x="283" y="281.5" font-size="11.5" fill="#9198a1">A RST is held.</text>
+<path d="M490 238 L598 238 L598 150" fill="none" stroke="#f0f6fc" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="598,148.5 602.5,157 593.5,157" fill="#f0f6fc"/>
+<text x="608" y="218" font-size="11.5" fill="#f0f6fc">the member's first answer</text>
+<path d="M270 238 L128 238 L128 150" fill="none" stroke="#f0f6fc" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="128,148.5 132.5,157 123.5,157" fill="#f0f6fc"/>
+<text x="118" y="218" font-size="11.5" fill="#f0f6fc" text-anchor="end">the same</text>
+<path d="M333 320 L333 298" fill="none" stroke="#f0f6fc" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="333,296.5 337.5,305 328.5,305" fill="#f0f6fc"/>
+<text x="343" y="316" font-size="11.5" fill="#9198a1">a caller's request names a group</text>
+</svg>

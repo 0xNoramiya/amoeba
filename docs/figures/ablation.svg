@@ -1,0 +1,433 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="470.8" viewBox="0 0 760 470.8" role="img" aria-labelledby="ablation-t ablation-d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title id="ablation-t">What breaks when a step is left out</title>
+<desc id="ablation-d">Nothing left out: 80 of 80 connections continue, 0 hang, 0 dead copies are left in the mother and 0 in the daughter. No gate: 50 of 80 connections continue, 30 hang, 0 dead copies are left in the mother and 0 in the daughter. No family address in the daughter: 40 of 80 connections continue, 40 hang, 0 dead copies are left in the mother and 41 in the daughter. No rule for its ARP questions: 40 of 80 connections continue, 40 hang, 0 dead copies are left in the mother and 41 in the daughter. No reap: 80 of 80 connections continue, 0 hang, 10 dead copies are left in the mother and 10 in the daughter.</desc>
+<rect width="760" height="470.8" fill="#ffffff"/>
+<circle cx="18" cy="14" r="4.5" fill="#afb8c1" stroke="#ffffff" stroke-width="2"/>
+<text x="30" y="18" font-size="12" fill="#59636e">goes on</text>
+<circle cx="99" cy="14" r="4" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<text x="111" y="18" font-size="12" fill="#59636e">hangs: no answer any more</text>
+<text x="289.8" y="18" font-size="12" fill="#59636e">one mark is one of 80 connections</text>
+<path d="M12 43.2 L748 43.2" fill="none" stroke="#d1d9e0" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="12" y="63.2" font-size="13" fill="#1f2328" font-weight="600">Nothing left out</text>
+<text x="12" y="81.2" font-size="12" fill="#59636e">every caller goes on</text>
+<circle cx="465" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="478" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="491" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="504" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="517" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="530" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="543" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="556" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="569" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="582" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="595" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="608" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="621" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="634" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="647" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="660" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="673" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="686" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="699" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="712" cy="57.2" r="4.6" fill="#afb8c1"/>
+<circle cx="465" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="478" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="491" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="504" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="517" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="530" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="543" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="556" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="569" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="582" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="595" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="608" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="621" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="634" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="647" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="660" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="673" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="686" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="699" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="712" cy="70.2" r="4.6" fill="#afb8c1"/>
+<circle cx="465" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="478" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="491" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="504" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="517" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="530" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="543" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="556" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="569" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="582" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="595" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="608" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="621" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="634" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="647" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="660" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="673" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="686" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="699" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="712" cy="83.2" r="4.6" fill="#afb8c1"/>
+<circle cx="465" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="478" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="491" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="504" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="517" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="530" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="543" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="556" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="569" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="582" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="595" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="608" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="621" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="634" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="647" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="660" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="673" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="686" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="699" cy="96.2" r="4.6" fill="#afb8c1"/>
+<circle cx="712" cy="96.2" r="4.6" fill="#afb8c1"/>
+<text x="460" y="115.2" font-size="12" fill="#1f2328">80 go on; no dead copy left</text>
+<path d="M12 129.2 L748 129.2" fill="none" stroke="#d1d9e0" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="12" y="149.2" font-size="13" fill="#1f2328" font-weight="600">No gate</text>
+<text x="12" y="167.2" font-size="12" fill="#59636e">the mother keeps sending after the copy was made. The daughter does</text>
+<text x="12" y="183.4" font-size="12" fill="#59636e">not know of it, and the two ends of a connection no longer agree</text>
+<circle cx="465" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="478" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="491" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="504" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="517" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="530" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="543" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="556" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="569" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="582" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="595" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="608" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="621" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="634" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="647" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="660" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="673" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="686" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="699" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="712" cy="143.2" r="4.6" fill="#afb8c1"/>
+<circle cx="465" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="478" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="491" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="504" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="517" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="530" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="543" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="556" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="569" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="582" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="595" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="608" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="621" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="634" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="647" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="660" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="673" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="686" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="699" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="712" cy="156.2" r="4.6" fill="#afb8c1"/>
+<circle cx="465" cy="169.2" r="4.6" fill="#afb8c1"/>
+<circle cx="478" cy="169.2" r="4.6" fill="#afb8c1"/>
+<circle cx="491" cy="169.2" r="4.6" fill="#afb8c1"/>
+<circle cx="504" cy="169.2" r="4.6" fill="#afb8c1"/>
+<circle cx="517" cy="169.2" r="4.6" fill="#afb8c1"/>
+<circle cx="530" cy="169.2" r="4.6" fill="#afb8c1"/>
+<circle cx="543" cy="169.2" r="4.6" fill="#afb8c1"/>
+<circle cx="556" cy="169.2" r="4.6" fill="#afb8c1"/>
+<circle cx="569" cy="169.2" r="4.6" fill="#afb8c1"/>
+<circle cx="582" cy="169.2" r="4.6" fill="#afb8c1"/>
+<circle cx="595" cy="169.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="608" cy="169.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="621" cy="169.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="634" cy="169.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="647" cy="169.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="660" cy="169.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="673" cy="169.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="686" cy="169.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="699" cy="169.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="712" cy="169.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="465" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="478" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="491" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="504" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="517" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="530" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="543" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="556" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="569" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="582" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="595" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="608" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="621" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="634" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="647" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="660" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="673" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="686" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="699" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="712" cy="182.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<text x="460" y="201.2" font-size="12" fill="#1f2328">50 go on, 30 hang; no dead copy left</text>
+<path d="M12 215.2 L748 215.2" fill="none" stroke="#d1d9e0" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="12" y="235.2" font-size="13" fill="#1f2328" font-weight="600">No family address in the daughter</text>
+<text x="12" y="253.2" font-size="12" fill="#59636e">its sockets belong to an address it does not hold, so no answer leaves it</text>
+<circle cx="465" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="478" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="491" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="504" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="517" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="530" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="543" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="556" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="569" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="582" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="595" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="608" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="621" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="634" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="647" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="660" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="673" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="686" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="699" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="712" cy="229.2" r="4.6" fill="#afb8c1"/>
+<circle cx="465" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="478" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="491" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="504" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="517" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="530" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="543" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="556" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="569" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="582" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="595" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="608" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="621" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="634" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="647" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="660" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="673" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="686" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="699" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="712" cy="242.2" r="4.6" fill="#afb8c1"/>
+<circle cx="465" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="478" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="491" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="504" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="517" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="530" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="543" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="556" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="569" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="582" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="595" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="608" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="621" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="634" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="647" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="660" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="673" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="686" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="699" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="712" cy="255.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="465" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="478" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="491" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="504" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="517" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="530" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="543" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="556" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="569" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="582" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="595" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="608" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="621" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="634" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="647" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="660" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="673" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="686" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="699" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="712" cy="268.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<text x="460" y="287.2" font-size="12" fill="#1f2328">40 go on, 40 hang; 41 dead copies left in the daughter</text>
+<path d="M12 301.2 L748 301.2" fill="none" stroke="#d1d9e0" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="12" y="321.2" font-size="13" fill="#1f2328" font-weight="600">No rule for its ARP questions</text>
+<text x="12" y="339.2" font-size="12" fill="#59636e">it asks with the family's address as sender. virtax drops that as forged,</text>
+<text x="12" y="355.4" font-size="12" fill="#59636e">and the daughter never learns where to send</text>
+<circle cx="465" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="478" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="491" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="504" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="517" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="530" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="543" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="556" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="569" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="582" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="595" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="608" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="621" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="634" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="647" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="660" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="673" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="686" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="699" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="712" cy="315.2" r="4.6" fill="#afb8c1"/>
+<circle cx="465" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="478" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="491" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="504" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="517" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="530" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="543" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="556" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="569" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="582" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="595" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="608" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="621" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="634" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="647" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="660" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="673" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="686" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="699" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="712" cy="328.2" r="4.6" fill="#afb8c1"/>
+<circle cx="465" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="478" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="491" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="504" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="517" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="530" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="543" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="556" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="569" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="582" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="595" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="608" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="621" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="634" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="647" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="660" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="673" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="686" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="699" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="712" cy="341.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="465" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="478" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="491" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="504" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="517" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="530" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="543" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="556" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="569" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="582" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="595" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="608" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="621" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="634" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="647" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="660" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="673" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="686" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="699" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<circle cx="712" cy="354.2" r="3.6" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<text x="460" y="373.2" font-size="12" fill="#1f2328">40 go on, 40 hang; 41 dead copies left in the daughter</text>
+<path d="M12 387.2 L748 387.2" fill="none" stroke="#d1d9e0" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="12" y="407.2" font-size="13" fill="#1f2328" font-weight="600">No reap</text>
+<text x="12" y="425.2" font-size="12" fill="#59636e">callers notice nothing, but each half keeps dead copies of the other's</text>
+<text x="12" y="441.4" font-size="12" fill="#59636e">connections</text>
+<circle cx="465" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="478" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="491" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="504" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="517" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="530" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="543" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="556" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="569" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="582" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="595" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="608" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="621" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="634" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="647" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="660" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="673" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="686" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="699" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="712" cy="401.2" r="4.6" fill="#afb8c1"/>
+<circle cx="465" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="478" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="491" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="504" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="517" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="530" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="543" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="556" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="569" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="582" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="595" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="608" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="621" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="634" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="647" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="660" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="673" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="686" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="699" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="712" cy="414.2" r="4.6" fill="#afb8c1"/>
+<circle cx="465" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="478" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="491" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="504" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="517" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="530" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="543" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="556" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="569" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="582" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="595" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="608" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="621" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="634" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="647" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="660" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="673" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="686" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="699" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="712" cy="427.2" r="4.6" fill="#afb8c1"/>
+<circle cx="465" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="478" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="491" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="504" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="517" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="530" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="543" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="556" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="569" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="582" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="595" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="608" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="621" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="634" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="647" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="660" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="673" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="686" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="699" cy="440.2" r="4.6" fill="#afb8c1"/>
+<circle cx="712" cy="440.2" r="4.6" fill="#afb8c1"/>
+<text x="460" y="459.2" font-size="12" fill="#1f2328">80 go on; 10 dead copies left in each half</text>
+</svg>
