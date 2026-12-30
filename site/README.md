@@ -41,6 +41,7 @@ A visitor can say three things: where they want to swim, that they want to cut, 
 
 It takes the public port 30000 of the server. While it runs it makes and removes machines by itself, so stop it before you use the server for anything else, `make demo` included.
 
+    node site/local.mjs           plays the server on your own computer, to work on the page
     node --test site/*.test.mjs
     SITE=https://... PLAYWRIGHT=/path/to/playwright-core node site/try.mjs visit
 
