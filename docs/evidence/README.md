@@ -6,7 +6,7 @@ The raw outputs of tests and measurements, as the commands printed them. The fir
 Outputs quote messages of our programs, and some of those say "she" for a machine. They are left as printed.
 
 - [By claim](#by-claim): from a claim to its result, command, raw output and commit
-- [By folder](#by-folder): what each of `m0` to `m46` holds
+- [By folder](#by-folder): what each of `m0` to `m48` holds
 
 ## By claim
 
@@ -126,3 +126,4 @@ In the order in which the parts were made. `*-before.txt` is a test on the code 
 | `m43` | That the code was only formatted, not changed, on 30 December: the comparison (`same.py`) and what it printed (`same.txt`), and the same for the comments that were rewritten after it (`same-comments.txt`) |
 | `m44` | What the figures need and `m42` does not have, from the daemon's journal and the demo's own records: the gate times of the soak (`gates.txt`, 987 of 1,000, the first 13 are missing), the steps of the 20 pauses (`steps.txt`), and the ticks of three demos second by second, of v0.4.0 (`ticks-1.txt` to `ticks-3.txt`) |
 | `m45` | After the sources were reformatted and the documents rewritten, on 30 December, with virtax 0.1.24: the README's "Run it" word for word from an empty server, with what went wrong in three tries before (`first-run.txt`), the whole list, in which **1 of 54 tests failed** because virtax waited 1.9 s for its pool file (`list.txt`), and that test three times more (`grow.txt`). Three visits to the live site (`site.txt`) |
+| `m48` | Death at [every step of a division](../deaths.md), on `amoeba` with virtax 0.1.26, on 30 December. The full run with the repaired daemon, 737 deaths: `daemon.txt`, `command.txt`, `daughter.txt`, `both.txt`, `late.txt`. **Seven of its rounds failed, by a fault of the test.** At the end of `daughter.txt` and `both.txt` are the last steps again with the test corrected. The runs before the repairs, **in which rounds fail**: `before.txt`, `late-before.txt`, `before-open.txt`, and between the repairs `repairs.txt`. A daemon that dies eight times in a row, before the repair, **where it stays dead**, and after it (`often.txt`) |

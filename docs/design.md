@@ -297,10 +297,14 @@ Linux can answer a SYN without storing anything: the state is encoded in the ini
 | The daemon dies at another time | Connections continue: the eBPF programs and their maps are pinned. Nothing divides, and new callers are distributed by the last counts |
 | The guest service of a member does not answer | Its strays wait. No other member waits for it |
 | Both ends lose the packets that were held (they exceed the buffer) | Their senders retransmit them |
-| A daughter dies | Its callers are cut off as with any machine that dies. Its groups continue at another member, [as they were at the division](divide.md#a-family-that-keeps-something) |
+| The daughter dies before the gate begins to open | The division is called off, and the mother keeps every caller |
+| The daughter dies while the gate opens or later in the division | The callers that were to move are cut off, and the answer says that it died. The mother keeps the others |
+| The daughter and the daemon die together | The same. The next daemon first resets the mother's old copies of the connections that had moved, so that no caller goes on with a half that is behind |
+| Whoever ordered the division dies | The daemon finishes it |
+| A daughter dies at another time | Its callers are cut off as with any machine that dies. Its groups continue at another member, [as they were at the division](divide.md#a-family-that-keeps-something). Its machine and disks are removed, unless the family was adopted with `--stateful` |
 | The first machine dies | The family ends: every packet arrives at its tap |
 
-Each of these has a test in `e2e/`: `divide.py` for the first four, `unreachable.py` for the guest service, `family.py` for members that die. What is recorded and must not wait for a disk is in `/run`, which is memory: a daemon that waited for `fsync` once kept a gate shut for 8.8 seconds ([how it was found](pause.md#what-is-left)).
+Each of these has a test in `e2e/`: `divide.py` for the first four, `unreachable.py` for the guest service, `family.py` for members that die, `deaths.py` for deaths at every step of a division ([what it found](deaths.md)). What is recorded and must not wait for a disk is in `/run`, which is memory: a daemon that waited for `fsync` once kept a gate shut for 8.8 seconds ([how it was found](pause.md#what-is-left)).
 
 ## Decisions, and what speaks against them
 

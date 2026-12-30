@@ -11,13 +11,18 @@ For virtax 0.1.26.
 - Changed: newcomers with `--group-by` are kept from a member that is paused. Since 0.1.25 the clock of a machine stands still during a pause, and such newcomers were served up to 73 seconds late.
 - Fixed: when the daemon's task that holds packets ended, the daemon ran on, and newcomers with `--group-by` hung. Now the daemon ends, and systemd starts it again.
 - Fixed: a division that was called off said that nobody lost a connection even when the gate could not be lifted. Now it says how many callers are still behind the gate, and the daemon goes on trying to lift it.
+- Fixed: a daughter that died just before the gate opened was given the callers that waited behind it. Now the division is called off, and the mother keeps them.
+- Fixed: when a daughter and the daemon died together during a division, and the daemon came back only after virtax had removed the daughter, the callers that had moved hung on old copies in the mother. Now they are reset.
+- Fixed: in a family adopted with `--stateful`, the next division deleted the disks of a daughter that had died, which could hold the only copy of what its rooms wrote. Now they stay until you remove them. Without `--stateful` they are removed at once.
+- Fixed: a daemon that died more than five times within ten seconds was not started again. The line in the service file that should prevent this was in the wrong section.
+- Added: a test that kills the daemon, the command and the daughter [at every step of a division](docs/deaths.md), and an answer that says when the daughter died before the division was over.
 - Fixed: the watchers' swarm counted a lost watcher twice, so a run could begin before all had arrived. No published number is affected: `e2e/watched.py` fails when a watcher is lost.
 
 - Added: a public page on which visitors divide a machine that they are connected to ([`site/`](site/README.md)).
 - Added: a design document, an evaluation, an index of the evidence by claim, and figures that `make figures` draws from the raw outputs.
 - Fixed: the README, the evaluation and the notebook said that 800 connections stayed open through 1,000 divisions. There were 800 callers at a time, each of which hangs up after 1 to 3 seconds and dials again: 726,918 connections, none lost. The documents of the older versions still have the wrong sentence.
 - Fixed: the README said that we found no earlier use of a division of open connections between a machine and its copy. A US patent filed in 2010 describes the idea ([related work](docs/related-work.md)). The documents of the older versions still have the old sentence.
-- Added: the two faults of v0.4.1 that are repaired here, in the [limits](docs/limits.md).
+- Added: the known faults of v0.4.1 that are repaired here, in the [limits](docs/limits.md).
 - Fixed: "Run it" in the README waits until the example server listens. Before, its first call was refused now and then.
 - Changed: all sources are formatted with standard tools, and `make check` checks format, line length, links and figures.
 

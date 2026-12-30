@@ -19,6 +19,7 @@ Start with the [README](../README.md). It says what Amoeba is and has the comman
 |---|---|
 | [Groups named in the request](group-by.md) | Rooms behind one port: how one half completes a handshake that the other began |
 | [The pause](pause.md) | What it consists of, what shortened it, and what is left |
+| [Death at every step](deaths.md) | What is left when the daemon, the command or the daughter dies in the middle of a division |
 | [Move and division](move.md) | virtax's Move compared with a division |
 | [Notes on virtax](virtax-notes.md) | What a division rests on in virtax, and what we found out about its snapshots, disks and clocks |
 | [Build and test](build.md) | What each `make` target needs and checks |

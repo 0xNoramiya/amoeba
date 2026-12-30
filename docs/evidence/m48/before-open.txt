@@ -1,0 +1,189 @@
+# python3 e2e/deaths.py daughter 86 1 12, on amoeba, 8 processors, virtax 0.1.26, 30 December 2026, with the daemon before the repairs, of v0.5.0 as it was at 13:00 UTC (see the last line), and the test as it is now: a daughter that dies just before the gate opens
+
+===== deaths.py daughter 86 1 12
+  7.530s  mother mch_13f377e122538eac1586 at 10.64.0.2, callers mch_9d6908ecd9307352eed1
+  7.603s  mch_13f377e122538eac1586 is the first of a family at 10.64.0.2
+ 17.231s  ok 86: after "placed", call 86: send socket:[56183848]; killed; right after 0.1 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: asking the guest service of mch_6a270f1672a7a18586ff to Report: the machine's worker, or init in the machine, does not answer (machine mch_6a270f1672a7a18586ff)
+ 47.186s  FAIL 87: after "born", call 87: send /run/amoeba/families.new; killed; right after 20.1 s, 1 members, 30 lost of 0 who had moved and 0 just moving; answer: divided
+      connections with a member that does not have them: [37110, 37128, 37148, 37154, 37170, 37186, 37192, 37218, 37236, 37254, 42782, 42794, 42820, 42930, 42952, 42976, 42998, 43010, 43028]
+      left over: ['mch_0d9dd6880f9519ac19ab', 'dsk_7863d2e0df0a08cf78f4']
+      30 callers were cut off who had not moved: [37110, 37128, 37148, 37154, 37170, 37186, 37192, 37218, 37236, 37254, 42718, 42734, 42740, 42758, 42782, 42794, 42820, 42830, 42856, 42876, 42896, 42918, 42930, 42952, 42976, 42998, 43010, 43028, 43032, 43056]
+      callers were cut off, and the answer does not say so
+        | dividing mch_13f377e122538eac1586, generation 0, of the family mch_13f377e122538eac1586
+        |   to write: 7 MB, about 0.0 s at 1222 MB a second
+        |   estimated: 30.9 ms
+        |   searched: 62.2 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 72.6 ms
+        |   listed: 50.9 ms
+        |   gate: 2.9 ms
+        |   capture: 2.1 ms
+        |   point ready: 34.3 ms
+        |   disks: 2.4 ms
+        |   placed: 3.0 ms
+        |   running: 260.2 ms
+        |   born: 4.4 ms
+        |   admit: 157.7 ms
+        |   open: 0.9 ms
+        |   told: 80.2 ms
+        |   reap: 610.7 ms
+        |   release: 11.8 ms
+        | divided: mch_0d9dd6880f9519ac19ab has 30 of 60, the gate was shut for 468 ms, 0 strays left after 0 rounds
+        |   telling the daughter's program who moved: asking the guest service of mch_0d9dd6880f9519ac19ab to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_0d9dd6880f9519ac19ab)
+        |   the daughter's release: asking the guest service of mch_0d9dd6880f9519ac19ab to Release: the machine's worker, or init in the machine, does not answer (machine mch_0d9dd6880f9519ac19ab)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_0d9dd6880f9519ac19ab to Settled: the machine's worker, or init in the machine, does not answer (machine mch_0d9dd6880f9519ac19ab)
+        |   reaping: asking the guest service of mch_0d9dd6880f9519ac19ab to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_0d9dd6880f9519ac19ab)
+        | mch_0d9dd6880f9519ac19ab is gone, and with her the connections she had
+ 61.087s  ok 88: after "placed", call 88: bpf 28 map 0; killed; right after 0.2 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: ivision was called off, and nobody lost a connection: not ready after 5s"} amoeba: the division was called off, and nobody lost a connection: not ready after 5s
+ 91.113s  FAIL 89: after "admit", call 89: bpf 2 map 4445; killed; right after 20.1 s, 1 members, 30 lost of 1 who had moved and 29 just moving; answer: divided
+      left over: ['mch_5894271d294b5b3f13a6', 'dsk_33e35bf33f506942c9e3']
+      callers were cut off, and the answer does not say so
+        | dividing mch_13f377e122538eac1586, generation 0, of the family mch_13f377e122538eac1586
+        |   to write: 7 MB, about 0.0 s at 1101 MB a second
+        |   estimated: 26.8 ms
+        |   searched: 72.0 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 83.2 ms
+        |   listed: 57.0 ms
+        |   gate: 3.8 ms
+        |   capture: 2.7 ms
+        |   point ready: 51.4 ms
+        |   disks: 3.1 ms
+        |   placed: 1.5 ms
+        |   running: 276.2 ms
+        |   born: 5.2 ms
+        |   admit: 0.4 ms
+        |   open: 122.7 ms
+        |   told: 50.4 ms
+        |   reap: 611.9 ms
+        |   release: 10.2 ms
+        | divided: mch_5894271d294b5b3f13a6 has 30 of 60, the gate was shut for 466 ms, 0 strays left after 0 rounds
+        |   telling the daughter's program who moved: asking the guest service of mch_5894271d294b5b3f13a6 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_5894271d294b5b3f13a6)
+        |   the daughter's release: asking the guest service of mch_5894271d294b5b3f13a6 to Release: the machine's worker, or init in the machine, does not answer (machine mch_5894271d294b5b3f13a6)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_5894271d294b5b3f13a6 to Settled: the machine's worker, or init in the machine, does not answer (machine mch_5894271d294b5b3f13a6)
+        |   reaping: asking the guest service of mch_5894271d294b5b3f13a6 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_5894271d294b5b3f13a6)
+        | mch_5894271d294b5b3f13a6 is gone, and with her the connections she had
+104.991s  ok 90: after "placed", call 90: bpf 6 map 0; killed; right after 0.1 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: ivision was called off, and nobody lost a connection: not ready after 5s"} amoeba: the division was called off, and nobody lost a connection: not ready after 5s
+135.017s  FAIL 91: after "admit", call 91: bpf 2 map 4445; killed; right after 20.2 s, 1 members, 30 lost of 2 who had moved and 28 just moving; answer: divided
+      left over: ['mch_59a3b2610d1c9742a88d', 'dsk_4e6867f3f29b99b88b79']
+      callers were cut off, and the answer does not say so
+        | dividing mch_13f377e122538eac1586, generation 0, of the family mch_13f377e122538eac1586
+        |   to write: 6 MB, about 0.0 s at 1513 MB a second
+        |   estimated: 21.0 ms
+        |   searched: 95.4 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 65.8 ms
+        |   listed: 54.1 ms
+        |   gate: 4.4 ms
+        |   capture: 2.3 ms
+        |   point ready: 49.9 ms
+        |   disks: 2.5 ms
+        |   placed: 1.6 ms
+        |   running: 263.5 ms
+        |   born: 6.4 ms
+        |   admit: 0.5 ms
+        |   open: 140.6 ms
+        |   told: 50.2 ms
+        |   reap: 612.5 ms
+        |   release: 10.2 ms
+        | divided: mch_59a3b2610d1c9742a88d has 30 of 60, the gate was shut for 471 ms, 0 strays left after 0 rounds
+        |   telling the daughter's program who moved: asking the guest service of mch_59a3b2610d1c9742a88d to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_59a3b2610d1c9742a88d)
+        |   the daughter's release: asking the guest service of mch_59a3b2610d1c9742a88d to Release: the machine's worker, or init in the machine, does not answer (machine mch_59a3b2610d1c9742a88d)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_59a3b2610d1c9742a88d to Settled: the machine's worker, or init in the machine, does not answer (machine mch_59a3b2610d1c9742a88d)
+        |   reaping: asking the guest service of mch_59a3b2610d1c9742a88d to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_59a3b2610d1c9742a88d)
+        | mch_59a3b2610d1c9742a88d is gone, and with her the connections she had
+144.459s  ok 92: after "placed", call 92: send socket:[56183848]; killed; right after 0.1 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: asking the guest service of mch_a8ebb0fda07060252f8d to Report: the machine's worker, or init in the machine, does not answer (machine mch_a8ebb0fda07060252f8d)
+174.374s  FAIL 93: after "admit", call 93: bpf 2 map 4445; killed; right after 20.1 s, 1 members, 30 lost of 5 who had moved and 25 just moving; answer: divided
+      left over: ['mch_e409a6ffd014c792a2be', 'dsk_f29b8d0d45d3c2955d0e']
+      callers were cut off, and the answer does not say so
+        | dividing mch_13f377e122538eac1586, generation 0, of the family mch_13f377e122538eac1586
+        |   to write: 6 MB, about 0.0 s at 1271 MB a second
+        |   estimated: 23.2 ms
+        |   searched: 78.3 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 61.6 ms
+        |   listed: 45.6 ms
+        |   gate: 2.8 ms
+        |   capture: 1.9 ms
+        |   point ready: 46.2 ms
+        |   disks: 2.7 ms
+        |   placed: 1.6 ms
+        |   running: 280.0 ms
+        |   born: 6.8 ms
+        |   admit: 0.3 ms
+        |   open: 134.9 ms
+        |   told: 49.4 ms
+        |   reap: 609.5 ms
+        |   release: 10.4 ms
+        | divided: mch_e409a6ffd014c792a2be has 30 of 60, the gate was shut for 477 ms, 0 strays left after 0 rounds
+        |   telling the daughter's program who moved: asking the guest service of mch_e409a6ffd014c792a2be to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_e409a6ffd014c792a2be)
+        |   the daughter's release: asking the guest service of mch_e409a6ffd014c792a2be to Release: the machine's worker, or init in the machine, does not answer (machine mch_e409a6ffd014c792a2be)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_e409a6ffd014c792a2be to Settled: the machine's worker, or init in the machine, does not answer (machine mch_e409a6ffd014c792a2be)
+        |   reaping: asking the guest service of mch_e409a6ffd014c792a2be to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_e409a6ffd014c792a2be)
+        | mch_e409a6ffd014c792a2be is gone, and with her the connections she had
+183.864s  ok 94: after "running", call 94: send socket:[56183848]; killed; right after 0.1 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: asking the guest service of mch_24657f4c7608281f22ed to Report: the machine's worker, or init in the machine, does not answer (machine mch_24657f4c7608281f22ed)
+213.740s  FAIL 95: after "admit", call 95: bpf 2 map 4445; killed; right after 20.0 s, 1 members, 30 lost of 6 who had moved and 24 just moving; answer: divided
+      left over: ['mch_70acb7fb93bdbbda8a4a', 'dsk_98d0349632fe749e0036']
+      callers were cut off, and the answer does not say so
+        | dividing mch_13f377e122538eac1586, generation 0, of the family mch_13f377e122538eac1586
+        |   to write: 5 MB, about 0.0 s at 913 MB a second
+        |   estimated: 31.9 ms
+        |   searched: 58.4 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 67.0 ms
+        |   listed: 47.1 ms
+        |   gate: 3.2 ms
+        |   capture: 2.5 ms
+        |   point ready: 46.7 ms
+        |   disks: 3.2 ms
+        |   placed: 3.5 ms
+        |   running: 264.8 ms
+        |   born: 10.7 ms
+        |   admit: 0.4 ms
+        |   open: 145.8 ms
+        |   told: 53.4 ms
+        |   reap: 610.6 ms
+        |   release: 11.1 ms
+        | divided: mch_70acb7fb93bdbbda8a4a has 30 of 60, the gate was shut for 481 ms, 0 strays left after 0 rounds
+        |   telling the daughter's program who moved: asking the guest service of mch_70acb7fb93bdbbda8a4a to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_70acb7fb93bdbbda8a4a)
+        |   the daughter's release: asking the guest service of mch_70acb7fb93bdbbda8a4a to Release: the machine's worker, or init in the machine, does not answer (machine mch_70acb7fb93bdbbda8a4a)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_70acb7fb93bdbbda8a4a to Settled: no such machine (machine mch_70acb7fb93bdbbda8a4a)
+        |   reaping: asking the guest service of mch_70acb7fb93bdbbda8a4a to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_70acb7fb93bdbbda8a4a)
+        | mch_70acb7fb93bdbbda8a4a is gone, and with her the connections she had
+223.225s  ok 96: after "running", call 96: send socket:[56183848]; killed; right after 0.1 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: asking the guest service of mch_e8dcf78812c863b27de2 to Report: the machine's worker, or init in the machine, does not answer (machine mch_e8dcf78812c863b27de2)
+253.223s  FAIL 97: after "admit", call 97: bpf 2 map 4445; killed; right after 20.2 s, 1 members, 30 lost of 8 who had moved and 22 just moving; answer: divided
+      left over: ['mch_45a48bfeb670d1e5770b', 'dsk_803b26c6d2428f55e654']
+      callers were cut off, and the answer does not say so
+        | dividing mch_13f377e122538eac1586, generation 0, of the family mch_13f377e122538eac1586
+        |   to write: 6 MB, about 0.0 s at 918 MB a second
+        |   estimated: 32.1 ms
+        |   searched: 75.3 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 58.8 ms
+        |   listed: 52.2 ms
+        |   gate: 2.6 ms
+        |   capture: 2.3 ms
+        |   point ready: 43.0 ms
+        |   disks: 3.3 ms
+        |   placed: 1.8 ms
+        |   running: 289.5 ms
+        |   born: 8.4 ms
+        |   admit: 0.3 ms
+        |   open: 149.0 ms
+        |   told: 55.4 ms
+        |   reap: 610.2 ms
+        |   release: 16.4 ms
+        | divided: mch_45a48bfeb670d1e5770b has 30 of 60, the gate was shut for 500 ms, 0 strays left after 0 rounds
+        |   telling the daughter's program who moved: asking the guest service of mch_45a48bfeb670d1e5770b to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_45a48bfeb670d1e5770b)
+        |   the daughter's release: asking the guest service of mch_45a48bfeb670d1e5770b to Release: the machine's worker, or init in the machine, does not answer (machine mch_45a48bfeb670d1e5770b)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_45a48bfeb670d1e5770b to Settled: no such machine (machine mch_45a48bfeb670d1e5770b)
+        |   reaping: asking the guest service of mch_45a48bfeb670d1e5770b to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_45a48bfeb670d1e5770b)
+        | mch_45a48bfeb670d1e5770b is gone, and with her the connections she had
+253.236s  after "placed": 4 deaths, 0 callers lost and told, 0 rounds that failed
+253.236s  after "born": 1 deaths, 30 callers lost and told, 1 rounds that failed
+253.236s  after "admit": 5 deaths, 150 callers lost and told, 5 rounds that failed
+253.236s  after "running": 2 deaths, 0 callers lost and told, 0 rounds that failed
+253.236s  FAIL: 12 deaths, and each connection ended up with one half or was reported as lost: 6 failed
+254.433s  pass: a division after all of them
+1 failed
+18:13:01 deaths.py daughter 86 1 12 at 4e6dae3, daemon 2bea3c244b7d, virtax 0.1.26: exit 1, 255 s, FAIL lines: 7

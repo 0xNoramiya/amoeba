@@ -253,11 +253,12 @@ Both halves have the memory and files of every group as they were at the divisio
 - `adopt --stateful` declares that the family keeps something. `amoeba watch` then divides as before and retires no daughter. `retire DAUGHTER` is refused, with `--drain` too, and the answer says how many groups the daughter has. `retire DAUGHTER --lose-state` does it. A family adopted without `--stateful` has none of these restrictions.
 - No group of such a family is forgotten when it is empty, even when the server hardly has room for more groups. Its next newcomer would be sent to the member with the fewest callers, and that may be one with an old copy.
 - `adopt` names in its answer the ports whose connections belong to no group. A caller that reconnects there may get to the other half.
-- A daughter that dies takes along what it alone had, `--stateful` or not. The first machine is the door, and if it dies the whole family ends. Save outside the machine whatever must not be lost, as with a single machine.
+- A daughter that dies takes along what it alone had in memory. Without `--stateful` its machine and its disks are removed at once. With it they stay, because what its groups wrote may exist nowhere else, and so do daughters from before the server was restarted when their first machine is adopted again. Amoeba never merges such a disk into another member and never removes it. Do not start that machine: it has the family's address. Copy its disk (`vx disk copy`), give the copy to a new machine and take out what you need, then remove the dead one with `vx machine remove`. Up to v0.4.1 the next division in the same family deleted it.
+- The first machine is the door, and if it dies the whole family ends. Save outside the machine whatever must not be lost, as with a single machine.
 - The callers of a daughter that dies are cut off. They learn of it when they send or retransmit something: the first machine's kernel does not know the connection and resets it. A caller that has nothing to retransmit is not told. That is so for one that only receives, and for one whose request the daughter had acknowledged, together with other data, but not answered. Such a caller waits until it sends something new or its keepalive does, as with any server that dies.
 - Amoeba does not move a group back and does not copy its files, because it does not know which files are the group's. The program can. `on_gone` runs in the mother when it is too late, so save before the order to retire.
 
-`e2e/state.py` shows both, with rooms that remember a number in memory and in a file.
+`e2e/state.py` shows all of it, with rooms that remember a number in memory and in a file.
 
 ### Help for programs that want it
 

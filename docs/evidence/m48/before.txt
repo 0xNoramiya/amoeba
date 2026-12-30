@@ -1,0 +1,578 @@
+# python3 e2e/deaths.py and python3 e2e/state.py died, on amoeba, 8 processors, virtax 0.1.26, 30 December 2026, with the daemon before the repairs (2bea3c244b7d)
+
+===== 14:47 UTC, deaths.py daemon 1 20
+  5.817s  mother mch_e1f97c5f4558ac665422 at 10.64.0.2, callers mch_fe6fcff6e77d145d5515
+  5.881s  mch_e1f97c5f4558ac665422 is the first of a family at 10.64.0.2
+ 15.145s  ok 1: after "the order", call 1: send socket:[49524262]; killed; right after 0.5 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 24.294s  ok 21: after "the order", call 21: send socket:[50428894]; killed; right after 0.5 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 33.966s  ok 41: after "forgotten", call 41: bpf 2 map 4382; killed; right after 0.6 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 43.277s  ok 61: after "listed", call 61: bpf 2 map 4382; killed; right after 0.6 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 52.979s  ok 81: after "capture", call 81: bpf 6 map 0; killed; right after 0.6 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 65.670s  ok 101: after "placed", call 101: bpf 2 map 4382; killed; right after 1.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 78.215s  ok 121: after "placed", call 121: send socket:[50448957]; killed; right after 1.0 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+ 91.451s  ok 141: after "placed", call 141: send socket:[50453292]; killed; right after 1.0 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+104.907s  ok 161: after "placed", call 161: send socket:[50457491]; killed; right after 1.6 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+118.977s  ok 181: after "placed", call 181: send socket:[50465518]; killed; right after 1.6 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+132.726s  ok 201: after "placed", call 201: send socket:[50469797]; killed; right after 1.6 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+145.954s  ok 221: after "told", call 221: send socket:[50476861]; killed; right after 1.7 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+159.910s  ok 241: after "told", call 241: send socket:[50478999]; killed; right after 1.6 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+173.705s  ok 261: after "placed", call 261: send socket:[50488144]; killed; right after 1.6 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+187.423s  ok 281: after "told", call 281: send socket:[50492368]; killed; right after 0.6 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: amoeba: the daemon ended before it answered: see its log: EOF while parsing a value at line 1 column 0
+200.479s  ok 301: after "over", None; nobody was killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: divided
+200.479s  after "the order": 2 deaths, 0 callers lost and told, 0 rounds that failed
+200.479s  after "forgotten": 1 deaths, 0 callers lost and told, 0 rounds that failed
+200.479s  after "listed": 1 deaths, 0 callers lost and told, 0 rounds that failed
+200.479s  after "capture": 1 deaths, 0 callers lost and told, 0 rounds that failed
+200.479s  after "placed": 7 deaths, 0 callers lost and told, 0 rounds that failed
+200.479s  after "told": 3 deaths, 0 callers lost and told, 0 rounds that failed
+200.479s  pass: 15 deaths, and each connection ended up with one half or was reported as lost: 0 failed
+201.670s  pass: a division after all of them
+pass
+14:51:14 deaths.py daemon 1 20 at bbddca7, daemon 2bea3c244b7d, virtax 0.1.26: exit 0, 203 s, FAIL lines: 0
+
+===== 14:51, deaths.py command 1 25
+  5.917s  mother mch_da586917ad8bac985767 at 10.64.0.2, callers mch_7feee614c4975373e0c5
+  5.972s  mch_da586917ad8bac985767 is the first of a family at 10.64.0.2
+ 17.521s  ok 1: after "the order", call 1: send socket:[50504085]; killed; right after 0.1 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+ 30.042s  ok 26: after "the order", call 26: send socket:[50504085]; killed; right after 1.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+ 43.104s  ok 51: after "listed", call 51: bpf 2 map 4382; killed; right after 1.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+ 55.575s  ok 76: after "capture", call 76: bpf 2 map 4377; killed; right after 0.9 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+ 68.624s  ok 101: after "placed", call 101: bpf 2 map 4382; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+ 81.632s  ok 126: after "placed", call 126: send socket:[50506841]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+ 94.666s  ok 151: after "placed", call 151: send socket:[50506841]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+107.247s  ok 176: after "told", call 176: send socket:[50506841]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+120.255s  ok 201: after "placed", call 201: send socket:[50506841]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+133.358s  ok 226: after "open", call 226: send socket:[50506841]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+146.361s  ok 251: after "told", call 251: send socket:[50506841]; killed; right after 0.8 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+158.894s  ok 276: after "told", call 276: send socket:[50504085]; killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: nothing
+171.918s  ok 301: after "over", None; nobody was killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: divided
+171.918s  after "the order": 2 deaths, 0 callers lost and told, 0 rounds that failed
+171.918s  after "listed": 1 deaths, 0 callers lost and told, 0 rounds that failed
+171.918s  after "capture": 1 deaths, 0 callers lost and told, 0 rounds that failed
+171.918s  after "placed": 4 deaths, 0 callers lost and told, 0 rounds that failed
+171.918s  after "told": 3 deaths, 0 callers lost and told, 0 rounds that failed
+171.918s  after "open": 1 deaths, 0 callers lost and told, 0 rounds that failed
+171.918s  pass: 12 deaths, and each connection ended up with one half or was reported as lost: 0 failed
+173.113s  pass: a division after all of them
+pass
+14:54:08 deaths.py command 1 25 at bbddca7, daemon 2bea3c244b7d, virtax 0.1.26: exit 0, 174 s, FAIL lines: 0
+
+===== 14:54, deaths.py daughter 1 12
+  5.897s  mother mch_b55ff4b2b8c77fd0bebc at 10.64.0.2, callers mch_9c7d2b275c5cab3be5a4
+  5.944s  mch_b55ff4b2b8c77fd0bebc is the first of a family at 10.64.0.2
+ 19.126s  ok 1: after "the order", call 1: send socket:[50504085]; nobody was killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: divided
+ 32.123s  ok 13: after "the order", call 13: send socket:[50504085]; nobody was killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: divided
+ 44.658s  ok 25: after "forgotten", call 25: send socket:[50504085]; nobody was killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: divided
+ 57.680s  ok 37: after "the order", call 37: bpf 2 map 4382; nobody was killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: divided
+ 70.685s  ok 49: after "the order", call 49: bpf 2 map 4382; nobody was killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: divided
+ 83.200s  ok 61: after "forgotten", call 61: bpf 2 map 4382; nobody was killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: divided
+ 95.699s  ok 73: after "capture", call 73: send socket:[50504085]; nobody was killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: divided
+105.275s  ok 85: after "placed", call 85: send socket:[50504085]; killed; right after 0.1 s, 1 members, 0 lost of 0 who had moved and 0 just moving; answer: asking the guest service of mch_d91e6f4bdb4f223ea24c to Report: the machine's worker, or init in the machine, does not answer (machine mch_d91e6f4bdb4f223ea24c)
+135.254s  FAIL 97: after "placed", call 97: bpf 2 map 4382; killed; right after 20.0 s, 1 members, 30 lost of 9 who had moved and 21 just moving; answer: divided
+      left over: ['mch_9fc339c508cbb574f323', 'dsk_32ee6638d0374c2db764']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 6 MB, about 0.0 s at 1328 MB a second
+        |   estimated: 22.2 ms
+        |   searched: 89.1 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 71.6 ms
+        |   listed: 56.4 ms
+        |   gate: 3.3 ms
+        |   capture: 3.3 ms
+        |   point ready: 65.5 ms
+        |   disks: 5.2 ms
+        |   placed: 2.1 ms
+        |   running: 287.2 ms
+        |   born: 5.3 ms
+        |   admit: 0.3 ms
+        |   open: 157.4 ms
+        |   told: 52.7 ms
+        |   reap: 611.9 ms
+        |   release: 12.5 ms
+        | divided: mch_9fc339c508cbb574f323 has 30 of 60, the gate was shut for 529 ms, 0 strays left after 0 rounds
+        |   telling the daughter's program who moved: asking the guest service of mch_9fc339c508cbb574f323 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_9fc339c508cbb574f323)
+        |   the daughter's release: asking the guest service of mch_9fc339c508cbb574f323 to Release: the machine's worker, or init in the machine, does not answer (machine mch_9fc339c508cbb574f323)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_9fc339c508cbb574f323 to Settled: no such machine (machine mch_9fc339c508cbb574f323)
+        |   reaping: asking the guest service of mch_9fc339c508cbb574f323 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_9fc339c508cbb574f323)
+        | mch_9fc339c508cbb574f323 is gone, and with her the connections she had
+165.407s  FAIL 109: after "placed", call 109: bpf 2 map 4382; killed; right after 20.2 s, 1 members, 30 lost of 11 who had moved and 19 just moving; answer: divided
+      left over: ['mch_7b3de877a807a332adb2', 'dsk_7c29b5a73adf280272c2']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 8 MB, about 0.0 s at 1135 MB a second
+        |   estimated: 34.5 ms
+        |   searched: 41.5 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 67.2 ms
+        |   listed: 54.2 ms
+        |   gate: 2.5 ms
+        |   capture: 2.5 ms
+        |   point ready: 43.0 ms
+        |   disks: 5.0 ms
+        |   placed: 4.2 ms
+        |   running: 274.7 ms
+        |   born: 8.5 ms
+        |   admit: 0.4 ms
+        |   open: 166.6 ms
+        |   told: 51.1 ms
+        |   reap: 610.3 ms
+        |   release: 11.6 ms
+        | divided: mch_7b3de877a807a332adb2 has 30 of 60, the gate was shut for 506 ms, 0 strays left after 0 rounds
+        |   telling the daughter's program who moved: asking the guest service of mch_7b3de877a807a332adb2 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_7b3de877a807a332adb2)
+        |   the daughter's release: asking the guest service of mch_7b3de877a807a332adb2 to Release: the machine's worker, or init in the machine, does not answer (machine mch_7b3de877a807a332adb2)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_7b3de877a807a332adb2 to Settled: the machine's worker, or init in the machine, does not answer (machine mch_7b3de877a807a332adb2)
+        |   reaping: asking the guest service of mch_7b3de877a807a332adb2 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_7b3de877a807a332adb2)
+        | mch_7b3de877a807a332adb2 is gone, and with her the connections she had
+195.389s  FAIL 121: after "placed", call 121: bpf 2 map 4382; killed; right after 20.1 s, 1 members, 30 lost of 23 who had moved and 7 just moving; answer: divided
+      left over: ['mch_42e293fba85ce8a6bf6c', 'dsk_dc343b092e24fdc0ce0b']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 8 MB, about 0.0 s at 898 MB a second
+        |   estimated: 46.5 ms
+        |   searched: 28.0 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 89.8 ms
+        |   listed: 54.7 ms
+        |   gate: 3.8 ms
+        |   capture: 3.5 ms
+        |   point ready: 49.2 ms
+        |   disks: 4.2 ms
+        |   placed: 2.3 ms
+        |   running: 279.5 ms
+        |   born: 6.0 ms
+        |   admit: 0.4 ms
+        |   open: 147.3 ms
+        |   told: 51.3 ms
+        |   reap: 610.9 ms
+        |   release: 10.5 ms
+        | divided: mch_42e293fba85ce8a6bf6c has 30 of 60, the gate was shut for 496 ms, 0 strays left after 0 rounds
+        |   telling the daughter's program who moved: asking the guest service of mch_42e293fba85ce8a6bf6c to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_42e293fba85ce8a6bf6c)
+        |   the daughter's release: asking the guest service of mch_42e293fba85ce8a6bf6c to Release: the machine's worker, or init in the machine, does not answer (machine mch_42e293fba85ce8a6bf6c)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_42e293fba85ce8a6bf6c to Settled: the machine's worker, or init in the machine, does not answer (machine mch_42e293fba85ce8a6bf6c)
+        |   reaping: asking the guest service of mch_42e293fba85ce8a6bf6c to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_42e293fba85ce8a6bf6c)
+        | mch_42e293fba85ce8a6bf6c is gone, and with her the connections she had
+225.341s  FAIL 133: after "placed", call 133: send socket:[50506841]; killed; right after 20.1 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+      left over: ['mch_19d1b4be78cf3c2ade73', 'dsk_c2f9d2bc5257b0d53720']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 7 MB, about 0.0 s at 1090 MB a second
+        |   estimated: 36.5 ms
+        |   searched: 41.7 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 74.5 ms
+        |   listed: 50.1 ms
+        |   gate: 3.6 ms
+        |   capture: 2.6 ms
+        |   point ready: 41.2 ms
+        |   disks: 7.7 ms
+        |   placed: 5.5 ms
+        |   running: 266.1 ms
+        |   born: 11.2 ms
+        |   admit: 0.4 ms
+        |   open: 159.6 ms
+        |   told: 52.7 ms
+        |   reap: 611.1 ms
+        |   release: 12.4 ms
+        | divided: mch_19d1b4be78cf3c2ade73 has 30 of 60, the gate was shut for 345 ms, 0 strays left after 0 rounds
+        |   telling the daughter's program who moved: asking the guest service of mch_19d1b4be78cf3c2ade73 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_19d1b4be78cf3c2ade73)
+        |   the daughter's release: asking the guest service of mch_19d1b4be78cf3c2ade73 to Release: the machine's worker, or init in the machine, does not answer (machine mch_19d1b4be78cf3c2ade73)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_19d1b4be78cf3c2ade73 to Settled: no such machine (machine mch_19d1b4be78cf3c2ade73)
+        |   reaping: asking the guest service of mch_19d1b4be78cf3c2ade73 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_19d1b4be78cf3c2ade73)
+        | mch_19d1b4be78cf3c2ade73 is gone, and with her the connections she had
+255.507s  FAIL 145: after "placed", call 145: send socket:[50506841]; killed; right after 20.3 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+      left over: ['mch_99d6f3537fdddbf56b9e', 'dsk_99238601b0f5d1eb6aa6']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 8 MB, about 0.0 s at 1103 MB a second
+        |   estimated: 38.6 ms
+        |   searched: 35.5 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 60.7 ms
+        |   listed: 58.9 ms
+        |   gate: 3.3 ms
+        |   capture: 2.4 ms
+        |   point ready: 54.2 ms
+        |   disks: 4.0 ms
+        |   placed: 2.1 ms
+        |   running: 269.7 ms
+        |   born: 9.3 ms
+        |   admit: 0.3 ms
+        |   open: 202.6 ms
+        |   told: 46.8 ms
+        |   reap: 610.3 ms
+        |   release: 12.3 ms
+        | divided: mch_99d6f3537fdddbf56b9e has 30 of 60, the gate was shut for 350 ms, 0 strays left after 0 rounds
+        |   telling the daughter's program who moved: asking the guest service of mch_99d6f3537fdddbf56b9e to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_99d6f3537fdddbf56b9e)
+        |   the daughter's release: asking the guest service of mch_99d6f3537fdddbf56b9e to Release: the machine's worker, or init in the machine, does not answer (machine mch_99d6f3537fdddbf56b9e)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_99d6f3537fdddbf56b9e to Settled: no such machine (machine mch_99d6f3537fdddbf56b9e)
+        |   reaping: asking the guest service of mch_99d6f3537fdddbf56b9e to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_99d6f3537fdddbf56b9e)
+        | mch_99d6f3537fdddbf56b9e is gone, and with her the connections she had
+285.622s  FAIL 157: after "placed", call 157: send socket:[50504085]; killed; right after 20.2 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+      left over: ['mch_85fa83d701bd0cabd1b3', 'dsk_998757b79e83b78ccce6']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 8 MB, about 0.0 s at 1128 MB a second
+        |   estimated: 38.2 ms
+        |   searched: 38.1 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 60.7 ms
+        |   listed: 54.3 ms
+        |   gate: 2.6 ms
+        |   capture: 2.1 ms
+        |   point ready: 54.4 ms
+        |   disks: 3.5 ms
+        |   placed: 2.3 ms
+        |   running: 282.6 ms
+        |   born: 11.2 ms
+        |   admit: 0.3 ms
+        |   open: 14.0 ms
+        |   told: 76.8 ms
+        |   reap: 752.3 ms
+        |   release: 10.4 ms
+        | divided: mch_85fa83d701bd0cabd1b3 has 30 of 60, the gate was shut for 364 ms, 0 strays left after 0 rounds
+        |   the daughter's release: asking the guest service of mch_85fa83d701bd0cabd1b3 to Release: the machine's worker, or init in the machine, does not answer (machine mch_85fa83d701bd0cabd1b3)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_85fa83d701bd0cabd1b3 to Settled: the machine's worker, or init in the machine, does not answer (machine mch_85fa83d701bd0cabd1b3)
+        |   reaping: asking the guest service of mch_85fa83d701bd0cabd1b3 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_85fa83d701bd0cabd1b3)
+        | mch_85fa83d701bd0cabd1b3 is gone, and with her the connections she had
+315.726s  FAIL 169: after "placed", call 169: send socket:[50506841]; killed; right after 20.1 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+      left over: ['mch_fd77bacefebc3bc1d743', 'dsk_070932d61633f99d9f68']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 8 MB, about 0.0 s at 1127 MB a second
+        |   estimated: 40.3 ms
+        |   searched: 39.4 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 93.4 ms
+        |   listed: 47.5 ms
+        |   gate: 3.6 ms
+        |   capture: 2.8 ms
+        |   point ready: 55.6 ms
+        |   disks: 5.7 ms
+        |   placed: 2.2 ms
+        |   running: 271.6 ms
+        |   born: 7.9 ms
+        |   admit: 0.3 ms
+        |   open: 17.1 ms
+        |   told: 75.8 ms
+        |   reap: 766.4 ms
+        |   release: 13.5 ms
+        | divided: mch_fd77bacefebc3bc1d743 has 30 of 60, the gate was shut for 354 ms, 0 strays left after 0 rounds
+        |   the daughter's release: asking the guest service of mch_fd77bacefebc3bc1d743 to Release: the machine's worker, or init in the machine, does not answer (machine mch_fd77bacefebc3bc1d743)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_fd77bacefebc3bc1d743 to Settled: the machine's worker, or init in the machine, does not answer (machine mch_fd77bacefebc3bc1d743)
+        |   reaping: asking the guest service of mch_fd77bacefebc3bc1d743 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_fd77bacefebc3bc1d743)
+        | mch_fd77bacefebc3bc1d743 is gone, and with her the connections she had
+345.943s  FAIL 181: after "placed", call 181: send socket:[50506841]; killed; right after 20.3 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+      left over: ['mch_2eaa5ddd65ee473cb1a9', 'dsk_5cbad64e505d6917ad5b']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 8 MB, about 0.0 s at 1015 MB a second
+        |   estimated: 36.8 ms
+        |   searched: 49.8 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 76.7 ms
+        |   listed: 53.5 ms
+        |   gate: 2.8 ms
+        |   capture: 2.4 ms
+        |   point ready: 37.9 ms
+        |   disks: 5.6 ms
+        |   placed: 4.4 ms
+        |   running: 258.7 ms
+        |   born: 7.9 ms
+        |   admit: 0.4 ms
+        |   open: 14.5 ms
+        |   told: 73.5 ms
+        |   reap: 772.0 ms
+        |   release: 14.6 ms
+        | divided: mch_2eaa5ddd65ee473cb1a9 has 30 of 60, the gate was shut for 325 ms, 0 strays left after 0 rounds
+        |   the daughter's release: asking the guest service of mch_2eaa5ddd65ee473cb1a9 to Release: the machine's worker, or init in the machine, does not answer (machine mch_2eaa5ddd65ee473cb1a9)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_2eaa5ddd65ee473cb1a9 to Settled: no such machine (machine mch_2eaa5ddd65ee473cb1a9)
+        |   reaping: asking the guest service of mch_2eaa5ddd65ee473cb1a9 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_2eaa5ddd65ee473cb1a9)
+        | mch_2eaa5ddd65ee473cb1a9 is gone, and with her the connections she had
+376.018s  FAIL 193: after "placed", call 193: send socket:[50506841]; killed; right after 20.1 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+      left over: ['mch_51781ddb27b9ded05721', 'dsk_64ac1340d60bc4100ffd']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 8 MB, about 0.0 s at 926 MB a second
+        |   estimated: 37.3 ms
+        |   searched: 48.8 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 73.0 ms
+        |   listed: 58.6 ms
+        |   gate: 2.8 ms
+        |   capture: 2.4 ms
+        |   point ready: 53.5 ms
+        |   disks: 2.6 ms
+        |   placed: 2.2 ms
+        |   running: 283.1 ms
+        |   born: 11.3 ms
+        |   admit: 0.2 ms
+        |   open: 29.8 ms
+        |   told: 69.0 ms
+        |   reap: 794.9 ms
+        |   release: 14.0 ms
+        | divided: mch_51781ddb27b9ded05721 has 30 of 60, the gate was shut for 362 ms, 0 strays left after 0 rounds
+        |   the daughter's release: asking the guest service of mch_51781ddb27b9ded05721 to Release: the machine's worker, or init in the machine, does not answer (machine mch_51781ddb27b9ded05721)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_51781ddb27b9ded05721 to Settled: no such machine (machine mch_51781ddb27b9ded05721)
+        |   reaping: asking the guest service of mch_51781ddb27b9ded05721 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_51781ddb27b9ded05721)
+        | mch_51781ddb27b9ded05721 is gone, and with her the connections she had
+406.067s  FAIL 205: after "placed", call 205: send socket:[50506841]; killed; right after 20.0 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+      left over: ['mch_2da559970015492ec5e1', 'dsk_999a265abbf068784126']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 8 MB, about 0.0 s at 1110 MB a second
+        |   estimated: 39.7 ms
+        |   searched: 31.5 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 71.6 ms
+        |   listed: 49.0 ms
+        |   gate: 2.8 ms
+        |   capture: 2.3 ms
+        |   point ready: 41.6 ms
+        |   disks: 4.4 ms
+        |   placed: 2.7 ms
+        |   running: 314.5 ms
+        |   born: 5.8 ms
+        |   admit: 0.4 ms
+        |   open: 27.0 ms
+        |   told: 75.3 ms
+        |   reap: 781.9 ms
+        |   release: 15.2 ms
+        | divided: mch_2da559970015492ec5e1 has 30 of 60, the gate was shut for 380 ms, 0 strays left after 0 rounds
+        |   the daughter's release: asking the guest service of mch_2da559970015492ec5e1 to Release: the machine's worker, or init in the machine, does not answer (machine mch_2da559970015492ec5e1)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_2da559970015492ec5e1 to Settled: no such machine (machine mch_2da559970015492ec5e1)
+        |   reaping: asking the guest service of mch_2da559970015492ec5e1 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_2da559970015492ec5e1)
+        | mch_2da559970015492ec5e1 is gone, and with her the connections she had
+436.233s  FAIL 217: after "placed", call 217: send socket:[50506841]; killed; right after 20.2 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+      left over: ['mch_bc955a07c55d3ec407ed', 'dsk_db51e43ebad482781f37']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 8 MB, about 0.0 s at 1125 MB a second
+        |   estimated: 31.8 ms
+        |   searched: 38.9 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 64.5 ms
+        |   listed: 52.6 ms
+        |   gate: 3.1 ms
+        |   capture: 2.8 ms
+        |   point ready: 81.7 ms
+        |   disks: 5.8 ms
+        |   placed: 3.4 ms
+        |   running: 286.8 ms
+        |   born: 6.3 ms
+        |   admit: 0.4 ms
+        |   open: 18.2 ms
+        |   told: 64.8 ms
+        |   reap: 759.5 ms
+        |   release: 10.2 ms
+        | divided: mch_bc955a07c55d3ec407ed has 30 of 60, the gate was shut for 397 ms, 0 strays left after 0 rounds
+        |   the daughter's release: asking the guest service of mch_bc955a07c55d3ec407ed to Release: the machine's worker, or init in the machine, does not answer (machine mch_bc955a07c55d3ec407ed)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_bc955a07c55d3ec407ed to Settled: the machine's worker, or init in the machine, does not answer (machine mch_bc955a07c55d3ec407ed)
+        |   reaping: asking the guest service of mch_bc955a07c55d3ec407ed to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_bc955a07c55d3ec407ed)
+        | mch_bc955a07c55d3ec407ed is gone, and with her the connections she had
+466.428s  FAIL 229: after "placed", call 229: send socket:[50506841]; killed; right after 20.2 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+      left over: ['mch_60c5f4332eff895f009a', 'dsk_687c78d34e3d0e28fc62']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 8 MB, about 0.0 s at 1040 MB a second
+        |   estimated: 45.2 ms
+        |   searched: 26.5 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 80.7 ms
+        |   listed: 50.2 ms
+        |   gate: 3.1 ms
+        |   capture: 2.7 ms
+        |   point ready: 46.6 ms
+        |   disks: 3.5 ms
+        |   placed: 2.5 ms
+        |   running: 289.5 ms
+        |   born: 11.2 ms
+        |   admit: 0.4 ms
+        |   open: 14.3 ms
+        |   told: 93.0 ms
+        |   reap: 786.9 ms
+        |   release: 11.6 ms
+        | divided: mch_60c5f4332eff895f009a has 30 of 60, the gate was shut for 365 ms, 0 strays left after 0 rounds
+        |   the daughter's release: asking the guest service of mch_60c5f4332eff895f009a to Release: the machine's worker, or init in the machine, does not answer (machine mch_60c5f4332eff895f009a)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_60c5f4332eff895f009a to Settled: the machine's worker, or init in the machine, does not answer (machine mch_60c5f4332eff895f009a)
+        |   reaping: asking the guest service of mch_60c5f4332eff895f009a to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_60c5f4332eff895f009a)
+        | mch_60c5f4332eff895f009a is gone, and with her the connections she had
+496.532s  FAIL 241: after "placed", call 241: send socket:[50506841]; killed; right after 20.2 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+      left over: ['mch_fd4ffba7d3715cdfb056', 'dsk_50a9315dcde042f6aff0']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 8 MB, about 0.0 s at 1164 MB a second
+        |   estimated: 40.1 ms
+        |   searched: 27.9 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 72.4 ms
+        |   listed: 53.0 ms
+        |   gate: 3.5 ms
+        |   capture: 2.9 ms
+        |   point ready: 43.8 ms
+        |   disks: 3.3 ms
+        |   placed: 3.6 ms
+        |   running: 271.9 ms
+        |   born: 5.0 ms
+        |   admit: 0.7 ms
+        |   open: 13.8 ms
+        |   told: 92.6 ms
+        |   reap: 783.5 ms
+        |   release: 15.2 ms
+        | divided: mch_fd4ffba7d3715cdfb056 has 30 of 60, the gate was shut for 339 ms, 0 strays left after 0 rounds
+        |   the daughter's release: asking the guest service of mch_fd4ffba7d3715cdfb056 to Release: the machine's worker, or init in the machine, does not answer (machine mch_fd4ffba7d3715cdfb056)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_fd4ffba7d3715cdfb056 to Settled: no such machine (machine mch_fd4ffba7d3715cdfb056)
+        |   reaping: asking the guest service of mch_fd4ffba7d3715cdfb056 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_fd4ffba7d3715cdfb056)
+        | mch_fd4ffba7d3715cdfb056 is gone, and with her the connections she had
+526.585s  FAIL 253: after "placed", call 253: send socket:[50506841]; killed; right after 20.2 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+      left over: ['mch_bd2345e3a0a8f535b26c', 'dsk_290f75e0300b51db1b01']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 8 MB, about 0.0 s at 1022 MB a second
+        |   estimated: 38.7 ms
+        |   searched: 45.2 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 69.4 ms
+        |   listed: 52.4 ms
+        |   gate: 2.6 ms
+        |   capture: 4.0 ms
+        |   point ready: 160.0 ms
+        |   disks: 5.1 ms
+        |   placed: 2.4 ms
+        |   running: 258.9 ms
+        |   born: 8.7 ms
+        |   admit: 0.6 ms
+        |   open: 14.2 ms
+        |   told: 80.1 ms
+        |   reap: 623.2 ms
+        |   release: 12.3 ms
+        | divided: mch_bd2345e3a0a8f535b26c has 30 of 60, the gate was shut for 446 ms, 0 strays left after 0 rounds
+        |   the daughter's release: asking the guest service of mch_bd2345e3a0a8f535b26c to Release: the machine's worker, or init in the machine, does not answer (machine mch_bd2345e3a0a8f535b26c)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_bd2345e3a0a8f535b26c to Settled: no such machine (machine mch_bd2345e3a0a8f535b26c)
+        |   reaping: asking the guest service of mch_bd2345e3a0a8f535b26c to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_bd2345e3a0a8f535b26c)
+        | mch_bd2345e3a0a8f535b26c is gone, and with her the connections she had
+556.715s  FAIL 265: after "placed", call 265: send socket:[50506841]; killed; right after 20.1 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+      left over: ['mch_8ef669082c9e52ee4729', 'dsk_3a28100dd2228ac3e0bc']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 8 MB, about 0.0 s at 1278 MB a second
+        |   estimated: 36.0 ms
+        |   searched: 40.1 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 269.9 ms
+        |   listed: 53.1 ms
+        |   gate: 3.6 ms
+        |   capture: 2.8 ms
+        |   point ready: 43.4 ms
+        |   disks: 4.1 ms
+        |   placed: 3.0 ms
+        |   running: 289.9 ms
+        |   born: 6.2 ms
+        |   admit: 0.2 ms
+        |   open: 25.3 ms
+        |   told: 75.1 ms
+        |   reap: 629.7 ms
+        |   release: 8.7 ms
+        | divided: mch_8ef669082c9e52ee4729 has 30 of 60, the gate was shut for 359 ms, 0 strays left after 0 rounds
+        |   the daughter's release: asking the guest service of mch_8ef669082c9e52ee4729 to Release: the machine's worker, or init in the machine, does not answer (machine mch_8ef669082c9e52ee4729)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_8ef669082c9e52ee4729 to Settled: the machine's worker, or init in the machine, does not answer (machine mch_8ef669082c9e52ee4729)
+        |   reaping: asking the guest service of mch_8ef669082c9e52ee4729 to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_8ef669082c9e52ee4729)
+        | mch_8ef669082c9e52ee4729 is gone, and with her the connections she had
+586.572s  FAIL 277: after "placed", call 277: send socket:[50506841]; killed; right after 20.1 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+      left over: ['mch_da25da889482b7a0678f', 'dsk_e9f0262e04387d48534b']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 8 MB, about 0.0 s at 1163 MB a second
+        |   estimated: 33.8 ms
+        |   searched: 32.2 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 66.3 ms
+        |   listed: 50.6 ms
+        |   gate: 3.7 ms
+        |   capture: 2.5 ms
+        |   point ready: 68.1 ms
+        |   disks: 3.9 ms
+        |   placed: 2.5 ms
+        |   running: 271.4 ms
+        |   born: 5.8 ms
+        |   admit: 0.5 ms
+        |   open: 15.4 ms
+        |   told: 69.2 ms
+        |   reap: 625.9 ms
+        |   release: 16.3 ms
+        | divided: mch_da25da889482b7a0678f has 30 of 60, the gate was shut for 363 ms, 0 strays left after 0 rounds
+        |   the daughter's release: asking the guest service of mch_da25da889482b7a0678f to Release: the machine's worker, or init in the machine, does not answer (machine mch_da25da889482b7a0678f)
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_da25da889482b7a0678f to Settled: no such machine (machine mch_da25da889482b7a0678f)
+        |   reaping: asking the guest service of mch_da25da889482b7a0678f to Sockets: the machine's worker, or init in the machine, does not answer (machine mch_da25da889482b7a0678f)
+        | mch_da25da889482b7a0678f is gone, and with her the connections she had
+616.565s  FAIL 289: after "told", call 289: send socket:[50504085]; killed; right after 20.0 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+      left over: ['mch_2589cb67e29616321a8f', 'dsk_617f75e49ea2a53e8947']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 8 MB, about 0.0 s at 1273 MB a second
+        |   estimated: 31.8 ms
+        |   searched: 36.3 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 74.4 ms
+        |   listed: 53.5 ms
+        |   gate: 3.5 ms
+        |   capture: 2.7 ms
+        |   point ready: 50.2 ms
+        |   disks: 8.7 ms
+        |   placed: 3.2 ms
+        |   running: 272.7 ms
+        |   born: 8.3 ms
+        |   admit: 0.5 ms
+        |   open: 15.4 ms
+        |   told: 76.6 ms
+        |   reap: 634.1 ms
+        |   release: 168.3 ms
+        | divided: mch_2589cb67e29616321a8f has 30 of 60, the gate was shut for 354 ms, 0 strays left after 1 rounds
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_2589cb67e29616321a8f to Settled: no such machine (machine mch_2589cb67e29616321a8f)
+        | mch_2589cb67e29616321a8f is gone, and with her the connections she had
+646.900s  FAIL 301: after "told", call 301: send socket:[50504085]; killed; right after 20.2 s, 1 members, 30 lost of 30 who had moved and 0 just moving; answer: divided
+      left over: ['mch_f0904f70a93deda5a861', 'dsk_07a41bfced50d9729682']
+        | dividing mch_b55ff4b2b8c77fd0bebc, generation 0, of the family mch_b55ff4b2b8c77fd0bebc
+        |   to write: 8 MB, about 0.0 s at 1428 MB a second
+        |   estimated: 34.1 ms
+        |   searched: 28.4 ms
+        |   forgotten: 0.0 ms
+        |   written ahead: 292.3 ms
+        |   listed: 60.8 ms
+        |   gate: 3.7 ms
+        |   capture: 2.6 ms
+        |   point ready: 42.4 ms
+        |   disks: 6.1 ms
+        |   placed: 2.7 ms
+        |   running: 292.8 ms
+        |   born: 8.4 ms
+        |   admit: 0.3 ms
+        |   open: 29.3 ms
+        |   told: 60.9 ms
+        |   reap: 631.4 ms
+        |   release: 157.4 ms
+        | divided: mch_f0904f70a93deda5a861 has 30 of 60, the gate was shut for 365 ms, 0 strays left after 1 rounds
+        |   the owner's command for a daughter who has settled: asking the guest service of mch_f0904f70a93deda5a861 to Settled: the machine's worker, or init in the machine, does not answer (machine mch_f0904f70a93deda5a861)
+        | looking after mch_b55ff4b2b8c77fd0bebc: no process has the tap of mch_f0904f70a93deda5a861
+        | mch_f0904f70a93deda5a861 is gone, and with her the connections she had
+660.043s  ok 313: after "over", None; nobody was killed; right after 0.2 s, 2 members, 0 lost of 0 who had moved and 0 just moving; answer: divided
+660.043s  after "the order": 0 deaths, 0 callers lost and told, 0 rounds that failed
+660.043s  after "forgotten": 0 deaths, 0 callers lost and told, 0 rounds that failed
+660.043s  after "capture": 0 deaths, 0 callers lost and told, 0 rounds that failed
+660.043s  after "placed": 17 deaths, 480 callers lost and told, 16 rounds that failed
+660.043s  after "told": 2 deaths, 60 callers lost and told, 2 rounds that failed
+660.043s  FAIL: 19 deaths, and each connection ended up with one half or was reported as lost: 18 failed
+661.185s  pass: a division after all of them
+1 failed
+15:05:10 deaths.py daughter 1 12 at bbddca7, daemon 2bea3c244b7d, virtax 0.1.26: exit 1, 662 s, FAIL lines: 19
+
+===== 15:06, state.py died
+ 11.739s  the rooms are mch_01642ef8c8cf2436f3c1, at 10.64.0.2
+ 11.789s  mch_01642ef8c8cf2436f3c1 is the first of a family at 10.64.0.2
+ 18.023s  pass: half of the rooms move, and every caller counts on without a step missing: {'r0': 57, 'r1': 57, 'r2': 56, 'r3': 53, 'r4': 53, 'r5': 53, 'r6': 53, 'r7': 56}
+ 18.131s  pass: each number is on the disk of one of them: ['r3', 'r4', 'r5', 'r6']
+ 18.216s  pass: newcomers find every room as it was left
+ 40.153s  FAIL: without --stateful nothing of her stays: ['mch_4676d2c80dee01881e8c', 'dsk_9192e9dca65508a3b99e']
+ 40.190s  mch_01642ef8c8cf2436f3c1 is a machine like any other again
+ 40.359s  mch_01642ef8c8cf2436f3c1 is the first of a family at 10.64.0.2
+ 46.308s  pass: half of the rooms move, and every caller counts on without a step missing: {'r0': 115, 'r1': 115, 'r2': 113, 'r3': 71, 'r4': 71, 'r5': 71, 'r6': 71, 'r7': 113}
+ 46.388s  pass: each number is on the disk of one of them: ['r3', 'r4', 'r5', 'r6']
+ 46.443s  pass: newcomers find every room as it was left
+ 48.690s  pass: newcomers find her rooms as they were at the division: {'r3': 37, 'r4': 37, 'r5': 37, 'r6': 37}
+ 51.697s  pass: with --stateful her machine and her disk stay
+ 51.951s  the daemon was 3341058 and is 3374725
+ 54.961s  FAIL: they stay when the daemon starts again
+ 60.938s  pass: half of the rooms move, and every caller counts on without a step missing: {'r0': 173, 'r1': 173, 'r2': 171, 'r3': 89, 'r4': 89, 'r5': 89, 'r6': 89, 'r7': 171}
+ 61.028s  pass: each number is on the disk of one of them: ['r3', 'r4', 'r5', 'r6']
+ 61.096s  pass: newcomers find every room as it was left
+ 63.012s  FAIL: they stay when the family divides again
+ 63.047s  mch_01642ef8c8cf2436f3c1 is a machine like any other again
+ 63.174s  mch_01642ef8c8cf2436f3c1 is the first of a family at 10.64.0.2
+ 69.120s  pass: half of the rooms move, and every caller counts on without a step missing: {'r0': 231, 'r1': 231, 'r2': 229, 'r3': 107, 'r4': 107, 'r5': 106, 'r6': 106, 'r7': 229}
+ 69.212s  pass: each number is on the disk of one of them: ['r3', 'r4', 'r5', 'r6']
+ 69.271s  pass: newcomers find every room as it was left
+ 69.278s  FAIL: they stay when the family is adopted anew and divides
+vx disk copy --label amoeba.family=state-died --json dsk_8ffbe6425c7a0f8b3f44: {"disk":"dsk_8ffbe6425c7a0f8b3f44","failure":"missing","reason":"no such disk"}
