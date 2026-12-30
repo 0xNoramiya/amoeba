@@ -94,7 +94,7 @@ class Person {
     this.socket.on('message', (it) => this.hears(it));
     const since = now();
     while (!this.there || this.socket.io.engine.transport.name !== 'websocket') {
-      if (this.there === false) throw new Error(gone.at(-1));
+      if (this.there === false) throw new Error(this.why);
       if (now() - since > 30_000) throw new Error(`${this.name} did not get in within 30 s`);
       await sleep(20);
     }
@@ -102,7 +102,8 @@ class Person {
   leaves(why) {
     if (this.leaving || this.there === false) return;
     this.there = false;
-    gone.push(`${this.name}: ${why}`);
+    this.why = `${this.name}: ${why}`;
+    gone.push(this.why);
   }
   hears(it) {
     if (it.type === 'CLIENT_VARS') {
@@ -178,10 +179,11 @@ class Person {
   }
 }
 
-/** Enters one person in each of the pads, a few at a time. */
-async function enter(nth, reads) {
+/** Enters one person in each of the pads, a few at a time. `refused` is told of those who do not get in. */
+async function enter(nth, reads, refused = (_, error) => Promise.reject(error)) {
   const all = names.map((pad) => new Person(pad, nth, reads));
-  for (let from = 0; from < all.length; from += 8) await Promise.all(all.slice(from, from + 8).map((it) => it.enter()));
+  for (let from = 0; from < all.length; from += 8)
+    await Promise.all(all.slice(from, from + 8).map((it) => it.enter().catch((error) => refused(it, error))));
   return all;
 }
 const count = (text, word) => text.split(word).length - 1;
@@ -195,11 +197,17 @@ async function check() {
   const unconfirmed = busy().map((it) => it.name);
   await sleep(500);
   const exported = [exports++, exports++].map((nth) => names[nth % names.length]),
-    readers = await enter('reader', true),
-    result = { typed: 0, removed: 0, missing: [], twice: [], back: [], strange: [], differ: [], unconfirmed };
+    unread = [],
+    readers = await enter('reader', true, (it, error) => {
+      unread.push(error.message);
+      // What the first person sees is compared with the others instead.
+      it.shut = people.find((one) => one.pad === it.pad && one.there);
+    }),
+    result = { typed: 0, removed: 0, missing: [], twice: [], back: [], strange: [], differ: [], unconfirmed, unread };
   for (const reader of readers) {
     const of = people.filter((it) => it.pad === reader.pad),
-      { text } = reader.text;
+      { text } = (reader.shut ?? reader).text,
+      { rev } = reader.shut ?? reader;
     for (const it of of)
       for (const [word, there] of it.words) {
         const seen = count(text, word);
@@ -212,17 +220,17 @@ async function check() {
     for (const [word] of text.matchAll(/pad\d+:\w+:\d+ /g))
       if (!of.some((it) => it.words.has(word))) result.strange.push(`${word}in ${reader.pad}`);
     for (const it of of)
-      if (it.there && (it.text.text !== text || it.rev !== reader.rev))
-        result.differ.push(`${it.name} at revision ${it.rev}, the reader at ${reader.rev}`);
+      if (it.there && (it.text.text !== text || it.rev !== rev))
+        result.differ.push(`${it.name} at revision ${it.rev}, the reader at ${rev}`);
     if (exported.includes(reader.pad)) {
       const { status, text: file } = await fetched(`/p/${reader.pad}/export/txt`);
       if (status !== 200) result.differ.push(`no export of ${reader.pad}: ${status}`);
       else if (file.trimEnd() !== text.trimEnd()) result.differ.push(`the export of ${reader.pad}`);
     }
-    reader.quits();
+    if (!reader.shut) reader.quits();
   }
   result.took = Math.round(now() - since);
-  for (const it of ['missing', 'twice', 'back', 'strange', 'differ', 'unconfirmed'])
+  for (const it of ['missing', 'twice', 'back', 'strange', 'differ', 'unconfirmed', 'unread'])
     result[it] = { many: result[it].length, first: result[it].slice(0, 5) };
   typing = true;
   return result;
