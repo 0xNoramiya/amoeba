@@ -151,7 +151,7 @@ test('a machine goes on as another one, and no message is missing', async (t) =>
   const it = await cell(t, 17310), one = await caller(it), other = await caller(it, '', '/play?as=program');
   assert.equal(one.status, 101);
   await it.keeper({ busy: { from: 0, next: 3, by: one.texts[0].you, ready: true } });
-  writeFileSync(join(it.dir, 'born'), '{}');
+  writeFileSync(join(it.dir, 'born'), '{"generation":1}');
   writeFileSync(join(it.dir, 'moved'), JSON.stringify({ callers: [`127.0.0.1:${other.socket.localPort}`] }));
   await sleep(300);
   const said = await it.keeper({ busy: null, letter: 3 });
@@ -159,6 +159,24 @@ test('a machine goes on as another one, and no message is missing', async (t) =>
   assert.deepEqual(one.numbers, one.numbers.map((_, at) => at + 1));
   assert.deepEqual([...new Set(one.letters)], [0, 3]);
   assert.deepEqual(one.texts.find((text) => text.parted).parted, [other.texts[0].you]);
+});
+
+test('a machine is born once, even when Amoeba writes it down twice', async (t) => {
+  const it = await cell(t, 17340), one = await caller(it), born = (word) => writeFileSync(join(it.dir, 'born'), JSON.stringify(word));
+  await it.keeper({ busy: { from: 0, next: 2, by: one.texts[0].you, ready: true } });
+  born({ family: 'f', generation: 1 });
+  await sleep(200);
+  // About a second later the addresses of the mother and of the first machine are written there too. By then another
+  // machine may be being cut.
+  await it.keeper({ letter: 2, busy: { from: 1, next: 3, by: 99, ready: true } });
+  born({ family: 'f', generation: 1, mother: 'm', first: 'a' });
+  await sleep(200);
+  assert.deepEqual([...new Set(one.letters)], [0, 2]);
+  // Her own daughter is the next generation.
+  await it.keeper({ letter: 2, busy: { from: 2, next: 4, by: one.texts[0].you, ready: true } });
+  born({ family: 'f', generation: 2 });
+  await sleep(200);
+  assert.deepEqual([...new Set(one.letters)], [0, 2, 4]);
 });
 
 test('somebody who sends far too much waits, and takes nothing from the others', async (t) => {

@@ -215,7 +215,7 @@ export function mountAmoeba(sendAction) {
       const left = Math.max(0, Math.ceil((s.idleUntil - s.now) / 1000))
       return ['idle', 'Are you still there?', 'Swim a little, or your place is free in ' + left + ' s.']
     }
-    const silent = s.phase === 'silence' ? s.now - s.connection.latest.at(-1).at : 0
+    const silent = s.phase === 'silence' ? s.silence.ms : 0
     if (silent > 4000)
       return [
         'quiet',
@@ -328,12 +328,13 @@ export function mountAmoeba(sendAction) {
               : 'Asking for the split…',
       )
     if (mode === 'last') text('goalText', 'This machine won’t split again.')
-    if (mode === 'silence' || mode === 'quiet') text('goalText', 'No messages for ' + seconds(s.now - line.latest.at(-1).at))
+    if (mode === 'silence' || mode === 'quiet')
+      text('goalText', s.silence.over ? seconds(s.silence.ms) + ' without a message' : 'No messages for ' + seconds(s.silence.ms))
   }
   function connection(s) {
     const line = s.connection
     const connected = live.includes(s.phase)
-    const waiting = s.phase === 'silence'
+    const waiting = s.phase === 'silence' && !s.silence.over
     const hasLine = !!line && line.latest.length
     const current = hasLine && line.latest.at(-1)
     const last = line?.lastGap

@@ -12,7 +12,8 @@
 //                                   for anybody else, or for your address. last: no newcomers in your machine. held: yours
 //                                   is closed, as if you held most of them. soon: it closes in four minutes. money: it is
 //                                   used up. quiet: nothing comes through for 12 s. gone: the first machine dies.
-//                                   deaf: and the server does not answer either, for 10 s. never: no machine is ever made
+//                                   deaf: and the server does not answer either, for 10 s. never: no machine is ever made.
+//                                   far: you are far away, so messages come in bunches
 //     room, alone, other            like refuse, for another reason
 import { spawn } from 'node:child_process';
 import { copyFileSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -40,7 +41,10 @@ const front = http(async (call, answer) => {
 // Like boxd's proxy: your browser's connection ends here, and another one goes on to the machine.
 tcp((one) => one.once('data', (first) => {
   one.pause();
-  const other = connect(String(first).startsWith('GET /play') ? CELL : front.address().port, '127.0.0.1', () => { other.write(first); one.pipe(other); other.pipe(one); });
+  const other = connect(String(first).startsWith('GET /play') ? CELL : front.address().port, '127.0.0.1', () => { other.write(first); one.pipe(other); });
+  // Far away, small messages wait for the one before to be confirmed. So they come in bunches, one round trip apart.
+  const bunch = [], far = setInterval(() => { for (const some of bunch.splice(0)) one.write(some); }, 215);
+  other.on('data', (some) => (always.far || bunch.length ? bunch.push(some) : one.write(some))); other.on('close', () => clearInterval(far));
   pairs.add(other); other.on('close', () => pairs.delete(other));
   for (const [it, that] of [[one, other], [other, one]]) { it.on('error', () => that.destroy()); it.on('close', () => that.destroy()); }
 })).listen(PORT, '127.0.0.1', () => console.log(`http://127.0.0.1:${PORT}`));
@@ -86,7 +90,7 @@ function ask(more = {}) {
   const body = JSON.stringify({ machines: all, busy: busy ?? elsewhere, cuts: cuts.slice(-8), sums, closes: always.soon ?? null, full: Boolean(always.full), short: machines.length >= 8, many: always.many ? Object.keys(told.many ?? {}) : [], over: [], salt: 'local', letter, forget: null, ...more });
   return new Promise((done, fail) => { const call = request({ host: '127.0.0.1', port: CELL + 1, method: 'POST', agent: false }, (answer) => { let said = ''; answer.on('data', (some) => { said += some; }); answer.on('end', () => done(told = JSON.parse(said))); }); call.on('error', fail); call.end(body); });
 }
-let told = {};
+let told = {}, generation = 0;
 
 async function cut(by) {
   const to = [0, 1, 2, 3, 4, 5, 6, 7].filter((it) => !machines.some((one) => one.letter === it)).sort((a, b) => (cuts.length > a) - (cuts.length > b))[0], how = next, one = { at: Date.now(), from: letter, to, ok: true }, mine = turn; next = {};
@@ -100,13 +104,15 @@ async function cut(by) {
   if (how.stay && friend) go.push(friend);
   cell.kill('SIGSTOP');
   writeFileSync(`${at}/moved`, JSON.stringify({ callers: go.map((it) => `127.0.0.1:${it.to.localPort}`), at: Date.now() }));
-  if (!how.stay) writeFileSync(`${at}/born`, JSON.stringify({ at: Date.now() }));
+  if (!how.stay) writeFileSync(`${at}/born`, JSON.stringify({ generation: ++generation }));
   await sleep(how.long ? 2000 : 430); cell.kill('SIGCONT'); await sleep(120);
   for (const it of go) it.to.destroy();
   machines.push({ letter: to, from: letter, born: Date.now() });
   if (!how.stay) letter = to;
   Object.assign(one, { moved: 8, stayed: 7, gate: how.long ? 2001 : 431, lost: how.lost ? 1 : 0, people: how.lost ? 1 : 0, took: Date.now() - one.at });
   sums.cuts++; sums.lost += one.lost; cuts.push(one); busy = null; await ask();
+  // As Amoeba does it: a moment later the addresses of the mother and of the first machine are in it too.
+  if (!how.stay) { const word = { generation, mother: '127.0.0.1', first: '127.0.0.1' }; setTimeout(() => { if (mine === turn) writeFileSync(`${at}/born`, JSON.stringify(word)); }, 700); }
   // What comes later is for this turn only: after `again` there are other machines with the same letters.
   for (let i = go.length; i--;) setTimeout(() => { if (mine === turn) join(); }, 400 * i);
   const left = one.from === letter ? to : one.from;
@@ -126,7 +132,7 @@ http(async (call, answer) => {
   const what = call.url.slice(1);
   if (['stay', 'slow', 'long', 'lost'].includes(what)) next[what] = true;
   else if (what in REFUSED) next.refuse = REFUSED[what];
-  else if (['full', 'many', 'last', 'never'].includes(what)) always[what] = true;
+  else if (['full', 'many', 'last', 'never', 'far'].includes(what)) always[what] = true;
   else if (what === 'soon') always.soon = Date.now() + 240_000;
   else if (what === 'friend') join(true);
   else if (what === 'next') { if (!machines.some((it) => it.letter === 2)) machines.push({ letter: 2, from: 0, born: Date.now(), people: 2, held: true }); elsewhere = { from: 2, next: 3, by: 1, ready: true, since: Date.now() }; setTimeout(() => { elsewhere = null; }, 6000); }
@@ -139,7 +145,7 @@ http(async (call, answer) => {
     now(what === 'close' ? { closed: 'day', opens: Math.floor(Date.now() / 864e5 + 1) * 864e5 } : { closed: 'money' }); setTimeout(() => cell.kill(), 1500);
   }
   else if (what === 'again' || what === 'idle') { asked = what === 'idle' ? '5000' : '180000'; reset('empty'); }
-  else return answer.writeHead(404).end('stay slow long lost refuse room alone other eight close again friend next idle full many last held soon money quiet gone deaf never\n');
+  else return answer.writeHead(404).end('stay slow long lost refuse room alone other eight close again friend next idle full many last held soon money quiet gone deaf never far\n');
   answer.end('done\n');
 }).listen(PORT + 1, '127.0.0.1');
 

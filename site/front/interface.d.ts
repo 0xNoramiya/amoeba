@@ -84,6 +84,7 @@ export interface Frame {
     | 'closed'
     | 'money'
     | 'late' // no machine after 150 s
+  silence: { ms: number; over: boolean } | null // over: messages come again, but nobody has said which machine is ours
   reason: string | null
   again: boolean // the page has called more than once
   startup: Array<{ label: string; at?: number; took?: number | null; note?: string | null; bad?: boolean }>

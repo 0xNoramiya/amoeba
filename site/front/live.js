@@ -80,9 +80,9 @@ function hear(data) {
   line.latest.push(message)
   if (line.latest.length > 300) line.latest.shift()
   if (last) {
-    gaps.push({ at, gap: at - last.at, cut: isCutting() })
+    gaps.push({ at, gap: at - last.at, cut: isCutting(at) })
     while (at - gaps[0].at > 15000) gaps.shift()
-    if (number < 12 || number % 10 === 0) line.usualMs = middle(gaps.filter((it) => !it.cut))
+    if (number < 12 || number % 10 === 0) line.usualMs = average(gaps.filter((it) => !it.cut))
   }
   if (from !== letter) enters(from, message, at)
   else if (last && moment) later(last, message)
@@ -98,7 +98,7 @@ function hear(data) {
   show()
 }
 
-const middle = (all) => (all.length ? all.map((it) => it.gap).sort((a, b) => a - b)[all.length >> 1] : null)
+const average = (all) => (all.length ? all.reduce((sum, it) => sum + it.gap, 0) / all.length : null)
 /** Nineteen of twenty pauses on this line are shorter. */
 function usual() {
   const all = gaps.filter((it) => !it.cut).map((it) => it.gap).sort((a, b) => a - b)
@@ -453,47 +453,56 @@ function world(at) {
 const isSame = (a, b) => a && b && a.from === b.from && a.next === b.next
 const isMine = () => dish.busy && LETTERS[dish.busy.from] === letter && !isSame(dish.busy, done)
 /** Somebody asked, and it is not somebody else's turn, and there is a machine for it. */
-const isCutting = () => !!(isMine() || (asked && !waiting()))
-function waiting() {
+const isCutting = (at) => !!(isMine() || (asked && !waiting(at)))
+function waiting(at) {
   if (!asked || isMine()) return null
   if (dish.busy && !isSame(dish.busy, done)) return { for: 'turn', machine: LETTERS[dish.busy.from] }
-  return dish.machines.length >= 8 && clock() - asked.at > 1500 ? { for: 'room', machine: null } : null
+  return dish.machines.length >= 8 && at - asked.at > 1500 ? { for: 'room', machine: null } : null
 }
 
-let resumed = 0
+let resumed = 0,
+  silence = null // how long it is or was, and whether something came again
 function phaseOf(at) {
   if (over) return over.kind
   if (!line || !shots.length) return 'waking'
   const silent = at - line.latest.at(-1).at,
-    cutting = isCutting()
-  if (silent > (cutting ? Math.max(220, 2.2 * usual()) : Math.max(1600, 4 * usual()))) {
+    cutting = isCutting(at)
+  // Far away from the server the messages come in bunches, one round trip apart. That is no silence yet.
+  if (silent > (cutting ? Math.max(220, 1.3 * usual()) : Math.max(1600, 4 * usual()))) {
     resumed = 0
+    silence = { ms: silent, over: false }
     return 'silence'
   }
-  // One message isn't the end of a silence yet, unless it says that the cut is over.
+  // The first messages after it can still be the old machine's. So it isn't over before the new one has spoken, and if
+  // she doesn't soon, it was no more than a pause on the way.
   if (phase === 'silence' && cutting) {
-    resumed ||= at
-    if (at - resumed < 120) return 'silence'
+    if (!resumed) {
+      resumed = at
+      silence = { ms: longest(1500, at).pause, over: true }
+    }
+    if (at - resumed < 600) return 'silence'
   }
+  silence = null
   return cutting ? 'copying' : 'playing'
 }
 
 let last = null
-/** Everything the page shows, as it is now. */
+/** Everything the page shows, as it is now. It looks at the clock once, or what it says could contradict itself. */
 function frame() {
-  const now = clock()
-  const is = phaseOf(now)
+  const now = clock(),
+    is = phaseOf(now),
+    cutting = isCutting(now)
   if (is !== phase) {
     phase = is
     touched()
   }
   if (outcome && !outcome.lost && now - outcome.at > 7900) outcome = null
-  if (outcome && isCutting()) outcome = null
+  if (outcome && cutting) outcome = null
   const inside = phase === 'playing' || phase === 'copying' || phase === 'silence'
   if (inside) last = world(now)
   const since = asked?.at ?? cutAt
-  const cut = inside && isCutting() ? { from: letter, to: isMine() ? LETTERS[dish.busy.next] : null, by: nameOf(asked?.by), at: since, slow: now - since > 7000 } : null
-  if (!isCutting()) cutAt = now
+  const cut = inside && cutting ? { from: letter, to: isMine() ? LETTERS[dish.busy.next] : null, by: nameOf(asked?.by), at: since, slow: now - since > 7000 } : null
+  if (!cutting) cutAt = now
   if (cut?.to !== copying) {
     copying = cut?.to
     touched()
@@ -506,6 +515,7 @@ function frame() {
     now,
     phaseAt,
     phase,
+    silence,
     reason: over?.reason ?? null,
     startup: startup(),
     again: calls > 1,
@@ -514,7 +524,7 @@ function frame() {
     machines: machines(),
     connection: line,
     cut,
-    waiting: waiting(),
+    waiting: waiting(now),
     outcome,
     history,
     idleUntil: warned?.until ?? null,
@@ -565,10 +575,13 @@ export function sendAction(action) {
 for (const what of ['pointerdown', 'pointermove', 'keydown', 'wheel'])
   addEventListener(what, () => warned && short(HERE), { capture: true, passive: true })
 
+let drawn = 0
 function draw() {
+  // First, so that a fault in one picture is not the end of all others.
+  requestAnimationFrame(draw)
   steer()
   show()
-  requestAnimationFrame(draw)
+  drawn++
 }
 // Also while the page isn't drawn. A telephone that has changed its network may never hear of the old connection again.
 setInterval(() => {
@@ -591,6 +604,9 @@ globalThis.amoeba = {
   },
   get asked() {
     return asked
+  },
+  get drawn() {
+    return drawn
   },
 }
 arrive()

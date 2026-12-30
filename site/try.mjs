@@ -24,7 +24,7 @@ const wrong = (...words) => { bad++; say('WRONG', ...words); };
 
 /** What is looked at in a page, by the same names in the one of front/ and in the one before it (page.html). */
 const eyes = () => {
-  const el = (id) => document.getElementById(id), isNew = () => 'frame' in amoeba, mode = () => el('app').dataset.mode, letters = 'ABCDEFGH';
+  const el = (id) => document.getElementById(id), isNew = () => 'frame' in amoeba, mode = () => el('app')?.dataset.mode, letters = 'ABCDEFGH';
   const plain = (it) => it.innerText.replace(/\s+/g, ' ').trim(), seen = (...all) => all.map(el).filter((it) => it.checkVisibility()).map(plain).join(' | ');
   globalThis.eye = {
     mode,
@@ -93,7 +93,7 @@ const below = () => {
         came = [...came.filter((it) => at - it.at < 6000), { at, from, number }];
         const it = moments.at(-1);
         // Another message came, and the page has not said yet that it moved.
-        if (it && it.after === null) it.behind++;
+        if (it && it.after === null && document.getElementById('app')) it.behind++;
         if (it && at - it.at < 3000 && came.length > 1 && came.at(-2).at < it.at + 1000) it.pause = Math.max(it.pause, Math.round(at - came.at(-2).at));
         if (letter !== null && from !== letter) {
           const pauses = came.slice(1).map((one, i) => ({ pause: one.at - came[i].at, at: one.at })).filter((one) => one.at > at - 1500).map((one) => one.pause);
@@ -119,6 +119,8 @@ function judge(name, it, opened = 1) {
   const moved = it.cuts.filter((one) => one.moved);
   if (opened === 1 && moved.length !== it.moments.length) wrong(name, `says it moved ${moved.length} times, and did ${it.moments.length} times`);
   else if (opened === 1) it.moments.forEach((one, at) => { if (Math.abs(one.pause - moved[at].gap) > 20) wrong(name, `says ${moved[at].gap} ms, and it was ${one.pause}`); });
+  // A cut takes longer than 30 messages, so nobody can be in a third machine sooner.
+  it.moments.forEach((one, at) => { if (at && one.number - it.moments[at - 1].number < 30 && one.number > it.moments[at - 1].number) wrong(name, `was in ${one.from} for only ${one.number - it.moments[at - 1].number} messages`); });
   for (const one of it.moments) if (one.behind) wrong(name, `showed the new machine ${one.behind} messages after her first one`);
 }
 
@@ -195,9 +197,9 @@ const doings = {
     await it.evaluate(() => {
       let presses = 0;
       globalThis.pressed = () => presses;
-      setInterval(() => {
+      globalThis.pressing = setInterval(() => {
         for (let i = 0; i < 5; i++) {
-          const all = [...document.querySelectorAll('button')].filter((one) => !['drop', 'reconnect', 'leave'].includes(one.id) || Math.random() < 0.004), one = all[Math.floor(Math.random() * all.length)];
+          const all = [...document.querySelectorAll('button')].filter((one) => !['drop', 'reconnect', 'leave', 'retry'].includes(one.id) || Math.random() < 0.004), one = all[Math.floor(Math.random() * all.length)];
           if (one.id !== 'native' && one.id !== 'copy') one.click(); presses++; amoeba.cut();
           dispatchEvent(new KeyboardEvent('keydown', { key: ['ArrowUp', 'ArrowLeft', 'Enter', 'Escape', ' ', 'm', 'h'][presses % 7] }));
         }
@@ -209,6 +211,11 @@ const doings = {
     const end = await it.evaluate(tale);
     say('frantic', await it.evaluate(() => pressed()), 'presses', JSON.stringify(end));
     if (end.broke) wrong('the frantic one was cut off without wanting it');
+    // Whatever was pressed, whoever stops is playing again.
+    await it.evaluate(() => clearInterval(pressing));
+    const stopped = Date.now(); let plays = false;
+    while (!plays && Date.now() - stopped < 15_000) { await sleep(200); plays = await it.evaluate(() => { return amoeba.me.ws?.readyState === 1 && eye.dish().machines.length > 0; }); }
+    if (plays) say('plays again', Date.now() - stopped, 'ms after the last press'); else wrong('the frantic page does not come back');
     for (const [at, one] of calm.entries()) judge(`calm ${at + 1}`, await one.evaluate(tale));
     await close();
   },
@@ -299,6 +306,16 @@ const doings = {
         await it.evaluate(() => { document.getElementById('sheetBody').scrollTop = 9999; }); await shot(it, `${width}-proof2`); await it.click('#close');
         await it.click('#again'); await mode('play', 'ready'); await it.click('#machine'); await it.waitForTimeout(300); await shot(it, `${width}-machines`); await it.click('#close');
       },
+      /** As from another continent. The silence is hardly longer than the usual pauses, and is to be seen all the same. */
+      async far() {
+        await back(); await order('far'); await it.waitForTimeout(4000);
+        await it.evaluate(() => { globalThis.said = []; new MutationObserver(() => { const now = `${eye.mode()}: ${document.getElementById('goalText').innerText}`; if (now !== said.at(-1)) said.push(now); }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true }); });
+        await cut(); await see('far', 'You moved from A to B!', 'No messages missed.');
+        const said = await it.evaluate(() => said.filter((one) => one.startsWith('silence'))), held = said.at(-1)?.match(/([\d.]+) s without a message/), told = await it.evaluate(() => amoeba.history[0].edge.pauseMs);
+        say('the last of', said.length, 'silences shown:', said.at(-1), '; measured', Math.round(told));
+        // What is held at the end is what was measured. Here the new machine speaks in the first bunch, so mostly nothing is held.
+        if (!said.length || (held && Math.abs(held[1] * 1000 - told) > 10)) wrong('far', said.at(-1), told);
+      },
       async stay() { await back(); await order('friend'); await order('stay'); await press('result'); await it.waitForTimeout(1500); await see('stayed', 'You stayed in A!', 'Others moved to B. You’re still connected.', /A · #\d+ 0\.\d\d s pause A · #\d+/); },
       async friend() { await back(); await order('friend'); await still(); await mode('copying'); await it.waitForTimeout(600); await see('friend', 'Someone else made the cut!', /\w+ is splitting A\./); await mode('result'); },
       async lost() { await back(); await order('lost'); await cut(); await see('lost', 'You moved from A to B!', '1 connection lost in the split. You’re still connected.'); },
@@ -306,6 +323,27 @@ const doings = {
       async refuse() { for (const [name, words] of [['refuse', 'The disk was too slow.'], ['room', 'The server is out of room.'], ['alone', 'You need company.'], ['other', 'The split was called off.']]) { await back(); await order(name); await press('refused'); await it.waitForTimeout(300); await see(name, words, 'Nobody moved.', 'Try again'); } },
       async next() { await back(); await until(() => eye.mayCut()); await order('next'); await it.waitForTimeout(400); await press('next'); await it.waitForTimeout(300); await see('next', 'Yours is next!', 'Machine C is splitting first.'); await mode('result'); },
       async eight() { await back(); await order('eight'); await press('limit'); await it.waitForTimeout(300); await see('limit', 'All eight', 'No room for a split', 'Waiting for a free machine.'); },
+      /** One picture is one moment. Here every look at the clock is 20 ms later than the one before, as if the page were very
+       * slow: what a picture says must not contradict itself, and the page has to go on drawing. */
+      async moment() {
+        await back(); await order('eight'); await press('limit');
+        const odd = await it.evaluate(async () => {
+          const real = performance.now.bind(performance); let more = 0, step = 20, odd = 0, tried = 0;
+          performance.now = () => real() + (more += step);
+          // The wish turns into waiting for a free machine 1.5 s after it was made. Every picture here is drawn at that moment.
+          for (; tried < 100 && amoeba.asked; tried++) {
+            amoeba.asked.at = performance.timeOrigin + performance.now() - 1500 + (tried % 10) * 20;
+            try { const now = amoeba.frame(); if (now.phase === 'copying' && !now.cut) odd++; } catch { odd++; }
+            await new Promise((go) => setTimeout(go, 4));
+          }
+          step = 0;
+          await new Promise((go) => setTimeout(go, 500));
+          const from = amoeba.drawn; await new Promise((go) => setTimeout(go, 1000));
+          return { tried, odd, drawn: amoeba.drawn - from };
+        });
+        say('pictures that contradict themselves:', odd.odd, 'of', odd.tried, '; drawn in the second after it:', odd.drawn);
+        if (odd.tried < 100 || odd.odd || !(odd.drawn > 5)) wrong('moment', JSON.stringify(odd));
+      },
       async last() { await back(); await order('last'); await until(() => eye.say().includes('No newcomers here')); await see('last', 'A closes when its last player leaves.', 'Go to another machine'); await it.click('#notice .plain'); await mode('last'); await it.waitForTimeout(300); await see('last-full', 'No more splits here.', 'This machine won’t split again.'); },
       async soon() { await back(); await still(); await order('soon'); await until(() => eye.say().includes('Closing soon')); await see('soon', /It closes at \d+:\d\d/); await it.click('#notice .plain'); await it.waitForTimeout(200); if (await it.evaluate(() => eye.mode() === 'play')) await see('soon-after', /Closes at \d+:\d\d/); },
       async quiet() { await back(); await order('quiet'); await mode('quiet'); await see('quiet', 'It’s gone quiet.', /No messages for \d/); await until(() => eye.say().includes('Hang up and dial again')); await see('quiet-long', 'It isn’t a split.'); await mode('play', 'ready'); const { opened, missing } = await it.evaluate(tale); if (opened !== 1 || missing) wrong('quiet', opened, missing); },

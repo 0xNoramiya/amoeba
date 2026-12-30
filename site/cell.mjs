@@ -22,7 +22,7 @@ const MOST = 120, MOST_FROM_ONE = 24, TOO_MANY = 'There are as many visitors fro
 const page = readFileSync(new URL('index.html', import.meta.url), 'utf8');
 const world = new World(...process.argv.slice(4, 6).map(Number)), callers = new Set(), left = [];
 /** What the keeper said last: all machines, and what is being cut. `letter` is this machine's. */
-let dish = { machines: [], busy: null, cuts: [] }, letter = 0, wish = null, prepared = false, going = false, settled = 0, ticks = 0;
+let dish = { machines: [], busy: null, cuts: [] }, letter = 0, wish = null, prepared = false, going = false, settled = 0, ticks = 0, generation = 0;
 
 /** What Amoeba writes down for the program, when it is new. */
 class Word {
@@ -37,11 +37,16 @@ class Word {
 const born = new Word(process.env.AMOEBA_BORN ?? '/run/amoeba/born'), moved = new Word(process.env.AMOEBA_MOVED ?? '/run/amoeba/moved');
 
 function listenToAmoeba() {
-  // This is another machine from here on. What she is called the keeper had said before she was divided.
-  if (born.read() && dish.busy) {
-    letter = dish.busy.next;
-    world.stir(1 + 7 * letter);
-    began();
+  // This is another machine from here on. What she is called the keeper had said before she was divided. Amoeba writes it
+  // down twice, the second time with more addresses, and that is no second birth.
+  const birth = born.read();
+  if (birth && birth.generation !== generation) {
+    generation = birth.generation;
+    if (dish.busy) {
+      letter = dish.busy.next;
+      world.stir(1 + 7 * letter);
+      began();
+    }
   }
   const word = moved.read();
   if (!word) return;
