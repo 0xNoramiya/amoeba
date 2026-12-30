@@ -9,7 +9,9 @@ daemon    the daemon dies, and systemd starts it again. Nobody may be lost
 command   whoever ordered the division dies. The daemon finishes it all the same, and nobody may be lost
 daughter  the daughter's VMM dies. Only callers that had moved to her or were just moving may be lost, and they have to
           be told. Before the gate begins to open to her nobody may be lost
-both      the daughter's VMM dies, and the daemon right after it. The same holds
+both      the daughter's VMM dies, and the daemon right after it. The same holds. systemd starts the daemon again before
+          virtax has taken the daughter's tap away
+late      the same, and the daemon is started again only when the tap is gone
 
 What a death leaves behind depends only on what the daemon had done by then to the kernel, to virtax and to its files.
 So rig/nth holds the daemon as it is about to do the FIRST such thing since the order, somebody is killed, and all is
@@ -24,7 +26,7 @@ FIRST, EVERY, ROUNDS = (int(it) for it in (sys.argv[2:] + ['1', '1', '10000'][le
 TALKING, QUIET = 40, 20
 # So long may it take until everything that a death left behind is put right. A round of resets takes 0.6 s.
 RIGHT_WITHIN = 20
-if whom not in ('daemon', 'command', 'daughter', 'both'):
+if whom not in ('daemon', 'command', 'daughter', 'both', 'late'):
     sys.exit(f'no such test: {whom}')
 
 
@@ -106,12 +108,23 @@ class Round:
     def both(self, held, order):
         return self.daughter(held, order, 'kill')
 
+    def late(self, held, order):
+        died = self.daughter(held, order, 'kill')
+        if died:
+            sh('sudo', 'systemctl', 'stop', 'amoeba')
+            t = time.monotonic()
+            while os.path.exists(f'/sys/class/net/{self.tap}') and time.monotonic() - t < 60:
+                time.sleep(0.02)
+            sh('sudo', 'systemctl', 'start', 'amoeba')
+        return died
+
     def daughter(self, held, _, then='go'):
         new = {tap: pid for tap, pid in vmms().items() if tap not in self.before}
         if new:
             # Nothing moves to her or away from her while the daemon is held.
             entries, self.moving = self.lab.owned()
             (tap, pid), *_ = new.items()
+            self.tap = tap
             self.hers = entries.get(int(sh('cat', f'/sys/class/net/{tap}/ifindex')), set())
             # The gate begins to open with the first change to OWNERS after it was shut.
             if not self.hers and not re.fullmatch(rf'call \d+: bpf \d+ map {self.lab.map_of("OWNERS")}', self.call):
