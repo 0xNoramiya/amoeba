@@ -1,0 +1,103 @@
+# python3 e2e/broken.py WHAT, on amoeba, 8 processors, virtax 0.1.25, 30 December 2026. The tests are those of d6dba42.
+# "old" is the daemon of 1fbe982 (7fedfeff66e2), which has both faults, "new" that of d6dba42 (bbfa3c97e55f), which has not.
+# "shut half" makes every second system call of the daemon to the tables fail. Later it became "shut some", one in ten.
+
+===== broken-old-shut
+# 11:23:50 tests d6dba42, daemon 7fedfeff66e2, virtax 0.1.25
+  8.071s  mother mch_ca8e93cde5f229b2dd84 at 10.64.0.2, callers mch_003848ce12c4d49cd58a
+  8.137s  mch_ca8e93cde5f229b2dd84 is the first of a family at 10.64.0.2
+ 15.732s  the daemon wrote: called off: not ready after 5s; Ok(0) connections are mch_ca8e93cde5f229b2dd84's as before
+ 17.759s  pass: it is called off: amoeba: the division was called off, and nobody lost a connection: not ready after 5s
+ 17.759s  FAIL: and does not say that nobody lost a connection
+ 17.759s  FAIL: but that callers still wait
+ 27.813s  FAIL: the daemon lifts the gate as soon as it can: after 10.1 s
+ 27.843s  pass: the mother has everyone: {'mch_ca8e93cde5f229b2dd84': 200}
+ 29.911s  pass: nothing is left over: []
+ 31.369s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 31.369s  ms: estimated 42, searched 83, forgotten 0, written ahead 129, listed 62, gate 0, capture 2, point ready 92, disks 3, placed 2, running 274, born 11, admit 0, open 3, told 105, reap 621, release 18 | gate shut 385
+ 61.278s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1106091 ticks=31725 longest_silence=27.977s dialed=0 longest_dial=0.000s
+3 failed
+# exit 1
+
+===== broken-old-shut-half
+# 11:24:52 tests d6dba42, daemon 7fedfeff66e2, virtax 0.1.25
+  7.489s  mother mch_3c8095b07289ab83ca8c at 10.64.0.2, callers mch_db6ca2ea9369a8cccb9d
+  7.556s  mch_3c8095b07289ab83ca8c is the first of a family at 10.64.0.2
+ 14.788s  the daemon wrote: called off: not ready after 5s; Err(`bpf_map_delete_elem` failed
+ 16.812s  pass: it is called off: amoeba: the gate could not be lifted, restart the daemon: `bpf_map_delete_elem` failed: Operation not permitted (os error 1): the division was called off, and nobody lost a connection: not ready after 5s
+ 16.812s  FAIL: and does not say that nobody lost a connection
+ 16.812s  FAIL: but that callers still wait
+ 26.842s  FAIL: the daemon lifts the gate as soon as it can: after 10.0 s
+ 26.873s  pass: the mother has everyone: {'mch_3c8095b07289ab83ca8c': 200}
+ 28.949s  pass: nothing is left over: []
+ 30.341s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 30.341s  ms: estimated 36, searched 97, forgotten 0, written ahead 89, listed 57, gate 0, capture 2, point ready 57, disks 4, placed 2, running 309, born 9, admit 0, open 6, told 82, reap 619, release 14 | gate shut 384
+ 60.657s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1095684 ticks=31725 longest_silence=28.122s dialed=0 longest_dial=0.000s
+3 failed
+# exit 1
+
+===== broken-old-deaf
+# 11:25:54 tests d6dba42, daemon 7fedfeff66e2, virtax 0.1.25
+ 16.066s  the arena is mch_0f83674f54f5f20ef412, at 10.64.0.2, rooms by their names at port 7000
+ 16.152s  mch_0f83674f54f5f20ef412 is the first of a family at 10.64.0.2
+ 28.528s  while it cannot write: ['nothing', 'nothing', 'nothing']
+ 33.568s  FAIL: the daemon has started anew: 3248997 before, 3248997 now
+ 48.522s  FAIL: newcomers are served: 0 of 30, after 10008 ms at most
+ 53.523s  FAIL: and so are players: {'second': 4, 'players': 0, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 0, 'rate': 0.0, 'wants': 0, 'silence': 0}
+ 53.523s  pass: those who were there before noticed nothing: {'second': 37, 'players': 80, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 40, 'rate': 29.864358130498523, 'wants': 30, 'silence': 37}
+3 failed
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_fa8c30fa1cf811995d43
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_fa8c30fa1cf811995d43
+# exit 1
+
+===== broken-new-shut
+# 11:27:37 tests d6dba42, daemon bbfa3c97e55f, virtax 0.1.25
+  7.615s  mother mch_06bc547bf5eceac897af at 10.64.0.2, callers mch_709546f9da20b33ec3e0
+  7.675s  mch_06bc547bf5eceac897af is the first of a family at 10.64.0.2
+ 14.827s  the daemon wrote: called off: not ready after 5s; 0 connections are mch_06bc547bf5eceac897af's as before
+ 16.848s  pass: it is called off: amoeba: the division was called off, but 100 connections are still behind the gate: `bpf_map_lookup_elem` failed: Operation not permitted (os error 1). The daemon goes on trying to lift it: not ready after 5s
+ 16.848s  pass: and does not say that nobody lost a connection
+ 16.848s  pass: but that callers still wait
+ 17.028s  pass: the daemon lifts the gate as soon as it can: after 0.2 s
+ 17.055s  pass: the mother has everyone: {'mch_06bc547bf5eceac897af': 200}
+ 19.120s  pass: nothing is left over: []
+ 20.443s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 20.443s  ms: estimated 45, searched 56, forgotten 0, written ahead 92, listed 40, gate 0, capture 2, point ready 47, disks 2, placed 2, running 302, born 7, admit 0, open 7, told 72, reap 622, release 17 | gate shut 362
+ 60.826s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1063933 ticks=31719 longest_silence=13.911s dialed=0 longest_dial=0.000s
+pass
+# exit 0
+
+===== broken-new-shut-half
+# 11:28:39 tests d6dba42, daemon bbfa3c97e55f, virtax 0.1.25
+  7.504s  mother mch_ec2d47697279d0cf97de at 10.64.0.2, callers mch_62bdf4b3fc7abf723e95
+  7.562s  mch_ec2d47697279d0cf97de is the first of a family at 10.64.0.2
+ 14.704s  the daemon wrote: called off: not ready after 5s; 0 connections are mch_ec2d47697279d0cf97de's as before
+ 16.727s  pass: it is called off: amoeba: the division was called off, but 100 connections are still behind the gate: `bpf_map_lookup_elem` failed: Operation not permitted (os error 1). The daemon goes on trying to lift it: not ready after 5s
+ 16.727s  pass: and does not say that nobody lost a connection
+ 16.727s  pass: but that callers still wait
+ 17.028s  pass: the daemon lifts the gate as soon as it can: after 0.3 s
+ 17.058s  pass: the mother has everyone: {'mch_ec2d47697279d0cf97de': 200}
+ 19.126s  pass: nothing is left over: []
+ 20.872s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 20.872s  ms: estimated 34, searched 80, forgotten 0, written ahead 483, listed 55, gate 0, capture 2, point ready 54, disks 3, placed 2, running 294, born 11, admit 0, open 0, told 81, reap 619, release 17 | gate shut 367
+ 60.683s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1220557 ticks=31725 longest_silence=13.890s dialed=0 longest_dial=0.000s
+pass
+# exit 0
+
+===== broken-new-deaf
+# 11:29:40 tests d6dba42, daemon bbfa3c97e55f, virtax 0.1.25
+ 12.867s  the arena is mch_e430e20e8e0da9a3ac5f, at 10.64.0.2, rooms by their names at port 7000
+ 12.941s  mch_e430e20e8e0da9a3ac5f is the first of a family at 10.64.0.2
+ 15.266s  while it cannot write: ['closed', 'closed', 'closed']
+ 15.288s  pass: the daemon has started anew: 3253865 before, 3256318 now
+ 20.239s  pass: newcomers are served: 30 of 30, after 12 ms at most
+ 25.240s  pass: and so are players: {'second': 4, 'players': 40, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 26, 'rate': 29.99702726460105, 'wants': 30, 'silence': 36}
+ 25.240s  pass: those who were there before noticed nothing: {'second': 12, 'players': 80, 'lost': 0, 'wrong': 0, 'rooms': 16, 'apart': 0, 'gone': 0, 'dial': 45, 'rate': 29.050948973290378, 'wants': 30, 'silence': 39}
+pass
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_4530f06dd0f97e7dc283
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_4530f06dd0f97e7dc283
+# exit 0

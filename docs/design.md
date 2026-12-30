@@ -291,8 +291,9 @@ Linux can answer a SYN without storing anything: the state is encoded in the ini
 | What | What happens |
 |---|---|
 | virtax refuses the capture, a disk or the start; the daughter does not start or reports that it is not ready | The division is called off. The daughter is destroyed, the mother keeps every caller and receives what they sent meanwhile |
+| The gate cannot be lifted when a division is called off | The callers behind it wait. The message says how many, and the daemon tries again twice a second |
 | The gate is shut for 5 seconds, or 65 with `isolate` | The same |
-| The daemon dies while a gate is shut | Connections behind it wait. The next daemon opens the gate again, destroys what was not finished, and the mother keeps every caller |
+| The daemon dies while a gate is shut, or ends itself because a part of it has failed | Connections behind it wait. The next daemon opens the gate again, destroys what was not finished, and the mother keeps every caller |
 | The daemon dies at another time | Connections continue: the eBPF programs and their maps are pinned. Nothing divides, and new callers are distributed by the last counts |
 | The guest service of a member does not answer | Its strays wait. No other member waits for it |
 | Both ends lose the packets that were held (they exceed the buffer) | Their senders retransmit them |

@@ -49,11 +49,15 @@ With `--group-by` ([how it works](group-by.md)):
 
 ## virtax and the server
 
-**Versions.** Amoeba runs on virtax 0.1.24 on x86-64, and `deploy/install.sh` accepts no other ([what to repeat before an upgrade](virtax-notes.md#before-an-upgrade)). For 0.1.23 there is [v0.3.0](https://github.com/0xNoramiya/amoeba/tree/v0.3.0), and for 0.1.21 [v0.2.1](https://github.com/0xNoramiya/amoeba/tree/v0.2.1). Only `oci` machines can be adopted: the others run no guest service.
+**Versions.** Amoeba runs on virtax 0.1.27 on x86-64, and `deploy/install.sh` accepts no other ([what to repeat before an upgrade](virtax-notes.md#before-an-upgrade)). For 0.1.24 there is [v0.4.1](https://github.com/0xNoramiya/amoeba/tree/v0.4.1), for 0.1.23 [v0.3.0](https://github.com/0xNoramiya/amoeba/tree/v0.3.0), and for 0.1.21 [v0.2.1](https://github.com/0xNoramiya/amoeba/tree/v0.2.1). Only `oci` machines can be adopted: the others run no guest service.
 
-**Commands in the mother.** A terminal or a command that an operator runs in the mother with `vx machine exec` does not continue in the daughter: virtax ends it there when the daughter starts, in 0.1.24 too. SSH sessions do continue.
+**Commands in the mother.** Do not rely on a terminal or a command that an operator runs in the mother with `vx machine exec` in the daughter. As soon as one of them prints something there, all of them end in the daughter, also those that print nothing ([measured](divide.md#the-daughter-differs-from-the-mother-in-the-following-ways)). SSH sessions do continue.
 
-**Memory of the server.** A family needs memory for every member, and a daughter can take more than its mother's size. virtax keeps the memory of the point beside what the daughter writes itself, and its check for room counts a machine once ([issue 2413](https://github.com/boxd-sh/virtax/issues/2413), open with 0.1.24). When the server has none left, its kernel kills a member. We have not measured how much more a daughter takes.
+**Memory of the server.** Every member needs room for its whole size, and for what points have left under it besides: virtax keeps the memory of the point beside what the daughter writes itself. A server of 32 GiB holds 13 members of 2 GiB, or 3 of 8 ([how many fit](virtax-notes.md#the-upgrade-to-0125)).
+
+- With 0.1.24, for which v0.4.1 is made, virtax promises a server's memory twice and does not count what is under a machine ([issue 2413](https://github.com/boxd-sh/virtax/issues/2413)). About twice as many members fit, and a server can run out. Then its kernel kills a member. An owner who sets `overcommit` higher has the same with newer releases.
+- Whether there is room for a daughter the daemon reckons itself, before the gate is shut. It counts up to 64 MiB too much for each point that has left memory under a machine, so it can refuse a daughter that would just have fitted.
+- A program with many gigabytes that change divides only when the server's disk is fast. On `amoeba`, 8 GiB of random numbers (`e2e/much.py`, with up to two minutes to write them) came to a division in 2 of 5 tries with virtax 0.1.24, on 27 and 28 December, and in 2 of 9 with 0.1.25. One of the other ten was given up for want of room, and nine because of the disk: once the first 9 GB were written, it mostly took 43 to 136 MB a second ([`much-disk.txt`](evidence/m40/much-disk.txt)). Nobody was cut off in any of them.
 
 **Programs that use gigabytes of memory all the time** are slow before the gate is shut and after it is open, because the first access to each page is slow after virtax has copied it. Four Minecraft worlds in a machine of 6 GiB made 2 to 9 of their 20 ticks a second for 4 to 8 seconds before the gate, and one player received nothing for 4.0 seconds at worst ([`minecraft.md`](minecraft.md#what-was-tried)).
 
@@ -69,7 +73,7 @@ With `--group-by` ([how it works](group-by.md)):
 - If it is the first machine that hibernates, that holds for the callers of all members, since their packets arrive at its tap. Kernels retransmit at ever longer intervals, so the callers of the others may come back late: up to two minutes after the first machine has resumed.
 - When a member is hibernated, virtax writes its memory to the disk for a second or two. A caller whose SYN arrives in that time may have to send it again, even if it wants another member: with `--group-by`, the member that stands still may be the one that answers newcomers.
 - A member that hibernates cannot be divided. Up to v0.4.0 the daemon took it for one that is gone, and cut off all its callers.
-- With `--group-by`, a newcomer to a group of a member that stands still is answered by another member, and waits. After 30 seconds some are refused. The others are served once the member resumes, but only when their kernel retransmits the request: after a pause of 70 seconds the last one waited for another 52.
+- With `--group-by`, a newcomer to a group of a member that stands still is answered by another member, and waits. After 30 seconds it is refused. If the member resumes earlier it is served. The first few in a pause, before the daemon has noticed it, may be served late or have to dial again.
 - With `--group-by`, a member that was hibernated for more than 55 seconds, or from virtax 0.1.25 on paused for that long, keeps the callers it has, but **no newcomer gets into its groups**: each is refused at once. The member's clock is that far behind, and kernels accept each other's cookies only for a minute or two. A group of that member goes to another one when all its callers have left. Hibernating the others for as long brings the clocks together again.
 
 **When the server's disk stops** while a gate is shut, the callers behind it wait too. After 5 seconds the division is called off and the mother continues with all callers. How often that happened, and how long callers then received nothing, is in [The pause](pause.md#what-is-left).
@@ -78,10 +82,10 @@ With `--group-by` ([how it works](group-by.md)):
 
 **The daemon is needed to divide, not to run.** Connections continue without it, and it takes up its families when it is back. Until then newcomers are distributed by the last counts that it wrote down.
 
-**Two known faults of the daemon in v0.4.1.** We found both by reading the code, on 30 December 2026. We know of no run in which one of them happened, and neither is repaired yet.
+**Two known faults of the daemon in v0.4.1.** We found both by reading the code, on 30 December 2026. They are repaired in the code after v0.4.1, which is not released. `e2e/broken.py` provokes both from outside, and fails with the daemon before the repair ([`m46`](evidence/m46)). We know of no other run in which one of them happened.
 
-- **The task that reads held packets can end while the daemon runs on.** Nothing starts it again, and nothing ends the daemon. From then on newcomers to `--group-by` ports hang: their handshake completes, and their request is never read. Packets held in a division are lost too, so their senders have to retransmit them. Restarting the daemon helps.
-- **A division that is called off says "nobody lost a connection" even when the gate could not be lifted.** The callers that were to move may then still be held. The same message does say that the gate could not be lifted and that the daemon has to be restarted. Do that at once, and do not rely on the rest of the sentence.
+- **The task that reads held packets can end while the daemon runs on.** Nothing starts it again, and nothing ends the daemon. From then on newcomers to `--group-by` ports hang: their handshake completes, and their request is never read. In the test 0 of 30 were served. Packets held in a division are lost too, so their senders have to retransmit them. Restarting the daemon helps. Now the daemon ends with that task, and systemd starts it again.
+- **A division that is called off says "nobody lost a connection" even when the gate could not be lifted.** The callers that were to move are then still held. In one of the two ways this happens the message does not even say that the gate could not be lifted, and only the next division of that machine freed the callers, after 28 seconds in the test. Restarting the daemon frees them too. Now the message says how many are still held, and the daemon tries again twice a second.
 
 ## Isolating a caller
 

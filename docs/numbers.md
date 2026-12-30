@@ -12,6 +12,7 @@ The newest version comes first. Each part has the results, and then a list of ev
 
 | Part | virtax | Measured on | Server | Every run |
 |---|---|---|---|---|
+| [Not released](#next) | 0.1.25 | 28 December 2026 | `amoeba` | [with virtax 0.1.25](#next-25) |
 | [**Amoeba v0.4.1**](#v041), the released version | 0.1.24 | 29 December 2026 | `amoeba-2` | [with the code of v0.4.1](#v041-runs), [on the way to it](#v041-before) |
 | [Amoeba v0.4.0](#v040) | 0.1.24 | 28 and 29 December | `amoeba-2` | [with the code of v0.4.0](#v040-runs), [on the way to it](#v040-before), also with virtax 0.1.23 and on `amoeba` |
 | [Amoeba v0.3.0](#v030) | 0.1.23 | 27 December | `amoeba-2` | [list](#v030-runs) |
@@ -66,6 +67,58 @@ The callers were machines on the same server, unless a line says that they came 
 - *By the test's purpose* a run fails when the test is run on code that still has the fault it looks for.
 
 All times are UTC. A single time is when the run began. Some raw outputs of 26 December name commits by an older hash: [`commits.md`](evidence/commits.md) has the new ones.
+
+<a id="next"></a>
+## Not released: the code after v0.4.1, on newer releases of virtax
+
+<a id="next-25"></a>
+### Every run with virtax 0.1.25
+
+All on `amoeba`, 28 December 2026 ([what the upgrade changed](virtax-notes.md#the-upgrade-to-0125)). No connection was lost in any of them. "Rules" are the cluster's: 12 for about an hour after the upgrade, then 13.
+
+| When, UTC | Rules | What | |
+|---|---|---|---|
+| 17:31 | 12 | `e2e/room.py`, with a daemon that does not ask for room | **failed** as it was meant to: virtax said that there is no room when the gate had been shut, and callers waited 0.37 s for nothing ([`m40/room.txt`](evidence/m40/room.txt)) |
+| 17:32 | 12 | the same, with a daemon that asks | passed: refused after 0.4 s with the gate open |
+| 17:32 to 17:37, 18:00 to 18:13 | 12 | `e2e/fits.py`, five sizes ([how many fit](virtax-notes.md#the-upgrade-to-0125)) | passed. The disk had stopped the first try with 4 and with 8 GiB, at 6 and 118 MB a second, so those were done again |
+| 17:37 to 17:43 | 12 | `e2e/asked.py paused` | **failed**. One of its three failures was **a fault that came with 0.1.25**: 49 of 710 newcomers that dialed for a paused member were served 69 to 73 seconds after it resumed ([`m40/paused-before.txt`](evidence/m40/paused-before.txt)). The other two were the test's: it wanted newcomers served in the rooms of the daughter that the first pause had left behind |
+| 17:43 to 18:00 | 12 | `hibernated`, `late`, `turn`, `grow` and `often` | passed, all five. `often` divided the first machine 50 times beside an older daughter: its gate was shut for 424 ms at p50 and 515 at worst, and its clock moved 397 ms against the daughter's ([`m40/clocks.txt`](evidence/m40/clocks.txt)) |
+| 18:13 | 12 | `e2e/much.py`, 8 GiB | **failed**: called off because the disk wrote 27 MB a second |
+| 18:15 to 18:18 | 12 | the same | **failed**, by the test's own: in one of four processes the moment of the copy was no longer among the numbers that the program keeps ([what was changed](#conditions)) |
+| 18:19 to 18:23 | 12 | `e2e/asked.py paused`, with newcomers kept from a member that is paused | passed ([`m40/paused.txt`](evidence/m40/paused.txt)) |
+| 18:25 to 18:48 | 12, then 13 | `e2e/touch.py 256` and `e2e/pause.py 20`, three times each, while the host was quiet | went through: [beside 0.1.24](virtax-notes.md#the-upgrade-to-0125) |
+| 18:48 | 13 | `e2e/room.py` | passed: refused after 0.1 s with the gate open |
+| 18:48 to 19:02 | 13 | `e2e/fits.py`, five sizes | **failed** with 2 GiB: the fourteenth member was refused behind the gate, because our daemon counted bytes where virtax counts places of 64 MiB ([`m40/fits-before.txt`](evidence/m40/fits-before.txt)) |
+| 19:02 | 13 | `e2e/much.py 4 512` | passed ([`m40/much.txt`](evidence/m40/much.txt)) |
+| 19:03 to 19:06 | 13 | `e2e/much.py`, 8 GiB in a machine of 11 | **failed**: there was no room for a daughter, and that came out behind the gate. Nobody was cut off. The daemon [asks twice](virtax-notes.md#the-upgrade-to-0125) since |
+| 19:06 to 19:16 | 13 | `e2e/asked.py paused` and `hibernated` | passed, both ([`m40/paused.txt`](evidence/m40/paused.txt), [`m40/clocks-rules13.txt`](evidence/m40/clocks-rules13.txt)) |
+| 19:16 to 19:21 | 13 | `e2e/asked.py late` | **failed**: in none of its six divisions did the minute turn while the gate was shut, which it needs to say anything. The last one missed it by 26 ms. Every call was served in all six |
+| 19:21 to 19:27 | 13 | `e2e/asked.py paused` with the daemon of v0.4.0, which was not made for this release | **failed**, as expected: 260 of 710 newcomers that dialed for a paused member had their answer more than 65 s after it resumed, the last after 89. The callers it had before were not cut off ([`m40/paused-v040.txt`](evidence/m40/paused-v040.txt)) |
+| 19:27 to 19:31 | 13 | `e2e/fits.py` with 2 GiB, and once with 11 GiB, before the repair | **failed** with 2 GiB, as before ([`m40/fits-before.txt`](evidence/m40/fits-before.txt)). With 11 GiB a daughter fitted and there was nothing to see |
+| 19:32 to 19:42 | 13 | the same and four more sizes, with the daemon that counts places and asks twice | passed, all of them, and as many members fit ([`m40/fits.txt`](evidence/m40/fits.txt)) |
+| 19:42 | 13 | `e2e/room.py` | passed |
+| 19:42 to 19:45 | 13 | `e2e/room.py later`, first with a daemon that asks for room once, then with one that asks twice | **says nothing**: virtax still had room, so the first divided. The second refused a daughter that would just have fitted. The sizes were wrong, and we changed them ([`m40/room-later.txt`](evidence/m40/room-later.txt)) |
+| 19:45 to 19:47 | 13 | `make decide`, `e2e/by-hand.py --public --bulk 100` and `--twice --bulk 100` | passed, all three ([`m40/rest.txt`](evidence/m40/rest.txt)) |
+| 19:47 | 13 | `e2e/by-hand.py --restart-worker` | **failed**, by the test's own: it gave the restarted worker 4 seconds, and it answered after 8. With 0.1.24 the same took between 2 and 9 ([what was changed](#conditions)) |
+| 19:47 to 20:00 | 13 | `e2e/family.py layers`, `e2e/disk.py slow`, `e2e/twins.py`, the same with `--service`, `make demo` | passed, all five |
+| 20:00 to 20:04 | 13 | `e2e/room.py later` with the right sizes, first with a daemon that asks once, then with one that asks twice | the first **failed** as it was meant to: virtax refused the daughter when the gate had been shut. The second passed: given up with the gate open ([`m40/room-later.txt`](evidence/m40/room-later.txt)) |
+| 20:04 to 20:05 | 13 | `e2e/by-hand.py --restart-worker`, three times | passed, all three. Nobody was cut off while the worker was started again |
+| 20:07 to 20:13 | 13 | `e2e/fits.py` with 2 and 4 GiB, and `overcommit = 2.0` in virtax's `cluster.toml` | passed, both ([how many](virtax-notes.md#the-upgrade-to-0125)) |
+| 20:13 to 20:20 | 13 | `e2e/much.py`, 8 GiB, with the same | the first **did not divide**: the mother's last point ahead of the gate took 6.3 s to write, so nothing was done to it. The second passed: gate shut 2,283 ms ([`m40/much.txt`](evidence/m40/much.txt)) |
+| 20:20 to 20:21 | 13 | `e2e/asked.py silent`, `e2e/helped.py silent`, `e2e/unreachable.py` | **do not count**: the guest service they need was not installed, by a mistake in a script of ours |
+| 20:22 to 21:28 | 13 | `make e2e`, all 57 | 52 passed and **five failed**, with 0.05 of 8 processors missing at most and nobody cut off ([`m40/list.txt`](evidence/m40/list.txt)). `asked words`: refused before anything was done, because the disk wrote 15 MB a second while seven other tests ran beside it. `divide no-room`: it filled the server by a promise of twice the memory, which 0.1.25 does not make ([what was changed](#conditions)). `room later`: given up, but because the last point ahead of the gate took 5.0 s, and **that point was left over**, which is [a fault](divide.md#when-the-disk-is-slow). `much`: given up because the last point ahead of the gate took 5.9 s, on a disk that wrote 222 MB a second. `asked late`: in none of six divisions did the minute turn at the right moment ([what was changed](#conditions)) |
+| 21:30 to 21:34 | 13 | `e2e/asked.py late` with its new aim | passed: the minute turned at the right moment in the fourth division, the third that aimed at it ([`m40/clocks-rules13.txt`](evidence/m40/clocks-rules13.txt)) |
+| 21:34 to 21:46 | 13 | back to 0.1.24, `e2e/smoke.sh` and `e2e/asked.py grow` there, forth to 0.1.25, the same two again | passed, all four. Back took 27 seconds and forth 12, with no machine running ([`m40/way-back.txt`](evidence/m40/way-back.txt)) |
+| 21:48 to 21:51 | 13 | `e2e/asked.py silent`, `e2e/helped.py silent` and `e2e/unreachable.py`, with the guest service they need | passed, all three ([`m40/silent.txt`](evidence/m40/silent.txt)) |
+| 21:54 to 21:58 | 13 | the tests for a point that is left over, with the daemon before the repair | `helped.py hooks` and `isolate.py` **failed** as they were meant to: a point was left over in each ([`m40/left-over.txt`](evidence/m40/left-over.txt)). `disk.py changes` **failed**, by the test's own: the mother did not change enough while a point was written, and was divided |
+| 21:59 to 22:03 | 13 | the same three with the repair | `hooks` and `isolate` passed. `changes` **failed** in the same way, and we changed it |
+| 22:03 to 22:09 | 13 | `e2e/room.py later`, three times, with the disk at 200 MB a second | **failed**, all three, by the test's own: the memory was written before the program had written its GiB, there was room, and the machine was divided ([what was changed](#conditions)) |
+| 22:09 to 22:25 | 13 | what the repair touches: `e2e/room.py`, `e2e/disk.py` `fast`, `slow`, `sudden` and `watch`, `e2e/divide.py` `plain`, `gone`, `removed`, `killed` and `no-room`, `e2e/helped.py captured`, `e2e/asked.py` `hard`, `grow` and `words` | passed, all of them ([`m40/after-left-over.txt`](evidence/m40/after-left-over.txt)) |
+| 22:26 to 22:38 | 13 | `e2e/much.py`, 8 GiB, three times | **failed**, all three, with the gate open and nobody cut off. Once the disk was too slow from the start, twice the last point took 6.0 and 5.2 s. By virtax's log that was the pool waiting for the disk: once the first 9 GB were written, it took between 43 and 130 MB a second. Before the upgrade it was no faster: 50 to 214 ([`m40/much-disk.txt`](evidence/m40/much-disk.txt)) |
+| 22:40 to 22:43 | 13 | `e2e/disk.py changes` and `e2e/room.py later` with a disk that is slow for long enough, each with a daemon it is to fail with | both **failed** as they were meant to: a point was left over, and virtax refused the daughter when the gate had been shut ([`m40/left-over-2.txt`](evidence/m40/left-over-2.txt)) |
+| 22:43 to 22:50 | 13 | the same with the repair, `later` three times | `later` passed, all three. `changes` found nothing left over and the gate never shut, and then **ended with an error of its own**, as it had before the repair too |
+| 20:06, 21:28, 21:54, 22:50 | 13 | what becomes of commands under `vx machine exec`, by scripts that are not in the repository | went through ([what came of it](divide.md#the-daughter-differs-from-the-mother-in-the-following-ways), [`m40/command.txt`](evidence/m40/command.txt)) |
+| 22:53 to 22:57 | 13 | `e2e/disk.py changes` with that error repaired, first with the daemon before the repair and then with it | the first **failed** as it was meant to, the second passed: given up with the gate open, nothing left over, the program lives and nobody was cut off ([`m40/left-over-2.txt`](evidence/m40/left-over-2.txt)) |
 
 <a id="v041"></a>
 ## Amoeba v0.4.1 with virtax 0.1.24: the released version
@@ -522,6 +575,16 @@ The game makes 30 ticks a second and no more. With 400 players one machine makes
 - `e2e/much.py` looked for the copy at the longest gap in the daughter's clock, and wanted all numbers before it to be the same in both halves. A daughter may draw a fresh number before its clock is put right, and then a good daughter failed. Now the copy is where the first line differs, time or number. What the test wants after that has not changed: at most the first 200 numbers are the same, and none after the first that is not.
 
 **29 December**, the order of the list: `much` and the tests of `e2e/disk.py` come first, right after the disk was measured. They need a disk that is fast, and ours turned slow within minutes. No test and no limit is different for it.
+
+**28 December, with virtax 0.1.25.** Seven more, without a change to what passes:
+
+- The machine of `e2e/much.py` has 9.5 GiB and not 11. The program in it holds 8 GiB as before. With 0.1.25 a server of 32 GiB [has no room](virtax-notes.md#the-upgrade-to-0125) for two of 11 and what is under them.
+- `rig/much.c` keeps the last 32,768 numbers and not 8,192. At about 840 a second the moment of the copy was no longer kept in one of four processes, and the test mistook the oldest number left for it.
+- `e2e/asked.py late` divides until the minute turns between the mother's clock and the daughter's at the opening of the gate, six times at most. It aimed at the middle of the time the gate is shut. But only the last part of that counts, as long as the daughter's clock is behind, 150 to 450 ms, and so it often missed six times in a row. Now it aims at the middle of that part, by how long the divisions before it took. What it wants to see is the same.
+- `e2e/divide.py no-room` filled the server before the division, with more than 0.1.25 promises. And since the daemon looks whether there is room, it would have been refused before the gate, which `e2e/room.py` is about. Now others start machines after the daemon has looked and before the gate shuts, so that virtax refuses behind it. That the division is called off, that nothing is left over and that nobody is cut off is asked for as before, and besides that virtax's reason is in the answer.
+- `e2e/room.py later` slows the disk to 60 MB a second until the program has written its GiB, and then no more. Before that it was 100 all the time, and once the last point ahead of the gate took 5.0 seconds, for which a division is given up before anybody asks for room again. We tried 200 first, and then the program was not done before the gate and there was room. The family's limit is 90 seconds in it and not 60.
+- `e2e/by-hand.py --restart-worker` waited 4 seconds after virtax's worker was restarted, and then asked it for something. Now it waits until the worker answers, a minute at most, and says how long that took. A worker took 2 to 9 seconds, with 0.1.24 and with 0.1.25. That all machines run on, that both programs are still attached and that nobody is cut off is asked for as before.
+- In `demo/arena/one-world.test.js` the players of the second machine call from another address. They dial another port than the first machine's, and in 102 of 12,179 tries the kernel gave two of them the same port. Then the world, which knows a player by address and port, took two for one. In a family all dial the same address and port, and it cannot be.
 
 ## Seeing the demo
 

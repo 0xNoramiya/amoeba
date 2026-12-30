@@ -140,7 +140,10 @@ A program that is restarted in a new network namespace has neither setting. `ado
 ### The daughter differs from the mother in the following ways
 
 - It has a virtax id, a name in the cluster and an address of its own. It also holds the family address, on `lo`, and does not answer ARP requests for it.
-- Commands that an operator runs in the mother with `vx machine exec`, terminals included, are ended in the daughter as it starts, and continue in the mother, where the operator is connected. virtax does this, in 0.1.24 as in the versions before ([measured with 0.1.23](evidence/m25/exec.txt)). A command that was detached from its terminal (`setsid`) continues in both.
+- Commands that an operator runs in the mother with `vx machine exec`, terminals included, continue in the mother, where the operator is connected. The daughter has them too, until one of them prints something. Then all of them end in the daughter, also those that print nothing. A command that was detached from its terminal (`setsid`) continues in both. This is virtax's doing, [measured with 0.1.25](evidence/m40/command.txt):
+  - A command that printed a word every second took the silent ones with it within 0.2 s of the division. One that printed its first word after 17 s did so then.
+  - Five that never printed anything were still there after a minute, whatever their input was.
+  - With [0.1.21](evidence/m9/exec.txt), [0.1.23](evidence/m25/exec.txt) and 0.1.24 we only tried it with a command that prints, and there all ended at once too.
 - It has the connections that moved, and the mother has those that stayed. To the program in each half, the other half's callers have disconnected.
 - Connections that the mother opened itself, to a database for instance, stay with the mother. The daughter's copies are reset, and its program has to connect again.
 - Its kernel's random numbers are new, and its clock is right. virtax does both. virtax also sets the mother's wall clock whenever the mother resumes after a pause, which is twice in a division, and that can set it [back a little](virtax-notes.md#a-clock-that-goes-back).
@@ -174,7 +177,7 @@ A program drew from each of Java's generators every millisecond while its machin
 
 ## Errors
 
-When `divide` fails, all callers stay with the mother. If the gate was shut already, the division is called off: no packet of the moving connections has reached either end since then, so the mother continues with all of them and receives what the callers sent meanwhile. `divide` fails when
+When `divide` fails, all callers stay with the mother. If the gate was shut already, the division is called off: no packet of the moving connections has reached either end since then, so the mother continues with all of them and receives what the callers sent meanwhile. If the daemon cannot open the gate at that moment, the message says how many connections are still behind it, and the daemon tries again twice a second. `divide` fails when
 
 | Cause | Remark |
 |---|---|
@@ -183,7 +186,8 @@ When `divide` fails, all callers stay with the mother. If the gate was shut alre
 | All callers of the machine are in one group, or all its groups are pinned | A group is never split. A watched family does not try |
 | The disk is too slow | [When the disk is slow](#when-the-disk-is-slow) |
 | `before_division` fails | [Help for programs that want it](#help-for-programs-that-want-it) |
-| virtax refuses the capture, a disk or the start | for instance because the worker has no memory left |
+| The server has no room for a daughter | [When there is no room](#when-there-is-no-room) |
+| virtax refuses the capture, a disk or the start | |
 | The daughter is not ready 5 seconds after the gate was shut | 65 seconds with `isolate` |
 | A program has gigabytes of memory and marks some of it with `MADV_WIPEONFORK`, as BoringSSL does | The daughter has to find those marks before it may continue. For that the kernel goes through all of the program's memory, which is slow in a new copy. With four programs of 2 GiB each it took more than the 5 seconds that the gate may stay shut ([`much.txt`](evidence/m30/much.txt)) |
 | A region of the machine's memory consists of 64 layers already | We have not seen this happen. See [Bugs](#bugs) |
@@ -193,7 +197,7 @@ When `divide` fails, all callers stay with the mother. If the gate was shut alre
 
 `adopt` fails, and changes nothing, when the machine belongs to a family already, has no guest service `amoeba`, or has no program listening at a `--group-by` port. `retire` fails when a daughter has callers and `--drain` is not given, when the family is `--stateful` and `--lose-state` is not given, and when a first machine still has daughters.
 
-**If the daemon dies** while a gate is shut, the connections behind it wait. The next daemon opens the gate, destroys what was not finished, and the mother continues. It completes the remaining work in each member separately, so a member whose guest service does not answer delays no other. Connections do not need the daemon otherwise.
+**If the daemon dies** while a gate is shut, the connections behind it wait. The daemon also ends itself when a part of it fails that it cannot do without. systemd starts the next one, which opens the gate, destroys what was not finished, and the mother continues. It completes the remaining work in each member separately, so a member whose guest service does not answer delays no other. Connections do not need the daemon otherwise.
 
 ## Notes
 
@@ -235,6 +239,12 @@ With that limit the test program did not end itself any more, in 5 divisions and
 - A program may write to its memory faster than the disk takes it. Then no point ahead of the gate helps, and there is no division either.
 
 When a division is given up after memory was written ahead, that point is removed. Up to v0.4.0 it stayed in four cases: when the last point took 5 seconds because the program changes so much, when `before_division` fails, when there turns out to be no caller to move, and when virtax refuses another point after it. The next division in the same family removed it, or the daemon when it started. Until then it held memory of the server. `e2e/disk.py changes`, `e2e/helped.py hooks` and `e2e/isolate.py` test for it.
+
+### When there is no room
+
+virtax only says that a server has no room for a daughter when the daughter is to start, and by then the gate is shut and callers wait. So the daemon reckons first, by the same rules: the mother's size, what the server's machines have been promised and, from the cluster's rules 13 on, the memory that points have left under them. It does so twice: before anything is done to the mother, and when the last point ahead of the gate is written, because what the mother wrote until then counts too. If there is no room there is no division, and the answer says how much room there is and how much the daughter would need. We tried [how many members fit](virtax-notes.md#the-upgrade-to-0125).
+
+This is a reckoning and no promise. If somebody else starts a machine on the server at that moment, virtax still refuses behind the gate. Then the division is called off, and nobody loses a connection.
 
 ### A family that keeps something
 
