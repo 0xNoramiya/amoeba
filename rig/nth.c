@@ -182,7 +182,7 @@ int main(int argc, char **argv)
 		if (waiting < 0 && ptrace(PTRACE_GET_SYSCALL_INFO, tid, sizeof(it), &it) > 0 &&
 		    it.op == PTRACE_SYSCALL_INFO_ENTRY &&
 		    counts(it.entry.nr, (uint64_t *)it.entry.args, what, sizeof(what)) && ++n == last) {
-			// The other threads go on until their next system call and are held there, since nobody lets them on.
+			// The other threads go on until their next system call, where nobody lets them on.
 			printf("call %ld: %s\n", n, what);
 			if (read(0, word, sizeof(word) - 1) > 0 && !strncmp(word, "kill", 4))
 				kill(pid, SIGKILL);
