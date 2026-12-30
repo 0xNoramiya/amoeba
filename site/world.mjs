@@ -3,12 +3,15 @@
 // machine, and when she is full she can be cut in two. Nothing here knows of sockets, so it can be tried by itself.
 
 export const RADIUS = 1000, TICKS = 20;
-const SPEED = { person: 17, program: 6 }, BODY = 44, REACH = 62;
+const SPEED = 6, BODY = 44, REACH = 62;
 const PEOPLE = ('Daphnia Volvox Hydra Rotifer Stentor Euglena Cyclops Planaria Diatom Desmid Copepod Nostoc Ostracod Bryozoa Tubifex Spirogyra ' +
   'Vorticella Closterium Pandorina Heliozoa Synura Lacrymaria Ceratium Navicula Gonium Eudorina Zygnema Chara Azolla Lemna Argulus Triops').split(' ');
 
 export class World {
-  constructor() {
+  /** How far a person swims in a tick, and from how far they eat, goes by how the page draws them (PACE in page.mjs). */
+  constructor(swim = 17, reach = REACH) {
+    this.swim = swim;
+    this.reach = reach;
     this.creatures = [];
     this.crumbs = [];
     /** What has been eaten in this machine since she was made or cut. */
@@ -49,14 +52,14 @@ export class World {
 
   step() {
     for (const it of this.creatures) {
-      const [dx, dy] = [it.tx - it.x, it.ty - it.y], far = Math.hypot(dx, dy), speed = Math.min(far / 3, it.person ? SPEED.person : SPEED.program);
+      const [dx, dy] = [it.tx - it.x, it.ty - it.y], far = Math.hypot(dx, dy), speed = Math.min(far / 3, it.person ? this.swim : SPEED);
       if (far > 1) { it.x += (dx / far) * speed; it.y += (dy / far) * speed; }
     }
     for (let i = 0; i < this.creatures.length; i++) for (let j = i + 1; j < this.creatures.length; j++) apart(this.creatures[i], this.creatures[j]);
     for (const it of this.creatures) {
       const far = Math.hypot(it.x, it.y) / (RADIUS - BODY);
       if (far > 1) { it.x /= far; it.y /= far; }
-      const at = this.crumbs.findIndex((crumb) => Math.hypot(crumb.x - it.x, crumb.y - it.y) < REACH);
+      const at = this.crumbs.findIndex((crumb) => Math.hypot(crumb.x - it.x, crumb.y - it.y) < (it.person ? this.reach : REACH));
       if (at < 0) continue;
       this.crumbs.splice(at, 1);
       it.eaten++;

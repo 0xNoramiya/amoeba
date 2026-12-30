@@ -2,7 +2,7 @@
 // The program in the machine that visitors play in and divide. It is one process with everything in its memory. When its
 // machine is divided there are two of it, and each goes on with half of the callers.
 //
-//   node cell.mjs [PORT [KEEPER]]     visitors call at PORT, and the keeper, on the server, at KEEPER
+//   node cell.mjs [PORT [KEEPER [SWIM REACH]]]     visitors call at PORT, and the keeper, on the server, at KEEPER
 //
 // It serves the page, and a WebSocket at /play. What a visitor can say: where they want to swim, that they want to cut the
 // machine, and that they are there. The keeper asks each machine a few times a second how she is, and is told a number of
@@ -20,7 +20,7 @@ const ASKED = Number(process.env.ASKED ?? 180_000), SOONER = ASKED / 2, WARNED =
 // The keeper counts them in all machines together, a few times a second. This holds for what comes at once.
 const MOST = 120, MOST_FROM_ONE = 24, TOO_MANY = 'There are as many visitors from your address as there may be at once.';
 const page = readFileSync(new URL('index.html', import.meta.url), 'utf8');
-const world = new World(), callers = new Set(), left = [];
+const world = new World(...process.argv.slice(4, 6).map(Number)), callers = new Set(), left = [];
 /** What the keeper said last: all machines, and what is being cut. `letter` is this machine's. */
 let dish = { machines: [], busy: null, cuts: [] }, letter = 0, wish = null, prepared = false, going = false, settled = 0, ticks = 0;
 

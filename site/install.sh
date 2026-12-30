@@ -2,16 +2,22 @@
 # SPDX-License-Identifier: Apache-2.0
 # Puts the site on this server: bash site/install.sh. It needs virtax and Amoeba installed, a boxd machine, and node.
 # Run it again after a change. Everybody who plays at that moment is cut off.
+# `bash site/install.sh old` brings the page back that was there before the one in front/.
 set -euo pipefail
 cd "$(dirname "$0")"
+page=${1:-front}
+[ "$page" = front ] || [ "$page" = old ] || { echo "usage: install.sh [old]" >&2; exit 1; }
 [ "$(id -u)" != 0 ] || { echo "run it as the user who has virtax's key, not as root" >&2; exit 1; }
 keys=${SITE_ENV:-$HOME/virtax-one/env}
 [ -r "$keys" ] || { echo "no file with virtax's key at $keys" >&2; exit 1; }
 sudo systemctl stop amoeba-site-door amoeba-site-programs amoeba-site 2>/dev/null || true
-sudo install -d /opt/amoeba-site/fonts
+sudo rm -rf /opt/amoeba-site/front
+sudo install -d /opt/amoeba-site/fonts /opt/amoeba-site/front/fonts
 sudo install -m 755 "$(readlink -f "$(command -v node)")" /opt/amoeba-site/node
 sudo install -m 644 cell.mjs world.mjs socket.mjs web.mjs page.mjs page.html rules.mjs keeper.mjs door.mjs programs.mjs /opt/amoeba-site/
 sudo install -m 644 fonts/* /opt/amoeba-site/fonts/
+sudo install -m 644 front/*.* /opt/amoeba-site/front/
+sudo install -m 644 front/fonts/* /opt/amoeba-site/front/fonts/
 
 # What talks to the world, or only to the machines, is a user of its own that exists while it runs and may do nothing.
 harmless='DynamicUser=yes
@@ -51,7 +57,7 @@ Description=Amoeba's site: the keeper, which makes, divides and removes the mach
 StartLimitIntervalSec=0
 [Service]
 User=$(id -un)
-Environment=NODE_ENV=production
+Environment=NODE_ENV=production SITE_PAGE=$page
 ExecStart=/bin/bash -c '. $keys; exec /opt/amoeba-site/node /opt/amoeba-site/keeper.mjs'
 RuntimeDirectory=amoeba-site
 RuntimeDirectoryPreserve=yes
@@ -68,6 +74,7 @@ sudo tee /etc/systemd/system/amoeba-site-door.service >/dev/null <<UNIT
 [Unit]
 Description=Amoeba's site: the page while there is no machine
 [Service]
+Environment=SITE_PAGE=$page
 ExecStart=/opt/amoeba-site/node /opt/amoeba-site/door.mjs 30000
 RuntimeDirectory=amoeba-site-door
 $harmless

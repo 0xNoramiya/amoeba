@@ -8,39 +8,118 @@
 //   frantic   one who presses everything as fast as possible, next to two who play calmly
 //   lost      one who hears nothing of the network for ten seconds: OFF and ON are the commands that do that
 //   rude      connections that no browser makes: false addresses, long frames, too many
+//   states    everything local.mjs can play, with SITE=http://127.0.0.1:8080 and LOCAL=http://127.0.0.1:8081. Instead of
+//             SECONDS a list of them can be given, and nothing here is a number of the real site
 //
 // It ends with 1 if a connection broke, a message was missing, or somebody was in no machine at the end.
 import { execSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { connect } from 'node:tls';
 
-const { SITE, PLAYWRIGHT, SHOTS, SIZE = '1280x800', OFF, ON } = process.env, [what, kind = 'chromium', seconds = '45'] = process.argv.slice(2);
+const { SITE, PLAYWRIGHT, SHOTS, SIZE = '1280x800', OFF, ON, LOCAL } = process.env, [what, kind = 'chromium', seconds = '45'] = process.argv.slice(2);
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms)), [width, height] = SIZE.split('x').map(Number), phone = width < 600;
 const started = Date.now(), say = (...words) => console.log(((Date.now() - started) / 1000).toFixed(1).padStart(5), ...words);
 let bad = 0;
 const wrong = (...words) => { bad++; say('WRONG', ...words); };
 
+/** What is looked at in a page, by the same names in the one of front/ and in the one before it (page.html). */
+const eyes = () => {
+  const el = (id) => document.getElementById(id), isNew = () => 'frame' in amoeba, mode = () => el('app').dataset.mode, letters = 'ABCDEFGH';
+  const plain = (it) => it.innerText.replace(/\s+/g, ' ').trim(), seen = (...all) => all.map(el).filter((it) => it.checkVisibility()).map(plain).join(' | ');
+  globalThis.eye = {
+    mode,
+    inside: () => Boolean(globalThis.amoeba) && (isNew() ? ['playing', 'copying', 'silence'].includes(amoeba.frame().phase) : me.letter !== null && bodies.length > 0),
+    /** The button as the visitor has it before them. */
+    mayCut: () => el(isNew() ? 'split' : 'act').getAttribute('aria-disabled') === 'false' && (isNew() ? el('split').checkVisibility() && ['ready', 'refused'].includes(mode()) : full && !asked && !dish.busy),
+    button: () => (isNew() ? '#split' : '#act'),
+    refused: () => (isNew() ? mode() === 'refused' : notice?.kind === 'refused'),
+    say: () => (isNew() ? seen('headline', 'explain', 'sequence', 'hint', 'splitLabel', 'goalText', 'notice', 'gate', 'linkState', 'lastCut') : plain(el('words'))),
+    facts: () => (isNew() ? '#proof' : '#what'),
+    dish: () => (isNew() ? amoeba.dish : dish),
+    /** Where a crumb is on the screen: the nearest one. */
+    near: () => {
+      const world = isNew() ? amoeba.frame().world : { you: me.id, players: bodies, stars: crumbs.map(([x, y]) => ({ x, y })) }, self = world?.players.find((it) => it.id === world.you);
+      if (!self) return null;
+      const it = [...world.stars].sort((a, b) => Math.hypot(a.x - self.x, a.y - self.y) - Math.hypot(b.x - self.x, b.y - self.y))[0];
+      if (!it) return null;
+      if (!isNew()) return onto(it.x, it.y);
+      const box = el('arena').getBoundingClientRect(), r = parseFloat(getComputedStyle(el('stage')).getPropertyValue('--radius'));
+      return [box.left + box.width / 2 + it.x * r, box.top + box.height / 2 + it.y * r];
+    },
+    swim: () => {
+      const at = eye.near();
+      if (!at) return;
+      if (isNew()) el('arena').dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: at[0], clientY: at[1], bubbles: true }));
+      else { pointer.on = true; [pointer.x, pointer.y] = at; }
+    },
+    /** What the page says happened to its own connection. */
+    tale: () => {
+      const more = { silent: [...silent, ...(Date.now() - lastHeard > 1500 ? [`${Date.now() - lastHeard} ms and still`] : [])], moments: moments.map(({ at, ...it }) => it) };
+      if (!isNew()) return { here: me.letter === null ? null : letters[me.letter], way: me.way.map((it) => letters[it.letter]).join(''), opened: me.opened, broke: me.dropped, missing: me.missing, odd: me.odd, heard: me.heard, over: me.over?.kind ?? null, head: el('say').innerText, usual: Math.round(usual()), people: dish.machines?.reduce((all, it) => all + it.people, 0), sums: dish.sums, machines: dish.machines?.length,
+        cuts: (globalThis.seen ?? []).map((it) => ({ moved: it.moved, gap: Math.round(it.gap), usual: Math.round(it.usual), gate: it.word?.gate, lost: it.word?.lost, by: it.by === me.id })), ...more };
+      const it = amoeba.frame(), over = ['waking', 'playing', 'copying', 'silence'].includes(it.phase) ? null : it.phase;
+      return { here: it.world?.machine ?? null, way: amoeba.way.map((one) => one.letter).join(''), opened: amoeba.me.opened, broke: amoeba.me.dropped, missing: amoeba.me.missing, odd: amoeba.me.odd, heard: amoeba.me.heard, over, head: eye.say(), usual: Math.round(amoeba.usual()), people: it.machines.reduce((all, one) => all + one.humans, 0), sums: amoeba.dish.sums, machines: it.machines.length,
+        cuts: [...it.history].reverse().filter((one) => !one.refused).map((one) => ({ moved: one.moved, gap: Math.round(one.edge.pauseMs), gate: one.gate, lost: one.lost, by: one.by === 'You' })), ...more };
+    },
+  };
+};
 /** Plays in the page: swims to the nearest crumb, and cuts when the machine is full. */
 const play = (cuts) => {
   globalThis.seen = [];
   let last = null;
   globalThis.playing = setInterval(() => {
-    if (me.cut && me.cut !== last) { last = me.cut; seen.push(last); }
-    const self = bodies.find((it) => it.id === me.id);
-    if (!self) return;
-    const near = [...crumbs].sort((a, b) => Math.hypot(a[0] - self.x, a[1] - self.y) - Math.hypot(b[0] - self.x, b[1] - self.y))[0];
-    if (near) { const [x, y] = onto(near[0], near[1]); pointer.on = true; pointer.x = x; pointer.y = y; }
-    if (cuts && full && !asked && !dish.busy) document.getElementById('act').click();
+    if (!('frame' in amoeba) && me.cut && me.cut !== last) { last = me.cut; seen.push(last); }
+    if (!eye.inside()) return;
+    eye.swim();
+    if (cuts && eye.mayCut()) document.querySelector(eye.button()).click();
+    // Whoever plays on doesn't look at the two halves for long.
+    if (cuts && eye.mode() === 'result' && Math.random() < 0.1) document.getElementById('again').click();
   }, 250);
 };
-const tale = () => ({ here: me.letter, way: me.way.map((it) => 'ABCDEFGH'[it.letter]).join(''), opened: me.opened, broke: me.dropped, missing: me.missing, odd: me.odd, heard: me.heard, over: me.over?.kind ?? null, head: document.getElementById('say').innerText, usual: Math.round(usual()), sums: dish.sums, machines: dish.machines?.length,
-  silent: [...silent, ...(Date.now() - lastHeard > 1500 ? [`${Date.now() - lastHeard} ms and still`] : [])], cuts: (globalThis.seen ?? []).map((it) => ({ moved: it.moved, gap: Math.round(it.gap), usual: Math.round(it.usual), gate: it.word?.gate, lost: it.word?.lost, by: it.by === me.id })) });
+const tale = () => eye.tale();
+/** Beside what the page says, and below its own code: when each message came and from which machine. So the pause it shows,
+ * and the moment in which it moves you, are looked at from outside. */
+const below = () => {
+  const Real = WebSocket;
+  globalThis.silent = []; globalThis.lastHeard = 0; globalThis.moments = [];
+  globalThis.WebSocket = class extends Real {
+    constructor(...all) {
+      super(...all);
+      let last = 0, letter = null, came = [];
+      this.addEventListener('message', ({ data }) => {
+        const now = Date.now(), at = performance.now(), from = 'ABCDEFGH'[typeof data === 'string' ? JSON.parse(data).m : new Uint8Array(data)[1]], number = typeof data === 'string' ? JSON.parse(data).n : new DataView(data).getUint32(4, true);
+        if (last && now - last > 1500) silent.push(`${now - last} ms until ${new Date(now).toISOString().slice(11, 23)}`);
+        lastHeard = last = now;
+        came = [...came.filter((it) => at - it.at < 6000), { at, from, number }];
+        const it = moments.at(-1);
+        // Another message came, and the page has not said yet that it moved.
+        if (it && it.after === null) it.behind++;
+        if (it && at - it.at < 3000 && came.length > 1 && came.at(-2).at < it.at + 1000) it.pause = Math.max(it.pause, Math.round(at - came.at(-2).at));
+        if (letter !== null && from !== letter) {
+          const pauses = came.slice(1).map((one, i) => ({ pause: one.at - came[i].at, at: one.at })).filter((one) => one.at > at - 1500).map((one) => one.pause);
+          moments.push({ from: letter, to: from, number, pause: Math.round(Math.max(...pauses)), at, behind: 0, after: null });
+        }
+        letter = from;
+      });
+    }
+  };
+  // The page has moved you when it says so. That is to be with the first message of the new machine.
+  addEventListener('DOMContentLoaded', () => new MutationObserver(() => {
+    const it = moments.at(-1);
+    if (it && it.after === null && document.getElementById('app')?.dataset.mode === 'result') { it.after = Math.round((performance.now() - it.at) * 10) / 10; setTimeout(() => { it.shown = document.getElementById('sequence').innerText.replace(/\s+/g, ' '); }, 1500); }
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-mode'] }));
+};
 function judge(name, it, opened = 1) {
   say(name, JSON.stringify(it));
   if (it.opened !== opened) wrong(name, `opened ${it.opened} times`);
   if (it.broke || it.missing || it.odd) wrong(name, 'broke, missing or odd');
   if (it.here === null || it.over) wrong(name, 'is not playing');
   if (it.cuts.some((one) => one.lost)) wrong(name, 'somebody was cut off');
+  // What it shows is what was measured beside it, and it shows it at once.
+  const moved = it.cuts.filter((one) => one.moved);
+  if (opened === 1 && moved.length !== it.moments.length) wrong(name, `says it moved ${moved.length} times, and did ${it.moments.length} times`);
+  else if (opened === 1) it.moments.forEach((one, at) => { if (Math.abs(one.pause - moved[at].gap) > 20) wrong(name, `says ${moved[at].gap} ms, and it was ${one.pause}`); });
+  for (const one of it.moments) if (one.behind) wrong(name, `showed the new machine ${one.behind} messages after her first one`);
 }
 
 async function browser() {
@@ -49,19 +128,15 @@ async function browser() {
     const context = await one.newContext({ viewport: { width, height }, deviceScaleFactor: phone && !slow ? 2 : 1, hasTouch: phone, ...(phone && kind !== 'firefox' ? { isMobile: true } : {}) }), it = await context.newPage();
     it.on('pageerror', (error) => wrong('error in the page:', error.message));
     it.on('console', (said) => said.type() === 'error' && say('console:', said.text().slice(0, 200)));
-    // What the page says of its pauses is one thing. This is measured beside it, below the page's own code.
-    await it.addInitScript(() => {
-      const Real = WebSocket;
-      globalThis.silent = []; globalThis.lastHeard = 0;
-      globalThis.WebSocket = class extends Real { constructor(...all) { super(...all); let last = 0; this.addEventListener('message', () => { const now = Date.now(); if (last && now - last > 1500) silent.push(`${now - last} ms until ${new Date(now).toISOString().slice(11, 23)}`); lastHeard = last = now; }); } };
-    });
+    await it.addInitScript(below);
+    await it.addInitScript(eyes);
     // Twenty pictures at sixty a second would measure this computer and not the site.
     if (slow) await it.addInitScript(() => { globalThis.requestAnimationFrame = (draw) => setTimeout(() => draw(performance.now()), 500); });
     return it;
   };
   return { page, close: () => one.close() };
 }
-const inside = (page) => page.waitForFunction(() => me.letter !== null && bodies.length > 0, null, { timeout: 90_000 });
+const inside = (page) => page.waitForFunction(() => eye.inside(), null, { timeout: 90_000 });
 const shot = (page, name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.png` });
 
 const doings = {
@@ -75,16 +150,16 @@ const doings = {
     say(`inside after ${Date.now() - began} ms`);
     await it.evaluate(play, false);
     for (let i = 1; i <= 2; i++) {
-      await it.waitForFunction(() => full && !asked && !dish.busy, null, { timeout: 60_000 });
-      const before = await it.evaluate(() => seen.length);
+      await it.waitForFunction(() => eye.mayCut(), null, { timeout: 60_000 });
+      const before = await it.evaluate(() => eye.tale().cuts.length), button = await it.evaluate(() => eye.button());
       await shot(it, `${kind}-${width}-${i}a`);
-      await (phone && kind !== 'firefox' ? it.tap('#act') : it.click('#act'));
-      await it.waitForFunction((n) => seen.length > n || notice?.kind === 'refused', before, { timeout: 40_000 });
+      await (phone && kind !== 'firefox' ? it.tap(button) : it.click(button));
+      await it.waitForFunction((n) => eye.tale().cuts.length > n || eye.refused(), before, { timeout: 40_000 });
       await it.waitForTimeout(2500);
       await shot(it, `${kind}-${width}-${i}b`);
-      say(await it.evaluate(() => document.getElementById('words').innerText.replace(/\s+/g, ' ')));
+      say(await it.evaluate(() => eye.say()));
     }
-    await it.evaluate(() => document.getElementById('what').click());
+    await it.evaluate(() => document.querySelector(eye.facts()).click());
     await it.waitForTimeout(400);
     await shot(it, `${kind}-${width}-3`);
     judge('visitor', await it.evaluate(tale));
@@ -98,13 +173,17 @@ const doings = {
     // In a machine that gets no newcomers any more, some people take the offer to go. They count as new visitors.
     const went = Array(20).fill(0);
     await Promise.all(all.map((it, at) => it.exposeFunction('went', () => { went[at]++; })));
-    if (process.env.POLITE) await Promise.all(all.map((it) => it.evaluate(() => setInterval(() => { const way = document.querySelector('[data-leave]'); if (way && Math.random() < 0.15) { went(); way.click(); } }, 1000))));
-    for (const until = Date.now() + seconds * 1000; Date.now() < until; await sleep(5000)) say(JSON.stringify(await all[0].evaluate(() => dish.machines.map((it) => `${'ABCDEFGH'[it.letter]}${it.people}+${it.programs}`).join(' ') + (dish.short ? ' SHORT' : ''))));
+    if (process.env.POLITE) await Promise.all(all.map((it) => it.evaluate(() => setInterval(() => { const way = document.querySelector('[data-leave], #leave'); if (way?.checkVisibility() && Math.random() < 0.15) { went(); way.click(); } }, 1000))));
+    for (const until = Date.now() + seconds * 1000; Date.now() < until; await sleep(5000)) say(JSON.stringify(await all[0].evaluate(() => eye.dish().machines.map((it) => `${'ABCDEFGH'[it.letter]}${it.people}+${it.programs}`).join(' ') + (eye.dish().short ? ' SHORT' : ''))));
     await shot(all[0], 'many');
     const tales = await Promise.all(all.map((it) => it.evaluate(tale)));
     tales.forEach((it, at) => judge(`visitor ${at + 1}`, it, 1 + went[at]));
     const gaps = tales.flatMap((it) => it.cuts.filter((one) => one.moved).map((one) => one.gap)).sort((a, b) => a - b);
     say(`moved ${gaps.length} times, pauses ${gaps[0]} to ${gaps.at(-1)} ms, half below ${gaps[gaps.length >> 1]} ms`, JSON.stringify(tales[0].sums));
+    const after = tales.flatMap((it) => it.moments.map((one) => one.after ?? 0)).sort((a, b) => a - b), usual = tales.map((it) => it.usual).sort((a, b) => a - b);
+    say(`shown ${after[0]} to ${after.at(-1)} ms after the new machine's first message, half below ${after[after.length >> 1]} ms; nineteen of twenty messages came within ${usual[0]} to ${usual.at(-1)} ms`);
+    // Everybody in the machines is one of these pages, unless somebody else is there too.
+    say('people', Math.max(...tales.map((it) => it.people)), 'on', tales.length, 'pages');
     await close();
   },
 
@@ -118,9 +197,9 @@ const doings = {
       globalThis.pressed = () => presses;
       setInterval(() => {
         for (let i = 0; i < 5; i++) {
-          const all = [...document.querySelectorAll('button')].filter((one) => one.id !== 'drop' || Math.random() < 0.004), one = all[Math.floor(Math.random() * all.length)];
-          one.click(); presses++; amoeba.cut();
-          dispatchEvent(new KeyboardEvent('keydown', { key: ['ArrowUp', 'ArrowLeft', 'Enter', 'Escape'][presses % 4] }));
+          const all = [...document.querySelectorAll('button')].filter((one) => !['drop', 'reconnect', 'leave'].includes(one.id) || Math.random() < 0.004), one = all[Math.floor(Math.random() * all.length)];
+          if (one.id !== 'native' && one.id !== 'copy') one.click(); presses++; amoeba.cut();
+          dispatchEvent(new KeyboardEvent('keydown', { key: ['ArrowUp', 'ArrowLeft', 'Enter', 'Escape', ' ', 'm', 'h'][presses % 7] }));
         }
         dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp' })); dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowLeft' }));
       }, 10);
@@ -141,10 +220,10 @@ const doings = {
     await it.evaluate(play, false);
     await sleep(6000);
     say('off'); execSync(OFF);
-    for (let i = 1; i <= 5; i++) { await sleep(2000); say(await it.evaluate(() => document.getElementById('say').innerText)); if (i === 4) await shot(it, 'lost'); }
+    for (let i = 1; i <= 5; i++) { await sleep(2000); say(await it.evaluate(() => eye.say())); if (i === 4) await shot(it, 'lost'); }
     execSync(ON); say('on');
-    const back = Date.now(), heard = await it.evaluate(() => me.heard);
-    await it.waitForFunction((n) => me.heard > n + 5 || me.opened > 1, heard, { timeout: 60_000 });
+    const back = Date.now(), heard = await it.evaluate(() => eye.tale().heard);
+    await it.waitForFunction((n) => eye.tale().heard > n + 5 || eye.tale().opened > 1, heard, { timeout: 60_000 });
     say(`heard again ${Date.now() - back} ms after the network was back`);
     await sleep(6000);
     await shot(it, 'lost-after');
@@ -189,6 +268,60 @@ const doings = {
     await sleep(1500);
     if (calm.ended || calm.bytes === before) wrong('the calm one was cut off');
     for (const it of [...crowd, calm]) it.socket.destroy();
+  },
+
+  /** Every situation, as local.mjs plays it: what the page then says, and a picture of it. */
+  async states() {
+    const { page, close } = await browser(), it = await page(), order = (name) => fetch(`${LOCAL}/${name}`).then((answer) => answer.text());
+    const until = (test, given, timeout = 30_000) => it.waitForFunction(test, given, { timeout }), mode = (...all) => until((some) => some.includes(eye.mode()), all), still = () => it.evaluate(() => clearInterval(globalThis.playing));
+    const swim = () => it.evaluate(play, false), read = () => it.evaluate(() => eye.say());
+    /** Presses as soon as it can be pressed, and waits until the page is in one of these. */
+    const press = async (...then) => { await until(() => eye.mayCut()); await (phone && kind !== 'firefox' ? it.tap('#split') : it.click('#split')); if (then.length) await mode(...then); };
+    const see = async (name, ...words) => {
+      const said = await read();
+      await shot(it, `${width}-${name}`);
+      const missing = words.filter((one) => (one instanceof RegExp ? !one.test(said) : !said.includes(one)));
+      if (missing.length) wrong(name, 'does not say', missing.join(', '), ':', said); else say(name.padEnd(10), said);
+    };
+    const back = async () => { await order('again'); await it.goto(SITE); await inside(it); await swim(); };
+    const cut = async () => { await press('result'); await it.waitForTimeout(1500); };
+    const all = {
+      async waking() { await order('again'); await it.goto(SITE); await until(() => eye.say().includes('Starting machine A')); await see('waking', 'The server was asleep', 's since you arrived'); await inside(it); },
+      async play() { await back(); await it.waitForTimeout(700); await see('play', 'Eat the stars!', 'Connected'); },
+      async ready() { await back(); await until(() => eye.mayCut()); await it.waitForTimeout(300); await see('ready', 'It’s full!'); },
+      async cut() {
+        // A picture takes about as long as the silence, so each of the two has a cut of its own.
+        await back(); await press('copying'); await it.waitForTimeout(500); await see('copying', 'Copying A…', 'Copying memory to B.'); await mode('result');
+        await back(); await order('long'); await press('silence'); await it.waitForTimeout(300); await see('silence', 'It’s splitting!', /No messages for [01]\.\d\d s/, 'Quiet');
+        await mode('result'); await it.waitForTimeout(1500); await see('moved', 'You moved from A to B!', 'Same connection. No messages missed.', /A · #\d+ [23]\.\d\d s pause B · #\d+/);
+        await it.click('#proof'); await it.waitForTimeout(400); await shot(it, `${width}-proof`);
+        await it.click('#burst'); await until(() => document.getElementById('testResult').innerText.includes('in order and each once')); say(await it.evaluate(() => document.getElementById('testResult').innerText));
+        await it.evaluate(() => { document.getElementById('sheetBody').scrollTop = 9999; }); await shot(it, `${width}-proof2`); await it.click('#close');
+        await it.click('#again'); await mode('play', 'ready'); await it.click('#machine'); await it.waitForTimeout(300); await shot(it, `${width}-machines`); await it.click('#close');
+      },
+      async stay() { await back(); await order('friend'); await order('stay'); await press('result'); await it.waitForTimeout(1500); await see('stayed', 'You stayed in A!', 'Others moved to B. You’re still connected.', /A · #\d+ 0\.\d\d s pause A · #\d+/); },
+      async friend() { await back(); await order('friend'); await still(); await mode('copying'); await it.waitForTimeout(600); await see('friend', 'Someone else made the cut!', /\w+ is splitting A\./); await mode('result'); },
+      async lost() { await back(); await order('lost'); await cut(); await see('lost', 'You moved from A to B!', '1 connection lost in the split. You’re still connected.'); },
+      async slow() { await back(); await order('slow'); await press('copying'); await it.waitForTimeout(phone ? 6000 : 6000); await see('slow', 'Copying A…'); await mode('result'); },
+      async refuse() { for (const [name, words] of [['refuse', 'The disk was too slow.'], ['room', 'The server is out of room.'], ['alone', 'You need company.'], ['other', 'The split was called off.']]) { await back(); await order(name); await press('refused'); await it.waitForTimeout(300); await see(name, words, 'Nobody moved.', 'Try again'); } },
+      async next() { await back(); await until(() => eye.mayCut()); await order('next'); await it.waitForTimeout(400); await press('next'); await it.waitForTimeout(300); await see('next', 'Yours is next!', 'Machine C is splitting first.'); await mode('result'); },
+      async eight() { await back(); await order('eight'); await press('limit'); await it.waitForTimeout(300); await see('limit', 'All eight', 'No room for a split', 'Waiting for a free machine.'); },
+      async last() { await back(); await order('last'); await until(() => eye.say().includes('No newcomers here')); await see('last', 'A closes when its last player leaves.', 'Go to another machine'); await it.click('#notice .plain'); await mode('last'); await it.waitForTimeout(300); await see('last-full', 'No more splits here.', 'This machine won’t split again.'); },
+      async soon() { await back(); await still(); await order('soon'); await until(() => eye.say().includes('Closing soon')); await see('soon', /It closes at \d+:\d\d/); await it.click('#notice .plain'); await it.waitForTimeout(200); if (await it.evaluate(() => eye.mode() === 'play')) await see('soon-after', /Closes at \d+:\d\d/); },
+      async quiet() { await back(); await order('quiet'); await mode('quiet'); await see('quiet', 'It’s gone quiet.', /No messages for \d/); await until(() => eye.say().includes('Hang up and dial again')); await see('quiet-long', 'It isn’t a split.'); await mode('play', 'ready'); const { opened, missing } = await it.evaluate(tale); if (opened !== 1 || missing) wrong('quiet', opened, missing); },
+      async held() { await back(); await order('held'); await mode('held'); await it.waitForTimeout(200); await see('held', 'Your machine was closed', 'held from your address', 'on purpose'); await it.click('#retry'); await inside(it); say('and back', JSON.stringify(await it.evaluate(() => [eye.tale().opened, eye.tale().broke]))); },
+      async full() { for (const [name, words] of [['full', 'Every place is taken.'], ['many', 'as many visitors from your address']]) { await back(); await order(name); await it.waitForTimeout(400); if (name === 'many') { await order('friend'); await it.waitForTimeout(400); } await it.goto(SITE); await until(() => eye.say().includes('No room right now')); await see(name, words, 'Try again'); } },
+      async gone() { await back(); await order('gone'); await mode('broke'); await it.waitForTimeout(200); await see('broke', 'Your connection broke', 'it’s our fault'); await until(() => eye.say().includes('Clearing the old machine away')); await see('gone', 'everyone in it was cut off', 's since we called again'); await inside(it); const { opened, broke } = await it.evaluate(tale); say('and back', opened, broke); if (opened !== 2 || broke !== 1) wrong('gone', opened, broke); if (/→|Stayed|moved/.test(await read())) wrong('gone', 'still speaks of the last cut'); await see('gone-back', 'Connected'); },
+      async deaf() { await back(); await cut(); await order('deaf'); await mode('waking'); await until(() => eye.say().includes('No answer yet')); await see('deaf', 'We keep trying.'); await inside(it); await see('deaf-back', 'Message stream'); },
+      async network() { await back(); const net = (on) => it.evaluate((is) => { Object.defineProperty(navigator, 'onLine', { value: is, configurable: true }); dispatchEvent(new Event(is ? 'online' : 'offline')); }, on); await net(false); await order('again'); await mode('network'); await it.waitForTimeout(200); await see('network', 'Your network went away', 'Reconnect'); await net(true); await inside(it); say('and back by itself'); },
+      async close() { await back(); await order('close'); await mode('ended'); await it.waitForTimeout(200); await see('ended', 'on purpose', 'hours are over'); await mode('closed'); await it.waitForTimeout(200); await see('closed', 'Closed for today', /opens again .* local time/, /Opens in/); },
+      async money() { await back(); await order('money'); await mode('money'); await it.waitForTimeout(200); await see('money', 'Closed for now', 'used up'); },
+      async idle() { await order('idle'); await it.goto(SITE); await inside(it); await until(() => eye.say().includes('Are you still there?')); await see('idle', /your place is free in \d+ s/); await it.mouse.move(width / 2, height / 2); await it.waitForTimeout(300); if ((await read()).includes('still there')) wrong('idle', 'still asks'); await mode('idle').catch(() => {}); await until(() => eye.mode() === 'idle', null, 80_000); await see('idle-gone', 'You were idle', 'Join again'); },
+      async late() { await order('again'); await order('never'); await it.goto(SITE); await until(() => eye.mode() === 'late', null, 170_000); await see('late', 'This is taking too long', 'Try again'); },
+      async sheets() { await back(); for (const name of ['about', 'share']) { await it.click(`#${name}`); await it.waitForTimeout(300); await shot(it, `${width}-${name}`); await it.click('#close'); } },
+    };
+    for (const name of process.argv[4]?.split(',') ?? Object.keys(all)) { say('--', name); await all[name]().catch((error) => wrong(name, error.message.split('\n')[0])); }
+    await close();
   },
 };
 await doings[what]();

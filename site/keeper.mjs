@@ -8,13 +8,13 @@ import { appendFileSync, readFileSync, renameSync, statSync, writeFileSync } fro
 import { request } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { page } from './page.mjs';
+import { PACE, PROGRAMS as USUAL, page } from './page.mjs';
 import * as rules from './rules.mjs';
 
 const env = (name, or) => process.env[name] ?? or;
 const RUN = env('SITE_RUN', '/run/amoeba-site'), STATE = env('SITE_STATE', '/var/lib/amoeba-site'), COME = env('SITE_COME', '/run/amoeba-site-door/come');
 const IMAGE = 'public.ecr.aws/docker/library/node:24-alpine', LIVE = 'amoeba.site=live', BASE = 'amoeba.site=base';
-const PORT = env('SITE_PORT', '30000'), PROGRAMS = Number(env('SITE_PROGRAMS', '14')), HOURS = Number(env('SITE_HOURS', '8')), FLOOR = Number(env('SITE_FLOOR', '5'));
+const PORT = env('SITE_PORT', '30000'), PROGRAMS = Number(env('SITE_PROGRAMS', USUAL)), HOURS = Number(env('SITE_HOURS', '8')), FLOOR = Number(env('SITE_FLOOR', '5'));
 // Seconds: how long everything stays when nobody is there, how long a half without people, and how long the server is
 // awake for somebody who woke it and never came in.
 const EMPTY = Number(env('SITE_EMPTY', '600')), LONELY = Number(env('SITE_LONELY', '25')), IDLE = Number(env('SITE_IDLE', '75'));
@@ -106,7 +106,7 @@ async function open() {
   });
   const id = await step('machine', async () => {
     const [one, other] = [await made('network', 'create'), await made('network', 'create')];
-    const it = await made('machine', 'create', disk, '--name', 'site', '--cpus', '1', '--memory', '256MiB', '--net', `eth0=${one}`, '--net', `eth1=${other}`, '--service', 'amoeba', '--', 'sh', '-c', 'while [ ! -e /go ]; do sleep 0.05; done; exec node /cell.mjs 7000 7300');
+    const it = await made('machine', 'create', disk, '--name', 'site', '--cpus', '1', '--memory', '256MiB', '--net', `eth0=${one}`, '--net', `eth1=${other}`, '--service', 'amoeba', '--', 'sh', '-c', 'while [ ! -e /go ]; do sleep 0.05; done; exec node /cell.mjs "$@"', 'sh', '7000', '7300', ...PACE);
     await vx('machine', 'wait', it, 'running');
     return it;
   });

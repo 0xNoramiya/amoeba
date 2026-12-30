@@ -17,9 +17,10 @@ The browser's own connection ends at boxd's proxy. The proxy opens one TCP conne
 |---|---|---|
 | `cell.mjs`, `world.mjs`, `socket.mjs`, `web.mjs` | in the machines | everything visitors say ends here. It calls nobody |
 | `door.mjs` | on the server, as a user who may do nothing | serves the page while there is no machine, and touches one file when somebody comes |
-| `programs.mjs` | on the server, as a user who may do nothing | the programs that play along, shown as squares. It can only reach the machines |
+| `programs.mjs` | on the server, as a user who may do nothing | the programs that play along, shown as robots. It can only reach the machines |
 | `keeper.mjs`, `rules.mjs` | on the server, with virtax's key | makes, divides and removes the machines, and lets the server sleep. It listens to nobody: it asks the machines, and takes only numbers from them |
-| `page.html`, `page.mjs`, `fonts/` | | the page, one file with its typefaces in it (Modak and Atkinson Hyperlegible Next, under the licenses beside them) |
+| `front/`, `page.mjs` | | the page. `page.mjs` makes one file of it, with its drawings and typefaces in it (DynaPuff, Titan One, DM Sans and Caveat, under the licenses beside them) |
+| `page.html`, `fonts/` | | the page before it. `install.sh old` brings it back |
 
 A visitor can say three things: where they want to swim, that they want to cut, and that they are there. Everything else ends their own connection.
 
@@ -35,6 +36,7 @@ A visitor can say three things: where they want to swim, that they want to cut, 
 ## Using it
 
     bash site/install.sh          on the server, again after each change
+    bash site/install.sh old      the same, with the page that was there before
     sudo systemctl stop amoeba-site amoeba-site-door amoeba-site-programs
     bash site/remove.sh           takes it off the server
     tail -f /var/lib/amoeba-site/log.jsonl
