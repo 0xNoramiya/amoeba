@@ -378,8 +378,8 @@ function startup() {
   const all = slept ? [{ label: 'Waking the server', took: woke, note }] : []
   for (const it of state?.steps ?? []) all.push({ label: steps[it.what] ?? 'Working', took: it.took, note })
   if (tries > 2) all.push({ label: 'No answer yet', note: 'We keep trying.', bad: true })
-  else if (state?.phase === 'broken') all.push({ label: 'Clearing the old machine away', note: 'The first machine failed, and everyone in it was cut off.', bad: true })
-  else if (state?.phase === 'closing') all.push({ label: 'Clearing the last machines away' })
+  else if (state?.phase === 'broken') all.push({ label: 'Cleaning up', note: 'The machine failed. Everyone in it was cut off.', bad: true })
+  else if (state?.phase === 'closing') all.push({ label: 'Cleaning up' })
   else if (began) all.push({ label: 'Connecting', took: first && first - began })
   else if (!all.length) all.push({ label: 'Calling the server' })
   if (first) all.push({ label: 'Ready', at: first })

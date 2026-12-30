@@ -320,7 +320,7 @@ export function mountAmoeba(sendAction) {
       text(
         'goalText',
         s.cut.slow
-          ? 'Still copying. The disk is slow right now.'
+          ? 'Still copying. It’s slower than usual.'
           : s.cut.by !== 'You'
             ? s.cut.by + ' is splitting ' + s.cut.from + '.'
             : s.cut.to

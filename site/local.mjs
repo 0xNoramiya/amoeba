@@ -5,7 +5,7 @@
 //
 //   node site/local.mjs [PORT]      the page is at http://127.0.0.1:8080, or at PORT, and what follows at the next one
 //   curl 127.0.0.1:8081/WHAT        stay: at the next cut you are not among those who move. refuse: it is refused, for a
-//                                   slow disk. slow: it takes 6 s. long: its silence is 2 s. lost: it cuts somebody off.
+//                                   slow disk. slow: it takes 9 s. long: its silence is 2 s. lost: it cuts somebody off.
 //                                   eight: all eight machines are taken. close: the day is over. again: from the beginning
 //     and what else may happen      friend: somebody else comes, plays, and cuts too. next: another machine is cut first, for 6 s
 //                                   idle: from the beginning, and who does nothing is asked after 5 s. full, many: no place
@@ -95,7 +95,7 @@ let told = {}, generation = 0;
 async function cut(by) {
   const to = [0, 1, 2, 3, 4, 5, 6, 7].filter((it) => !machines.some((one) => one.letter === it)).sort((a, b) => (cuts.length > a) - (cuts.length > b))[0], how = next, one = { at: Date.now(), from: letter, to, ok: true }, mine = turn; next = {};
   busy = { from: letter, next: to, by, ready: true, since: Date.now() };
-  await ask(); await sleep(how.slow ? 6000 : 1300);
+  await ask(); await sleep(how.slow ? 9000 : 1300);
   if (how.refuse) {
     Object.assign(one, { ok: false, ...how.refuse });
     sums.refused++; cuts.push(one); busy = null; return ask({ forget: by });
