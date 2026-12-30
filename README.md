@@ -141,6 +141,7 @@ M=$(vx machine create "$DISK" --net "eth0=$NET" --service amoeba --json -- nc -l
 vx machine wait "$M" running
 AT=$(vx machine get "$M" --json | jq -r '.shape.devices[] | select(.kind == "net").address')
 
+until (exec 3<> "/dev/tcp/$AT/7000") 2>/dev/null; do sleep 0.1; done    # until the echo server listens
 exec 3<> "/dev/tcp/$AT/7000" 4<> "/dev/tcp/$AT/7000"
 sudo amoeba adopt "$M" --port 7000              # the connections on port 7000 may move, each by itself
 sudo amoeba divide "$M"
