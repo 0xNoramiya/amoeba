@@ -23,10 +23,6 @@
 
 **Try it: [halves.amoeba-2.boxd.sh](https://halves.amoeba-2.boxd.sh).** You press a button, and the machine that serves you is divided while you are connected to it. What moves there is the TCP connection that boxd's web proxy holds into the machine for you, one for each visitor. The server may be asleep or closed for the day. [How the page works](site/README.md).
 
-<p align="center"><a href="https://youtu.be/IYIWkPVZpPo"><img src="docs/film.webp" width="560" alt="The film on YouTube: two halves of a vinyl record that still hang together stand for the letter O in the words HOLD ON. Tone arms rest on both."></a></p>
-
-*[The film](https://youtu.be/IYIWkPVZpPo): the server is a record with 2,000 needles on it, and it is cut in two while it plays. Its runs are those of v0.4.0. The Minecraft scene is one uncut recording in real time. Everything else is animation, driven up to the ending by what the runs recorded. Song and voices were generated with ElevenLabs. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.*
-
 ## Why it is hard
 
 virtax can already start a copy of a running machine. Both then hold the same TCP sockets, but each client exists only once. If both answer, the client receives two different streams. If the copy starts from a snapshot that is even one answer too old, the client has acknowledged bytes that the copy never sent, and that connection can never continue: [in six runs of six](docs/design.md#why-each-step-is-needed), all 30 connections that were to move and were exchanging data were lost.
