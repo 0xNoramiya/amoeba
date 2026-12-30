@@ -58,10 +58,15 @@ class Pads(Lab):
         )
         for m in (self.mother, self.outside):
             vx('machine', 'wait', m, 'running')
-        write(self.outside, 'e2e/pads.mjs', 'e2e/pages.mjs')
+        self.put(self.outside, 'e2e/pads.mjs', 'e2e/pages.mjs')
         self.address = address(self.mother)
         self.listens(PORT)
         say(f'{ETHERPAD} in {self.mother}, at {self.address}')
+
+    def put(self, m, *files):
+        """Etherpad's user, who also runs our commands, may write to /tmp and not to /."""
+        for f in files:
+            vx('machine', 'fs', 'write', m, f'/tmp/{os.path.basename(f)}', '--input', f, '--mode', '755')
 
     def listens(self, port):
         t = time.monotonic()
@@ -71,9 +76,11 @@ class Pads(Lab):
             time.sleep(0.5)
 
     def proxy(self):
-        write(self.mother, CADDY)
-        inside(self.mother, 'sh', '-c', 'printf %s "$0" > /Caddyfile', ONCE)
-        inside(self.mother, 'sh', '-c', 'setsid /caddy run --config /Caddyfile > /tmp/caddy 2>&1 < /dev/null &')
+        self.put(self.mother, CADDY)
+        inside(self.mother, 'sh', '-c', 'printf %s "$0" > /tmp/Caddyfile', ONCE)
+        inside(
+            self.mother, 'sh', '-c', 'setsid /tmp/caddy run --config /tmp/Caddyfile > /tmp/caddy.log 2>&1 < /dev/null &'
+        )
         self.listens(PROXY)
 
     def browse(self, port, *pads):
@@ -83,27 +90,27 @@ class Pads(Lab):
         size = ['--cpus', '2', '--memory', '2GiB']
         it = self.made('machine', 'create', disk, '--name', 'browser', *size, '--net', f'eth0={self.network}')
         vx('machine', 'wait', it, 'running')
-        run = f'setsid node /pages.mjs {address(it)}:9222 {self.address}:{port} {" ".join(pads)}'
+        run = f'setsid node /tmp/pages.mjs {address(it)}:9222 {self.address}:{port} {" ".join(pads)}'
         # The browser needs a moment until it answers.
-        inside(self.outside, 'sh', '-c', f'(until {run}; do sleep 1; done) > /said 2>&1 < /dev/null &')
+        inside(self.outside, 'sh', '-c', f'(until {run}; do sleep 1; done) > /tmp/said 2>&1 < /dev/null &')
         t = time.monotonic()
-        while 'ready' not in inside(self.outside, 'cat', '/said', check=False):
+        while 'ready' not in inside(self.outside, 'cat', '/tmp/said', check=False):
             if time.monotonic() - t > 60:
-                sys.exit(f'no browser: {inside(self.outside, "tail", "-n", "5", "/said")}')
+                sys.exit(f'no browser: {inside(self.outside, "tail", "-n", "5", "/tmp/said")}')
             time.sleep(0.5)
 
     def enter(self):
         """Starts the people, and waits until all are in."""
-        run = f'setsid node --require tsx/cjs /pads.mjs {self.address}:{PORT} {PADS} {PEOPLE}'
-        inside(self.outside, 'sh', '-c', f'cd /opt/etherpad-lite/src; {run} > /said 2>&1 < /dev/null &')
+        run = f'setsid node --require tsx/cjs /tmp/pads.mjs {self.address}:{PORT} {PADS} {PEOPLE}'
+        inside(self.outside, 'sh', '-c', f'cd /opt/etherpad-lite/src; {run} > /tmp/said 2>&1 < /dev/null &')
         t = time.monotonic()
         while not (last := self.said()) or last['there'] < PADS * PEOPLE:
             if last and last['gone'] or time.monotonic() - t > 120:
-                sys.exit(f'they do not get in: {last or inside(self.outside, "tail", "-n", "5", "/said")}')
+                sys.exit(f'they do not get in: {last or inside(self.outside, "tail", "-n", "5", "/tmp/said")}')
             time.sleep(0.5)
 
     def said(self, since=None):
-        lines = inside(self.outside, 'cat', '/said', check=False).splitlines()
+        lines = inside(self.outside, 'cat', '/tmp/said', check=False).splitlines()
         rows = [json.loads(line) for line in lines if line.startswith('{')]
         return [it for it in rows if it['second'] > since] if since is not None else rows and rows[-1]
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // People who write in the pads of an Etherpad server, for e2e/pads.py. They run in Etherpad's own image, with
 // Etherpad's own code for what a browser does with a pad: its client's changeset tracker, and its socket.io client.
-//   node --require tsx/cjs /pads.mjs ADDRESS PADS PEOPLE [EVERY]    PEOPLE in each pad. Each types a word every EVERY ms
+//   node --require tsx/cjs /tmp/pads.mjs ADDRESS PADS PEOPLE [EVERY]    PEOPLE in each pad. Each types a word every EVERY ms
 //                                                                   (1000), and removes every fifth of its words again
 // A word contains the pad, the person and a number, so it exists once. A person joins as the page of a pad does: it
 // loads the page, begins the connection with polling and changes to a WebSocket. Nobody connects a second time: whoever
