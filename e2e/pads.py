@@ -135,15 +135,26 @@ class Pads(Lab):
         self.is_(f'{when}: the people of each pad are at one member', all(len(it) == 1 for it in where.values()), many)
         return where
 
+    def waited(self, since):
+        time.sleep(4)
+        say(f'the longest wait until a change was confirmed: {max(row["wait"] for row in self.said(since))} ms')
+
+    def captured(self):
+        """Takes a point of the machine as virtax does it alone, to see what of the wait is not our doing."""
+        since = self.said()['second']
+        point = self.made('machine', 'capture', self.mother)
+        vx('point', 'wait', point)
+        say('virtax alone has taken a point of it')
+        self.waited(since)
+        vx('point', 'remove', point)
+
     def divides(self, m, when):
         since = self.said()['second']
         d = amoeba('divide', m, check=False)
         if isinstance(d, str):
             sys.exit(f'{when}: no division: {d}')
         self.went(d)
-        time.sleep(4)
-        rows = self.said(since)
-        say(f'the longest wait until a change was confirmed: {max(row["wait"] for row in rows)} ms')
+        self.waited(since)
         return d
 
     def went(self, d):
@@ -214,6 +225,7 @@ with Pads('pads-' + what) as lab:
         lab.divides(lab.mother, 'two machines')
         lab.is_('the check notices that people who share a pad were separated', not lab.texts('two machines'))
         sys.exit(lab.end())
+    lab.captured()
     everybody = PADS * PEOPLE
     d = lab.divides(lab.mother, 'two machines')
     lab.is_('half of the people went', d['moved'] == d['stayed'] == everybody // 2, [d['moved'], d['stayed']])
