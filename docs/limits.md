@@ -78,6 +78,11 @@ With `--group-by` ([how it works](group-by.md)):
 
 **The daemon is needed to divide, not to run.** Connections continue without it, and it takes up its families when it is back. Until then newcomers are distributed by the last counts that it wrote down.
 
+**Two known faults of the daemon in v0.4.1.** We found both by reading the code, on 30 December 2026. We know of no run in which one of them happened, and neither is repaired yet.
+
+- **The task that reads held packets can end while the daemon runs on.** Nothing starts it again, and nothing ends the daemon. From then on newcomers to `--group-by` ports hang: their handshake completes, and their request is never read. Packets held in a division are lost too, so their senders have to retransmit them. Restarting the daemon helps.
+- **A division that is called off says "nobody lost a connection" even when the gate could not be lifted.** The callers that were to move may then still be held. The same message does say that the gate could not be lifted and that the daemon has to be restarted. Do that at once, and do not rely on the rest of the sentence.
+
 ## Isolating a caller
 
 - `amoeba isolate` moves a connection and does not clean the mother: what that caller left running there still runs.
