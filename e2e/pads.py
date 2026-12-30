@@ -161,10 +161,13 @@ class Pads(Lab):
 
 
 def typed(lab, when):
-    """In every page a word is typed. Returns the pages that do not have all words of their pad once."""
+    """In every page a word is typed. Returns the pages that lack a word of their pad, and what shows that
+    pages of a pad are apart: words that only some of them have, and pages in which no text ever appeared."""
     it = lab.ask('type')
     say(f'{when}: {it["words"]} words were typed in {it["pages"]} pages. Missing: {it["missing"] or "none"}')
-    return it['missing']
+    if it['shut']:
+        say(f'{when}: no text ever appeared in {it["shut"]}')
+    return it['missing'], it['apart'] + it['shut']
 
 
 def pages(lab, whole):
@@ -174,7 +177,7 @@ def pages(lab, whole):
     say(amoeba('adopt', lab.mother, '--net', 'eth0', '--port', str(port), '--group-by', PAD, '--stateful'))
     lab.browse(port, 'red', 'blue')
     say(lab.ask('open/2'))
-    lab.is_('one machine: who shares a pad sees every word', not typed(lab, 'one machine'))
+    lab.is_('one machine: who shares a pad sees every word', not typed(lab, 'one machine')[0])
     before = lab.ask('state')
     d = amoeba('divide', lab.mother, check=False)
     if isinstance(d, str):
@@ -182,17 +185,17 @@ def pages(lab, whole):
     lab.went(d)
     for m in lab.members():
         say(m, 'has', len(lab.hers(m)), 'connections')
-    lab.is_('two machines: who shares a pad sees every word', not typed(lab, 'two machines'))
+    lab.is_('two machines: who shares a pad sees every word', not typed(lab, 'two machines')[0])
     after = lab.ask('state')
     lab.is_('no page lost its connection or opened another', after == before, after)
     came = lab.ask('open/3')
     say(came)
-    missing = typed(lab, 'three more pages of each pad')
+    missing, apart = typed(lab, 'three more pages of each pad')
     if whole:
         lab.is_('all of them got in', all(it == 'websocket' for it in came.values()), came)
         lab.is_('and see every word of their pad, as the others see theirs', not missing)
     else:
-        lab.is_('without the proxy, some of them do not find the others', missing)
+        lab.is_('without the proxy, some of them do not find the others', apart, apart)
     now = lab.ask('state')
     lab.is_('the first four kept their connections', all(now[it] == before[it] for it in before), now)
 
