@@ -277,6 +277,8 @@ Done in place on `amoeba` on 30 December, in 94 seconds, with no machine running
 
 So a mother that mostly reads is hardly slowed by a division now, and one that writes to pages without having read them is slowed by half as much again.
 
+**The longest pauses got longer.** The median silence of a caller is as before, but in some divisions virtax takes 300 ms longer to write down the state of the snapshot: [the numbers](evaluation.md#what-v050-adds).
+
 **0.1.27 does not install on our servers.** Its installer asks for the kernel module `nf_conntrack_netlink`, with which the worker removes the connections that a rule no longer allows. The kernel of a boxd machine (6.18.0-boxd6) does not have it, neither built in nor as a module, and the module does not build there from the unchanged source of the kernel, which lacks functions that it needs. The installer said so before it changed anything, and 0.1.25 ran on. So this Amoeba is made for 0.1.26, and we have not tried it on 0.1.27.
 
 ## Before an upgrade

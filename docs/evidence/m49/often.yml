@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+# The workflow "try" on eight runners at once, to find out why its third run hung. Only for the branch "try-often".
+name: try-often
+on:
+  push:
+    branches: [try-often]
+permissions:
+  contents: read
+jobs:
+  divide:
+    name: runner ${{ matrix.n }}
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install virtax and Amoeba's guest service, with the README's commands
+        run: bash e2e/runner.sh
+      - name: Block 4 of the README, word for word. Two callers, one division
+        run: bash <(bash e2e/first-run.sh 4)
+      - name: Divide a machine into four while callers talk to it
+        env:
+          CALLERS: '200'
+        run: |
+          . ~/virtax.env; . ~/.cargo/env; PATH=~/.local/bin:$PATH
+          # Runner 1 cannot reach the first registry, and runner 2 can reach neither.
+          case ${{ matrix.n }} in
+            1) sed -i "s#fetched('docker.io/#fetched('registry.invalid/#" ~/amoeba/e2e/try.py ;;
+            2) sed -i "s#fetched('docker.io/#fetched('registry.invalid/#; s#busybox:1.37', BUSYBOX)#busybox:1.37')#" ~/amoeba/e2e/try.py ;;
+          esac
+          grep -n "fetched('" ~/amoeba/e2e/try.py
+          for i in 1 2 3 4 5; do echo "=== try $i"; python3 ~/amoeba/e2e/try.py "$CALLERS"; done
+      - name: What the programs said, if something went wrong
+        if: failure()
+        run: |
+          . ~/virtax.env; PATH=~/.local/bin:$PATH
+          pgrep -af 'vx |amoeba ' || true
+          for kind in disk machine point; do timeout 20 vx $kind list || true; done
+          for unit in amoeba virtax-worker virtax-control virtax-storage; do
+            echo "== $unit"; sudo journalctl -u $unit --no-pager -o cat | tail -60
+          done
+          sudo dmesg | tail -30; df -h; free -m
