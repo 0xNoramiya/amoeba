@@ -243,6 +243,8 @@ const MOST_PORTS: usize = 1024;
 /// How often the daemon does the upkeep of its families.
 pub const UPKEEP: Duration = Duration::from_millis(500);
 
+/// How often the daemon tries to remove what a dead daughter leaves, once a second.
+const SWEEPS: u32 = 30;
 /// How long to wait before telling a mother again that a daughter is gone, after an attempt has failed.
 const TELL_AGAIN: Duration = Duration::from_secs(5);
 /// How often a new daemon tries, 2 s apart, to finish what the last one left. After that it tries once a minute.
@@ -564,18 +566,25 @@ impl Daemon {
         unclear
     }
 
-    /// Removes what a dead daughter leaves, once nothing else is done to the family. Callers do not wait for it.
+    /// Removes what a dead daughter leaves, when nothing else is done to the family. Callers do not wait for it. virtax
+    /// takes a moment to let go of her disks, so it is tried again.
     fn sweep_later(self: &Arc<Self>, id: &str) {
         let (daemon, id) = (self.clone(), id.to_owned());
         tokio::spawn(async move {
-            let Ok(turn) = daemon.turn_of(&id) else { return };
-            let _turn = turn.lock().await;
-            let Ok(family) = daemon.family_of(&id) else { return };
-            match daemon.cluster.sweep(&id, &family.kept()).await {
-                Ok(removed) if removed.is_empty() => {}
-                Ok(removed) => println!("removed what she left: {removed:?}"),
-                Err(error) => println!("what she left stays until the next division: {error:#}"),
+            let mut why = None;
+            for _ in 0..SWEEPS {
+                let Ok(turn) = daemon.turn_of(&id) else { return };
+                let turn = turn.lock().await;
+                let Ok(family) = daemon.family_of(&id) else { return };
+                match daemon.cluster.sweep(&id, &family.kept()).await {
+                    Ok(_) => return,
+                    Err(error) => why = Some(error),
+                }
+                drop(turn);
+                tokio::time::sleep(Duration::from_secs(1)).await;
             }
+            let why = why.map(|why| format!("{why:#}")).unwrap_or_default();
+            println!("what a daughter of {id} left stays until the next division: {why}");
         });
     }
 

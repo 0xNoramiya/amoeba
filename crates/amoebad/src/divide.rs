@@ -170,9 +170,12 @@ async fn tapped(address: Ipv4Addr) -> u32 {
     }
 }
 
-/// Until its first caller has moved, a daughter that has died costs nobody anything.
+/// Until its first caller has moved, a daughter that has died costs nobody anything. The tap of a dead machine stays
+/// until virtax takes it away, but without a process that holds it, it has no carrier.
 fn lives(daughter: &Member) -> Result<()> {
-    ensure!(name_of(daughter.tap).is_some(), "the daughter died before the gate opened to her");
+    let carrier = |name| std::fs::read_to_string(format!("/sys/class/net/{name}/carrier"));
+    let held = name_of(daughter.tap).is_some_and(|name| carrier(name).is_ok_and(|it| it.trim() == "1"));
+    ensure!(held, "the daughter died before the gate opened to her");
     Ok(())
 }
 

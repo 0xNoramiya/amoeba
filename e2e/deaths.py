@@ -140,6 +140,9 @@ class Round:
             'entries of nobody': sorted(p for tap in {*entries} - {m['tap'] for m in members} for p in entries[tap]),
             'left over': lab.left_over(),
         }
+        # Quiet callers do not notice that their machine is gone until they ask at the end.
+        if {*wrong['connections with a member that does not have them']} <= self.hers | self.moving:
+            wrong.pop('connections with a member that does not have them')
         return {k: v for k, v in wrong.items() if v}
 
     def check(self):
@@ -154,10 +157,7 @@ class Round:
                 break
             time.sleep(0.2)
         self.took = time.monotonic() - t
-        # Quiet callers do not notice that their machine is gone until they ask at the end.
         may = self.hers | self.moving
-        if {*wrong.get('connections with a member that does not have them', [])} <= may:
-            wrong.pop('connections with a member that does not have them', None)
         self.wrong += [f'{k}: {v}' for k, v in wrong.items()]
         self.members = len(self.lab.members())
         inside(self.lab.outside, 'killall', '-USR1', 'callers')
@@ -174,6 +174,9 @@ class Round:
             self.wrong.append(self.final)
         if self.lost and 'is gone, and with her the connections she had' not in self.journal():
             self.wrong.append('callers were cut off, and the daemon has not said so')
+        divided = '"divided"' in self.answer.lower()
+        if self.lost and divided and 'died before the division was over' not in self.answer:
+            self.wrong.append('callers were cut off, and the answer does not say so')
 
     def journal(self):
         return sh('sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat', '--no-pager', '--since', self.since)
