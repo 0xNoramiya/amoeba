@@ -66,3 +66,20 @@ export function count(day, now, passed) {
   return passed > 0 && passed < 120_000 ? { ...same, awake: same.awake + passed / 1000 } : same;
 }
 export const midnight = (now) => Math.floor(now / 86_400_000 + 1) * 86_400_000;
+
+/** One day (UTC), such as 2027-01-03, on which the site may be open around the clock. `kept` dollars are for it. */
+export function wholeDay(text) {
+  if (!text) return null;
+  const it = /^(\d{4}-\d\d-\d\d):(\d+(?:\.\d+)?)$/.exec(text), from = it && Date.parse(it[1]);
+  if (!from) throw new Error(`not DAY:DOLLARS: ${text}`);
+  return { from, until: from + 86_400_000, kept: Number(it[2]) };
+}
+
+/** Why the site is closed now, if it is, and when it opens again. Before the whole day, the money for it is left alone. */
+export function limits({ hours, floor, whole }, now, awake, balance) {
+  const today = whole && now >= whole.from && now < whole.until, before = whole && now < whole.from;
+  const rest = today ? Infinity : hours * 3600 - awake;
+  if (balance !== null && balance < floor) return { closed: 'money', opens: null, rest };
+  if (before && balance !== null && balance < floor + whole.kept) return { closed: 'day', opens: whole.from, rest };
+  return rest <= 0 ? { closed: 'day', opens: midnight(now), rest } : { closed: null, opens: null, rest };
+}

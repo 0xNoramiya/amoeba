@@ -14,7 +14,7 @@ import * as rules from './rules.mjs';
 const env = (name, or) => process.env[name] ?? or;
 const RUN = env('SITE_RUN', '/run/amoeba-site'), STATE = env('SITE_STATE', '/var/lib/amoeba-site'), COME = env('SITE_COME', '/run/amoeba-site-door/come');
 const IMAGE = 'public.ecr.aws/docker/library/node:24-alpine', LIVE = 'amoeba.site=live', BASE = 'amoeba.site=base';
-const PORT = env('SITE_PORT', '30000'), PROGRAMS = Number(env('SITE_PROGRAMS', USUAL)), HOURS = Number(env('SITE_HOURS', '8')), FLOOR = Number(env('SITE_FLOOR', '5'));
+const PORT = env('SITE_PORT', '30000'), PROGRAMS = Number(env('SITE_PROGRAMS', USUAL)), LIMITS = { hours: Number(env('SITE_HOURS', '8')), floor: Number(env('SITE_FLOOR', '5')), whole: rules.wholeDay(env('SITE_WHOLE_DAY', '')) };
 // Seconds: how long everything stays when nobody is there, how long a half without people, and how long the server is
 // awake for somebody who woke it and never came in.
 const EMPTY = Number(env('SITE_EMPTY', '600')), LONELY = Number(env('SITE_LONELY', '25')), IDLE = Number(env('SITE_IDLE', '75'));
@@ -36,7 +36,7 @@ const ids = async (kind, label) => (await vxj(kind, 'list', '--label', label))[`
 const made = async (kind, verb, ...words) => (await vxj(kind, verb, '--label', LIVE, ...words)).id;
 
 /** Everything that is known of now. `machines` begins with the first one. */
-let short = false, machines = [], phase = 'empty', steps = [], busy = null, came = 0, lastPeople = clock(), awakeSince = clock(), closing = null, forget = null, closed = null;
+let short = false, machines = [], phase = 'empty', steps = [], busy = null, came = 0, lastPeople = clock(), awakeSince = clock(), closing = null, forget = null, closed = null, opens = null;
 let sums = read('sums', { since: stamp().slice(0, 10), cuts: 0, refused: 0, lost: 0, visitors: 0 }), cuts = [], day = read('day', null), last = clock(), wall = Date.now(), used = {}, balance = null, looked = -Infinity;
 let woke = 0;
 const salt = randomBytes(12).toString('hex');
@@ -51,12 +51,12 @@ function shown() {
 }
 /** When today's hours are over, once that is near. */
 function closes() {
-  const rest = HOURS * 3600 - (day?.awake ?? 0);
+  const { rest } = rules.limits(LIMITS, Date.now(), day?.awake ?? 0, balance);
   return rest < 300 && phase === 'open' ? Math.round((Date.now() + rest * 1000) / 10_000) * 10_000 : null;
 }
 /** For the door, which shows it to whoever comes while there is no machine, and for the programs. */
 function publish() {
-  write(`${RUN}/now.json`, { phase: closed ? 'closed' : phase, steps, closed, sums, slept: Date.now() - woke < 30_000, opens: closed === 'day' ? rules.midnight(Date.now()) : null });
+  write(`${RUN}/now.json`, { phase: closed ? 'closed' : phase, steps, closed, sums, slept: Date.now() - woke < 30_000, opens });
   // How many would be cut off if this ended now. Whoever comes after it counts them.
   write(`${RUN}/live.json`, { callers: phase === 'open' ? machines.reduce((all, it) => all + it.people.length + it.programs.length, 0) : 0 });
   write(`${RUN}/programs.json`, { at: phase === 'open' && machines[0] ? machines[0].address : null, want: phase === 'open' ? PROGRAMS : 0, hold: Boolean(busy) });
@@ -234,7 +234,7 @@ async function look() {
   if (Date.now() - wall > now - last + 10_000) { awakeSince = now; woke = Date.now(); log('awake', { slept: Math.round((Date.now() - wall) / 1000) }); }
   last = now; wall = Date.now();
   await isWellKept();
-  closed = balance !== null && balance < FLOOR ? 'money' : day.awake >= HOURS * 3600 ? 'day' : null;
+  ({ closed, opens } = rules.limits(LIMITS, Date.now(), day.awake, balance));
   if (phase === 'empty') {
     if (!closed && comes() > came && Date.now() - comes() < 20_000) { came = comes(); return open(); }
     if (now - awakeSince > (closed ? 30 : IDLE) * 1000) return goToSleep();
@@ -252,7 +252,7 @@ async function look() {
   }
   for (const id of machines.flatMap((it) => it.people)) if (!met.has(id)) { met.add(id); sums = { ...sums, visitors: (sums.visitors ?? 0) + 1 }; }
   if (people()) lastPeople = now;
-  if (closed) return close(closed, closed === 'day' ? "Today's hours are over. It opens again at midnight, UTC." : 'The money for this is used up.');
+  if (closed) return close(closed, closed === 'day' ? `Today's hours are over. It opens again at ${new Date(opens).toISOString().slice(0, 16).replace('T', ' ')}, UTC.` : 'The money for this is used up.');
   if (now - lastPeople > EMPTY * 1000) return close('nobody', 'Nobody was here for ten minutes.');
   for (const it of machines) {
     it.lonely = it.people.length ? null : it.lonely ?? now;

@@ -57,7 +57,7 @@ Description=Amoeba's site: the keeper, which makes, divides and removes the mach
 StartLimitIntervalSec=0
 [Service]
 User=$(id -un)
-Environment=NODE_ENV=production SITE_PAGE=$page
+Environment=NODE_ENV=production SITE_PAGE=$page SITE_WHOLE_DAY=${SITE_WHOLE_DAY:-}
 ExecStart=/bin/bash -c '. $keys; exec /opt/amoeba-site/node /opt/amoeba-site/keeper.mjs'
 RuntimeDirectory=amoeba-site
 RuntimeDirectoryPreserve=yes

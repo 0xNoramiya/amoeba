@@ -76,6 +76,30 @@ test('a letter comes again as late as possible', () => {
   assert.equal(rules.nextLetter([0, 1, 2, 3, 4, 5, 6, 7], {}), null);
 });
 
+test('one day is open around the clock, and its money is kept until then', () => {
+  const day = 86_400_000, whole = rules.wholeDay('2027-01-03:4.5'), at = whole.from, set = { hours: 8, floor: 5, whole };
+  const is = (now, awake, balance) => { const it = rules.limits(set, now, awake, balance); return [it.closed, it.opens]; };
+  assert.equal(new Date(at).toISOString(), '2027-01-03T00:00:00.000Z');
+  // Before it: eight hours a day, and only what is above its money.
+  assert.deepEqual(is(at - 1, 0, 9.5), [null, null]);
+  assert.deepEqual(is(at - 1, 0, 9.49), ['day', at]);
+  assert.deepEqual(is(at - 1, 0, 4.99), ['money', null]);
+  assert.deepEqual(is(at - 2 * day, 8 * 3600, 18), ['day', at - day]);
+  // The day itself.
+  for (const now of [at, at + day - 1]) {
+    assert.deepEqual(is(now, 86_000, 5), [null, null]);
+    assert.deepEqual(is(now, 0, 4.99), ['money', null]);
+  }
+  assert.equal(rules.limits(set, at, 86_000, 9).rest, Infinity);
+  // After it, as before, but with no money to keep.
+  assert.deepEqual(is(at + day, 0, 5), [null, null]);
+  assert.deepEqual(is(at + day, 8 * 3600, 5), ['day', at + 2 * day]);
+  // Without such a day, and while the balance is not known.
+  assert.deepEqual(rules.limits({ hours: 8, floor: 5, whole: rules.wholeDay('') }, at, 8 * 3600, null).closed, 'day');
+  assert.deepEqual(is(at - 1, 0, null), [null, null]);
+  for (const wrong of ['2027-01-03', '3 January:4', '2027-13-03:4']) assert.throws(() => rules.wholeDay(wrong));
+});
+
 test('hours are counted by the day, and sleep is not', () => {
   const noon = Date.UTC(2026, 11, 30, 12);
   let day = rules.count(null, noon, 200);
