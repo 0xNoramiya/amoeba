@@ -3,9 +3,9 @@
 
 Each version runs on one release of virtax only. Every test and every run of each version is in the [laboratory notebook](docs/numbers.md).
 
-## Unreleased
+## [0.5.0](https://github.com/0xNoramiya/amoeba/releases/tag/v0.5.0), 30 December 2026
 
-For virtax 0.1.26.
+For virtax 0.1.26. Compared with v0.4.1 on the same server, [what the newer virtax changes](docs/virtax-notes.md#the-upgrade-to-0126).
 
 - Changed: the daemon asks whether the server has room for a daughter before it shuts the gate. Since 0.1.25 virtax promises a server's memory once and not twice, so about half as many members fit ([how many](docs/virtax-notes.md#the-upgrade-to-0125)).
 - Changed: newcomers with `--group-by` are kept from a member that is paused. Since 0.1.25 the clock of a machine stands still during a pause, and such newcomers were served up to 73 seconds late.
