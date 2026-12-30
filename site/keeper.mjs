@@ -38,6 +38,7 @@ const made = async (kind, verb, ...words) => (await vxj(kind, verb, '--label', L
 /** Everything that is known of now. `machines` begins with the first one. */
 let short = false, machines = [], phase = 'empty', steps = [], busy = null, came = 0, lastPeople = clock(), awakeSince = clock(), closing = null, forget = null, closed = null;
 let sums = read('sums', { since: stamp().slice(0, 10), cuts: 0, refused: 0, lost: 0, visitors: 0 }), cuts = [], day = read('day', null), last = clock(), wall = Date.now(), used = {}, balance = null, looked = -Infinity;
+let woke = 0;
 const salt = randomBytes(12).toString('hex');
 const met = new Set();
 const people = () => machines.reduce((all, it) => all + it.people.length, 0);
@@ -55,7 +56,9 @@ function closes() {
 }
 /** For the door, which shows it to whoever comes while there is no machine, and for the programs. */
 function publish() {
-  write(`${RUN}/now.json`, { phase: closed ? 'closed' : phase, steps, closed, sums, opens: closed === 'day' ? rules.midnight(Date.now()) : null });
+  write(`${RUN}/now.json`, { phase: closed ? 'closed' : phase, steps, closed, sums, slept: Date.now() - woke < 30_000, opens: closed === 'day' ? rules.midnight(Date.now()) : null });
+  // How many would be cut off if this ended now. Whoever comes after it counts them.
+  write(`${RUN}/live.json`, { callers: phase === 'open' ? machines.reduce((all, it) => all + it.people.length + it.programs.length, 0) : 0 });
   write(`${RUN}/programs.json`, { at: phase === 'open' && machines[0] ? machines[0].address : null, want: phase === 'open' ? PROGRAMS : 0, hold: Boolean(busy) });
 }
 
@@ -140,14 +143,15 @@ async function clean() {
 }
 
 async function close(why, words) {
+  const callers = { people: people(), programs: machines.reduce((all, it) => all + it.programs.length, 0) };
   phase = 'closing'; busy = null; publish();
-  for (const port of await ids('port', LIVE)) await vx('port', 'release', port).catch(() => {});
+  // First the goodbye, and time for it to arrive: without the port nothing reaches anybody any more.
   await Promise.all(machines.map((it) => ask(it, { closing: words }).catch(() => {})));
-  await sleep(300);
+  await sleep(1200);
   await clean();
   machines = []; met.clear(); phase = 'empty'; steps = []; awakeSince = clock();
   if ((await vxj('machine', 'list')).machines.length === 0) await setSleep(3600);
-  publish(); log('closed', { why });
+  publish(); log('closed', { why, ...callers });
 }
 
 async function cut(mother) {
@@ -215,7 +219,7 @@ async function goToSleep() {
   await run('boxd', ['machine', 'hibernate', '-y'], 60).catch((error) => { if (Date.now() - since < 60_000) log('did not sleep', { why: error.message.slice(0, 200) }); });
   // From here on it is later, by as much as it slept.
   for (const until = clock() + 20_000; clock() < until && Date.now() - since < 25_000 && comes() < since;) await sleep(50);
-  awakeSince = last = clock(); wall = Date.now(); looked = -Infinity;
+  awakeSince = last = clock(); wall = woke = Date.now(); looked = -Infinity;
   log('awake', { slept: Math.round((Date.now() - since) / 1000) });
 }
 
@@ -225,7 +229,7 @@ async function look() {
   const now = clock();
   day = rules.count(day, Date.now(), now - last);
   // It slept, and not by our order: whoever woke it has a minute to come in.
-  if (Date.now() - wall > now - last + 10_000) { awakeSince = now; log('awake', { slept: Math.round((Date.now() - wall) / 1000) }); }
+  if (Date.now() - wall > now - last + 10_000) { awakeSince = now; woke = Date.now(); log('awake', { slept: Math.round((Date.now() - wall) / 1000) }); }
   last = now; wall = Date.now();
   await isWellKept();
   closed = balance !== null && balance < FLOOR ? 'money' : day.awake >= HOURS * 3600 ? 'day' : null;
@@ -238,6 +242,8 @@ async function look() {
   if (machines[0] && now - machines[0].seen > 8000) { log('first machine lost'); return close('lost', 'The first machine does not answer any more. That ends every connection.'); }
   for (const it of machines.slice(1)) if (now - it.seen > 8000 && !it.leaving) {
     machines = machines.filter((one) => one !== it);
+    // If she is only silent, those who are in her may stay, and nobody comes any more.
+    amoeba(3600, 'retire', it.id, '--drain').catch(() => {});
     sums = { ...sums, lost: sums.lost + it.people.length + it.programs.length };
     cuts.push({ at: Date.now(), from: it.letter, to: null, ok: false, kind: 'died', lost: it.people.length + it.programs.length, people: it.people.length });
     log('machine lost', { letter: it.letter, people: it.people.length, programs: it.programs.length });
@@ -268,6 +274,10 @@ async function look() {
 
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, async () => { log('told to stop'); setTimeout(() => process.exit(1), 50_000); await close('stopped', 'The site is being changed. Try again in a minute.').catch((error) => log('failed', { why: error.message })); process.exit(0); });
 log('begins');
+try {
+  const { callers } = JSON.parse(readFileSync(`${RUN}/live.json`));
+  if (callers) { sums = { ...sums, lost: sums.lost + callers }; write(`${STATE}/sums.json`, sums); log('cut off when the keeper died', { callers }); }
+} catch { /* the first time */ }
 await clean().catch((error) => log('failed', { why: error.message }));
 came = comes() > Date.now() - 20_000 ? 0 : comes();
 publish();

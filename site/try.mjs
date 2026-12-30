@@ -34,7 +34,7 @@ const play = (cuts) => {
   }, 250);
 };
 const tale = () => ({ here: me.letter, way: me.way.map((it) => 'ABCDEFGH'[it.letter]).join(''), opened: me.opened, broke: me.dropped, missing: me.missing, odd: me.odd, heard: me.heard, over: me.over?.kind ?? null, head: document.getElementById('say').innerText, usual: Math.round(usual()), sums: dish.sums, machines: dish.machines?.length,
-  cuts: (globalThis.seen ?? []).map((it) => ({ moved: it.moved, gap: Math.round(it.gap), usual: Math.round(it.usual), gate: it.word?.gate, lost: it.word?.lost, by: it.by === me.id })) });
+  silent: [...silent, ...(Date.now() - lastHeard > 1500 ? [`${Date.now() - lastHeard} ms and still`] : [])], cuts: (globalThis.seen ?? []).map((it) => ({ moved: it.moved, gap: Math.round(it.gap), usual: Math.round(it.usual), gate: it.word?.gate, lost: it.word?.lost, by: it.by === me.id })) });
 function judge(name, it, opened = 1) {
   say(name, JSON.stringify(it));
   if (it.opened !== opened) wrong(name, `opened ${it.opened} times`);
@@ -49,6 +49,12 @@ async function browser() {
     const context = await one.newContext({ viewport: { width, height }, deviceScaleFactor: phone && !slow ? 2 : 1, hasTouch: phone, ...(phone && kind !== 'firefox' ? { isMobile: true } : {}) }), it = await context.newPage();
     it.on('pageerror', (error) => wrong('error in the page:', error.message));
     it.on('console', (said) => said.type() === 'error' && say('console:', said.text().slice(0, 200)));
+    // What the page says of its pauses is one thing. This is measured beside it, below the page's own code.
+    await it.addInitScript(() => {
+      const Real = WebSocket;
+      globalThis.silent = []; globalThis.lastHeard = 0;
+      globalThis.WebSocket = class extends Real { constructor(...all) { super(...all); let last = 0; this.addEventListener('message', () => { const now = Date.now(); if (last && now - last > 1500) silent.push(`${now - last} ms until ${new Date(now).toISOString().slice(11, 23)}`); lastHeard = last = now; }); } };
+    });
     // Twenty pictures at sixty a second would measure this computer and not the site.
     if (slow) await it.addInitScript(() => { globalThis.requestAnimationFrame = (draw) => setTimeout(() => draw(performance.now()), 500); });
     return it;
@@ -148,6 +154,9 @@ const doings = {
 
   async rude() {
     const { host } = new URL(SITE);
+    // As the page does: somebody has come, and then it waits for a machine. Without one there is nobody to be rude to.
+    await fetch(new URL('/come', SITE), { method: 'POST' });
+    for (const until = Date.now() + 60_000; (await (await fetch(new URL('/now', SITE))).json()).phase !== 'open'; await sleep(500)) if (Date.now() > until) throw new Error('no machine within a minute');
     const call = (more = '', path = '/play') => new Promise((done) => {
       const it = { status: null, code: null, bytes: 0, ended: false }, socket = connect({ host, port: 443, servername: host, ALPNProtocols: ['http/1.1'] }, () => socket.write(`GET ${path} HTTP/1.1\r\nHost: ${host}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${randomBytes(16).toString('base64')}\r\n${more}\r\n`));
       it.socket = socket;

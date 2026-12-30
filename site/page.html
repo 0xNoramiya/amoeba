@@ -67,7 +67,7 @@ ol li.bad { font-weight: 700; }
   .link { padding: 6px 0; }
   dialog { inset: auto 0 0 0; width: 100%; height: 88dvh; padding: 26px 20px 50px; border-radius: 26px 26px 0 0; }
 }
-@media (max-width: 860px) and (max-height: 620px) { h1 { font-size: 21px; } #way { display: none; } }
+@media (max-width: 860px) and (max-height: 620px) { body { font-size: 14px; } h1 { font-size: 19px; } #way { display: none; } #act { font-size: 16px; } }
 @media (hover: hover) { .link:hover { text-decoration-thickness: 3px; } .do:hover:not(:disabled) { background: var(--ink); color: #fff; } }
 </style>
 </head>
@@ -136,6 +136,8 @@ function hear(data) {
   me.heard = number;
   if (me.last !== null) { me.gaps.push({ at, gap }); while (me.gaps.length && at - me.gaps[0].at > 15000) me.gaps.shift(); }
   if (letter !== me.letter) enters(letter, number, gap, at);
+  // A pause that begins right after the change belongs to that moment too.
+  else if (me.cut?.moved && gap > me.cut.gap && at - gap < me.cut.at + 1000) me.cut.gap = gap;
   me.last = at;
   tape.push({ at, letter });
   if (news) told(news); else look(data, at);
@@ -350,7 +352,7 @@ function creature(it, x, y, scale, at, alpha = 1) {
   pen.fillStyle = INK;
   for (const way of [-1, 1]) { pen.beginPath(); pen.arc(ex - Math.sin(aimAt) * side * way, ey + Math.cos(aimAt) * side * way, r * (mine ? 0.15 : 0.12), 0, 7); pen.fill(); }
   pen.restore();
-  if (scale > 0.6) {
+  if (scale > 0.6 && (mine || cell.r > 100)) {
     const name = mine ? 'you' : names.get(it.id)?.name ?? '';
     pen.save(); pen.globalAlpha = alpha; pen.fillStyle = '#fff'; pen.textAlign = 'center'; pen.font = `${mine ? 800 : 600} ${mine ? 16 : 13}px Atkinson`;
     if (view) { pen.strokeStyle = INK; pen.lineWidth = 4; pen.lineJoin = 'round'; pen.strokeText(name, x, y + r * 1.25 + 14); }
@@ -460,7 +462,7 @@ function band(at) {
     if (it.letter === undefined) continue;
     if (open === null) open = it.at - span;
     const px = x(it.at), limit = Math.max(260, 2.6 * usual());
-    if (before && it.at - before.at > limit) gapped(x(before.at), px, it.at - before.at, base);
+    if (before && (it.at - before.at > limit || me.cut && it.at - before.at === me.cut.gap)) gapped(x(before.at), px, it.at - before.at, base);
     if (before && it.letter !== before.letter) { pen.fillStyle = INK; pen.font = '400 20px Modak'; pen.textAlign = 'right'; pen.fillText(letterOf(before.letter), x(before.at) - 1, base - 30); pen.textAlign = 'left'; pen.fillText(letterOf(it.letter), px, base - 30); }
     pen.strokeStyle = STAINS[it.letter]; pen.beginPath(); pen.moveTo(px, base - 24); pen.lineTo(px, base - 6); pen.stroke();
     if (it.up) { pen.fillStyle = INK; pen.fillRect(px - 1, base + 5, 2.5, 5); }
@@ -497,7 +499,7 @@ function words() {
     return [`${by} cutting machine ${L(me.letter)}`, `<p>${long ? 'This takes longer than usual: the disk of the server is slow. The machine goes on until it is done.' : 'All of its memory is being copied while it runs. At the end, those who move hear nothing for a moment.'}</p>`];
   }
   if (notice?.kind === 'moved' && at - notice.at < 24000) {
-    const it = me.cut, gone = it.people ? `<p>${it.people.length ? `${list(it.people.map(safe))} stayed` : 'No other person was there. Half of the programs stayed'} in ${L(it.from)}.</p>` : '';
+    const it = me.cut, gone = it.people ? `<p>${it.people.length ? list(it.people.map(safe)) : 'Only programs'} stayed in ${L(it.from)}.</p>` : '';
     return [`You were in ${L(it.from)}. Now you are in ${L(it.to)}.`, `<p>That is another machine. You heard nothing for <b>${secs(it.gap)}</b>; pauses of up to ${secs(it.usual)} are usual on your line.</p><p>Your connection was opened <b>${me.opened === 1 ? 'once' : `${me.opened} times`}</b>, ${me.opened === 1 ? 'at' : 'last at'} ${clock(me.first)}, and not again for this. ${me.missing ? `<b>${me.missing} messages are missing.</b>` : 'No message is missing.'}</p>${gone}${lostWords(it.word)}`];
   }
   if (notice?.kind === 'stayed' && at - notice.at < 14000) {
@@ -518,7 +520,7 @@ const lostWords = (it) => (it?.lost ? `<p><b>${it.people ? many(it.people, 'pers
 
 function comingWords() {
   if (!state || state.phase === 'silent') return [tries > 2 ? 'No answer' : 'One moment', tries > 2 ? '<p>The server does not answer. Trying again.</p>' : ''];
-  const slept = woke > 2500 ? `<p>The server was asleep, because nobody was here. Waking it took ${secs(woke)}.</p>` : '';
+  const slept = state.slept ? `<p>The server was asleep, because nobody was here.${woke > 1000 ? ` Waking it took ${secs(woke)}.` : ''}</p>` : '';
   if (state.phase === 'open') return ['The door is open', slept];
   if (state.phase === 'broken') return ['The first machine is gone', '<p>Something went wrong, and everybody in it was cut off. A new one is made as soon as the rest is cleared away.</p>'];
   if (state.phase === 'closing') return ['The last machines are being removed', '<p>Then you get a fresh one.</p>'];
@@ -530,7 +532,7 @@ function overWords() {
   if (it.kind === 'idle') return ['You were let go', `<p>${safe(it.reason)}</p>${again}`];
   if (it.kind === 'full') return ['No place is free', `<p>${safe(it.reason)}</p>${again}`];
   if (it.kind === 'closed' && !state?.closed) return ['It is over for now', `<p>${safe(it.reason ?? '')} Your connection was ended on purpose.</p>${again}`];
-  if (it.kind === 'closed') return ['Closed for today', state.closed === 'money' ? '<p>The money for this server is used up.</p>' : `<p>The server costs money by the hour, and today&rsquo;s hours are over. It opens again at ${new Date(state.opens).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} your time.</p>`];
+  if (it.kind === 'closed') return ['Closed for today', state.closed === 'money' ? '<p>The money for this server is used up.</p>' : `<p>The server costs money by the hour, and today&rsquo;s hours are over. It opens again at ${new Date(state.opens).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} your time.</p>`];
   if (it.kind === 'late') return ['Something is not right', `<p>There was no machine after two and a half minutes.</p>${again}`];
   if (it.kind === 'held') return ['Your machine was closed', `<p>${safe(it.reason)} That ended your connection, on purpose.</p>${again}`];
   if (it.kind === 'dialed') return ['You hung up', '<p>This will be a new connection, and you may get into any of the machines.</p>'];

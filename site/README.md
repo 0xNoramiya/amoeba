@@ -49,7 +49,8 @@ It takes the public port 30000 of the server. While it runs it makes and removes
 ## What does not work
 
 - The browser's own connection is not what is divided, as said above. Over a raw TCP port it would be, but then without HTTPS, and a raw port does not wake a sleeping server.
-- With people in all 8 machines a cut can wait for a long time.
+- With people in all 8 machines a cut can wait for a long time. With twenty who cut all the time from one address, a guest from another waited 75 s.
+- The page counts every silence, whatever it comes from. Pauses of 1.5 to 4.7 s without a cut were seen with twenty pages on one busy laptop, while on the server's own line no connection was silent for 0.9 s.
 - After a loss of the network the connection goes on, but only when TCP tries again. That took 8 and 11 s after ten seconds without a network.
 - Anybody who opens the address wakes the server, programs that look at links included. That costs about two minutes each time.
-- It is one server. If it is stopped, or its first machine dies, everybody is cut off, and the page says so.
+- It is one server. If it is stopped, if the keeper is killed, or if the first machine dies, everybody is cut off. The page says so, dials again, and counts them.
