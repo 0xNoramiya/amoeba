@@ -1,9 +1,0 @@
-# make check, commit 02ed09c, 2026-12-26, 8 vCPU, kernel 6.18.0-boxd6, virtax 0.1.21
-cargo fmt --all --check
-cargo clippy --all-targets -- -D warnings
-test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.56s
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-make check: exit 0

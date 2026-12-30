@@ -1,2 +1,0 @@
-$ make model   (26 December 2026, a laptop; the names as check.sh of e3feb5e takes them, and a check that no two are the same)
-FAIL: several cases have the name "SPDX-License-Identifier: Apache-2.0"

@@ -1,7 +1,0 @@
-# make model, 2e52f7a on amoeba, 2026-12-26
-bash model/check.sh
-pass: With the gate shut both ways, all of it holds. 195777 distinct states found
-pass: Shut only towards the callers, all of it holds too. 201356 distinct states found
-pass: Shut only towards the machines, a connection breaks. 171 distinct states found
-pass: Without the gate, a connection breaks. 337 distinct states found
-exit 0

@@ -1,4 +1,0 @@
-# make decide, 2026-12-26, 8 vCPU, kernel 6.18.0-boxd6, virtax 0.1.21
-pass: her strays are still found
-pass
-0inputs+4336outputs (0major+22492minor)pagefaults 0swaps

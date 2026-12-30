@@ -1,9 +1,0 @@
-# timeout 200 python3 e2e/unreachable.py, on amoeba, 2026-12-26, with the daemon and the guest service of e3feb5e
-  5.925s  mother mch_9feb90c343e72e5532ce at 10.64.0.2, callers mch_4b9660dc71f04a3d86ce
-  6.993s  mch_9feb90c343e72e5532ce is the first of a family at 10.64.0.2
- 10.173s  FAIL: she is found out in the daughter, and the division is called off: divided, and the two draw cd7b99e452b0e740 and cd7b99e452b0e740
- 12.229s  FAIL: she is found out before anybody has to wait: divided, and the two draw 8411c81d87d8568e and 8411c81d87d8568e
- 14.338s  pass: with her memory in reach she divides, and the two draw differently: ('0446dc304b5585a3', 'a576686388a11717')
- 55.105s  pass: nobody lost anything: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1406979 ticks=15290 longest_silence=0.442s dialed=0 longest_dial=0.000s
-2 failed
-exit 1

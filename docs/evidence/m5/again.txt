@@ -1,9 +1,0 @@
-# python3 e2e/family.py again, 2026-12-25: 400 callers that hang up and dial again from the same port two to three seconds later.
-# Before the fix, at 5f81c75, it said: FINAL connections=400 lost=9 hung=0 wrong=0 quiet_unanswered=0 replies=28990 ticks=10508 longest_silence=0.250s dialed=3747
-  5.823s  mother mch_8627732a59a2b81327e1 at 10.64.0.2, callers mch_c2bd696ea9e0b7f44707
-  5.883s  mch_8627732a59a2b81327e1 is the first of a family at 10.64.0.2
-  6.364s  pass: half of them move, and no stray is left: {'moved': 0, 'stayed': 0, 'rounds': 0, 'strays_left': 0, 'remarks': []}
-  6.364s  ms: prepare 5, gate 0, capture 2, point ready 87, disks 2, running 288, born 4, admit 25, open 0, reap 41, release 8 | gate shut 408
- 13.783s  pass: both have callers: {'mch_8627732a59a2b81327e1': 145, 'mch_8020b67db4acbca72dad': 131}
- 45.498s  pass: nobody is lost: FINAL connections=400 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=30031 ticks=10247 longest_silence=0.250s dialed=3773 longest_dial=0.030s
-pass
