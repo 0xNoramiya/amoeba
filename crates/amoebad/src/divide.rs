@@ -893,10 +893,23 @@ impl Daemon {
         let hers = |_, (): &(), socket: &Socket, owner: Option<Owner>| {
             socket.here == family.address && owner.is_some_and(|owner| owner.member == dead.tap)
         };
-        let (rounds, left) = self.reset(&[(first, ())], hers).await?;
-        if rounds > 0 {
-            println!("{} still had copies of what {} had: {left} left", first.machine, dead.machine);
+        let mut copies = self.copies(family, first).await?;
+        {
+            let programs = self.programs();
+            copies.retain(|it| hers(first.tap, &(), it, programs.owner(&Flow::from(*it))));
         }
+        if copies.is_empty() {
+            return Ok(());
+        }
+        // After a start of the daemon the first machine is spared until `finish` has told its program who moved. That
+        // is too late for these: they have to be gone before the dead daughter's entries are.
+        if let Err(error) = self.tell_who_moved(family, first, dead, &copies).await {
+            println!("{} does not hear who moved: {error:#}", first.machine);
+        }
+        self.spare_no_more([first.tap]);
+        let (_, left) = self.reset(&[(first, ())], hers).await?;
+        let had = copies.len();
+        println!("{} still had {had} copies of what {} had: {left} left", first.machine, dead.machine);
         Ok(())
     }
 
