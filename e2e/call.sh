@@ -65,7 +65,11 @@ if [ -n "$rooms" ]; then
 	wait $a $b $c $d $first $ends
 	for one in early late; do
 		echo "$one: $(tail -1 "$said/$one")"
-		jq -rs --argjson began "$began" '[.[:-1][] | select(.silence > 0)] | sort_by(-.silence)[:8] | sort_by(.second) | map("\(.second + $began | strftime("%T")) \(.silence)") | "  the seconds in which somebody had heard nothing for the longest, UTC, and how many ms: " + join(", ")' "$said/$one"
+		jq -rs --argjson began "$began" '
+			[.[:-1][] | select(.silence > 0)] | sort_by(-.silence)[:8] | sort_by(.second)
+			| map("\(.second + $began | strftime("%T")) \(.silence)")
+			| "  the seconds in which somebody had heard nothing for the longest, UTC, and how many ms: " + join(", ")
+			' "$said/$one"
 	done
 	echo "steady: $(cat "$said/steady")"
 	echo "plain, by the same way: $(cat "$said/plain")"

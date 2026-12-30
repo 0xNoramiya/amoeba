@@ -27,7 +27,12 @@ cat >$out/h/init <<E
 $common
 sysctl -qw net.ipv4.conf.all.rp_filter=0 net.ipv4.conf.default.rp_filter=0
 ip addr add 10.64.0.1/32 dev lo
-for i in 0 1 2; do sysctl -qw net.ipv4.conf.eth\$i.rp_filter=0; ip link set eth\$i address 02:00:0a:40:00:01; ip link set eth\$i up; ip route add 10.64.0.\$((i+2))/32 dev eth\$i src 10.64.0.1; arp -i eth\$i -s 10.64.0.\$((i+2)) 02:00:0a:40:00:0\$((i+2)); done
+for i in 0 1 2; do
+  sysctl -qw net.ipv4.conf.eth\$i.rp_filter=0
+  ip link set eth\$i address 02:00:0a:40:00:01; ip link set eth\$i up
+  ip route add 10.64.0.\$((i+2))/32 dev eth\$i src 10.64.0.1
+  arp -i eth\$i -s 10.64.0.\$((i+2)) 02:00:0a:40:00:0\$((i+2))
+done
 mkfifo /tmp/orders; (sleep 100000 > /tmp/orders &)
 /hostd /standin.bpf.o /amoeba.bpf.o < /tmp/orders > /tmp/hostd.log 2>&1 &
 /upstream > /tmp/upstream.log 2>&1 &
@@ -36,7 +41,8 @@ E
 # The guest sets its net the way virtax's init does: a /32, and the gateway on the link. It has no fixed ARP entry.
 cat >$out/g/init <<E
 $common
-ip link set eth0 up; ip addr add 10.64.0.2/32 dev eth0; ip route add 10.64.0.1 dev eth0; ip route add default via 10.64.0.1 dev eth0
+ip link set eth0 up; ip addr add 10.64.0.2/32 dev eth0
+ip route add 10.64.0.1 dev eth0; ip route add default via 10.64.0.1 dev eth0
 /server > /tmp/server.log 2>&1 &
 stty -echo < /dev/ttyS0; exec sh </dev/ttyS0 >/dev/ttyS0 2>&1
 E

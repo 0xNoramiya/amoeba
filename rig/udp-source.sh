@@ -24,19 +24,23 @@ def plain(where, port):
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind((where, port))
     while True: said, caller = s.recvfrom(100); s.sendto(said, caller)
 def asked():
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.setsockopt(socket.IPPROTO_IP, PKTINFO, 1); s.bind(("", 5002))
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.setsockopt(socket.IPPROTO_IP, PKTINFO, 1)
+    s.bind(("", 5002))
     while True:
         said, more, _, caller = s.recvmsg(100, 100)
         at = struct.unpack("I4s4s", more[0][2])[2]
         s.sendmsg([said], [(socket.IPPROTO_IP, PKTINFO, struct.pack("I4s4s", 0, at, bytes(4)))], 0, caller)
-for run, words in ((plain, ("", 5001)), (asked, ()), (plain, ("10.64.0.3", 5003))): threading.Thread(target=run, args=words, daemon=True).start()
+for run, words in ((plain, ("", 5001)), (asked, ()), (plain, ("10.64.0.3", 5003))):
+    threading.Thread(target=run, args=words, daemon=True).start()
 time.sleep(60)' &
 trap 'kill %1' EXIT
 sleep 1
 callers() {
 	ip netns exec out python3 -c '
 import socket
-for port, name in ((5001, "bound to every address"), (5002, "answers from where it was asked"), (5003, "bound to the address of the family")):
+names = {5001: "bound to every address", 5002: "answers from where it was asked", 5003: "bound to the address of the family"}
+for port, name in names.items():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(1); s.sendto(b"hello", ("10.64.0.3", port))
     print(f"  {name}: asked at 10.64.0.3, answers from {s.recvfrom(100)[1][0]}")'
 }

@@ -4,7 +4,7 @@
     python3 docs/evidence/m43/same.py BEFORE AFTER [--docstrings]
 
 Of each file that both have, and whose text differs:
-  Python       the syntax tree is the same. With --docstrings, but for docstrings
+  Python       the syntax tree is the same, but for the space in docstrings. With --docstrings, but for docstrings
   C            compiled from the same path without debug information, every section of the object is the same: by gcc for the
                processor, and by clang for BPF
   JavaScript   minified by esbuild, both are the same, and so are style sheets
@@ -23,10 +23,12 @@ import re
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 BEFORE, AFTER = [it for it in sys.argv[1:] if not it.startswith('--')]
 DOCSTRINGS = '--docstrings' in sys.argv
 HERE = tempfile.mkdtemp()
+ESBUILD = 'esbuild@0.27.2'
 
 
 def run(*command, **more):
@@ -45,36 +47,35 @@ def tree(commit):
 
 def python(at, path):
     whole = ast.parse(open(f'{at}/{path}').read())
-    if DOCSTRINGS:
-        for it in ast.walk(whole):
-            if isinstance(it, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and ast.get_docstring(it):
-                it.body[0].value.value = ''
+    for it in ast.walk(whole):
+        named = isinstance(it, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+        if named and ast.get_docstring(it):
+            it.body[0].value.value = '' if DOCSTRINGS else ' '.join(ast.get_docstring(it).split())
     return ast.dump(whole)
 
 
 def c(at, path):
-    # Both are compiled at the same place, so that no name of a file differs.
-    place = f'{HERE}/compiled'
-    subprocess.run(['rm', '-rf', place], check=True)
-    subprocess.run(['cp', '-r', at, place], check=True)
-    out = f'{HERE}/object.o'
+    # Both are compiled by the same names, so that no name of a file differs.
+    out = f'{at}/{path}.object'
     machine = os.uname().machine
     if path.endswith('.bpf.c'):
         include = [f'-I/usr/include/{machine}-linux-gnu', '-Ibpf']
-        run('clang', '-O2', '-target', 'bpf', '-mcpu=v3', *include, '-c', path, '-o', out, cwd=place)
+        run('clang', '-O2', '-target', 'bpf', '-mcpu=v3', *include, '-c', path, '-o', out, cwd=at)
     else:
-        run('gcc', '-O2', '-fno-strict-aliasing', '-w', '-Ibpf', '-c', path, '-o', out, cwd=place)
+        run('gcc', '-O2', '-fno-strict-aliasing', '-w', '-Ibpf', '-c', path, '-o', out, cwd=at)
     sections = run('readelf', '-SW', out).decode()
     names = re.findall(r'^ *\[ *\d+\] (\.?[\w.]+) +(?:PROGBITS|RELA?|NOBITS)', sections, re.M)
     return sections, [run('readelf', '-x', name, out) for name in names if 'debug' not in name and name != '.comment']
 
 
 def minified(text, kind):
-    return run('npx', '--yes', 'esbuild@0.27.2', '--minify', f'--loader={kind}', input=text.encode())
+    return run(f'{HERE}/node_modules/.bin/esbuild', '--minify', f'--loader={kind}', input=text.encode())
 
 
 def javascript(at, path):
-    return minified(open(f'{at}/{path}').read(), 'ts' if path.endswith('.ts') else path.rsplit('.', 1)[1].replace('mjs', 'js'))
+    return minified(
+        open(f'{at}/{path}').read(), 'ts' if path.endswith('.ts') else path.rsplit('.', 1)[1].replace('mjs', 'js')
+    )
 
 
 class Page(html.parser.HTMLParser):
@@ -85,6 +86,9 @@ class Page(html.parser.HTMLParser):
     def handle_starttag(self, tag, attrs):
         self.all.append((tag, [(name, ' '.join((value or '').split())) for name, value in attrs]))
         self.within = tag
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
 
     def handle_endtag(self, tag):
         self.all.append(('/' + tag,))
@@ -111,8 +115,11 @@ def shell(at, path):
             return [bare(one) for one in it]
         if not isinstance(it, dict):
             return it
-        places = {'Pos', 'End', 'ValuePos', 'ValueEnd', 'Comments', 'Last'}
-        return {k: bare(v) for k, v in it.items() if k not in places and not k.endswith('Pos')}
+        kept = {k: v for k, v in it.items() if k not in ('Comments', 'Last')}
+        if kept.get('Hdoc'):  # `<<-` takes the tabs away
+            for part in kept['Hdoc']['Parts']:
+                part['Value'] = re.sub(r'^\t+', '', part.get('Value', ''), flags=re.M)
+        return {k: bare(v) for k, v in kept.items() if not (isinstance(v, dict) and 'Offset' in v)}
 
     return bare(whole)
 
@@ -138,15 +145,27 @@ both = [run('git', 'ls-tree', '-r', '--name-only', it).decode().splitlines() for
 headers = [it for it in both[0] if it.endswith('.h') and it in both[1]]
 changed_header = any(open(f'{before}/{it}').read() != open(f'{after}/{it}').read() for it in headers)
 counted, differ = {}, 0
-for path in sorted(set(both[0]) & set(both[1])):
+
+
+def looked_at(path):
     kind = path.rsplit('.', 1)[-1]
     if kind not in KINDS or path.startswith('docs/evidence/'):
-        continue
-    if open(f'{before}/{path}').read() == open(f'{after}/{path}').read() and not (kind == 'c' and changed_header):
-        continue
-    same = KINDS[kind](before, path) == KINDS[kind](after, path)
-    counted.setdefault(kind, [0, 0])[not same] += 1
-    if not same:
+        return False
+    return open(f'{before}/{path}').read() != open(f'{after}/{path}').read() or (kind == 'c' and changed_header)
+
+
+def same(path):
+    kind = KINDS[path.rsplit('.', 1)[-1]]
+    return kind(before, path) == kind(after, path)
+
+
+run('npm', 'install', '--silent', '--prefix', HERE, ESBUILD)
+paths = [path for path in sorted(set(both[0]) & set(both[1])) if looked_at(path)]
+with ThreadPoolExecutor(os.cpu_count()) as side_by_side:
+    answers = list(side_by_side.map(same, paths))
+for path, it in zip(paths, answers):
+    counted.setdefault(path.rsplit('.', 1)[-1], [0, 0])[not it] += 1
+    if not it:
         differ += 1
         print('DIFFERS', path)
 subprocess.run(['rm', '-rf', HERE], check=True)

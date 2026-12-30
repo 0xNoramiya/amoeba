@@ -1,0 +1,16 @@
+# python3 docs/evidence/m43/same.py dfd0e9c 7db6b92, 30 December 2026: before and after every program was formatted.
+# Of the files that differ, three say one message in two words of echo (deploy/install.sh, e2e/call.sh, e2e/smoke.sh), and
+# site/page.mjs allows for a semicolon where it reads the page's modules as text.
+DIFFERS deploy/install.sh
+DIFFERS e2e/call.sh
+DIFFERS e2e/smoke.sh
+DIFFERS site/page.mjs
+dfd0e9c and 7db6b92
+  c     22 files with another text, 22 of them the same program, 0 not
+  html   2 files with another text, 2 of them the same program, 0 not
+  js    14 files with another text, 14 of them the same program, 0 not
+  mjs   16 files with another text, 15 of them the same program, 1 not
+  py    44 files with another text, 44 of them the same program, 0 not
+  sh    19 files with another text, 16 of them the same program, 3 not
+  ts     1 files with another text, 1 of them the same program, 0 not
+exit 1

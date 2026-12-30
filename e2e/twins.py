@@ -44,8 +44,15 @@ def clean():
 
 
 SERVER = r'''
-const c = require('crypto'); c.randomUUID(); c.randomBytes(8); Math.random();
-require('net').createServer(s => { s.on('error', () => {}); let o = ''; for (let i = 0; i < 130; i++) o += c.randomBytes(16).toString('hex') + ' ' + c.randomUUID() + ' ' + Math.random() + '\n'; s.end(o); }).listen(7001, '127.0.0.1', () => console.log('node', process.version, 'openssl', process.versions.openssl));
+const c = require('crypto');
+c.randomUUID(); c.randomBytes(8); Math.random();
+require('net').createServer(s => {
+  s.on('error', () => {});
+  let o = '';
+  for (let i = 0; i < 130; i++)
+    o += c.randomBytes(16).toString('hex') + ' ' + c.randomUUID() + ' ' + Math.random() + '\n';
+  s.end(o);
+}).listen(7001, '127.0.0.1', () => console.log('node', process.version, 'openssl', process.versions.openssl));
 '''
 ASK = (
     "node -e \"require('net').connect(7001,'127.0.0.1').pipe(process.stdout)\"; for it in told plain; do yes '' "

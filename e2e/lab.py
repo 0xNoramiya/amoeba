@@ -492,6 +492,9 @@ class Arena(Lab):
         }
         # COMMANDS is for trying what the owner's commands cost a program that needs none.
         asks = still if one_world else json.loads(os.environ.get('COMMANDS', '{}'))
+        program = f'/arena.js 7000 {1 if by_name else rooms} {7100 if watched else ""}'
+        if one_world:
+            program = '/one-world.js 7000 7300'
         self.mother = self.made(
             'machine',
             'create',
@@ -510,10 +513,7 @@ class Arena(Lab):
             '--',
             'sh',
             '-c',
-            (
-                f'while [ ! -e /go ]; do sleep 0.1; done; {"/asks 8080 & " if by_name else ""}exec node '
-                f'{"/one-world.js 7000 7300" if one_world else f"/arena.js 7000 {1 if by_name else rooms} {7100 if watched else ''}"}'
-            ),
+            (f'while [ ! -e /go ]; do sleep 0.1; done; {"/asks 8080 & " if by_name else ""}exec node {program}'),
         )
         self.outside = self.made(
             'machine',

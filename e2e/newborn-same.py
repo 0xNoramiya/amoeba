@@ -138,10 +138,15 @@ hides = subprocess.Popen(
         '-c',
         r'''
 import ctypes, mmap, os, struct, sys, time
-it = mmap.mmap(-1, 8192, mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS); it[0] = 1; at = ctypes.addressof(ctypes.c_char.from_buffer(it))
+it = mmap.mmap(-1, 8192, mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS)
+it[0] = 1
+at = ctypes.addressof(ctypes.c_char.from_buffer(it))
 for line in sys.stdin:
-    if line == 'look\n': print(int.from_bytes(it[4096:4100], 'little') == os.getpid(), flush=True); continue
-    it[4096:4192] = struct.pack('<iHHIIQQQQQQQIIqq', os.getpid(), 0, 0, 256, 0, 1 << 16, 32, 2**31 - 1, 0, 0, 0, 0, 0, 256, int(time.time()), 420)
+    if line == 'look\n':
+        print(int.from_bytes(it[4096:4100], 'little') == os.getpid(), flush=True)
+        continue
+    fields = (os.getpid(), 0, 0, 256, 0, 1 << 16, 32, 2**31 - 1, 0, 0, 0, 0, 0, 256, int(time.time()), 420)
+    it[4096:4192] = struct.pack('<iHHIIQQQQQQQIIqq', *fields)
     print(ctypes.CDLL(None).madvise(ctypes.c_void_p(at), 4096, 102), flush=True)
 ''',
     ],

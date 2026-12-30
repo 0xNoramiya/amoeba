@@ -47,15 +47,25 @@ setup() {
 	su-exec postgres pg_ctl -w -s -l $home/log start
 	su-exec postgres createdb app
 	ours -v follower="$(cat $home/follower)" <<-'Q'
-		create role writer login; create role reader login; create role follower login replication password :'follower';
+		create role writer login;
+		create role reader login;
+		create role follower login replication password :'follower';
 		grant create on schema public to writer;
 		alter default privileges for role writer in schema public grant select on tables to reader;
 		create extension pg_walinspect;
 		create schema amoeba; grant usage on schema amoeba to follower;
 		-- The bytes of the log from one place to another, by which two halves find where they part.
-		create function amoeba.log(since pg_lsn, until pg_lsn) returns bytea language sql security definer set search_path = pg_catalog as $$
-			with page as (select '0/0'::pg_lsn + n * 8192 as at from generate_series(div(since - '0/0', 8192), div(until - '0/0' - 1, 8192)) n),
-			whole as (select string_agg(pg_read_binary_file('pg_wal/' || pg_walfile_name(at + 1), ((at - '0/0') % (16 * 1024 * 1024))::bigint, 8192), '' order by at) as it from page)
+		create function amoeba.log(since pg_lsn, until pg_lsn) returns bytea
+			language sql security definer set search_path = pg_catalog as $$
+			with page as (
+				select '0/0'::pg_lsn + n * 8192 as at
+				from generate_series(div(since - '0/0', 8192), div(until - '0/0' - 1, 8192)) n
+			),
+			whole as (
+				select string_agg(pg_read_binary_file('pg_wal/' || pg_walfile_name(at + 1),
+					((at - '0/0') % (16 * 1024 * 1024))::bigint, 8192), '' order by at) as it
+				from page
+			)
 			select substring(it from ((since - '0/0') % 8192)::int + 1 for (until - since)::int) from whole
 		$$;
 		revoke all on function amoeba.log from public; grant execute on function amoeba.log to follower;
@@ -196,7 +206,8 @@ settled)
 		say "the two logs do not differ from $since to $until"
 		exit 1
 	}
-	cut=$(ours -c "select min(start_lsn) from pg_get_wal_records_info('$since', pg_current_wal_flush_lsn()) where end_lsn > '$since'::pg_lsn + ($digit - 1) / 2")
+	cut=$(ours -c "select min(start_lsn) from pg_get_wal_records_info('$since', pg_current_wal_flush_lsn())
+		where end_lsn > '$since'::pg_lsn + ($digit - 1) / 2")
 	# Her copies of the first machine's slots would keep her own log for nobody.
 	until [ "$(ours -c 'select count(*) from pg_replication_slots')" = 0 ]; do
 		for name in $(ours -c 'select slot_name from pg_replication_slots'); do
@@ -206,7 +217,8 @@ settled)
 	rm -rf "$work" $home/has
 	ours -v to="host=$AMOEBA_FIRST user=follower password=$(cat $home/follower) dbname=app connect_timeout=3" \
 		-v slot="$mine" -v cut="$cut" <<-'Q' >/dev/null
-			create subscription half connection :'to' publication half with (copy_data = false, create_slot = false, enabled = false, slot_name = :'slot');
+			create subscription half connection :'to' publication half
+				with (copy_data = false, create_slot = false, enabled = false, slot_name = :'slot');
 			select pg_replication_origin_advance('pg_' || oid, :'cut') from pg_subscription;
 			alter subscription half enable;
 		Q

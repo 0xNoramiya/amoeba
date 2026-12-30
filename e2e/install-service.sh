@@ -8,7 +8,13 @@ cd "$1"
 image=$2
 python3 - "$image" <<'P'
 import re, sys
-s = open('cluster.toml').read(); entry = f'[[cluster.guest_services]]\nname = "amoeba"\nimage = "{sys.argv[1]}"\ncommand = ["/newborn", "serve"]\nhooks = ["after-start-from-point"]\n'
+s = open('cluster.toml').read()
+entry = f'''[[cluster.guest_services]]
+name = "amoeba"
+image = "{sys.argv[1]}"
+command = ["/newborn", "serve"]
+hooks = ["after-start-from-point"]
+'''
 old = re.search(r'\[\[cluster\.guest_services\]\]\nname = "amoeba"\n(?:\w+ = .*\n)*', s)
 at = old.span() if old else (s.index('[cluster.worker]'),) * 2
 open('cluster.toml', 'w').write(s[:at[0]] + entry + ('' if old else '\n') + s[at[1]:])

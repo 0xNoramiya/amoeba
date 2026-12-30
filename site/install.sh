@@ -89,7 +89,8 @@ sudo tee /etc/systemd/system/amoeba-site-programs.service >/dev/null <<UNIT
 [Unit]
 Description=Amoeba's site: the programs that play along
 [Service]
-ExecStartPre=+/bin/sh -c 'ip link show site0 >/dev/null 2>&1 || ip link add site0 type dummy; ip addr replace 10.9.9.9/32 dev site0; ip link set site0 up'
+ExecStartPre=+/bin/sh -c 'ip link show site0 >/dev/null 2>&1 || ip link add site0 type dummy'
+ExecStartPre=+/bin/sh -c 'ip addr replace 10.9.9.9/32 dev site0; ip link set site0 up'
 ExecStart=/opt/amoeba-site/node /opt/amoeba-site/programs.mjs /run/amoeba-site/programs.json 10.9.9.9
 IPAddressDeny=any
 IPAddressAllow=10.64.0.0/10

@@ -20,17 +20,29 @@ for l in $(ldd "$node" | awk '$2 == "=>" { print $3 }'); do cp -L "$l" $o/lib/x8
 cp -L /lib64/ld-linux-x86-64.so.2 $o/lib64/
 cat >$o/s.js <<'E'
 const c = require('crypto'); c.randomUUID(); c.randomBytes(8);
-require('net').createServer(s => { s.on('error', () => {}); s.end(c.randomBytes(16).toString('hex') + ' ' + c.randomUUID() + '\n'); }).listen(7001, '127.0.0.1', () => console.log('node', process.version, 'openssl', process.versions.openssl));
+require('net').createServer(s => {
+  s.on('error', () => {}); s.end(c.randomBytes(16).toString('hex') + ' ' + c.randomUUID() + '\n');
+}).listen(7001, '127.0.0.1', () => console.log('node', process.version, 'openssl', process.versions.openssl));
 E
 cat >$o/drain.js <<'E'
 // Has a running Node draw its 128 cached UUIDs, through the inspector it opens on SIGUSR1, and closes it again.
 // What it needs later it must take now: the console's require is gone once this returns, and a throw in the timer
 // would end the program it was meant to help.
 const pid = +process.argv[2]; process.kill(pid, 'SIGUSR1');
-(async () => { let list; for (let i = 0; i < 100 && !list; i++) { try { list = await (await fetch('http://127.0.0.1:9229/json')).json(); } catch { await new Promise(r => setTimeout(r, 100)); } }
+(async () => {
+  let list;
+  for (let i = 0; i < 100 && !list; i++) {
+    try { list = await (await fetch('http://127.0.0.1:9229/json')).json(); }
+    catch { await new Promise(r => setTimeout(r, 100)); }
+  }
   const ws = new WebSocket(list[0].webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
-  ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { includeCommandLineAPI: true, expression: '{ const c = require("crypto"), i = require("inspector"); for (let n = 0; n < 128; n++) c.randomUUID(); setTimeout(() => i.close(), 50); "drained" }' } }));
-  const answer = await new Promise(r => ws.onmessage = m => r(m.data)); console.log(JSON.parse(answer).result.result.value); ws.close(); })();
+  const expression = `{ const c = require("crypto"), i = require("inspector");
+    for (let n = 0; n < 128; n++) c.randomUUID();
+    setTimeout(() => i.close(), 50); "drained" }`;
+  ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { includeCommandLineAPI: true, expression } }));
+  const answer = await new Promise(r => ws.onmessage = m => r(m.data));
+  console.log(JSON.parse(answer).result.result.value); ws.close();
+})();
 E
 cat >$o/init <<'E'
 #!/bin/busybox sh
