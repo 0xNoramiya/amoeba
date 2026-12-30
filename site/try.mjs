@@ -316,6 +316,27 @@ const doings = {
         // What is held at the end is what was measured. Here the new machine speaks in the first bunch, so mostly nothing is held.
         if (!said.length || (held && Math.abs(held[1] * 1000 - told) > 10)) wrong('far', said.at(-1), told);
       },
+      /** A phone's address bar slides away, or the page says something else, and the canvas gets another size, which empties
+       * it. Nobody is to see it empty. */
+      async size() {
+        await back(); await it.waitForTimeout(500);
+        await it.evaluate(() => {
+          const canvas = document.getElementById('arena'), pen = canvas.getContext('2d'); globalThis.sizes = [];
+          globalThis.full = () => [[0.5, 0.5], [0.3, 0.5], [0.7, 0.5], [0.5, 0.4]].some(([x, y]) => pen.getImageData(canvas.width * x, canvas.height * y, 1, 1).data[3] > 0);
+          // This one is asked after the page's own, just before the browser shows the picture.
+          new ResizeObserver(() => sizes.push(full())).observe(canvas);
+        });
+        // Whoever gives it a size leaves it full.
+        await it.evaluate(() => {
+          const canvas = document.getElementById('arena'), width = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width');
+          Object.defineProperty(canvas, 'width', { get: () => width.get.call(canvas), set: (to) => { width.set.call(canvas, to); queueMicrotask(() => sizes.push(full())); } });
+        });
+        await press('copying'); await mode('result'); await it.waitForTimeout(300);
+        for (let i = 0; i < 10; i++) { await it.setViewportSize({ width, height: height - 60 * (1 - (i % 2)) }); await it.waitForTimeout(80); }
+        const sizes = await it.evaluate(() => globalThis.sizes);
+        say('other sizes:', sizes.length, '; empty:', sizes.filter((full) => !full).length);
+        if (sizes.length < 3 || sizes.some((full) => !full)) wrong('size', JSON.stringify(sizes));
+      },
       async stay() { await back(); await order('friend'); await order('stay'); await press('result'); await it.waitForTimeout(1500); await see('stayed', 'You stayed in A!', 'Others moved to B. You’re still connected.', /A · #\d+ 0\.\d\d s pause A · #\d+/); },
       async friend() { await back(); await order('friend'); await still(); await mode('copying'); await it.waitForTimeout(600); await see('friend', 'Someone else made the cut!', /\w+ is splitting A\./); await mode('result'); },
       async lost() { await back(); await order('lost'); await cut(); await see('lost', 'You moved from A to B!', '1 connection lost in the split. You’re still connected.'); },

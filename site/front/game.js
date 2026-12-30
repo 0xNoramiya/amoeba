@@ -395,6 +395,7 @@ export function mountAmoeba(sendAction) {
     circle(c, w - 4, base, 4, ink)
   }
   function tick(t) {
+    requestAnimationFrame(tick)
     const s = state
     if (s && !document.hidden && t - lastRender >= (s.world?.players.length > 30 ? 31 : 15)) {
       lastRender = t
@@ -409,7 +410,6 @@ export function mountAmoeba(sendAction) {
       }
       if (!$('playfield').hidden) arena.paint(s, minimal.matches)
     }
-    requestAnimationFrame(tick)
   }
   requestAnimationFrame(tick)
   function split() {

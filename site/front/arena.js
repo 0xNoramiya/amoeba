@@ -43,6 +43,8 @@ export class Arena {
     this.center = { x: w / 2, y: h / 2 + (mobile ? 2 : -2), r: this.r }
     this.canvas.parentElement.style.setProperty('--radius', this.r + 'px')
     this.canvas.closest('main').style.setProperty('--radius', this.r + 'px')
+    // Another size empties the canvas, and the browser may show it before the next picture is drawn.
+    if (this.last) this.paint(...this.last)
   }
   point(x, y, force = false) {
     const rect = this.canvas.getBoundingClientRect()
@@ -85,6 +87,7 @@ export class Arena {
   }
   paint(s, reduced) {
     if (!this.c) return
+    this.last = [s, reduced]
     const { c, w, h, center } = this
     const t = reduced ? 0 : (s.now / 1000) % 10000
     const { world, phase, cut, outcome, now } = s
