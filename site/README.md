@@ -20,7 +20,6 @@ The browser's own connection ends at boxd's proxy. The proxy opens one TCP conne
 | `programs.mjs` | on the server, as a user who may do nothing | the programs that play along, shown as robots. It can only reach the machines |
 | `keeper.mjs`, `rules.mjs` | on the server, with virtax's key | makes, divides and removes the machines, and lets the server sleep. It listens to nobody: it asks the machines, and takes only numbers from them |
 | `front/`, `page.mjs` | | the page. `page.mjs` makes one file of it, with its drawings and typefaces in it (DynaPuff, Titan One, DM Sans and Caveat, under the licenses beside them) |
-| `page.html`, `fonts/` | | the page before it. `install.sh old` brings it back |
 
 A visitor can say three things: where they want to swim, that they want to cut, and that they are there. Everything else ends their own connection.
 
@@ -36,7 +35,6 @@ A visitor can say three things: where they want to swim, that they want to cut, 
 ## Using it
 
     bash site/install.sh          on the server, again after each change
-    bash site/install.sh old      the same, with the page that was there before
     sudo systemctl stop amoeba-site amoeba-site-door amoeba-site-programs
     bash site/remove.sh           takes it off the server
     tail -f /var/lib/amoeba-site/log.jsonl
@@ -56,6 +54,6 @@ It takes the public port 30000 of the server. While it runs it makes and removes
 - The page counts every silence, whatever it comes from. Pauses of 1.5 to 4.7 s without a cut were seen with twenty pages on one busy laptop, while on the server's own line no connection was silent for 0.9 s.
 - The page shows the longest pause around a cut as the browser saw it. From far away messages come in bunches, one round trip apart (0.23 s from where this was tried), so that pause can be an ordinary one, and can be longer or shorter than the time for which the server held everybody back.
 - After a loss of the network the connection goes on, but only when TCP tries again. That took 6, 8 and 11 s after about ten seconds without a network.
-- The page in `front/` was never tried on a real iPhone. WebKit was, without a graphics card, and there it draws 7 pictures a second.
+- The page was never tried on a real iPhone. WebKit was, without a graphics card, and there it draws 7 pictures a second.
 - Anybody who opens the address wakes the server, programs that look at links included. That costs about two minutes each time.
 - It is one server. If it is stopped, if the keeper is killed, or if the first machine dies, everybody is cut off. The page says so, dials again, and counts them.

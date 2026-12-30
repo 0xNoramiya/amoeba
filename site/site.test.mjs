@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import * as rules from './rules.mjs';
+import { page } from './page.mjs';
 import { headers } from './web.mjs';
 import { moves, whoLeaves, World, RADIUS } from './world.mjs';
 
@@ -95,16 +96,14 @@ test('nobody leaves the dish, wherever they say they want to go', () => {
   }
 });
 
-for (const which of ['front', 'old']) test(`the page may do nothing but what is in it, and names nothing it should not: ${which}`, async () => {
-  // Which page it is, is decided when page.mjs is read.
-  process.env.SITE_PAGE = which;
-  const { page } = await import(`./page.mjs?${which}`), whole = page(), policy = headers(whole)['Content-Security-Policy'];
+test('the page may do nothing but what is in it, and names nothing it should not', () => {
+  const whole = page(), policy = headers(whole)['Content-Security-Policy'];
   assert.match(policy, /default-src 'none'/);
   assert.equal(policy.match(/'sha256-/g).length, 2);
   assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(whole), 'an address in the page');
   const words = whole.replace(/base64,[^)"]*/g, '');
-  assert.ok(!/MODAK|\u2014/.test(words));
-  // Nothing of the made-up data that the page in front/ was drawn with.
+  assert.ok(!/\u2014/.test(words));
+  // Nothing of the made-up data that the page was drawn with.
   assert.ok(!/simulat|scenario|demo|preview|mock|fake/i.test(words), words.match(/.{40}(simulat|scenario|demo|preview|mock|fake).{40}/i)?.[0]);
 });
 

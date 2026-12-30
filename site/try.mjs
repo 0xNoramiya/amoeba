@@ -22,41 +22,37 @@ const started = Date.now(), say = (...words) => console.log(((Date.now() - start
 let bad = 0;
 const wrong = (...words) => { bad++; say('WRONG', ...words); };
 
-/** What is looked at in a page, by the same names in the one of front/ and in the one before it (page.html). */
+/** What is looked at in the page. */
 const eyes = () => {
-  const el = (id) => document.getElementById(id), isNew = () => 'frame' in amoeba, mode = () => el('app')?.dataset.mode, letters = 'ABCDEFGH';
+  const el = (id) => document.getElementById(id), mode = () => el('app')?.dataset.mode, letters = 'ABCDEFGH';
   const plain = (it) => it.innerText.replace(/\s+/g, ' ').trim(), seen = (...all) => all.map(el).filter((it) => it.checkVisibility()).map(plain).join(' | ');
   globalThis.eye = {
     mode,
-    inside: () => Boolean(globalThis.amoeba) && (isNew() ? ['playing', 'copying', 'silence'].includes(amoeba.frame().phase) : me.letter !== null && bodies.length > 0),
+    inside: () => Boolean(globalThis.amoeba) && ['playing', 'copying', 'silence'].includes(amoeba.frame().phase),
     /** The button as the visitor has it before them. */
-    mayCut: () => el(isNew() ? 'split' : 'act').getAttribute('aria-disabled') === 'false' && (isNew() ? el('split').checkVisibility() && ['ready', 'refused'].includes(mode()) : full && !asked && !dish.busy),
-    button: () => (isNew() ? '#split' : '#act'),
-    refused: () => (isNew() ? mode() === 'refused' : notice?.kind === 'refused'),
-    say: () => (isNew() ? seen('headline', 'explain', 'sequence', 'hint', 'splitLabel', 'goalText', 'notice', 'gate', 'linkState', 'lastCut') : plain(el('words'))),
-    facts: () => (isNew() ? '#proof' : '#what'),
-    dish: () => (isNew() ? amoeba.dish : dish),
+    mayCut: () => el('split').getAttribute('aria-disabled') === 'false' && el('split').checkVisibility() && ['ready', 'refused'].includes(mode()),
+    button: () => '#split',
+    refused: () => mode() === 'refused',
+    say: () => seen('headline', 'explain', 'sequence', 'hint', 'splitLabel', 'goalText', 'notice', 'gate', 'linkState', 'lastCut'),
+    facts: () => '#proof',
+    dish: () => amoeba.dish,
     /** Where a crumb is on the screen: the nearest one. */
     near: () => {
-      const world = isNew() ? amoeba.frame().world : { you: me.id, players: bodies, stars: crumbs.map(([x, y]) => ({ x, y })) }, self = world?.players.find((it) => it.id === world.you);
+      const world = amoeba.frame().world, self = world?.players.find((it) => it.id === world.you);
       if (!self) return null;
       const it = [...world.stars].sort((a, b) => Math.hypot(a.x - self.x, a.y - self.y) - Math.hypot(b.x - self.x, b.y - self.y))[0];
       if (!it) return null;
-      if (!isNew()) return onto(it.x, it.y);
       const box = el('arena').getBoundingClientRect(), r = parseFloat(getComputedStyle(el('stage')).getPropertyValue('--radius'));
       return [box.left + box.width / 2 + it.x * r, box.top + box.height / 2 + it.y * r];
     },
     swim: () => {
       const at = eye.near();
       if (!at) return;
-      if (isNew()) el('arena').dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: at[0], clientY: at[1], bubbles: true }));
-      else { pointer.on = true; [pointer.x, pointer.y] = at; }
+      el('arena').dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: at[0], clientY: at[1], bubbles: true }));
     },
     /** What the page says happened to its own connection. */
     tale: () => {
       const more = { silent: [...silent, ...(Date.now() - lastHeard > 1500 ? [`${Date.now() - lastHeard} ms and still`] : [])], moments: moments.map(({ at, ...it }) => it) };
-      if (!isNew()) return { here: me.letter === null ? null : letters[me.letter], way: me.way.map((it) => letters[it.letter]).join(''), opened: me.opened, broke: me.dropped, missing: me.missing, odd: me.odd, heard: me.heard, over: me.over?.kind ?? null, head: el('say').innerText, usual: Math.round(usual()), people: dish.machines?.reduce((all, it) => all + it.people, 0), sums: dish.sums, machines: dish.machines?.length,
-        cuts: (globalThis.seen ?? []).map((it) => ({ moved: it.moved, gap: Math.round(it.gap), usual: Math.round(it.usual), gate: it.word?.gate, lost: it.word?.lost, by: it.by === me.id })), ...more };
       const it = amoeba.frame(), over = ['waking', 'playing', 'copying', 'silence'].includes(it.phase) ? null : it.phase;
       return { here: it.world?.machine ?? null, way: amoeba.way.map((one) => one.letter).join(''), opened: amoeba.me.opened, broke: amoeba.me.dropped, missing: amoeba.me.missing, odd: amoeba.me.odd, heard: amoeba.me.heard, over, head: eye.say(), usual: Math.round(amoeba.usual()), people: it.machines.reduce((all, one) => all + one.humans, 0), sums: amoeba.dish.sums, machines: it.machines.length,
         cuts: [...it.history].reverse().filter((one) => !one.refused).map((one) => ({ moved: one.moved, gap: Math.round(one.edge.pauseMs), gate: one.gate, lost: one.lost, by: one.by === 'You' })), ...more };
@@ -65,10 +61,7 @@ const eyes = () => {
 };
 /** Plays in the page: swims to the nearest crumb, and cuts when the machine is full. */
 const play = (cuts) => {
-  globalThis.seen = [];
-  let last = null;
   globalThis.playing = setInterval(() => {
-    if (!('frame' in amoeba) && me.cut && me.cut !== last) { last = me.cut; seen.push(last); }
     if (!eye.inside()) return;
     eye.swim();
     if (cuts && eye.mayCut()) document.querySelector(eye.button()).click();
