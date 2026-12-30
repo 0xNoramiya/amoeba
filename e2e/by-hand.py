@@ -3,7 +3,7 @@
 """Divides a machine on real virtax without the daemon, step by step with the C tools and vx, and reports what happened
 to every caller.
 
-. ~/virtax-one/env; bash rig/images.sh; python3 e2e/by-hand.py
+. ~/virtax.env; bash rig/images.sh; python3 e2e/by-hand.py
 --twice           divides the daughter afterwards
 --public          the callers connect to the server's public address, through the ingress node
 --skip STEP       leaves one step out: gate, address, arp or reap

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="380" height="534" viewBox="0 0 380 534" role="img" aria-labelledby="course-t course-d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
 <title id="course-t">The course of one division, to scale</title>
-<desc id="course-d">The gate is shut for 390 ms at the median of 20 divisions, 356 ms at least and 436 ms at most. Of this, virtax takes 341 ms to start the daughter and 2.5 ms to capture memory and disks. The mother stops only for the capture. Callers that stay continue throughout. Callers that move receive nothing while the gate is shut, and then hear from the daughter.</desc>
+<desc id="course-d">The gate is shut for 390 ms at the median of 20 divisions, 356 ms at least and 436 ms at most. Of this, virtax takes 341 ms to start the daughter and answers the capture call after 2.5 ms. The mother runs on after the capture. Callers that stay continue throughout. Callers that move receive nothing while the gate is shut, and then hear from the daughter.</desc>
 <rect width="380" height="534" fill="#ffffff"/>
 <text x="20" y="18" font-size="13" fill="#1f2328" font-weight="600">One division to scale (median gate, 390 ms)</text>
 <rect x="104.4" y="32" width="83.8" height="200" fill="#dff6f1"/>

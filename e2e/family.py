@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Tests families that grow and shrink.
-. ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/family.py WHAT
+. ~/virtax.env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/family.py WHAT
 grow       grows from 1 to 2 to 4 to 8 members with 2,000 connections, none lost, then gets 800 newcomers
 newcomers  go to the member with the fewest callers; closed connections are forgotten; ICMP "too big" errors reach the
            owner

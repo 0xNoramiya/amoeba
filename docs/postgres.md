@@ -138,7 +138,7 @@ The gate is shut longer than the 0.4 s of the small test server in [the pause te
 ## Run it
 
 ```sh
-. ~/virtax-one/env; bash deploy/install.sh
+. ~/virtax.env; bash deploy/install.sh
 python3 e2e/postgres.py follow 12    # divisions with writers and readers, and then the same rows in both halves
 python3 e2e/postgres.py rates        # reads a second before and after, and how far the daughter is behind
 python3 e2e/postgres.py late 6       # as follow, but writers wait until the division is over

@@ -7,9 +7,9 @@ Machines copied from each other share the kernel's secret for SYN cookies. The d
 script takes the place of both the caller and Amoeba's BPF programs. It sends the caller's packets directly into the
 taps it chooses, past the programs, and reads each member's answers at that member's tap. It changes no byte of an
 answer.
-  . ~/virtax-one/env; bash rig/images.sh; python3 e2e/one-port.py          two members, and then four
-  . ~/virtax-one/env; bash rig/images.sh; python3 e2e/one-port.py cold     divided before the first cookie was made
-  . ~/virtax-one/env; bash rig/images.sh; python3 e2e/one-port.py again    callers that close last dial again from the
+  . ~/virtax.env; bash rig/images.sh; python3 e2e/one-port.py          two members, and then four
+  . ~/virtax.env; bash rig/images.sh; python3 e2e/one-port.py cold     divided before the first cookie was made
+  . ~/virtax.env; bash rig/images.sh; python3 e2e/one-port.py again    callers that close last dial again from the
                                                                            same port at once, first with the kernel's
                                                                            default settings, then without TIME_WAIT
 """

@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 	echo "run it as the user who has virtax's key, not as root" >&2
 	exit 1
 }
-keys=${SITE_ENV:-$HOME/virtax-one/env}
+keys=${SITE_ENV:-$HOME/virtax.env}
 [ -r "$keys" ] || {
 	echo "no file with virtax's key at $keys" >&2
 	exit 1

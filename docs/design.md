@@ -40,7 +40,7 @@ The hard part is the second. What a machine sent after the snapshot is unknown t
   <img src="figures/where.svg" width="760" alt="Callers reach a family at one TCP address. Their packets arrive at the tap of the first machine, called the door. Two eBPF programs of Amoeba are attached to the tap of each machine: to_guest for packets to the machine, and from_guest for packets from it, ahead of virtax's own program. Packets of the daughter's callers are redirected from the door to the daughter's tap and back. The daemon amoebad records in eBPF maps which member owns which connection, holds packets while a gate is shut, and asks virtax through its public API for a snapshot and for a machine started from it. The guest service newborn runs in each machine beside the program.">
 </picture>
 
-**Where Amoeba sits.** Green is Amoeba, the rest is there without it. virtax is not changed: Amoeba uses its public API and attaches its programs ahead of virtax's own at each tap. Packets of all callers of a family arrive at the tap of the first machine, the *door*. In the code: [the eBPF programs](../bpf/amoeba.bpf.c), [the daemon](../crates/amoebad/src), [the guest service](../crates/newborn/src).
+**Where Amoeba sits.** Green is Amoeba, the rest is there without it. virtax is not changed: Amoeba uses its public API and attaches its programs ahead of virtax's own at each tap. A *family* is a machine and all that descend from it. The packets of all its callers (its clients) arrive at the tap of the first machine, its network interface on the host. In this role it is the *door*. In the code: [the eBPF programs](../bpf/amoeba.bpf.c), [the daemon](../crates/amoebad/src), [the guest service](../crates/newborn/src).
 <!-- end of figure -->
 
 | Part | Where it runs | What it does |
@@ -52,7 +52,9 @@ The hard part is the second. What a machine sent after the snapshot is unknown t
 
 virtax is used through its public API, with two exceptions, both read-only or additive. The eBPF programs are attached to virtax's taps, ahead of virtax's own program, a place that virtax does not offer officially. boxd told us that it plans tc plug points in the network path, which would suit them better. And the daemon asks virtax's host module how much of a machine's memory is not in any point yet, in the way virtax's own programs ask ([limits](limits.md#virtax-and-the-server)).
 
-The programs change hardware addresses and nothing else. IP addresses, ports, sequence numbers, checksums and payload stay as they are. So packets that the host has yet to segment or to checksum pass through as they are, and virtax's own program, which runs after ours, sees ordinary packets of the first machine.
+Inside the machine three things are ours: the guest service runs beside the program, it writes new state into the random number generators in the daughter's program memory, and with `--group-by` it sets [two parameters of the kernel](group-by.md#what-adopt-changes-in-the-machine).
+
+The eBPF programs change hardware addresses and nothing else. IP addresses, ports, sequence numbers, checksums and payload stay as they are. So packets that the host has yet to segment or to checksum pass through as they are, and virtax's own program, which runs after ours, sees ordinary packets of the first machine.
 
 ## The course of a division
 
@@ -61,10 +63,10 @@ The programs change hardware addresses and nothing else. IP addresses, ports, se
   <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="figures/course-narrow-dark.svg">
   <source media="(max-width: 640px)" srcset="figures/course-narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="figures/course-dark.svg">
-  <img src="figures/course.svg" width="760" alt="The gate is shut for 390 ms at the median of 20 divisions, 356 ms at least and 436 ms at most. Of this, virtax takes 341 ms to start the daughter and 2.5 ms to capture memory and disks. The mother stops only for the capture. Callers that stay continue throughout. Callers that move receive nothing while the gate is shut, and then hear from the daughter.">
+  <img src="figures/course.svg" width="760" alt="The gate is shut for 390 ms at the median of 20 divisions, 356 ms at least and 436 ms at most. Of this, virtax takes 341 ms to start the daughter and answers the capture call after 2.5 ms. The mother runs on after the capture. Callers that stay continue throughout. Callers that move receive nothing while the gate is shut, and then hear from the daughter.">
 </picture>
 
-**The course of one division, to scale.** v0.4.1, virtax 0.1.24, `amoeba-2`, 16 processors, quiet: 20 divisions one after another, with 200 callers connected and 100 of them moving. The gate is shut for 390 ms at the median and 436 ms at worst, and most of that is virtax starting the daughter. The mother stops only for the capture, 2.5 ms at the median. Callers that stay are drawn as continuing. How much they notice is measured in the evaluation. Raw output: [every step of the 20](evidence/m44/steps.txt), [the test](evidence/m42/pause.txt).
+**The course of one division, to scale.** v0.4.1, virtax 0.1.24, `amoeba-2`, 16 processors, its host not busy: 20 divisions one after another, with 200 callers connected and 100 of them moving. The gate is shut for 390 ms at the median and 436 ms at worst, and most of that is virtax starting the daughter. The gap in the line of the mother is the capture call, 2.5 ms at the median. How long the mother stands still for it was not measured by itself. Callers that stay are drawn as continuing. How much they notice is measured in the evaluation. Raw output: [every step of the 20](evidence/m44/steps.txt), [the test](evidence/m42/pause.txt).
 
 <details><summary>The numbers</summary>
 
@@ -110,11 +112,11 @@ Connections that stay are not touched.
 
 #### 3. Capture
 
-virtax takes the point: memory and disks at one instant. The mother is stopped for it, for [at most 31 ms](virtax-notes.md#what-a-division-rests-on) as its callers see it, and runs on.
+virtax takes the point: memory and disks at one instant. The mother is stopped for it and runs on. virtax answers the call after 2.5 ms at the median and 4.7 at worst, but that answer only says that there will be a point. How long the mother stands still we have not measured by itself. In an early run, with virtax 0.1.21 and four callers that ask without a pause, no caller received nothing for longer than [31 ms](virtax-notes.md#what-a-division-rests-on).
 
 #### 4. Birth
 
-virtax starts the daughter from the point. Our programs are attached to its tap before it runs. virtax then calls the hook of the guest service: it puts the family address on the loopback interface, makes the daughter ask for hardware addresses in its own name, and seeds the generators again. The daemon records the daughter as a member. The daughter begins to send at once. What it sends on a moving connection is held as well.
+virtax starts the daughter from the point. Its tap exists long before it runs, and our programs are attached to it meanwhile. If it did send something earlier, virtax's own program would drop what comes from the family address. Only `isolate` checks that nothing was sent before. virtax then calls the hook of the guest service: it puts the family address on the loopback interface, makes the daughter ask for hardware addresses in its own name, and seeds the generators again. The daemon records the daughter as a member. The daughter begins to send at once. What it sends on a moving connection is held as well.
 
 #### 5. Open
 
@@ -156,7 +158,7 @@ All packets of callers arrive at the tap of the first machine, the *door*, becau
 **The states of one connection.** Each connection has one entry in the map `OWNERS`, and only packets of its owner reach the caller. A division changes this entry, separately for each connection. In the code: [the map and what each state does](../bpf/amoeba.bpf.c), [what changes it](../crates/amoebad/src/programs.rs).
 <!-- end of figure -->
 
-These two tables are the whole decision (`bpf/amoeba.bpf.c`). `make decide` runs the compiled programs on a packet for each line. What is left to virtax is judged next by virtax's own program.
+These two tables have the main cases (`bpf/amoeba.bpf.c`). Not in them are packets of the daemon, which carry a mark and pass, the state `COMING` of a connection whose request is being read, and a SYN from a port that still has the entry of an earlier connection. `make decide` runs the compiled programs on these cases too. What is left to virtax is judged next by virtax's own program.
 
 On its way to a machine:
 
@@ -224,7 +226,7 @@ The caller has a byte that its new peer never sent. When the daughter sends its 
 
 ## Why each step is needed
 
-Each step was left out on virtax, with everything else unchanged ([more about these runs](virtax-notes.md#the-steps-left-out-on-real-virtax)).
+The steps in this figure were left out on virtax, one at a time, in a division that a script does by hand with the same eBPF programs ([more about these runs](virtax-notes.md#the-steps-left-out-on-real-virtax)). The daemon has no switch for that.
 
 <!-- figure ablation -->
 <picture>
@@ -234,7 +236,7 @@ Each step was left out on virtax, with everything else unchanged ([more about th
   <img src="figures/ablation.svg" width="760" alt="Nothing left out: 80 of 80 connections continue, 0 hang, 0 dead copies are left in the mother and 0 in the daughter. No gate: 50 of 80 connections continue, 30 hang, 0 dead copies are left in the mother and 0 in the daughter. No family address in the daughter: 40 of 80 connections continue, 40 hang, 0 dead copies are left in the mother and 41 in the daughter. No rule for its ARP questions: 40 of 80 connections continue, 40 hang, 0 dead copies are left in the mother and 41 in the daughter. No reap: 80 of 80 connections continue, 0 hang, 10 dead copies are left in the mother and 10 in the daughter.">
 </picture>
 
-**What breaks when a step is left out.** One run of `e2e/by-hand.py --skip STEP` for each row, all on `amoeba` with virtax 0.1.21. Of 80 connections, 60 exchange data and 20 are silent; 30 and 10 of them were to move. Without the gate, the family address or the ARP rule, all 30 that exchange data and move are lost. Five more runs without the gate, with virtax 0.1.23, lost the same 30 each time: 30, 4, 11, 0, 0 were cut off by a reset, and 0, 26, 19, 30, 30 received nothing more ([raw output](evidence/m25/without-gate.txt)). Raw output: [nothing left out](evidence/m1/direct.txt), [no gate](evidence/m1/without-gate.txt), [no address](evidence/m1/without-address.txt), [no arp](evidence/m1/without-arp.txt), [no reap](evidence/m1/without-reap.txt).
+**What breaks when a step is left out.** One run of `e2e/by-hand.py --skip STEP` for each row, all on `amoeba` with virtax 0.1.21. Of 80 connections, 60 exchange data and 20 are silent; 30 and 10 of them were to move. Without the gate, the family address or the ARP rule, all 30 that exchange data and move are lost. The 41 dead copies in the daughter are those of the connections that stayed: 40 of the test and one more that the machine had open. Five more runs without the gate, with virtax 0.1.23, lost the same 30 each time: 30, 4, 11, 0, 0 were cut off by a reset, and 0, 26, 19, 30, 30 received nothing more ([raw output](evidence/m25/without-gate.txt)). Raw output: [nothing left out](evidence/m1/direct.txt), [no gate](evidence/m1/without-gate.txt), [no address](evidence/m1/without-address.txt), [no arp](evidence/m1/without-arp.txt), [no reap](evidence/m1/without-reap.txt).
 
 <details><summary>The numbers</summary>
 
@@ -255,10 +257,10 @@ What the other steps are for:
 
 | Step | Without it |
 |---|---|
-| Write ahead | Nothing breaks. The gate stays shut while all of the mother's memory is written, not only what changed since: 482 instead of 406 ms of silence at p50 with the other changes of that series, and a machine that uses 2 GiB could not be divided at all ([pause.md](pause.md#one-at-a-time)) |
+| Write ahead | Nothing breaks. The gate stays shut while all of the mother's memory is written, not only what changed since: when it was added, the silence went from 412 to 406 ms at p50 and from 639 to 463 at p99, and a machine that uses 2 GiB could not be divided at all ([pause.md](pause.md#one-at-a-time)) |
 | Hold new callers to groups before counting | A caller that connects between the count and the gate would be with the mother, and the rest of its group with the daughter. We have not tried this one |
 | Seeds for the daughter | Both halves draw the same random numbers: 130 of 130 in a warm Node ([virtax-notes.md](virtax-notes.md#randomness)) |
-| Attach our programs before the daughter runs | virtax drops what the daughter sends from the family address. Attached afterwards, it took 40 ms more |
+| Attach our programs while the daughter is being started | virtax drops what the daughter sends from the family address. Attached afterwards, it took 40 ms more |
 
 ## State
 

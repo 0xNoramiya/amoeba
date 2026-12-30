@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests the division of a machine that holds gigabytes in several processes, each with a random number generator in
 memory that a fork would wipe (rig/much.c).
-  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/much.py [PROCESSES [MIB]]     (4, 2048)
+  . ~/virtax.env; bash deploy/install.sh; python3 e2e/much.py [PROCESSES [MIB]]     (4, 2048)
 The daughter has to be ready in time, and the numbers the halves draw have to differ as soon as the daughter's kernel
 has a new seed."""
 

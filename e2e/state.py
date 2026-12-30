@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests what happens to the state of rooms when a daughter is retired. Each room keeps a number in memory and on the
 disk.
-  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/state.py WHAT
+  . ~/virtax.env; bash deploy/install.sh; python3 e2e/state.py WHAT
   lost    the daughter's rooms are at the first machine again, as they were at the division, both when the watch retires
           the daughter and when the operator does. This is a limit, and the test shows it
   kept    in a family adopted with --stateful the watch retires no daughter, and the operator only with --lose-state"""

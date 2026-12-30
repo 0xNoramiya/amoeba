@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Tests that an isolated daughter reaches no other machine, even while Amoeba's programs are not attached to its tap.
-  . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/alone.py
+  . ~/virtax.env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/alone.py
 A program in the mother, and so in each daughter, sends a datagram every millisecond to the callers' machine, which
 records the source addresses. Only the mother's may appear: when the daemon is stopped while the daughter starts, when a
 division is called off and virtax does not answer the daemon, and when the daughter is retired."""

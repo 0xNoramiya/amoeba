@@ -3,7 +3,7 @@
 
 [![check](https://github.com/0xNoramiya/amoeba/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/0xNoramiya/amoeba/actions/workflows/check.yml)
 
-**Amoeba divides a running virtual machine in two and distributes its open TCP connections between the halves.** Each connection continues with exactly one half. No client reconnects, and neither the program, the guest kernel, the clients nor the hypervisor is changed. It works with [virtax](https://github.com/boxd-sh/virtax) 0.1.24.
+**Amoeba divides a running virtual machine in two and distributes its open TCP connections between the halves.** Each connection continues with exactly one half. No client reconnects, and neither the program, the guest kernel, the clients nor the hypervisor is changed. The machine runs a small service of ours beside the program. It works with [virtax](https://github.com/boxd-sh/virtax) 0.1.24.
 
 ![Recording of the demo: one machine with 2,001 connections becomes eight, and the marked connection stays open throughout.](docs/dish.webp)
 
@@ -13,7 +13,7 @@
 
 ## Why it is hard
 
-virtax can already start a copy of a running machine. Both then hold the same TCP sockets, but each client exists only once. If both answer, the client receives two different streams. If the copy starts from a snapshot that is even one answer too old, the client has acknowledged bytes that the copy never sent, and that connection can never continue: [in six runs of six](docs/design.md#why-each-step-is-needed), all 30 busy connections that were to move were lost.
+virtax can already start a copy of a running machine. Both then hold the same TCP sockets, but each client exists only once. If both answer, the client receives two different streams. If the copy starts from a snapshot that is even one answer too old, the client has acknowledged bytes that the copy never sent, and that connection can never continue: [in six runs of six](docs/design.md#why-each-step-is-needed), all 30 connections that were to move and were exchanging data were lost.
 
 So each connection needs one owner at every moment, and the change of owner has to fall exactly on the snapshot, for hundreds of connections at once, under load, and with a way back if the copy does not start.
 
@@ -27,24 +27,24 @@ So each connection needs one owner at every moment, and the change of owner has 
   <img src="docs/figures/where.svg" width="760" alt="Callers reach a family at one TCP address. Their packets arrive at the tap of the first machine, called the door. Two eBPF programs of Amoeba are attached to the tap of each machine: to_guest for packets to the machine, and from_guest for packets from it, ahead of virtax's own program. Packets of the daughter's callers are redirected from the door to the daughter's tap and back. The daemon amoebad records in eBPF maps which member owns which connection, holds packets while a gate is shut, and asks virtax through its public API for a snapshot and for a machine started from it. The guest service newborn runs in each machine beside the program.">
 </picture>
 
-**Where Amoeba sits.** Green is Amoeba, the rest is there without it. virtax is not changed: Amoeba uses its public API and attaches its programs ahead of virtax's own at each tap. Packets of all callers of a family arrive at the tap of the first machine, the *door*. In the code: [the eBPF programs](bpf/amoeba.bpf.c), [the daemon](crates/amoebad/src), [the guest service](crates/newborn/src).
+**Where Amoeba sits.** Green is Amoeba, the rest is there without it. virtax is not changed: Amoeba uses its public API and attaches its programs ahead of virtax's own at each tap. A *family* is a machine and all that descend from it. The packets of all its callers (its clients) arrive at the tap of the first machine, its network interface on the host. In this role it is the *door*. In the code: [the eBPF programs](bpf/amoeba.bpf.c), [the daemon](crates/amoebad/src), [the guest service](crates/newborn/src).
 <!-- end of figure -->
 
-1. **Gate.** Half of the connections are chosen. Their packets are held, in both directions.
-2. **Capture.** virtax takes a snapshot of the machine, the *mother*, which runs on after at most 31 ms.
+1. **Gate.** Half of the connections are chosen. From now on none of their packets passes: what the clients send is held, and what the machine sends is dropped.
+2. **Capture.** virtax takes a snapshot of the machine, the *mother*, which runs on. virtax answers this call after 2.5 ms at the median and 4.7 at worst.
 3. **Birth.** virtax starts the copy, the *daughter*. Our guest service gives it the family's address and new random seeds.
-4. **Open.** The held connections now belong to the daughter, and what was held is delivered.
-5. **Reap.** Each half resets its copies of the other half's connections.
+4. **Open.** The held connections now belong to the daughter, and what was held is delivered. What the mother sent behind the gate the daughter sends itself: it has the same data in its memory.
+5. **Reap.** In each half, the daemon resets the copies of the other half's connections.
 
 <!-- figure course, short -->
 <picture>
   <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/figures/course-narrow-dark.svg">
   <source media="(max-width: 640px)" srcset="docs/figures/course-narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/course-dark.svg">
-  <img src="docs/figures/course.svg" width="760" alt="The gate is shut for 390 ms at the median of 20 divisions, 356 ms at least and 436 ms at most. Of this, virtax takes 341 ms to start the daughter and 2.5 ms to capture memory and disks. The mother stops only for the capture. Callers that stay continue throughout. Callers that move receive nothing while the gate is shut, and then hear from the daughter.">
+  <img src="docs/figures/course.svg" width="760" alt="The gate is shut for 390 ms at the median of 20 divisions, 356 ms at least and 436 ms at most. Of this, virtax takes 341 ms to start the daughter and answers the capture call after 2.5 ms. The mother runs on after the capture. Callers that stay continue throughout. Callers that move receive nothing while the gate is shut, and then hear from the daughter.">
 </picture>
 
-**The course of one division, to scale.** v0.4.1, virtax 0.1.24, `amoeba-2`, 16 processors, quiet: 20 divisions one after another, with 200 callers connected and 100 of them moving. The gate is shut for 390 ms at the median and 436 ms at worst, and most of that is virtax starting the daughter. The mother stops only for the capture, 2.5 ms at the median. Callers that stay are drawn as continuing. How much they notice is measured in the evaluation. Raw output: [every step of the 20](docs/evidence/m44/steps.txt), [the test](docs/evidence/m42/pause.txt).
+**The course of one division, to scale.** v0.4.1, virtax 0.1.24, `amoeba-2`, 16 processors, its host not busy: 20 divisions one after another, with 200 callers connected and 100 of them moving. The gate is shut for 390 ms at the median and 436 ms at worst, and most of that is virtax starting the daughter. The gap in the line of the mother is the capture call, 2.5 ms at the median. How long the mother stands still for it was not measured by itself. Callers that stay are drawn as continuing. How much they notice is measured in the evaluation. Raw output: [every step of the 20](docs/evidence/m44/steps.txt), [the test](docs/evidence/m42/pause.txt).
 <!-- end of figure -->
 
 If anything fails before the gate opens, the daughter is destroyed and the mother keeps every connection. The [design](docs/design.md) has the path of each packet, the invariant, and what breaks without each step.
@@ -53,27 +53,31 @@ If anything fails before the gate opens, the daughter is destroyed and the mothe
 
 ## Contributions
 
-1. **A division of a live machine that keeps every connection**, by a hold on the moving connections around the snapshot. The program, guest kernel, clients and hypervisor are not changed. *Evidence:* [1,000 divisions, 800 connections, none lost](docs/evidence/m42/soak.txt).
-2. **An argument that the hold is sufficient and necessary.** A TLA+ model in which 195,777 states keep the invariant and which breaks without the gate, and an ablation on real machines. *Evidence:* [model](docs/design.md#the-invariant-and-the-model), [ablation](docs/design.md#why-each-step-is-needed).
-3. **Either half can complete a TCP handshake that the other began**, because the copied kernel holds the same SYN cookie secret. This lets connections to one port be assigned by what they request, without a proxy and without moving any state. *Evidence:* [a recorded handshake](docs/group-by.md), [320 players in 16 rooms, none split](docs/evidence/m25/outside-rooms.txt).
+1. **A division of a live machine that keeps every connection**, by a hold on the moving connections around the snapshot. The program, guest kernel, clients and hypervisor are not changed. *Evidence:* [2,000 connections, open through seven divisions](docs/evidence/m42/demo-1.txt), and [1,000 divisions under 726,918 connections of 1 to 3 seconds](docs/evidence/m42/soak.txt), none lost in either.
+2. **An argument that the hold is enough, and that connections break without it.** In a TLA+ model of one connection, all 195,777 states keep the invariant, and it breaks when nothing holds what the mother sends. Leaving out one step at a time on real machines shows what each is for. *Evidence:* [model](docs/design.md#the-invariant-and-the-model), [ablation](docs/design.md#why-each-step-is-needed).
+3. **Either half can complete a TCP handshake that the other began**, because the copied kernel holds the same SYN cookie secret. This lets connections to one port be assigned by what they request, with no proxy in the connection and no socket state moved. The daemon holds only a client's first request, and passes it on. *Evidence:* [a recorded handshake](docs/group-by.md), [320 players in 16 rooms, none split](docs/evidence/m25/outside-rooms.txt).
 4. **An implementation for unmodified virtax**, with recovery at every step, and measurements that include the runs that failed. *Evidence:* [54 tests](docs/evidence/m42/list-3.txt), [evaluation](docs/evaluation.md), [notebook](docs/numbers.md).
 
-We found no earlier use of 1 or 3. Not ours: that a connection can outlive a change of machine, which live migration and virtax's own [Move](docs/move.md) do, that machines can be copied while they run, and that copies must draw new random numbers. [Related work](docs/related-work.md) says what each did and how this differs. All of this repository was made during the hackathon.
+We found no earlier use of 1 or 3. Not ours: that a connection can outlive a change of machine, which live migration and virtax's own [Move](docs/move.md) do, that machines can be copied while they run, and that copies must draw new random numbers. [Related work](docs/related-work.md) says what each did and how this differs, and [questions](docs/questions.md) has short answers to what a sceptical reader asks. All of this repository was made during the hackathon.
 
 ## Results
 
 v0.4.1 on virtax 0.1.24, 29 December 2026, one server with 16 processors, callers on the same server.
 
+**No connection was lost, hung or got a wrong answer in any of these runs.** *Silence* is the longest time in which one client received nothing.
+
 | | Median | Worst | Runs | Raw output |
 |---|---|---|---|---|
-| Longest silence of a caller that moves | 405 ms | 464 ms | 20 divisions, 200 callers | [pause](docs/evidence/m42/pause.txt) |
-| of a caller that stays | 50 ms | 84 ms | the same | |
+| Silence of a client that moves, one division at a time | 405 ms | 464 ms | 20 divisions, 200 clients | [pause](docs/evidence/m42/pause.txt) |
+| of a client that stays | 50 ms | 84 ms | the same | |
 | with nothing dividing | 15 ms | 35 ms | 10 runs | |
-| Gate shut, with four divisions at a time | 567 ms | 1,020 ms | 1,000 divisions, none called off | [soak](docs/evidence/m42/soak.txt) |
-| Connections lost | | 0 of 800, and 0 of 726,118 short ones | the same | |
-| Ticks a second of a game with 2,000 players, of the 30 it wants | 13.5 in one machine, 30.1 in eight | 12.9 and 30.0 | 3 | [1](docs/evidence/m42/demo-1.txt), [2](docs/evidence/m42/demo-2.txt), [3](docs/evidence/m42/demo-3.txt) |
+| Gate shut, four divisions at a time | 567 ms | 1,020 ms | 1,000 divisions, none called off, 800 clients that dial again every 1 to 3 s | [soak](docs/evidence/m42/soak.txt) |
+| Silence of any client in these | | 1,244 ms | the same | |
+| Silence of any player while one busy game server becomes eight | | 2,045 ms | 3 runs, 2,000 players each | [1](docs/evidence/m42/demo-1.txt), [2](docs/evidence/m42/demo-2.txt), [3](docs/evidence/m42/demo-3.txt) |
 
-A Move is quicker, 164 ms at the median: it does not have to start a second machine. The [evaluation](docs/evaluation.md) has the setup, the distributions, older results with Postgres, Minecraft and callers from another network, the runs that failed, and what these numbers do not show.
+That game should make 30 ticks a second. One machine made 13.5, 12.9 and 14.7 in the three runs, and eight made 30.1, 30.0 and 30.1.
+
+virtax's Move, which takes a whole machine to another server, is quicker: 164 ms at the median and 441 at worst, measured under other conditions. It prepares the machine at its new place while the old one runs on. The [evaluation](docs/evaluation.md) has the setup, the distributions, older results with Postgres, Minecraft and callers from another network, the runs that failed, and what these numbers do not show.
 
 ## Run it
 
@@ -176,7 +180,7 @@ The most important ones. [All of them](docs/limits.md).
 
 | | |
 |---|---|
-| [`docs/`](docs/README.md) | [Design](docs/design.md), [evaluation](docs/evaluation.md), [manual](docs/divide.md), [limits](docs/limits.md), [related work](docs/related-work.md), examples, laboratory notes, and a [glossary](docs/README.md#terms) |
+| [`docs/`](docs/README.md) | [Design](docs/design.md), [evaluation](docs/evaluation.md), [manual](docs/divide.md), [limits](docs/limits.md), [questions a reader asked](docs/questions.md), [related work](docs/related-work.md), examples, laboratory notes, and a [glossary](docs/README.md#terms) |
 | [`docs/evidence/`](docs/evidence/README.md) | Raw outputs, by claim |
 | [`bpf/amoeba.bpf.c`](bpf/amoeba.bpf.c) | The two eBPF programs that decide which half a packet belongs to |
 | [`crates/amoebad/`](crates/amoebad/src/divide.rs) | The daemon. `divide.rs` has the steps of a division |

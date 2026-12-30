@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Tests which random numbers an unmodified Java draws in the two halves of a divided machine.
-  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/java.py
+  . ~/virtax.env; bash deploy/install.sh; python3 e2e/java.py
 A program (e2e/Draws.java) draws from each of Java's generators every millisecond. The machine is divided, and the
 rounds that both halves have drawn since are compared."""
 

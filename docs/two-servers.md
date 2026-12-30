@@ -133,7 +133,7 @@ The memory has to come over before the machine runs, and one connection carries 
 ## Run it
 
 ```sh
-. ~/virtax-one/env; bash rig/images.sh
+. ~/virtax.env; bash rig/images.sh
 python3 e2e/servers.py reach
 python3 e2e/servers.py move 20 100
 python3 e2e/servers.py arena 10000 8 8     # players, machines on the first server and on the second

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Tests which addresses a daughter has.
-  . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/address.py
+  . ~/virtax.env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/address.py
 virtax gives the daughter's network interface an address of its own, and Amoeba's guest service holds the family address
 on `lo`. virtax's init configures a machine's interfaces again after a start from a point, and whenever one is added or
 removed. It must not touch the family address then."""

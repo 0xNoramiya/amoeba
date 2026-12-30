@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests that no room is split when an arena of eight rooms, one at each port, divides. In every tick each player gets
 the number of players in the room, and the swarm counts the players in whose room somebody was missing: `apart`.
-  . ~/virtax-one/env; bash deploy/install.sh; cargo build --release --target x86_64-unknown-linux-musl -p swarm
+  . ~/virtax.env; bash deploy/install.sh; cargo build --release --target x86_64-unknown-linux-musl -p swarm
   python3 e2e/rooms.py WHAT
   split      the rooms are not named as groups: they are split, and the players notice. This shows that the other cases
              would detect a split

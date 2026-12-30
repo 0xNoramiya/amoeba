@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Limits
 
-The [README](../README.md#limits) has each of these as one line. This document explains them. The terms are in the [table of terms](README.md#terms), the commands in the [manual](divide.md).
+The [README](../README.md#limits) has the most important of these as one line each. This document has all of them. The terms are in the [table of terms](README.md#terms), the commands in the [manual](divide.md).
 
 ## Which programs
 
@@ -12,7 +12,7 @@ The [README](../README.md#limits) has each of these as one line. This document e
 - **A caller that belongs to no group may get to either half when it reconnects**, and only one of them knows what it did before.
 - **What a machine does on its own account both halves do from then on**: timers, consumers of queues, cron jobs.
 - **Connections that the machine opened itself stay with the mother.** The daughter's copies are reset, and its program has to connect again. It cannot reach the first machine at the family address, which the daughter holds itself. That takes [a second net](divide.md#help-for-programs-that-want-it).
-- **Random numbers.** The generators of the kernel, of OpenSSL 3 and of BoringSSL are renewed. A generator that a program seeded itself continues with the same sequence in both halves. `Math.random` in Node does, and so do up to 128 UUIDs that Node keeps ready. In Java two generators do that are meant for secrets ([which ones](divide.md#what-java-draws)).
+- **Random numbers.** The generators of the kernel, of OpenSSL 3 and of BoringSSL are renewed. One that the program created after the daemon had looked for them, just before the capture, is found by a second search in the daughter. That runs with the lowest priority, so on a busy machine it can take long, and until it has ended both halves draw the same numbers from such a generator. A generator that a program seeded itself continues with the same sequence in both halves for good. `Math.random` in Node does, and so do up to 128 UUIDs that Node keeps ready. In Java two generators do that are meant for secrets ([which ones](divide.md#what-java-draws)).
 - **The mother's wall clock can go back by some hundredths of a second.** virtax sets it twice in a division, and this can happen when the machine is busy. A program that measures intervals by the time of day can fail on that: [PgBouncer did](virtax-notes.md#a-clock-that-goes-back).
 
 ## Groups
@@ -73,6 +73,8 @@ With `--group-by` ([how it works](group-by.md)):
 - With `--group-by`, a member that was hibernated for more than 55 seconds, or from virtax 0.1.25 on paused for that long, keeps the callers it has, but **no newcomer gets into its groups**: each is refused at once. The member's clock is that far behind, and kernels accept each other's cookies only for a minute or two. A group of that member goes to another one when all its callers have left. Hibernating the others for as long brings the clocks together again.
 
 **When the server's disk stops** while a gate is shut, the callers behind it wait too. After 5 seconds the division is called off and the mother continues with all callers. How often that happened, and how long callers then received nothing, is in [The pause](pause.md#what-is-left).
+
+**A caller can be sent an older packet late.** When a gate opens, something that the daughter sends at once can overtake what it had sent before and the daemon still holds. The caller's kernel discards the late packet by its timestamp, and the daughter sends it again. This happened in 4 of 60, 1 of 29 and 3 of 31 divisions, and [is not repaired](group-by.md#an-older-packet-that-arrives-late).
 
 **The daemon is needed to divide, not to run.** Connections continue without it, and it takes up its families when it is back. Until then newcomers are distributed by the last counts that it wrote down.
 

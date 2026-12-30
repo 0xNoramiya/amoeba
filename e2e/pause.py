@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Measures how long callers receive nothing while their machine divides, and how long they wait for an answer,
 separately for connections that moved and connections that stayed.
-  . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/pause.py [RUNS [CALLERS [HOLDS]]]
+  . ~/virtax.env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/pause.py [RUNS [CALLERS [HOLDS]]]
 In each run new callers connect, the mother divides once, and every connection reports its longest silence and its
 longest wait. Runs of the same length without a division come first, to show what the server and the callers do by
 themselves. The callers send requests without a pause, and the server sends something unasked four times a second on

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Tests a division while the server's disk is slow.
-  . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/disk.py WHAT
+  . ~/virtax.env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/disk.py WHAT
   fast    the disk is not limited: whether or not the mother is divided, no program ends itself
   slow    the disk is slow before the order: there is no division, and no turn of the mother's program becomes slow
   sudden  the disk becomes slow once virtax has begun to write: the division is given up early, and the program recovers

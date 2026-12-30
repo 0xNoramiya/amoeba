@@ -140,7 +140,7 @@ A program that is restarted in a new network namespace has neither setting. `ado
 ### The daughter differs from the mother in the following ways
 
 - It has a virtax id, a name in the cluster and an address of its own. It also holds the family address, on `lo`, and does not answer ARP requests for it.
-- Commands that an operator runs in the mother with `vx machine exec`, terminals included, are ended in the daughter as it starts, and continue in the mother, where the operator is connected. This is what virtax 0.1.23 does ([measured](evidence/m25/exec.txt)), and what 0.1.21 did. A command that was detached from its terminal (`setsid`) continues in both.
+- Commands that an operator runs in the mother with `vx machine exec`, terminals included, are ended in the daughter as it starts, and continue in the mother, where the operator is connected. virtax does this, in 0.1.24 as in the versions before ([measured with 0.1.23](evidence/m25/exec.txt)). A command that was detached from its terminal (`setsid`) continues in both.
 - It has the connections that moved, and the mother has those that stayed. To the program in each half, the other half's callers have disconnected.
 - Connections that the mother opened itself, to a database for instance, stay with the mother. The daughter's copies are reset, and its program has to connect again.
 - Its kernel's random numbers are new, and its clock is right. virtax does both. virtax also sets the mother's wall clock whenever the mother resumes after a pause, which is twice in a division, and that can set it [back a little](virtax-notes.md#a-clock-that-goes-back).
@@ -323,7 +323,7 @@ Both variables are empty when there is no such address, and in an isolated daugh
 - `model/Division.tla` models one connection. That a group stays whole is tested, not modelled.
 - virtax keeps memory in layers, one more for each capture, and refuses a capture that would put more than 64 on top of each other. It merges those that no other machine shares, so they do not accumulate: not in 1,000 divisions with daughters that came and went, nor in 80 more while one old daughter stayed ([`m5/`](evidence/m5/)).
 - What a program inside a container of the machine holds is reset only once it sends something: the daemon does not provoke such sockets.
-- Generators that are created between the search for them and the capture are found by a second search, which ends a moment after the daughter has begun to work.
+- Generators that are created between the search for them and the capture are found by a second search. It begins when the daughter does and has the lowest priority, so on a busy machine it can take long. Until it has ended, both halves can draw the same numbers from such a generator.
 
 ## See also
 

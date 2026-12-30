@@ -6,7 +6,7 @@ The raw outputs of tests and measurements, as the commands printed them. The fir
 Outputs quote messages of our programs, and some of those say "she" for a machine. They are left as printed.
 
 - [By claim](#by-claim): from a claim to its result, command, raw output and commit
-- [By folder](#by-folder): what each of `m0` to `m44` holds
+- [By folder](#by-folder): what each of `m0` to `m45` holds. There is no `m40`
 
 ## By claim
 
@@ -16,8 +16,8 @@ The server is `amoeba-2` with 16 processors or `amoeba` with 8. The version is t
 
 | Claim | Result | Command | Raw output | Commit | Measured on |
 |---|---|---|---|---|---|
-| A division keeps every connection | 1,000 divisions in four families: 800 connections, 726,118 short ones, 0 lost | `python3 e2e/soak.py 1000` | [`m42/soak.txt`](m42/soak.txt) | [`e1f7269`](https://github.com/0xNoramiya/amoeba/commit/e1f7269) | `amoeba-2`, 0.1.24 |
-| The game goes from less than half of its rate to all of it, and no player is cut off | 13.5, 12.9 and 14.7 ticks a second in one machine; 30.1, 30.0 and 30.1 in eight | `python3 demo/demo.py 2000 16` | [`m42/demo-1.txt`](m42/demo-1.txt), [`m42/demo-2.txt`](m42/demo-2.txt), [`m42/demo-3.txt`](m42/demo-3.txt) | [`e1f7269`](https://github.com/0xNoramiya/amoeba/commit/e1f7269) | `amoeba-2`, 0.1.24 |
+| A division keeps every connection | 1,000 divisions in four families, 800 callers at a time that dial again every 1 to 3 s: 0 of 726,918 connections lost, hung or with a wrong answer | `python3 e2e/soak.py 1000` | [`m42/soak.txt`](m42/soak.txt) | [`e1f7269`](https://github.com/0xNoramiya/amoeba/commit/e1f7269) | `amoeba-2`, 0.1.24 |
+| A connection outlives several divisions, and a busy game gains from them: no player is cut off, and it goes from less than half of its rate to all of it | 13.5, 12.9 and 14.7 ticks a second in one machine; 30.1, 30.0 and 30.1 in eight | `python3 demo/demo.py 2000 16` | [`m42/demo-1.txt`](m42/demo-1.txt), [`m42/demo-2.txt`](m42/demo-2.txt), [`m42/demo-3.txt`](m42/demo-3.txt) | [`e1f7269`](https://github.com/0xNoramiya/amoeba/commit/e1f7269) | `amoeba-2`, 0.1.24 |
 | It holds under faults: loss, a killed daemon, a disk that stops, a virtax that does not answer | 54 of 54 tests pass | `bash e2e/all.sh` | [`m42/list-3.txt`](m42/list-3.txt) | [`e1f7269`](https://github.com/0xNoramiya/amoeba/commit/e1f7269) | `amoeba-2`, 0.1.24 |
 | It holds for callers from another network | 100 callers, three divisions, 0 lost, the same sequence numbers at both ends | `python3 e2e/outside.py 100` | [`m25/outside.txt`](m25/outside.txt) | [`96ef236`](https://github.com/0xNoramiya/amoeba/commit/96ef236) | `amoeba-2`, 0.1.23 |
 | Callers of a member that is hibernated by hand keep their connections | 320 players, 0 lost | `python3 e2e/asked.py hibernated` | [`m42/hibernated.txt`](m42/hibernated.txt), [`m42/hibernated-130.txt`](m42/hibernated-130.txt) | [`e1f7269`](https://github.com/0xNoramiya/amoeba/commit/e1f7269) | `amoeba-2`, 0.1.24 |
@@ -39,7 +39,7 @@ The server is `amoeba-2` with 16 processors or `amoeba` with 8. The version is t
 | Without the gate, all 30 connections that move and exchange data are lost | six runs of six | `python3 e2e/by-hand.py --skip gate` | [`m1/without-gate.txt`](m1/without-gate.txt), [`m25/without-gate.txt`](m25/without-gate.txt) | [`96ef236`](https://github.com/0xNoramiya/amoeba/commit/96ef236) | `amoeba`, 0.1.21 and 0.1.23 |
 | Without the family address or the ARP rule in the daughter, all 40 that move are lost | one run each | `python3 e2e/by-hand.py --skip address` | [`m1/without-address.txt`](m1/without-address.txt), [`m1/without-arp.txt`](m1/without-arp.txt) | [`e1cae60`](https://github.com/0xNoramiya/amoeba/commit/e1cae60) | `amoeba`, 0.1.21 |
 | Without the reap, copies of silent connections stay | 10 in each half | `python3 e2e/by-hand.py --skip reap` | [`m1/without-reap.txt`](m1/without-reap.txt) | [`e1cae60`](https://github.com/0xNoramiya/amoeba/commit/e1cae60) | `amoeba`, 0.1.21 |
-| The gate is sufficient in the model, and necessary | 195,777 states without a violation; a violation without the gate | `make model` | [`m14/model.txt`](m14/model.txt), [`m6/model.txt`](m6/model.txt) | [`b39de82`](https://github.com/0xNoramiya/amoeba/commit/b39de82) | `amoeba` |
+| In the model the gate is enough, and without it, or without its half towards the callers, the invariant breaks | 195,777 states without a violation; a violation in both other cases | `make model` | [`m14/model.txt`](m14/model.txt), [`m6/model.txt`](m6/model.txt) | [`b39de82`](https://github.com/0xNoramiya/amoeba/commit/b39de82) | `amoeba` |
 | The eBPF programs decide as the design says | every case passes | `make decide` | [`m20/decide.txt`](m20/decide.txt) | [`296d5e7`](https://github.com/0xNoramiya/amoeba/commit/296d5e7) | `amoeba` |
 
 ### Groups behind one port

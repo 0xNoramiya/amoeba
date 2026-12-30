@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Tests divisions and retirements without a break, and counts everything that goes wrong.
-  . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/soak.py [DIVISIONS [FAMILIES [SEED]]]
+  . ~/virtax.env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/soak.py [DIVISIONS [FAMILIES [SEED]]]
 Every family has 200 callers that hang up after 1 to 3 seconds and dial again. 40 of them are silent until they hang up.
 In each family a random member is divided while up to two random daughters drain. Every byte the callers receive is
 checked, as in the other tests. The test fails if a caller is lost, hangs or receives something wrong, if a division

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Tests `isolate`: one caller, in a shell with a running command, is moved to a machine of its own.
-  . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/isolate.py
+  . ~/virtax.env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/isolate.py
 The terminal must show no interruption. In the isolated machine the secret is replaced by a fake, and stays replaced
 when the real one changes. No other machine can be reached from there, and all of the caller's traffic is recorded."""
 

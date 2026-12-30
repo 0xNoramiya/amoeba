@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Measures what virtax itself does between the two workers of one cluster. Amoeba is not involved. The criteria were
 fixed before the first run: docs/two-servers.md.
-  . ~/virtax-one/env; bash rig/images.sh; python3 e2e/servers.py WHAT ...
+  . ~/virtax.env; bash rig/images.sh; python3 e2e/servers.py WHAT ...
   reach                        a machine on each worker: whether they reach each other, and how large a packet may be
   move [TIMES [CALLERS]]       virtax's Move to the other worker and back while callers send requests without a pause,
                                and how long the callers receive nothing

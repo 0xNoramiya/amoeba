@@ -5,7 +5,7 @@ machine itself and in a copy started from the point. Amoeba is not involved: onl
 `vx machine create`. The program holds three pieces of memory of MIB MiB each. On request it accesses one byte in every
 page of a piece and prints how long that took. The first piece is only read, the second only written, the third read and
 then written.
-  . ~/virtax-one/env; python3 e2e/touch.py [MIB]
+  . ~/virtax.env; python3 e2e/touch.py [MIB]
 KVM's own counters show how many page faults the server took for each of these steps, and how often it made all
 processors of a machine flush their TLBs. They cover the whole server. So no other machine may run, and one of the two
 machines here is idle while the other is measured."""

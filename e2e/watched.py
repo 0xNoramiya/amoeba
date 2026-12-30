@@ -3,7 +3,7 @@
 """Tests one room that thousands watch. Its players stay with the first machine, and each division moves half of a
 machine's watchers to a daughter. The daughter's arena watches the first machine's game as a single caller, and passes
 on what it gets.
-  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/watched.py [PLAYERS [WATCHERS [DAUGHTERS]]]     (50, 2000, 3)
+  . ~/virtax.env; bash deploy/install.sh; python3 e2e/watched.py [PLAYERS [WATCHERS [DAUGHTERS]]]     (50, 2000, 3)
 The swarm compares what each watcher receives with what the players themselves receive in the same tick."""
 
 import statistics, sys, time

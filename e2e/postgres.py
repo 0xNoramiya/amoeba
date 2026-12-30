@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests a Postgres that is divided (demo/postgres/half.sh). The first machine keeps the writers. Half of the readers
 move to the daughter without reconnecting, and the daughter replicates what is written after the cut.
-  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/postgres.py WHAT [TIMES [NAME]]
+  . ~/virtax.env; bash deploy/install.sh; python3 e2e/postgres.py WHAT [TIMES [NAME]]
   follow    TIMES divisions (20), each while writers and readers run. Afterwards both halves must have the same rows
   late      the same (6), but the writers are paused until the division is over, not only until the capture
   no-pause  the same (6) without pausing the writers during the cut, to show why the pause is needed

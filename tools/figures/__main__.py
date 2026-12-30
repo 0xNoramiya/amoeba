@@ -12,7 +12,7 @@ from pathlib import Path
 import charts, diagrams, evidence
 from canvas import DARK, LIGHT, NARROW, WIDE, Canvas
 
-SERVER = '`amoeba-2`, 16 processors, quiet'
+SERVER = '`amoeba-2`, 16 processors, its host not busy'
 WORDS = configparser.ConfigParser(interpolation=None, delimiters='=')
 WORDS.read(Path(__file__).with_name('captions.ini'))
 
@@ -121,7 +121,8 @@ def gates():
     p50, p99, worst = soak['gate']
     values = {
         **{'p50': p50, 'p99': p99, 'worst': worst, 'alone_p50': alone[0], 'alone_worst': alone[2]},
-        **{it: soak[it] for it in ('dialed', 'done', 'lost', 'connections', 'silence')},
+        **{it: soak[it] for it in ('done', 'lost', 'silence')},
+        'all': soak['connections'] + soak['dialed'],
         'off': soak['called off'],
         'freezes': ' and '.join(f'{long} s' for _, long in soak['freezes']),
         'found': len(evidence.gates()),
@@ -148,7 +149,7 @@ def pause():
         ),
     )
     values = {'silences': told('silence'), 'waits': told('wait'), 'of': rows['silence', 'moved'][3]}
-    return values, [('raw output', 'docs/evidence/m42/pause.txt'), ('the test', 'e2e/pause.py')], numbers
+    return values, [('20 divisions and 10 runs without', 'docs/evidence/m42/pause.txt')], numbers
 
 
 def ticks():

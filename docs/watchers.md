@@ -140,7 +140,7 @@ We think that it is the daughter's memory. A machine started from a point gets a
 ## Run it
 
 ```sh
-. ~/virtax-one/env; bash deploy/install.sh
+. ~/virtax.env; bash deploy/install.sh
 python3 e2e/watched.py 50 4000 3     # players, watchers, divisions
 ```
 

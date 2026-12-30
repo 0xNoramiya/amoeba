@@ -43,7 +43,7 @@ The daughter's network goes with it. One that was left behind, because virtax di
 ## Run it
 
 ```sh
-. ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh
+. ~/virtax.env; bash rig/images.sh; bash deploy/install.sh
 python3 e2e/isolate.py    # a shell with a running command moves, and the secret in it is a fake
 python3 e2e/alone.py      # the daughter reaches no other machine, also while our program is not at its tap
 ```

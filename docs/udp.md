@@ -44,7 +44,7 @@ So datagrams that stand for themselves (one question, one answer) need little of
 ## Run it
 
 ```sh
-. ~/virtax-one/env; bash deploy/install.sh
+. ~/virtax.env; bash deploy/install.sh
 python3 e2e/udp.py                                   # with SECONDS it stays so long, for callers from outside
 sudo unshare --net --mount bash rig/udp-source.sh    # the answer's address, without virtax
 ```

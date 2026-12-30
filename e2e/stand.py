@@ -3,7 +3,7 @@
 """Measures how long a program stalls when virtax takes a point of its machine. Amoeba is not involved. The program
 (rig/ticks.c) writes to every page of MIB MiB of memory every 250 ms, and prints how long each pass took. After a point
 one pass takes long.
-  . ~/virtax-one/env; bash rig/images.sh; python3 e2e/stand.py MIB WHAT
+  . ~/virtax.env; bash rig/images.sh; python3 e2e/stand.py MIB WHAT
   disk SLOW...  one point for each SLOW, with the server's disk limited to SLOW MB a second, or not limited if SLOW is 0
   copy ROUNDS   one point and two points in a row, each without and with a copy that is started from the last point and
                 goes on with the same work, as in a division

@@ -125,7 +125,7 @@ What is ours is how a second server comes to be: it is a copy of the first, so i
 ## Run it
 
 ```sh
-. ~/virtax-one/env; bash deploy/install.sh
+. ~/virtax.env; bash deploy/install.sh
 python3 e2e/one_world.py grow 2000 8 0     # players, machines, seconds between two divisions
 python3 e2e/one_world.py late 2000 4 20    # the same, but the world goes on only when the division is over
 python3 e2e/one_world.py trouble

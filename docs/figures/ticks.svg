@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="519.6" viewBox="0 0 760 519.6" role="img" aria-labelledby="ticks-t ticks-d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
 <title id="ticks-t">Ticks a second while one machine becomes eight</title>
-<desc id="ticks-d">Three runs of about 150 seconds. With 2,000 players, one machine makes 11.8, 11.1 and 12.2 ticks a second on average; the target is 30. The family divides without intervention until it has eight machines. Over the last 30 seconds these make 30.4, 30.1 and 29.9 ticks a second on average. Ticks drop for one or two seconds at the first divisions.</desc>
+<desc id="ticks-d">Three runs of about 150 seconds. With 2,000 players, one machine makes 11.8, 11.1 and 12.2 ticks a second on average; the target is 30. The family divides without intervention until it has eight machines. Over the last 30 seconds these make 30.4, 30.1 and 29.9 ticks a second on average. Ticks drop to nearly none for one or two seconds at the first divisions.</desc>
 <rect width="760" height="519.6" fill="#ffffff"/>
 <rect x="34" y="6" width="14" height="12" fill="#e5f0fc" rx="2"/>
 <text x="54" y="16" font-size="12" fill="#59636e">how many machines the family has</text>

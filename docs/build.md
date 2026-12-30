@@ -69,5 +69,5 @@ How to repeat a measurement is [in the evaluation](evaluation.md#how-to-repeat-i
 3. The eBPF programs change hardware addresses and nothing else.
 4. `OWNERS` is a plain hash map, never an LRU. An entry that is evicted silently would lose a connection.
 5. virtax is used as it is released. What we found in it is in [virtax-notes.md](virtax-notes.md).
-6. A number in a document has a raw output in `docs/evidence`, which names its command, commit and date.
+6. A number in a document has a raw output in `docs/evidence`, which names its command, commit and date. Some of the oldest do not; for them the commit is the one that added the file.
 7. A defect gets a failing test before it is repaired.

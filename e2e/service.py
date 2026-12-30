@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests the guest service on real virtax, without amoebad. The mother gets the family address, the daughter knows it
 from birth, and the program's own command `on_born` runs where the program runs.
-  . ~/virtax-one/env; python3 e2e/service.py
+  . ~/virtax.env; python3 e2e/service.py
 """
 
 import json, os, subprocess, sys, time

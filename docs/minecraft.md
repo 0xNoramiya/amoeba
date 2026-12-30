@@ -197,7 +197,7 @@ You have to accept [Minecraft's EULA](https://aka.ms/MinecraftEULA) yourself. No
 
 ```sh
 I_ACCEPT_THE_MINECRAFT_EULA=yes bash e2e/minecraft.sh
-. ~/virtax-one/env; bash deploy/install.sh
+. ~/virtax.env; bash deploy/install.sh
 python3 e2e/minecraft.py ports
 python3 e2e/minecraft.py door
 ```

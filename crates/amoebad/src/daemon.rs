@@ -403,7 +403,8 @@ impl Daemon {
         });
         let holding = held::listen(daemon.programs().reports("HELD")?, daemon.clone());
         tokio::spawn(async move {
-            // Without this task callers wait longer, and nothing is lost.
+            // Without this task no held packet is delivered. Callers that move send theirs again, but newcomers to a
+            // port with groups that are asked for get no answer until the daemon is started anew.
             println!("holding packets at the gate has ended: {:?}", holding.await);
         });
         daemon.take_up().await?;

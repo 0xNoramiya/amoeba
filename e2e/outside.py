@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Tests divisions with callers on another computer, which connect to public ports of this server. On this server:
-  . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/outside.py [CALLERS | rooms [FIRST LATER]]
+  . ~/virtax.env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/outside.py [CALLERS | rooms [FIRST LATER]]
 It prints when ports 30000 and 30002 of this server are open, divides the machine three times while the callers talk,
 and ends when they have hung up. Only the callers can tell what happened to them. On the other computer:
   bash e2e/call.sh ADDRESS 30000 30002

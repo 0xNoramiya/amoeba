@@ -110,7 +110,7 @@ It matters to a program that goes through gigabytes all the time, as Java's garb
 **Exact steps**, on a server with no machine running, with virtax 0.1.23 and with 0.1.24:
 
 ```sh
-. ~/virtax-one/env
+. ~/virtax.env
 python3 e2e/touch.py 256
 ```
 

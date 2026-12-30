@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
 # Tests the minimum that Amoeba needs of real virtax: a busybox machine, a public port, a fork. Removes what it creates.
-#   . ~/virtax-one/env; bash e2e/smoke.sh
+#   . ~/virtax.env; bash e2e/smoke.sh
 set -euo pipefail
 L=(--label amoeba.family=smoke)
 t0=$(date +%s.%N)

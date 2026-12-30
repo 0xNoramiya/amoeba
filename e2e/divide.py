@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Tests divisions by the daemon on real virtax, with 200 connections to the mother.
-. ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/divide.py WHAT
+. ~/virtax.env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/divide.py WHAT
 plain      divides the mother, then the daughter, then tests the rules for retiring a member
 no-room    the daughter does not fit on the worker, which assigns at most twice its 31 GiB of memory
 killed     kills the daemon under load, then while the gate is shut, and divides again after each

@@ -7,9 +7,9 @@ a program with a real BoringSSL (`bash rig/boring.sh` builds it). On an Intel pr
 random numbers into each draw, so copies differ without any help. On any other processor it does not. So the BoringSSL
 program runs twice here: once as it is, and once with a setting that tells it that this processor has no random numbers
 (RDRAND).
-  . ~/virtax-one/env; python3 e2e/twins.py              copies as virtax makes them, then with `newborn fresh` run by
+  . ~/virtax.env; python3 e2e/twins.py              copies as virtax makes them, then with `newborn fresh` run by
                                                         hand in one of them
-  . ~/virtax-one/env; python3 e2e/twins.py --service    the machine has the guest service, and nothing is done by hand
+  . ~/virtax.env; python3 e2e/twins.py --service    the machine has the guest service, and nothing is done by hand
 """
 
 import json, os, re, subprocess, sys, time

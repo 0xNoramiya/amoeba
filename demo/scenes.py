@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Shows the terminal scenes of the video. Each scene is prepared first, prints that it is ready, and begins when you
 press Enter, so there is no waiting while the camera runs. Use a large font and 100 columns.
-  . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh; python3 demo/scenes.py SCENE
+  . ~/virtax.env; bash rig/images.sh; bash deploy/install.sh; python3 demo/scenes.py SCENE
   connection   one connection, while the machine it belongs to divides three times
   secret       many rooms behind one port: one half answers a newcomer's SYN, and the other half serves the connection.
                Captured at the taps of both machines

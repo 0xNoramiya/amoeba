@@ -66,7 +66,7 @@ same: newborn
 	$(SUDO) unshare --net --pid --mount --fork --mount-proc \
 		python3 e2e/newborn-same.py guest/newborn $(RUST_NEWBORN)
 
-# ---- On a virtax worker, with ~/virtax-one/env
+# ---- On a virtax worker, with ~/virtax.env
 
 # The daemon as a service.
 install:

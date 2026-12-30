@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Tests what Amoeba offers to a program that takes part in its own division.
-. ~/virtax-one/env; bash deploy/install.sh; bash rig/images.sh
+. ~/virtax.env; bash deploy/install.sh; bash rig/images.sh
 cargo build --release --target x86_64-unknown-linux-musl -p swarm; python3 e2e/helped.py WHAT
 hooks     a command in the mother before each division and one after it: when the mother divides, when the first command
           fails or takes too long, when the division is called off, and when the daemon dies

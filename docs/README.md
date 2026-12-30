@@ -9,8 +9,9 @@ Start with the [README](../README.md). It says what Amoeba is and has the comman
 | 2 | [Evaluation](evaluation.md) | What was measured, how, how often, with what spread, which runs failed, and what the results do not show | 10 minutes |
 | 3 | [Manual](divide.md) | What each command does, what a daughter inherits, what is refused and why | to look things up |
 | 4 | [Limits](limits.md) | What does not work, and what a division can do to your program | before you use it |
-| 5 | [Related work](related-work.md) | What was there before, and what is different here | |
-| 6 | [Evidence by claim](evidence/README.md) | From each claim to its command, its raw output and its commit | |
+| 5 | [Questions](questions.md) | What two critical readers asked, with short answers | 5 minutes |
+| 6 | [Related work](related-work.md) | What was there before, and what is different here | |
+| 7 | [Evidence by claim](evidence/README.md) | From each claim to its command, its raw output and its commit | |
 
 **In depth**
 
@@ -58,7 +59,7 @@ Our words, each beside the usual one. The commands and the daemon's messages use
 | **Newcomer** | A caller that opens a connection now |
 | **Owner** of a connection | The one member whose packets on that connection reach the caller |
 | **Point** | virtax's snapshot of a running machine, with memory and disks. Taking it is the **capture** |
-| **Gate** | The hold on the packets of the connections that move, in both directions, from just before the capture until the daughter takes over |
+| **Gate** | From just before the capture until the daughter takes over, no packet of a connection that moves passes. What its caller and the daughter send is held and delivered later. What the mother sends is dropped, because the daughter sends the same |
 | **Stray** | The socket of a connection in the half that does not own the connection. To **reap** is to reset the strays |
 | **Group** | Connections that have to stay on one member together. It is given by a port, or by a name in the first request |
 | **Pinned** | Said of a group that always stays with the first machine |

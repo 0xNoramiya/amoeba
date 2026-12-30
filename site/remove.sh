@@ -9,7 +9,7 @@ sudo rm -f /etc/systemd/system/amoeba-site.service /etc/systemd/system/amoeba-si
 sudo rm -rf /opt/amoeba-site
 sudo systemctl daemon-reload
 sudo ip link del site0 2>/dev/null || true
-. "${SITE_ENV:-$HOME/virtax-one/env}"
+. "${SITE_ENV:-$HOME/virtax.env}"
 vx disk list --label amoeba.site=base --json |
 	python3 -c 'import json, sys; [print(it["id"]) for it in json.load(sys.stdin)["disks"]]' |
 	while read -r disk; do vx disk remove "$disk"; done

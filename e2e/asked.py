@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Tests rooms behind one port: a newcomer names a room in its first request and must reach the member that has it.
-. ~/virtax-one/env; bash deploy/install.sh; bash rig/images.sh
+. ~/virtax.env; bash deploy/install.sh; bash rig/images.sh
 cargo build --release --target x86_64-unknown-linux-musl -p swarm; python3 e2e/asked.py WHAT
 words      callers send the name in every way, or nothing, or something else; then the machine is released with `retire`
 grow       grows from 1 to 8 members while players keep arriving, then retires a daughter

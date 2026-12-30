@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Shows what happens to UDP callers in a division. Amoeba divides only TCP connections. This script prints what it sees
 and checks nothing, and no test depends on it.
-  . ~/virtax-one/env; python3 e2e/udp.py [SECONDS]      with SECONDS it stays that long, for callers from outside at
+  . ~/virtax.env; python3 e2e/udp.py [SECONDS]      with SECONDS it stays that long, for callers from outside at
                                                         port 30001, and divides once more halfway"""
 
 import subprocess, sys, time

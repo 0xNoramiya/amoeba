@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests a single room whose players all stay in the same world when its machine divides. The program does that, not
 Amoeba: demo/arena/one-world.js. The swarm detects when two players get different worlds in the same tick (`disagree`).
-  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/one_world.py WHAT
+  . ~/virtax.env; bash deploy/install.sh; python3 e2e/one_world.py WHAT
   grow [PLAYERS [MACHINES [APART]]]     (2000, 8, 0) divides until there are MACHINES machines, with APART seconds
                                         between two divisions. virtax needs longer for a point soon after another, so
                                         times are compared with APART 20

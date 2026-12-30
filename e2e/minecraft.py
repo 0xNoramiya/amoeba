@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests the division of a machine with four unmodified Minecraft servers, each with a world of its own, during play.
   I_ACCEPT_THE_MINECRAFT_EULA=yes bash e2e/minecraft.sh      once
-  . ~/virtax-one/env; bash deploy/install.sh; python3 e2e/minecraft.py WHAT [PLAYERS [ANIMALS]]     (6 in each world, 0)
+  . ~/virtax.env; bash deploy/install.sh; python3 e2e/minecraft.py WHAT [PLAYERS [ANIMALS]]     (6 in each world, 0)
                     ANIMALS cows at a time are added to each world, until one machine is too slow for the four worlds
   ports    each world has a port of its own, and that port is its group
   door     all worlds are behind port 25565, and the group is the host name a player dialed. In the machine mc-router

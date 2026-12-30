@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Measures what a capture costs a machine that holds much memory: the time until the point is ready, for the first
 point and for later ones, and the time to read all of the memory once afterwards, as the search for generators does.
-  . ~/virtax-one/env; make newborn; bash rig/images.sh; python3 e2e/memory.py [MIB]"""
+  . ~/virtax.env; make newborn; bash rig/images.sh; python3 e2e/memory.py [MIB]"""
 
 import sys
 from lab import *

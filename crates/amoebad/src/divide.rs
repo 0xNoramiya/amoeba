@@ -24,8 +24,8 @@ use crate::family::{Belongs, Family, Member, half};
 use crate::groups::share;
 use crate::programs::{self, Flow, MOST_HOMES, Owner, name_of, tap_of};
 
-/// How long the gate may stay shut. Four families that divide at once take 1.5 seconds at p99. A division that takes
-/// longer than this is stuck, and its callers are better off with the mother.
+/// How long the gate may stay shut. Four families that divide at once had it shut for 0.9 seconds at p99. A division
+/// that takes longer than this is stuck, and its callers are better off with the mother.
 const PATIENCE: Duration = Duration::from_secs(5);
 /// How often we look how far virtax is while it writes the mother's memory.
 const LOOKS: Duration = Duration::from_millis(250);

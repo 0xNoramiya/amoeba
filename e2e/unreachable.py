@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests that a division is called off if the guest service cannot access the memory of a program that draws random
 numbers.
-  . ~/virtax-one/env; bash rig/images.sh; bash deploy/install.sh
+  . ~/virtax.env; bash rig/images.sh; bash deploy/install.sh
   bash e2e/install-service.sh ~/virtax-one $(UNREACHABLE=1 bash e2e/image.sh); python3 e2e/unreachable.py
 The guest service of this test is newborn with a loop beside it that makes that memory inaccessible
 (e2e/unreachable.sh). The loop can also stop newborn, for `python3 e2e/helped.py silent` and `python3 e2e/asked.py
