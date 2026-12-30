@@ -41,13 +41,13 @@ What two critical readers asked after reading this repository, one who had never
 
 ## How does it behave elsewhere?
 
-**With callers across a network?** v0.4.1 was not measured with them. Older versions were: 100 callers from another network and three divisions, none lost ([`m25/outside.txt`](evidence/m25/outside.txt)).
+**With callers across a network?** v0.4.1 and v0.5.0 were not measured with them. Older versions were: 100 callers from another network and three divisions, none lost ([`m25/outside.txt`](evidence/m25/outside.txt)).
 
 **On a physical server?** Not measured. Both of our servers are virtual machines themselves, so virtax's machines run nested.
 
 **On a busy host or a slow disk?** Worse. On a busy host 22 of 1,000 divisions were called off and the longest silence was 11.2 seconds, with no connection lost. On a slow disk a division can make a large, busy program end itself. The daemon [measures the disk first and refuses](divide.md#when-the-disk-is-slow), and that is no promise.
 
-**With the next release of virtax?** The installer accepts only the one it was tested with, 0.1.24. Two things that a division uses are no official interfaces of virtax: the place ahead of its own eBPF program at a tap, and a question to its host module, how much of a machine's memory is in no snapshot yet. [What to repeat before an upgrade](virtax-notes.md#before-an-upgrade).
+**With the next release of virtax?** The installer accepts only the one it was tested with, 0.1.26. The one after it, 0.1.27, does not install on our servers at all ([why](virtax-notes.md#the-upgrade-to-0126)). Two things that a division uses are no official interfaces of virtax: the place ahead of its own eBPF program at a tap, and a question to its host module, how much of a machine's memory is in no snapshot yet. [What to repeat before an upgrade](virtax-notes.md#before-an-upgrade).
 
 ## Is it safe to run?
 

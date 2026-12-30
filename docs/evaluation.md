@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Evaluation
 
-What was measured with the released version, v0.4.1 on virtax 0.1.24, and what is older. Every number comes from a file in [`evidence/`](evidence/README.md). Most of these files name the command, the commit, the server and the time in their first lines. For the oldest, the commit is the one that added the file. The [laboratory notebook](numbers.md) lists every run, also those that failed or were stopped. Terms are defined [in the index](README.md#terms).
+What was measured with v0.4.1 on virtax 0.1.24, [what v0.5.0 adds](#what-v050-adds) on virtax 0.1.26 and on a smaller server, and what is older. Every number comes from a file in [`evidence/`](evidence/README.md). Most of these files name the command, the commit, the server and the time in their first lines. For the oldest, the commit is the one that added the file. The [laboratory notebook](numbers.md) lists every run, also those that failed or were stopped. Terms are defined [in the index](README.md#terms).
 
 - [Questions and answers](#questions-and-answers)
 - [Setup](#setup)
@@ -11,6 +11,7 @@ What was measured with the released version, v0.4.1 on virtax 0.1.24, and what i
 - [Does it last?](#does-it-last)
 - [Does a division help a busy machine?](#does-a-division-help-a-busy-machine)
 - [How does it compare with a Move?](#how-does-it-compare-with-a-move)
+- [What v0.5.0 adds](#what-v050-adds)
 - [Older results](#older-results)
 - [Runs that failed](#runs-that-failed)
 - [Threats to validity](#threats-to-validity)
@@ -39,7 +40,7 @@ Two servers, both boxd machines in Frankfurt with kernel 6.18.0-boxd6 and 32 GiB
 | Pause, `e2e/pause.py 20` | 1 processor, 1 GiB, an echo server that also sends unasked four times a second | 200, on one machine of the same server | send a request as soon as the last one is answered. 100 of them move in each division. New callers for each of 20 divisions, and 10 runs of the same length without one |
 | Soak, `e2e/soak.py 1000` | four families at once, each with that server | 200 at a time for each family. Each hangs up after 1 to 3 seconds and dials again, and 40 of the 200 say nothing until just before that | in each family a random member is divided, while up to two random daughters are drained. In each answer its number and a running hash of all requests are checked |
 | Demo, `demo/demo.py 2000 16` | 1 processor, a game in Node with 16 rooms at 16 ports | 2,000 players in one machine | each player sends its input and receives its room's state in every tick. The daemon divides by itself any member above 50% load for 5 s |
-| Test list, `make e2e` | | up to 2,000 | 54 tests of functions and failures, most of them with something broken on purpose |
+| Test list, `make e2e` | | up to 2,000 | 54 tests of functions and failures, 67 with v0.5.0, most of them with something broken on purpose |
 
 The callers are not TCP libraries under test but ordinary Linux sockets, `rig/callers.c` and `crates/swarm`. They know nothing of a division.
 
@@ -200,10 +201,11 @@ Not repeated with v0.4.1. Each is a program or a scale that the runs above do no
 
 A failed run is kept, listed and explained. The complete list, with stopped runs, is [in the notebook](numbers.md#every-run-on-the-final-code).
 
-**Runs in which callers were cut off or a program ended.** None of them is a run of v0.4.1.
+**Runs in which callers were cut off or a program ended.** The first row is of tests that kill a machine on purpose, with a daemon that divides as that of v0.4.1 does. No other row is of v0.4.1.
 
 | Version | What happened | Cause | Now |
 |---|---|---|---|
+| before v0.5.0, virtax 0.1.26 | A daughter was killed during its division. Dead before the gate opened, it got the callers all the same, and 21 of 30 were cut off for nothing. Killed together with the daemon, it left up to 20 of 60 callers hanging ([`m48/before.txt`](evidence/m48/before.txt), [`late-before.txt`](evidence/m48/late-before.txt)) | the daemon did not look whether the daughter was still alive, and after a late start it forgot too early who had owned what | repaired in v0.5.0 ([what was found](deaths.md#what-it-found)) |
 | v0.4.0, virtax 0.1.24 | A daughter was hibernated by hand: 160 of 320 players cut off, twice ([`m39/hibernated-before.txt`](evidence/m39/hibernated-before.txt)) | the daemon removed a member that did not answer | repaired in v0.4.1. On the way there 39 of 1,200, 4 of 51 and 378 of 1,800 newcomers were cut off by first versions of the repair ([`m39/hibernated-between.txt`](evidence/m39/hibernated-between.txt)) |
 | v0.4.0, virtax 0.1.24 | Four Minecraft servers with a heap of 384 MiB: in two of three runs servers ended themselves, once with 6 players after a division, once with all 24 before any ([`m38/heap.txt`](evidence/m38/heap.txt)) | too little memory for the game, and a slow disk | [a limit](minecraft.md#a-smaller-heap-does-not-help) |
 | before v0.4.0, virtax 0.1.23 and 0.1.24 | Four Minecraft servers ended themselves in four divisions of four, with 24 players ([`m30/watchdog.txt`](evidence/m30/watchdog.txt), [`m35/ended.txt`](evidence/m35/ended.txt)). In a fifth, on a disk slowed on purpose, one server with 6 players ([`m35/cause.txt`](evidence/m35/cause.txt)) | writing the memory took over 20 s on a slow disk, and each page is slow until then | `divide` measures the disk and refuses |
@@ -233,7 +235,7 @@ These are the ones that say something about Amoeba. All others, single tests inc
 - **Quiet runs.** The rule excludes times at which the provider's host was busy. On such a host 22 of 1,000 divisions were called off, and the longest silence was 11.2 seconds, with no connection lost ([`m19/soak-busy-host.txt`](evidence/m19/soak-busy-host.txt)). Whoever runs this on a shared host should expect that, not the medians above.
 - **Small samples.** 20 divisions for the pause, three runs for the demo. Differences of some ten milliseconds between two series [were not stable](pause.md#with-virtax-0121-older-and-newer-code-in-turn) when older and newer code were measured in turn. We draw no conclusion from such differences.
 - **Few connections for each machine.** Most runs have 200, some 2,000, and the demo 2,000 in one to eight machines. The limit of the table, 262,144, was never reached with real connections.
-- **Our own test programs.** The echo server, the game and the swarm were written for this. Programs of others were Postgres with PgBouncer, Minecraft, Node and Java. The game was also changed because of what divisions did to it ([`m11/arena-crash.txt`](evidence/m11/arena-crash.txt)).
+- **Our own test programs.** The echo server, the game and the swarm were written for this. Programs of others were Postgres with PgBouncer, Minecraft, Etherpad, Node and Java. The game was also changed because of what divisions did to it ([`m11/arena-crash.txt`](evidence/m11/arena-crash.txt)).
 - **Few connections cross many divisions.** Those of the soak live for 1 to 3 seconds, and those of the demo move three times at most.
 - **What the detour costs is not measured.** Packets of a daughter's callers cross the first machine's tap, and one eBPF lookup more. We have no throughput or latency with and without it.
 - **The authors measured their own system.** Hence the raw outputs, and tests that count what was lost at the callers and not in the daemon.
@@ -245,7 +247,7 @@ These are the ones that say something about Amoeba. All others, single tests inc
 The commands need a server set up as in [Run it](../README.md#run-it), and `source ~/virtax.env`.
 
 ```sh
-make e2e                                   # the 54 tests, about an hour
+make e2e                                   # the 67 tests, over an hour
 python3 e2e/quiet.py 0.64 python3 e2e/pause.py 20
 python3 e2e/quiet.py 0.96 python3 demo/demo.py 2000 16
 python3 e2e/quiet.py 1.2 python3 e2e/soak.py 1000
