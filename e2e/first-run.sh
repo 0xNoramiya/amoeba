@@ -6,4 +6,11 @@
 set -eu
 cd "$(dirname "$0")/.."
 echo 'set -euv'
-awk -v wanted=" $* " '/^## /{here = /^## Run it$/} !here{next} /^```sh$/{n++; on = index(wanted, " " n " "); next} /^```$/{on = 0} on && /^\. .*virtax\.env/{print "set +v"; print; print "set -v"; next} on' README.md
+awk -v wanted=" $* " '
+	/^## / { here = /^## Run it$/ }
+	!here { next }
+	/^```sh$/ { n++; on = index(wanted, " " n " "); next }
+	/^```$/ { on = 0 }
+	on && /^\. .*virtax\.env/ { print "set +v"; print; print "set -v"; next }
+	on
+' README.md

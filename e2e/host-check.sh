@@ -36,7 +36,8 @@ cat >"$work/r/init" <<'E'
 echo "GUEST-UP kernel $(/bin/busybox uname -r)"
 /bin/busybox dmesg | /bin/busybox grep -iE 'hypervisor detected|kvm-clock: using'
 /bin/busybox grep -m1 'model name' /proc/cpuinfo
-i=0; while [ $i -lt 200000 ]; do i=$((i+1)); done; echo "GUEST-LOOP done, uptime $(/bin/busybox cut -d' ' -f1 /proc/uptime)s"
+i=0; while [ $i -lt 200000 ]; do i=$((i+1)); done
+echo "GUEST-LOOP done, uptime $(/bin/busybox cut -d' ' -f1 /proc/uptime)s"
 /bin/busybox poweroff -f
 E
 chmod +x "$work/r/init"

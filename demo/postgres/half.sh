@@ -136,8 +136,8 @@ case $1 in before | captured | after | settled | gone)
 	;;
 esac
 drop() {
-	ours -c "select pg_terminate_backend(active_pid, 3000) from pg_replication_slots where slot_name = '$1' and active" \
-		>/dev/null
+	ours -c "select pg_terminate_backend(active_pid, 3000) from pg_replication_slots
+		where slot_name = '$1' and active" >/dev/null
 	ours -c "select pg_drop_replication_slot(slot_name) from pg_replication_slots where slot_name = '$1'" >/dev/null
 }
 

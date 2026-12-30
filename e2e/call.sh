@@ -68,7 +68,8 @@ if [ -n "$rooms" ]; then
 		jq -rs --argjson began "$began" '
 			[.[:-1][] | select(.silence > 0)] | sort_by(-.silence)[:8] | sort_by(.second)
 			| map("\(.second + $began | strftime("%T")) \(.silence)")
-			| "  the seconds in which somebody had heard nothing for the longest, UTC, and how many ms: " + join(", ")
+			| "  the seconds in which somebody had heard nothing for the longest, UTC, and how many ms: "
+				+ join(", ")
 			' "$said/$one"
 	done
 	echo "steady: $(cat "$said/steady")"
