@@ -1,6 +1,6 @@
 # A site where anybody can divide a machine
 
-Visitors play a small game together that runs in one virtax machine. When they have eaten enough to fill the machine, one of them cuts it in two, and half of the connections go on in the copy. The page then shows each visitor which machine they were in, which one they are in now, how long they received nothing, and that their connection was never opened again. Nothing on the page is a recording.
+Visitors play a small game together that runs in one virtax machine. When they have eaten enough to fill the machine, one of them cuts it in two, and half of the connections go on in the copy. The page then shows each visitor which machine they were in, which one they are in now, how long they received nothing, and that their connection was never opened again. The site itself plays nothing back: every visitor sees machines and connections as they are at that moment.
 
 It uses Amoeba v0.4.1 as it is, through its commands `adopt`, `divide` and `retire`, and changes nothing in it.
 
@@ -48,7 +48,10 @@ It takes the public port 30000 of the server. While it runs it creates and remov
     node site/local.mjs           takes the place of the server on your own computer, to work on the page
     node --test site/*.test.mjs
     SITE=https://... PLAYWRIGHT=/path/to/playwright-core node site/try.mjs visit
-    VIDEO=/tmp/video SIZE=960x600 SITE=... PLAYWRIGHT=... node site/try.mjs visit      records it, for the picture above
+
+The picture above comes from the same visit with one cut, recorded:
+
+    VIDEO=/tmp/video SIZE=960x600 SITE=... PLAYWRIGHT=... node site/try.mjs visit
     ffmpeg -ss 10.4 -t 6.8 -i VIDEO.webm -vf fps=10,scale=680:-1 -c:v libwebp -loop 0 -q:v 45 site/page.webp
 
 `try.mjs` tests the site from outside with real browsers: one visitor, twenty at once, one who presses everything, one who loses their network, and connections that no browser makes.
