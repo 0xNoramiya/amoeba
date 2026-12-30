@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """What the tests against the virtax on this server share. All a test makes carries the label amoeba.family=NAME, so tests
 with different names can run side by side, and each cleans up after itself."""
-import contextlib, itertools, json, os, re, socket, subprocess, sys, threading, time, signal
+import contextlib, itertools, json, os, re, select, socket, subprocess, sys, threading, time, signal
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 T0 = time.monotonic(); PUBLIC = os.environ['VIRTAX_API'].partition(':')[0]
 # Docker's own images where Docker publishes them a second time. Docker Hub gives 100 an hour to whoever has no account,
@@ -58,12 +58,27 @@ def killed(lab):
         time.sleep(0.05)
     sys.exit('the daemon did not come back')
 def order(m): return subprocess.Popen(['sudo', 'amoeba', 'divide', m], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+def follow_journal():
+    """What the daemon says from here on. The place in its journal is taken first, so nothing is missed however long it takes to begin."""
+    said = ['sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat']; place = re.search(r'^-- cursor: (\S+)', sh(*said, '-n', '1', '--show-cursor'), re.M)
+    return subprocess.Popen([*said, '-n', 'all', '-f', *([f'--after-cursor={place[1]}'] if place else [])], stdout=subprocess.PIPE)
 def at_the_gate(m, step='gate'):
-    """Orders a division, and returns as soon as its gate is shut, or another step is done."""
-    log = subprocess.Popen(['sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat', '-n', '0', '-f'], stdout=subprocess.PIPE, text=True); time.sleep(0.5); it = order(m)
-    for line in log.stdout:
-        if re.match(rf' *({step}:|divided|called off)', line): break
+    """Orders a division, and returns as soon as its gate is shut, or another step is done. One that is refused before that never gets there: then the test ends, and says why."""
+    log = follow_journal(); it = order(m); read, over = b'', None
+    while not re.search(rf'^ *({step}:|divided|called off)'.encode(), read, re.M):
+        # What the daemon has said may reach the journal after its answer has reached us.
+        if over and time.monotonic() > over + 5: sys.exit(f'the division of {m} is over, and it never came to "{step}": {it.communicate()[0].strip()}')
+        if over is None and it.poll() is not None: over = time.monotonic()
+        if select.select([log.stdout], [], [], 0.5)[0]:
+            if not (more := os.read(log.stdout.fileno(), 1 << 16)): sys.exit('the journal has ended')
+            read += more
     log.stdout.close(); return it
+def until_made(it, made):
+    """Waits until the division that was ordered has made a daughter. One that is called off before that ends the test, and says why."""
+    while True:
+        over = it.poll() is not None
+        if new := made(): return new
+        if over: sys.exit(f'the division is over, and there was no daughter: {it.communicate()[0].strip()}')
 
 @contextlib.contextmanager
 def slow_disk(much):

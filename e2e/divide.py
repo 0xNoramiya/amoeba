@@ -28,18 +28,22 @@ class Stalled:
 
 class Disk:
     """A file system of its own below /var/lib/amoeba, so that it can stand still and the server's own does not. All of
-    it where the daemon sees it: a shell by ssh may have mounts of its own, and does on boxd."""
+    it where the daemon sees it: a shell by ssh may have mounts of its own, and does on boxd. What was recorded of isolated
+    daughters stays below it: that is kept until its owner removes it, and may be more than fits."""
     AT = '/var/lib/amoeba'
     def __enter__(self):
-        self.over(f'truncate -s 128M /run/frozen.img; mkfs.ext4 -q /run/frozen.img; mkdir /run/frozen; mount -o loop /run/frozen.img /run/frozen; cp -a {self.AT}/. /run/frozen/; umount /run/frozen; mount -o loop /run/frozen.img {self.AT}')
+        try: self.over(f'truncate -s 128M /run/frozen.img; mkfs.ext4 -q /run/frozen.img; mkdir /run/frozen; mount -o loop /run/frozen.img /run/frozen; chmod --reference={self.AT} /run/frozen; find {self.AT} -mindepth 1 -maxdepth 1 ! -name recorded -exec cp -a -t /run/frozen/ {{}} +; umount /run/frozen; mount -o loop /run/frozen.img {self.AT}')
+        except BaseException: self.there('umount /run/frozen 2> /dev/null || true; rm -rf /run/frozen /run/frozen.img'); raise
         sh('sudo', 'nsenter', '-t', daemon(), '-m', 'mountpoint', '-q', self.AT); return self
     def __exit__(self, *_):
         self.there(f'fsfreeze -u {self.AT} 2> /dev/null || true')
         self.over(f'cp -a {self.AT}/. /run/frozen/; umount {self.AT}; cp -a /run/frozen/. {self.AT}/; rm -r {self.AT}/lost+found; rm -r /run/frozen /run/frozen.img')
     def there(self, how): sh('sudo', 'nsenter', '-t', '1', '-m', 'sh', '-ec', how)
     def over(self, how):
-        """The daemon stops for it. Connections go on."""
-        sh('sudo', 'systemctl', 'stop', 'amoeba'); self.there(how); sh('sudo', 'systemctl', 'start', 'amoeba')
+        """The daemon stops for it, and is there again whatever comes of it. Connections go on."""
+        sh('sudo', 'systemctl', 'stop', 'amoeba')
+        try: self.there(how)
+        finally: sh('sudo', 'systemctl', 'start', 'amoeba')
         while 'no daemon' in str(amoeba('family', check=False)): time.sleep(0.05)
     def frozen(self, seconds):
         self.there(f'fsfreeze -f {self.AT}'); self.until = time.monotonic() + seconds
@@ -90,8 +94,7 @@ with Lab('divide-' + what, **({'memory': '8GiB', 'given': ['--config', f'amoeba=
     if what == 'removed':
         made = lambda: [m['id'] for m in json.loads(vx('machine', 'list', '--label', f'amoeba.family={lab.mother}', '--json'))['machines'] if m['id'] not in known]
         known = []; it = at_the_gate(lab.mother)
-        while not made(): pass
-        lab.gone(made()[0]); why = it.communicate()[0].strip(); lab.is_('without a daughter the division is called off', 'called off' in why, why)
+        lab.gone(until_made(it, made)[0]); why = it.communicate()[0].strip(); lab.is_('without a daughter the division is called off', 'called off' in why, why)
         time.sleep(1); lab.is_('the mother has everyone', spread(lab) == {lab.mother: 200}, spread(lab)); lab.is_('nothing is left over', left_over(lab) == [], left_over(lab))
         d = judged(lab, amoeba('divide', lab.mother))
         # Earlier than that there is nothing to make a daughter of, and her callers are lost with her.

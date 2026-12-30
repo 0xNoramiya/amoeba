@@ -32,8 +32,7 @@ if what == 'hooks':
         lab.is_('in both cases the gate was never shut', lab.family()['counts']['gated_in'] == shut); lab.is_('and no point of hers is left over', not lab.left_over(), lab.left_over())
         made = lambda: [m['id'] for m in json.loads(vx('machine', 'list', '--label', f'amoeba.family={lab.mother}', '--json'))['machines'] if m['id'] != daughter]
         it = at_the_gate(lab.mother)
-        while not made(): pass
-        lab.gone(made()[0]); why = it.communicate()[0].strip(); time.sleep(1); lab.is_('when it is called off at the gate, the second one says so', 'called off' in why and said() == [f'{first} 1', 'after called-off 1'], said()); clear()
+        lab.gone(until_made(it, made)[0]); why = it.communicate()[0].strip(); time.sleep(1); lab.is_('when it is called off at the gate, the second one says so', 'called off' in why and said() == [f'{first} 1', 'after called-off 1'], said()); clear()
         def second(says, t=None):
             t = t or time.monotonic()
             while len(said()) < len(says) and time.monotonic() - t < 50: time.sleep(0.5)
@@ -60,8 +59,7 @@ if what == 'captured':
         tries = []
         while len(tries) < 8 and not any('captured' in it for it in tries):
             known = lab.members(); it = at_the_gate(lab.mother)
-            while not made(known): pass
-            lab.gone(made(known)[0]); why = it.communicate()[0].strip(); time.sleep(1); tries.append(said() if 'called off' in why else [why[-200:], *said()]); clear()
+            lab.gone(until_made(it, lambda: made(known))[0]); why = it.communicate()[0].strip(); time.sleep(1); tries.append(said() if 'called off' in why else [why[-200:], *said()]); clear()
         lab.is_('called off after the capture: she has gone on, and hears that there is no daughter', tries[-1] == ['before', 'captured', 'after called-off'] and all(it == ['before', 'after called-off'] for it in tries[:-1]), tries)
         it = at_the_gate(lab.mother); killed(lab); it.communicate(); t = time.monotonic()
         while not any(l.startswith('after') for l in said()) and time.monotonic() - t < 50: time.sleep(0.5)

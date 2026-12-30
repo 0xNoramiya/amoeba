@@ -14,6 +14,8 @@ one() {
 	echo "$([ $code = 0 ] && echo pass || echo "FAIL, exit $code"), $took s, $missing of $(nproc) processors missing: $*" >> "$out/ended"
 }
 lane() { for test in "$@"; do one $test; done; }
+# First those that need a disk that is fast, for it was measured just now, and it may not stay so.
+lane "much" "disk fast" "disk slow" "disk sudden" "disk changes" "disk watch"
 lane "family newcomers" "family slow" > "$out/1" 2>&1 &
 lane "family again" "family drain" "rooms split" > "$out/2" 2>&1 &
 lane "divide plain" "divide gone" "divide removed" > "$out/3" 2>&1 &
@@ -23,7 +25,7 @@ lane "asked minutes" > "$out/4" 2>&1 &
 lane "asked words" "asked isolate" "one-port cold" "one-port again" "one-port two" > "$out/5" 2>&1 &
 lane "helped pinned" "helped dial" > "$out/6" 2>&1 &
 wait; cat "$out"/[4-6]
-lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "room" "room later" "state lost" "state kept" "divide killed" "divide stalled" "divide waits" "divide frozen" "disk fast" "disk slow" "disk sudden" "disk changes" "disk watch" "address" "much" "rooms trouble" "asked grow" "asked flood" "asked trouble" "asked lossy" "asked hard" "asked before" "asked turn" "asked late" "asked paused" "asked hibernated" "helped hooks" "helped captured" "helped slow" "helped moved" "postgres follow 2" "postgres clock" "postgres gone" "watched" "one_world trouble" "isolate" "alone"
+lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "room" "room later" "state lost" "state kept" "divide killed" "divide stalled" "divide waits" "divide frozen" "address" "rooms trouble" "asked grow" "asked flood" "asked trouble" "asked lossy" "asked hard" "asked before" "asked turn" "asked late" "asked paused" "asked hibernated" "helped hooks" "helped captured" "helped slow" "helped moved" "postgres follow 2" "postgres clock" "postgres gone" "watched" "one_world trouble" "isolate" "alone"
 echo; echo "== how each ended"; cat "$out/ended"; failed=$(grep -c ^FAIL "$out/ended")
 [ "$failed" = 0 ] || { echo "$failed of $(wc -l < "$out/ended") failed"; exit 1; }
 echo "all $(wc -l < "$out/ended") of them pass"

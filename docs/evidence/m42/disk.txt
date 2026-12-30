@@ -1,0 +1,86 @@
+# How fast amoeba-2's disk was on 29 December 2026, before the runs for v0.4.1: 16 processors, 32 GiB, virtax 0.1.24, nothing else running.
+# "looks" are like the daemon's: up to 64 MiB, 16 at a time, for half a second at most. "A point" is one of virtax's alone, of a machine that has filled so much memory. `much` writes 9,010 MB and has 120 s,
+# so it needs 75 MB a second from the first to the last.
+
+== First try, right after the server was woken. The looks found nothing wrong, and virtax wrote its 28 kB pieces at 84 MB a second.
+18:10:09 5 looks: 561 MB/s at worst, 857 in the middle, 2507 at best; a point of 8192 MiB at 84 MB/s
+18:10:05 9077 MB in 108.6 s, 84 MB/s; 325315 writes of 28 kB, 6.7 ms each; filling her took 146.0 s; the pool file had 13966 MiB and grew by 0
+
+== Second try, four minutes later. What was written to the disk while virtax wrote its point, over 8 s each. It was ended by hand then, and the server put to sleep.
+18:14:11 5 looks: 744 MB/s at worst, 1342 in the middle, 2221 at best
+18:13:17 67 MB/s
+18:13:25 50 MB/s
+18:13:33 50 MB/s
+18:13:41 50 MB/s
+18:13:49 56 MB/s
+
+== Third try, 18:46, and fourth, 18:51. 300 MB a second were asked of the 3 GiB at 18:47, more than `much` needs, so that waking was for nothing. From the fourth on it was 150.
+18:47:34 3560 MB in 17.9 s, 198 MB/s; 185396 writes of 19 kB, 4.3 ms each; filling her took 50.0 s; the pool file had 13966 MiB and grew by 0
+18:48:52 3560 MB in 15.8 s, 225 MB/s; 184737 writes of 19 kB, 11.0 ms each; filling her took 46.6 s; the pool file had 13966 MiB and grew by 0
+18:54:28 3559 MB in 17.2 s, 207 MB/s; 187377 writes of 19 kB, 5.9 ms each; filling her took 49.7 s; the pool file had 13966 MiB and grew by 0
+18:59:14 9080 MB in 106.1 s, 86 MB/s; 365202 writes of 25 kB, 3.9 ms each; filling her took 158.6 s; the pool file had 13966 MiB and grew by 0
+18:47:34 the disk: 5 looks: 1103 MB/s at worst, 1223 in the middle, 2526 at best; a point of 3072 MiB at 198 MB/s, 300 are needed
+18:48:54 the disk: 5 looks: 685 MB/s at worst, 1236 in the middle, 1916 at best; a point of 3072 MiB at 225 MB/s, 300 are needed
+18:54:29 the disk: 5 looks: 305 MB/s at worst, 958 in the middle, 2858 at best; a point of 3072 MiB at 207 MB/s, 150 are needed
+18:59:16 the disk: 5 looks: 75 MB/s at worst, 1290 in the middle, 2823 at best; a point of 8192 MiB at 86 MB/s, 150 are needed
+
+== Fifth try, 19:25, with ten minutes of rest after the server was woken.
+19:38:36 3558 MB in 8.2 s, 432 MB/s; 139785 writes of 25 kB, 4.8 ms each; filling her took 45.9 s; the pool file had 13966 MiB and grew by 0
+19:43:24 9072 MB in 125.0 s, 73 MB/s; 542418 writes of 17 kB, 6.3 ms each; filling her took 144.4 s; the pool file had 13966 MiB and grew by 0
+19:38:37 the disk: 5 looks: 1088 MB/s at worst, 1460 in the middle, 3014 at best; a point of 3072 MiB at 432 MB/s, 150 are needed
+19:43:26 the disk: 5 looks: 1207 MB/s at worst, 1510 in the middle, 2144 at best; a point of 8192 MiB at 73 MB/s, 150 are needed
+
+== Is it the disk? 19:45, a program of ours that writes past the page cache, at random places of a file of 2 GiB that has its blocks already (O_DIRECT). No: it takes 580 to 810 MB a second, also in pieces of 28 kB.
+19:45:19 a file of 2 GiB is there
+19:45:19
+1024 KiB, 16 at once, writes a second: 625 615 624 619 655 645 641 626
+   664 MB/s on average
+28 KiB, 128 at once, writes a second: 24780 22471 22031 22546 22262 22156 21640 20965 22315 22906 19577 20527 21013 20474 21036 21662 21508 21752 21308 21182 21076 21484 21536 21669 20922 20726 20864 20998 21064 21149 21169 20500 20573 20853 21052 20972 22219 22022 21722 21709
+   615 MB/s on average
+1024 KiB, 16 at once, writes a second: 544 548 541 548 561 560 557 543
+   579 MB/s on average
+4 KiB, 128 at once, writes a second: 147549 139531 142070 140177 137792 140833 142743 136279
+   577 MB/s on average
+256 KiB, 64 at once, writes a second: 3072 3094 3141 3171 3161 3119 2967 3048
+   814 MB/s on average
+19:46:31
+over
+
+== 19:51, a point of 8 GiB, looked at once a second. The disk had nothing under way in most of these moments, and virtax wrote in steps of 64 MiB. Its writers waited for the lock of the pool file
+   (145 times in ext4_buffered_write_iter, 6 times for the disk).
+19:51:27 9079 MB in 84.8 s, 107 MB/s; 593773 writes of 15 kB, 3.2 ms each; filling her took 134.7 s; the pool file had 13966 MiB and grew by 0
+
+== Is it memory that is slow at its first touch? 19:54, the page cache emptied, then 20.7 GB of free memory touched (14.2 µs a page) and held, so that the host cannot take it back. Not for the most part: 145 MB a second.
+19:58:45 9080 MB in 62.6 s, 145 MB/s; 75619 writes of 120 kB, 11.4 ms each; filling her took 144.8 s; the pool file had 13966 MiB and grew by 0
+
+== 20:00, two minutes later, and 20:03, just before the first list. We do not know what had changed.
+   What can be seen: since the page cache was emptied virtax's writes are 77 to 120 kB, and before they were 15 to 28.
+20:00:19 3557 MB in 3.4 s, 1031 MB/s; 46007 writes of 77 kB, 4.4 ms each; filling her took 46.9 s; the pool file had 13966 MiB and grew by 0
+20:03:40 9071 MB in 34.9 s, 260 MB/s; 106105 writes of 85 kB, 17.9 ms each; filling her took 123.1 s; the pool file had 13966 MiB and grew by 0
+20:03:41 the disk: 5 looks: 1098 MB/s at worst, 1455 in the middle, 2708 at best; a point of 8192 MiB at 260 MB/s, 150 are needed
+In the list `much` had its 9 GB written in 11.0 s.
+
+== Later that evening, before each step. One try has no number: `vx machine logs` ended with an error before a point was written. It was made again, and gave 298 MB a second, which was too slow to begin.
+21:40:05 the disk: 5 looks: 883 MB/s at worst, 1326 in the middle, 2651 at best; a point of 8192 MiB at 192 MB/s, 150 are needed
+22:37:55 the disk: 5 looks: 944 MB/s at worst, 1274 in the middle, 2503 at best; a point of 3072 MiB at 692 MB/s, 500 are needed
+22:44:38 the disk: 5 looks: 746 MB/s at worst, 1113 in the middle, 2907 at best; a point of 3072 MiB at 947 MB/s, 500 are needed
+22:53:18 the disk: 5 looks: 789 MB/s at worst, 1071 in the middle, 1818 at best; a point of 3072 MiB at 753 MB/s, 500 are needed
+23:25:36 the disk: 5 looks: 948 MB/s at worst, 1242 in the middle, 2570 at best; a point of 3072 MiB at ? MB/s, 500 are needed
+23:27:05 the disk: 5 looks: 1014 MB/s at worst, 1128 in the middle, 2502 at best; a point of 3072 MiB at 298 MB/s, 500 are needed
+23:28:26 the disk: 5 looks: 991 MB/s at worst, 1222 in the middle, 2407 at best; a point of 3072 MiB at 885 MB/s, 500 are needed
+23:33:49 the disk: 5 looks: 801 MB/s at worst, 1126 in the middle, 2435 at best; a point of 3072 MiB at 818 MB/s, 500 are needed
+23:37:29 the disk: 5 looks: 622 MB/s at worst, 874 in the middle, 1761 at best; a point of 3072 MiB at 839 MB/s, 500 are needed
+23:41:08 the disk: 5 looks: 1095 MB/s at worst, 2252 in the middle, 2353 at best; a point of 3072 MiB at 1177 MB/s, 500 are needed
+
+stopped
+21:02:14 9093 MB in 49.7 s, 183 MB/s; 74848 writes of 121 kB, 12.7 ms each; filling her took 143.2 s; the pool file had 13966 MiB and grew by 0
+21:40:03 9073 MB in 47.3 s, 192 MB/s; 97060 writes of 93 kB, 19.8 ms each; filling her took 143.4 s; the pool file had 13966 MiB and grew by 0
+22:37:54 3559 MB in 5.1 s, 692 MB/s; 52949 writes of 67 kB, 7.7 ms each; filling her took 46.2 s; the pool file had 13966 MiB and grew by 0
+22:44:38 3558 MB in 3.8 s, 947 MB/s; 57000 writes of 62 kB, 4.6 ms each; filling her took 45.3 s; the pool file had 13966 MiB and grew by 0
+22:53:18 3558 MB in 4.7 s, 753 MB/s; 56446 writes of 63 kB, 7.1 ms each; filling her took 45.1 s; the pool file had 13966 MiB and grew by 0
+subprocess.CalledProcessError: Command '('vx', 'machine', 'logs', 'mch_ba7d9cccddceb123731b')' returned non-zero exit status 7.
+23:27:05 3559 MB in 11.9 s, 298 MB/s; 53112 writes of 67 kB, 2.8 ms each; filling her took 45.9 s; the pool file had 14000 MiB and grew by 0
+23:28:26 3559 MB in 4.0 s, 885 MB/s; 49252 writes of 72 kB, 5.5 ms each; filling her took 45.7 s; the pool file had 14000 MiB and grew by 0
+23:33:48 3559 MB in 4.3 s, 818 MB/s; 53381 writes of 67 kB, 4.8 ms each; filling her took 45.7 s; the pool file had 14000 MiB and grew by 0
+23:37:28 3562 MB in 4.2 s, 839 MB/s; 53678 writes of 66 kB, 5.5 ms each; filling her took 45.2 s; the pool file had 14000 MiB and grew by 0
+23:41:07 3560 MB in 3.0 s, 1177 MB/s; 49319 writes of 72 kB, 3.0 ms each; filling her took 46.4 s; the pool file had 14000 MiB and grew by 0

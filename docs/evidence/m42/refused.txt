@@ -1,0 +1,71 @@
+# A test that waits for a division which is refused. Before the repair it waited for ever, now it ends and says why. 29 December 2026.
+
+== e2e/disk.py sudden on amoeba-2, 16 processors, 32 GiB, virtax 0.1.24. The daemon is that of a0848ba and of 8df3ed7, which are the same. So that it refuses at once, as at 14:04 UTC that day, systemd let it
+== write only 60 MB a second (IOWriteBandwidthMax). virtax itself was not slowed. The first number of each line is the time, UTC.
+== Before, with the tests of a0848ba. Nothing happens any more after 18:02:03. `timeout` ended it after 150 s.
+18:01:27 e2e/disk.py sudden at a0848ba, and our daemon may write 60 MB a second
+18:01:42  14.743s  mother mch_4550f315b5029313597d at 10.64.0.2, callers mch_52faac03a0bf11142f33
+18:01:44  16.898s  pass: before it no turn is slow: []
+18:02:03  35.658s  pass: one point alone makes her slow, and she gets over it: 17.4 s
+18:02:03  35.761s  her program ends itself after 38 s, so her memory has to be written within 3
+18:02:03  35.893s  mch_4550f315b5029313597d is the first of a family at 10.64.0.2
+18:03:58 told to stop
+18:03:58 exit 124
+
+== After, with the tests of 8df3ed7. The order was given at 18:04:33 at the earliest, and 7 seconds later the test has ended. No machine and no point was left over.
+18:03:58 e2e/disk.py sudden at 8df3ed7, and our daemon may write 60 MB a second
+18:04:13  14.883s  mother mch_bf747e386023f1fe4d2b at 10.64.0.2, callers mch_c86a0dc9ef9a56d95141
+18:04:15  17.033s  pass: before it no turn is slow: []
+18:04:32  34.312s  pass: one point alone makes her slow, and she gets over it: 15.9 s
+18:04:32  34.384s  her program ends itself after 35 s, so her memory has to be written within 2
+18:04:32  34.492s  mch_bf747e386023f1fe4d2b is the first of a family at 10.64.0.2
+18:04:40 the division of mch_bf747e386023f1fe4d2b is over, and it never came to "estimated": amoeba: the disk is too slow for her now: it takes 57 MB a second, so her 545 MB would take about 10 s, and 2 s is the most it may (--written-within). Nothing was done to her
+18:04:40 exit 1
+
+== e2e/lab_test.py, in which the daemon and its journal are played, on a laptop, at 0644719, before the repair: three of its tests, and each may take a minute. Names of directories are cut short.
+E..
+======================================================================
+ERROR: test_a_division_that_is_refused_ends_the_test_and_says_why (e2e.lab_test.Refused.test_a_division_that_is_refused_ends_the_test_and_says_why)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".../refused-tree/e2e/lab_test.py", line 27, in test_a_division_that_is_refused_ends_the_test_and_says_why
+    code, said = played('at_the_gate("m", "estimated"); print("went on")', 'dividing m, generation 0, of the family m\\n', REFUSED, 1); self.assertEqual(code, 1, said); self.assertIn(REFUSED, said); self.assertNotIn('went on', said)
+                 ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ".../refused-tree/e2e/lab_test.py", line 23, in played
+    r = subprocess.run([sys.executable, '-c', 'from lab import *\n' + does], env=env, stdout=said, stderr=said, timeout=60); said.seek(0); return r.returncode, said.read()
+  File ".../lib/python3.13/subprocess.py", line 556, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File ".../lib/python3.13/subprocess.py", line 1222, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ".../lib/python3.13/subprocess.py", line 2180, in _communicate
+    self.wait(timeout=self._remaining_time(endtime))
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ".../lib/python3.13/subprocess.py", line 1280, in wait
+    return self._wait(timeout=timeout)
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File ".../lib/python3.13/subprocess.py", line 2077, in _wait
+    raise TimeoutExpired(self.args, timeout)
+subprocess.TimeoutExpired: Command '['.../python3', '-c', 'from lab import *\nat_the_gate("m", "estimated"); print("went on")']' timed out after 60 seconds
+
+----------------------------------------------------------------------
+Ran 3 tests in 64.526s
+
+FAILED (errors=1)
+
+real	1m4.642s
+user	0m0.300s
+sys	0m0.105s
+
+== The same at 8df3ed7, after it, all five.
+test_a_division_that_is_refused_ends_the_test_and_says_why (__main__.Refused.test_a_division_that_is_refused_ends_the_test_and_says_why) ... ok
+test_and_gets_her_when_there_is_one (__main__.Refused.test_and_gets_her_when_there_is_one) ... ok
+test_nor_does_one_that_is_called_off (__main__.Refused.test_nor_does_one_that_is_called_off) ... ok
+test_one_that_gets_there_does_not (__main__.Refused.test_one_that_gets_there_does_not) ... ok
+test_who_waits_for_a_daughter_is_told_that_there_is_none (__main__.Refused.test_who_waits_for_a_daughter_is_told_that_there_is_none) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 13.702s
+
+OK

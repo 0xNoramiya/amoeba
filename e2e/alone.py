@@ -13,9 +13,9 @@ def taps():
     return {int.from_bytes(bytes(int(x, 16) for x in e['key']), 'little') for e in json.loads(sh('sudo', 'bpftool', '-j', 'map', 'dump', 'pinned', '/sys/fs/bpf/amoeba/MEMBERS'))}
 class Log:
     """What the daemon prints from here on."""
-    def __init__(self): self.it = subprocess.Popen(['sudo', 'journalctl', '-u', 'amoeba', '-o', 'cat', '-n', '0', '-f'], stdout=subprocess.PIPE, text=True); time.sleep(0.5)
+    def __init__(self): self.it = follow_journal()
     def until(self, *what):
-        for line in self.it.stdout:
+        for line in map(bytes.decode, self.it.stdout):
             if any(re.match(' *' + w, line) for w in what): return line.strip()
 class Unheard:
     """virtax's API does not answer the daemon. It answers us and virtax's own parts, which are other services."""

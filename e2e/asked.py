@@ -134,8 +134,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
     if what == 'trouble':
         made = lambda: [m['id'] for m in json.loads(vx('machine', 'list', '--label', f'amoeba.family={lab.mother}', '--json'))['machines']]
         adopt(); first = Swarm(lab, ROOMS * SEATS); first.all_there(); coming = Swarm(lab, 160, '--ramp', '40', '--seats', str(SEATS + 10)); time.sleep(0.5); it = at_the_gate(lab.mother)
-        while not made(): pass
-        lab.gone(made()[0]); why = it.communicate()[0].strip(); lab.is_('without a daughter the division is called off', 'called off' in why, why)
+        lab.gone(until_made(it, made)[0]); why = it.communicate()[0].strip(); lab.is_('without a daughter the division is called off', 'called off' in why, why)
         coming.all_there(); whole(coming, ', with those who came meanwhile'); lab.is_('the mother has them all', set(places().values()) == {lab.mother}, coming.last['dial'])
         more = Swarm(lab, 160, '--ramp', '40', '--seats', str(SEATS + 20)); time.sleep(0.5); it = at_the_gate(lab.mother); killed(lab); say('whoever asked was told:', it.communicate()[0].strip())
         more.all_there(); whole(more, ' after the daemon was killed at the gate'); places(); time.sleep(2); lab.is_('nothing is left over', lab.left_over() == [], lab.left_over())
@@ -215,7 +214,7 @@ with Arena('asked-' + what, ROOMS, by_name=True) as lab:
         # The middle of that time is aimed at, by how long the divisions before it took until their gate was open.
         for _ in range(5):
             # Without her the first machine answers again.
-            two.leave(); say(amoeba('retire', d['daughter'])); two = Swarm(lab, 4, '--rooms', '4'); two.all_there()
+            two.leave(); say(amoeba('retire', d['daughter'], '--drain')); two = Swarm(lab, 4, '--rooms', '4'); two.all_there()
             d, turned, behind, lasted = late(sorted(took)[len(took) // 2] - behind / 2000); whole(two); took.append(lasted)
             say(f'the minute turned for the daughter {turned:.0f} ms after the opening, and for the mother {behind:.0f} before that')
             if hit := turned < min(behind, d['gate_shut_ms']): break

@@ -1,0 +1,132 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#fff9eb" />
+    <title>Amoeba · Split a live machine. Stay connected.</title>
+    <meta
+      name="description"
+      content="Swim, eat stars and cut a running machine in two. See which half you're in, and follow every message on your connection. Built on virtax."
+    />
+    <link rel="icon" href="favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="paper" aria-hidden="true"></div>
+    <div id="app">
+      <header class="mast">
+        <div class="brand">
+          <h1 aria-label="Amoeba">
+            <img src="favicon.svg" alt="" width="55" height="55" /><span aria-hidden="true"
+              ><b>A</b><b>m</b><b>o</b><b>e</b><b>b</b><b>a</b></span
+            >
+          </h1>
+          <p>Split a live machine. Stay connected.</p>
+        </div>
+        <nav aria-label="Game controls">
+          <button class="btn round" id="sound" aria-label="Sound" title="Turn on sound" aria-pressed="false">
+            <i data-icon="muted"></i>
+          </button>
+          <button class="btn" id="about" aria-label="How it works" aria-haspopup="dialog">
+            <i data-icon="question"></i><span>How it works</span>
+          </button>
+          <button class="btn" id="share" aria-label="Share Amoeba" aria-haspopup="dialog">
+            <i data-icon="share"></i><span>Share</span>
+          </button>
+        </nav>
+      </header>
+      <main id="stage">
+        <div class="decor" id="decor" aria-hidden="true"></div>
+        <div id="playfield">
+          <canvas
+            id="arena"
+            tabindex="0"
+            aria-label="Swim to the golden stars. Use the arrow keys or W A S D to swim. Press Space to split a full machine."
+            role="application"
+          ></canvas>
+          <button id="machine" class="sticker" aria-label="Show machines and players" aria-haspopup="dialog">
+            <i data-icon="machine"></i><span id="machineName">Machine</span><i data-icon="down"></i>
+          </button>
+          <div id="population"></div>
+        </div>
+        <section id="hints" aria-label="How to play">
+          <div id="pointerArt" aria-hidden="true"></div>
+          <div class="hand" id="hint"></div>
+          <svg class="swash" viewBox="0 0 180 90" fill="none" aria-hidden="true">
+            <path
+              d="M4 4C41 80 132 76 172 27M148 30Q163 29 174 24Q171 39 173 49"
+              stroke="currentColor"
+              stroke-width="3.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </section>
+        <section id="goal" aria-label="Machine capacity">
+          <div class="fill">
+            <div class="score">
+              <i data-icon="star"></i><span id="eaten">–</span
+              ><span class="total">/ <span id="capacity">–</span></span>
+            </div>
+            <div id="meter" role="progressbar" aria-label="Stars eaten"></div>
+          </div>
+          <button id="split" class="btn" aria-disabled="true">
+            <i data-icon="scissors"></i><span id="splitLabel">Split machine</span>
+          </button>
+          <div id="goalText"></div>
+        </section>
+        <div id="announcement" hidden>
+          <h2 id="headline"></h2>
+          <p id="explain"></p>
+        </div>
+        <div id="result" hidden>
+          <div id="sequence"></div>
+          <button id="again" class="btn yellow">Keep playing<i data-icon="arrow"></i></button>
+        </div>
+        <aside id="notice" hidden>
+          <div>
+            <strong></strong>
+            <p></p>
+            <button class="inline" id="leave" hidden></button>
+          </div>
+          <button class="plain" aria-label="Dismiss"><i data-icon="close"></i></button>
+        </aside>
+        <div id="gate" hidden>
+          <div id="gateArt" aria-hidden="true"></div>
+          <h2></h2>
+          <p></p>
+          <button class="btn yellow" id="retry"></button>
+        </div>
+      </main>
+      <footer>
+        <div class="strip">
+          <div id="connection">
+            <div><span id="light"></span><strong id="linkState">Connecting</strong></div>
+          </div>
+          <div id="ribbon">
+            <canvas id="trace" aria-hidden="true"></canvas>
+            <div id="tickLabels"><span id="lastCut"></span><span id="message"></span></div>
+          </div>
+          <div id="stats"></div>
+          <button id="proof" class="btn" aria-haspopup="dialog">
+            <i data-icon="pulse"></i><span>See proof</span><i data-icon="up"></i>
+          </button>
+        </div>
+      </footer>
+    </div>
+    <dialog id="sheet" aria-labelledby="sheetTitle">
+      <div class="sheetHead">
+        <h2 id="sheetTitle"></h2>
+        <button class="btn round" id="close" aria-label="Close dialog" autofocus>
+          <i data-icon="close"></i>
+        </button>
+      </div>
+      <div id="sheetBody"></div>
+    </dialog>
+    <div id="live" class="sr" role="status" aria-atomic="true"></div>
+    <noscript>Please enable JavaScript to play Amoeba.</noscript>
+    <script type="module" src="live.js"></script>
+  </body>
+</html>
