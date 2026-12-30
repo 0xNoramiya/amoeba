@@ -103,6 +103,19 @@ class Disk:
         time.sleep(max(0, self.until - time.monotonic()) + 1)
 
 
+def looked(m):
+    """Whether the owner's command has begun in `m`. While virtax takes a point ahead, it pauses the machine briefly
+    and refuses every command in it. Then the answer is not known yet."""
+    r = subprocess.run(
+        ['vx', 'machine', 'exec', m, '--', 'sh', '-c', 'ls /run/looked 2> /dev/null || true'],
+        capture_output=True,
+        text=True,
+    )
+    if r.returncode and 'phase: paused' not in r.stderr:
+        sys.exit(f"looking for the owner's command in {m}: {r.stdout}{r.stderr}")
+    return not r.returncode and r.stdout.strip()
+
+
 # The owner's command runs between the last check and the gate.
 WAITS = {
     'before_division': {
@@ -148,7 +161,7 @@ with Lab(
         say(amoeba('retire', lab.mother))
     if what == 'no-room':
         it, t = order(lab.mother), time.monotonic()
-        while not inside(lab.mother, 'sh', '-c', 'ls /run/looked 2> /dev/null || true'):
+        while not looked(lab.mother):
             if it.poll() is not None or time.monotonic() - t > 30:
                 sys.exit(
                     f'she does not get as far as the gate: {it.poll() is not None and it.communicate()[0].strip()}'
