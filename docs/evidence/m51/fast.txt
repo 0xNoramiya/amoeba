@@ -1,0 +1,55 @@
+# python3 e2e/disk.py fast, three times, with 33 s for the program and what docs/divide.md leaves for the disk, on amoeba, 8 processors, virtax 0.1.26, rules 14, 31 December 2026, the daemon of v0.5.0, the tests of faec7ca
+
+===== when each ended
+31 Dec 20:15:47 begins at faec7ca, daemon dbca3a7a36f9, virtax 0.1.26, rules 14
+31 Dec 20:16:56 python3 e2e/disk.py fast: exit 0, 69 s, 0.01 of 8 processors missing, pass
+31 Dec 20:17:57 python3 e2e/disk.py fast: exit 0, 61 s, 0.00 of 8 processors missing, pass
+31 Dec 20:19:04 python3 e2e/disk.py fast: exit 0, 67 s, 0.00 of 8 processors missing, pass
+31 Dec 21:39:20 make e2e: exit 2, 4816 s, 0.01 of 8 processors missing, make: *** [Makefile:78: e2e] Error 1
+31 Dec 21:39:20 failed: divide removed
+much. not tested: disk fast
+31 Dec 21:40:23 python3 e2e/disk.py fast: exit 0, 63 s, 0.00 of 8 processors missing, pass
+31 Dec 21:40:23 works done
+31 Dec 21:40:23 to sleep
+
+===== run 1
+ 18.716s  mother mch_8757c6f59a9bf696a86c at 10.64.0.2, callers mch_60db741665f790fe1eca
+ 20.759s  pass: before it no turn is slow: []
+ 33.076s  pass: one point alone makes her slow, and she gets over it: 10.9 s
+ 33.120s  her program ends itself after 33 s, so her memory has to be written within 3
+ 33.207s  mch_8757c6f59a9bf696a86c is the first of a family at 10.64.0.2
+ 36.539s  the order took 3.3 s: (20, [['estimated', 158.103578], ['searched', 482.711929], ['forgotten', 0.0007], ['written ahead', 1110.199921], ['listed', 76.684334], ['gate', 3.16109], ['capture', 3.0537110000000003], ['point ready', 153.576547], ['disks', 5.491421], ['placed', 1.84006], ['running', 513.476956], ['born', 8.391901], ['admit', 0.391449], ['open', 0.215191], ['told', 125.577904], ['reap', 621.723817], ['release', 34.234387]], [])
+ 59.976s  pass: the program in mch_8757c6f59a9bf696a86c has not ended itself: [23728]
+ 59.992s  pass: the program in mch_f51c71b2e636c861581b has not ended itself: [25476]
+ 59.992s  she was divided
+ 60.071s  pass: nothing is left over: []
+ 68.111s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=208553 ticks=2340 longest_silence=25.527s dialed=0 longest_dial=0.000s
+pass
+
+===== run 2
+ 12.203s  mother mch_8023d515bdde69bb038d at 10.64.0.2, callers mch_0e174b19edee926039d7
+ 14.349s  pass: before it no turn is slow: []
+ 25.695s  pass: one point alone makes her slow, and she gets over it: 10.2 s
+ 25.751s  her program ends itself after 33 s, so her memory has to be written within 5
+ 25.858s  mch_8023d515bdde69bb038d is the first of a family at 10.64.0.2
+ 29.047s  the order took 3.2 s: (20, [['estimated', 138.409767], ['searched', 466.275938], ['forgotten', 0.0007700000000000001], ['written ahead', 987.320964], ['listed', 74.283314], ['gate', 1.115751], ['capture', 2.58913], ['point ready', 150.998716], ['disks', 2.935811], ['placed', 2.089281], ['running', 535.654014], ['born', 10.911894], ['admit', 0.378], ['open', 0.15715], ['told', 131.981161], ['reap', 625.858662], ['release', 27.438489]], [])
+ 51.998s  pass: the program in mch_8023d515bdde69bb038d has not ended itself: [23117]
+ 52.012s  pass: the program in mch_f3e132742c7f63d2233b has not ended itself: [25007]
+ 52.012s  she was divided
+ 52.082s  pass: nothing is left over: []
+ 60.121s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=191193 ticks=2300 longest_silence=25.037s dialed=0 longest_dial=0.000s
+pass
+
+===== run 3
+ 14.096s  mother mch_1e2054707a781b5cf832 at 10.64.0.2, callers mch_cfc97fe1c7f64120d0d1
+ 16.242s  pass: before it no turn is slow: []
+ 29.583s  pass: one point alone makes her slow, and she gets over it: 10.2 s
+ 29.645s  her program ends itself after 33 s, so her memory has to be written within 5
+ 29.747s  mch_1e2054707a781b5cf832 is the first of a family at 10.64.0.2
+ 34.287s  the order took 4.5 s: (20, [['estimated', 152.928368], ['searched', 493.759844], ['forgotten', 0.00074], ['written ahead', 2348.947051], ['listed', 86.49058699999999], ['gate', 0.7203799999999999], ['capture', 2.210471], ['point ready', 59.599551], ['disks', 2.52], ['placed', 2.794661], ['running', 538.912538], ['born', 8.968333], ['admit', 0.48597], ['open', 0.27594], ['told', 119.682397], ['reap', 628.123503], ['release', 58.617108]], [])
+ 57.283s  pass: the program in mch_1e2054707a781b5cf832 has not ended itself: [24485]
+ 57.295s  pass: the program in mch_ce136bfdaca3c2811ec8 has not ended itself: [26312]
+ 57.295s  she was divided
+ 57.363s  pass: nothing is left over: []
+ 65.431s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=254605 ticks=2560 longest_silence=26.333s dialed=0 longest_dial=0.000s
+pass

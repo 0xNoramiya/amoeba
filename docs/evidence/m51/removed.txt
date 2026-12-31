@@ -1,0 +1,52 @@
+# Why divide.py removed failed in list.txt: what the server's journal says of those seconds, in UTC, on amoeba, 8 processors, virtax 0.1.26, rules 14, 31 December 2026, the daemon of v0.5.0. Two divisions run at once, and the daemon's lines do not say to which they belong. The test had ordered the one of mch_1dd01299b0293dad62df and waited for "point ready". The line at 20:32:58.835 is from the other one, which had been "written ahead" at 20:32:57.404. The test took it for its own and had its machine stopped. That machine was "written ahead" only at 20:32:59.187
+
+===== the lines of the daemon, the orders to divide, and the stop
+20:32:55.690  order   amoeba --json divide mch_3bea75f0d9fd47eb1b77
+20:32:55.694  daemon  dividing mch_3bea75f0d9fd47eb1b77, generation 0, of the family mch_3bea75f0d9fd47eb1b77
+20:32:55.709  daemon  to write: 4 MB, about 0.0 s at 2028 MB a second
+20:32:55.710  daemon  estimated: 16.3 ms
+20:32:55.785  daemon  searched: 74.5 ms
+20:32:55.785  daemon  forgotten: 0.0 ms
+20:32:56.279  daemon  written ahead: 493.7 ms
+20:32:56.329  daemon  listed: 50.6 ms
+20:32:56.329  daemon  gate: 0.2 ms
+20:32:56.332  daemon  capture: 2.6 ms
+20:32:56.724  daemon  point ready: 391.8 ms
+20:32:56.729  daemon  disks: 4.0 ms
+20:32:56.731  daemon  placed: 2.2 ms
+20:32:57.186  daemon  running: 455.7 ms
+20:32:57.219  daemon  born: 24.8 ms
+20:32:57.219  daemon  admit: 0.2 ms
+20:32:57.245  daemon  open: 33.3 ms
+20:32:57.353  daemon  told: 104.3 ms
+20:32:57.404  daemon  written ahead: 2145.5 ms
+20:32:57.470  daemon  listed: 65.8 ms
+20:32:57.470  daemon  gate: 0.1 ms
+20:32:57.473  daemon  capture: 3.7 ms
+20:32:57.985  daemon  reap: 635.9 ms
+20:32:58.011  daemon  release: 25.9 ms
+20:32:58.011  daemon  divided: mch_1dd01299b0293dad62df has 100 of 200, the gate was shut for 883 ms, 0 strays left after 1 rounds
+20:32:58.043  order   amoeba divide mch_1dd01299b0293dad62df
+20:32:58.048  daemon  dividing mch_1dd01299b0293dad62df, generation 1, of the family mch_3bea75f0d9fd47eb1b77
+20:32:58.064  daemon  to write: 8 MB, about 0.0 s at 2633 MB a second
+20:32:58.065  daemon  estimated: 16.4 ms
+20:32:58.085  daemon  searched: 20.2 ms
+20:32:58.085  daemon  forgotten: 0.0 ms
+20:32:58.835  daemon  point ready: 1361.4 ms
+20:32:58.837  daemon  disks: 2.5 ms
+20:32:58.839  daemon  placed: 1.4 ms
+20:32:59.187  daemon  written ahead: 1102.0 ms
+20:32:59.222  daemon  the owner's command for after a division: asking the guest service of mch_1dd01299b0293dad62df to After: the machine's worker, or init in the machine, does not answer (machine mch_1dd01299b0293dad62df)
+20:32:59.241  virtax    stopped mch_1dd01299b0293dad62df
+20:32:59.463  daemon  running: 624.5 ms
+20:32:59.485  daemon  born: 21.6 ms
+20:32:59.485  daemon  admit: 0.2 ms
+20:32:59.490  daemon  open: 5.0 ms
+20:32:59.504  daemon  mch_1dd01299b0293dad62df is gone, and with her the connections she had
+20:32:59.575  daemon  told: 85.3 ms
+20:33:00.193  daemon  reap: 617.4 ms
+20:33:00.214  daemon  release: 21.2 ms
+20:33:00.215  daemon  divided: mch_44ce944f9678885f32e9 has 51 of 102, the gate was shut for 2016 ms, 0 strays left after 1 rounds
+20:33:02.536  virtax    stopped mch_c019fa61dec08463e985
+20:33:02.721  virtax    stopped mch_3bea75f0d9fd47eb1b77
+20:33:02.735  daemon  mch_3bea75f0d9fd47eb1b77 is gone, and with her the door of the family

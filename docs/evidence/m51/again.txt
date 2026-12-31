@@ -1,0 +1,15 @@
+# What was repeated after the list, on amoeba, 8 processors, virtax 0.1.26, rules 14, 31 December 2026, the daemon of v0.5.0, at faec7ca
+
+===== again-1
+ 12.459s  mother mch_f37455943062854822ac at 10.64.0.2, callers mch_22941ea73f66c1aa5541
+ 14.496s  pass: before it no turn is slow: []
+ 26.075s  pass: one point alone makes her slow, and she gets over it: 10.2 s
+ 26.134s  her program ends itself after 33 s, so her memory has to be written within 5
+ 26.226s  mch_f37455943062854822ac is the first of a family at 10.64.0.2
+ 30.822s  the order took 4.6 s: (20, [['estimated', 96.964201], ['searched', 498.23258], ['forgotten', 0.00063], ['written ahead', 2359.0827120000004], ['listed', 90.180148], ['gate', 0.04279], ['capture', 2.2935149999999997], ['point ready', 190.640286], ['disks', 2.935947], ['placed', 2.736275], ['running', 533.235275], ['born', 14.38576], ['admit', 0.17028], ['open', 0.08818999999999999], ['told', 120.337657], ['reap', 624.439164], ['release', 27.924587]], [])
+ 53.816s  pass: the program in mch_f37455943062854822ac has not ended itself: [24814]
+ 53.830s  pass: the program in mch_e806b7aeabec4bfd7078 has not ended itself: [26414]
+ 53.830s  she was divided
+ 53.896s  pass: nothing is left over: []
+ 61.970s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=187894 ticks=2280 longest_silence=26.422s dialed=0 longest_dial=0.000s
+pass

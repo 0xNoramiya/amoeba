@@ -18,11 +18,11 @@ the disk is limited so that the next point is written just before such a turn en
 beside it, the mother took up to 1.9 times as long with virtax 0.1.24, and the steps of a division that do not depend on
 the disk take 2.6 s. The rest is what the disk may take, and the operator passes it as --written-within.
 Since virtax 0.1.26 a machine reads freely after a point, and only its first write to a page is slow. Such a turn of a
-program with 512 MiB takes 10 s instead of 15. A daughter still takes a page fault for each read, so a division takes
-nearly as long as before, which is more than 2.2 times those 10 s. `fast` failed by that and cut callers off. So there
-the program may take 33 s, the least it had with 0.1.24, and the disk gets what docs/divide.md tells an operator to give
-it: what is left of these 33 s after 2.4 times the turn that was measured, and 3 s more. That is 3 to 5 s on our server.
-On a slower one the program may need more than 33 s. See docs/evaluation.md.
+program with 512 MiB takes 10 s instead of 15. A daughter still takes a page fault for each read, so a turn in a
+division takes 25 s instead of 34, which is more than 2.2 times those 10 s. `fast` failed by that and cut callers off.
+So there the program may take 33 s, the least it had with 0.1.24, and the disk gets what docs/divide.md tells an
+operator to give it: what is left of these 33 s after 2.4 times the turn that was measured, and 3 s more. That is 3 to
+5 s on our server. On a slower one the program may need more than 33 s. See docs/evaluation.md.
 In the other tests nothing has changed. That leaves the disk 1 s for 545 MB, which ours cannot do. `sudden` needs a
 division that begins, so its program holds twice as much: 4 s for 1,090 MB, as many megabytes a second as with 0.1.24.
 """

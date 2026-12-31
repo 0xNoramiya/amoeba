@@ -1,0 +1,22 @@
+# python3 e2e/disk.py fast with 33 s for the program and 2 s for the disk, on amoeba, 8 processors, virtax 0.1.26, rules 14, 31 December 2026, the daemon of v0.5.0, the tests of 65906d9. The server's disk was too slow for that, and there was no division. The run was ended by hand at the end, after two minutes of tries
+
+===== disk.py fast
+ 13.740s  mother mch_6803110041fdb0070c7a at 10.64.0.2, callers mch_8b6ea796e32b83120806
+ 15.780s  pass: before it no turn is slow: []
+ 28.150s  pass: one point alone makes her slow, and she gets over it: 10.9 s
+ 28.196s  her program ends itself after 33 s, so her memory has to be written within 2
+ 28.308s  mch_6803110041fdb0070c7a is the first of a family at 10.64.0.2
+ 31.026s  the order took 2.7 s: amoeba: the division was given up before anybody had to wait: her memory was not written after 2.0 s, and 2 s is the most it may (--written-within)
+ 40.530s  pass: the program in mch_6803110041fdb0070c7a has not ended itself: [11036]
+ 53.175s  the order took 2.6 s: amoeba: the division was given up before anybody had to wait: her memory was not written after 2.0 s, and 2 s is the most it may (--written-within)
+ 62.825s  pass: the program in mch_6803110041fdb0070c7a has not ended itself: [11036, 11315]
+ 73.426s  the order took 0.6 s: amoeba: the disk is too slow for her now: it takes 89 MB a second, so her 544 MB would take about 6 s, and 2 s is the most it may (--written-within). Nothing was done to her
+ 73.463s  pass: the program in mch_6803110041fdb0070c7a has not ended itself: [11036, 11315]
+ 86.078s  the order took 2.6 s: amoeba: the division was given up before anybody had to wait: her memory was not written after 2.0 s, and 2 s is the most it may (--written-within)
+ 97.870s  pass: the program in mch_6803110041fdb0070c7a has not ended itself: [11036, 11315, 13313]
+108.492s  the order took 0.6 s: amoeba: the disk is too slow for her now: it takes 86 MB a second, so her 543 MB would take about 6 s, and 2 s is the most it may (--written-within). Nothing was done to her
+108.544s  pass: the program in mch_6803110041fdb0070c7a has not ended itself: [11036, 11315, 13313]
+119.036s  the order took 0.5 s: amoeba: the disk is too slow for her now: it takes 148 MB a second, so her 544 MB would take about 4 s, and 2 s is the most it may (--written-within). Nothing was done to her
+119.072s  pass: the program in mch_6803110041fdb0070c7a has not ended itself: [11036, 11315, 13313]
+129.419s  the order took 0.3 s: amoeba: the disk is too slow for her now: it takes 218 MB a second, so her 544 MB would take about 2 s, and 2 s is the most it may (--written-within). Nothing was done to her
+129.456s  pass: the program in mch_6803110041fdb0070c7a has not ended itself: [11036, 11315, 13313]
