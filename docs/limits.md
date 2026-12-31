@@ -82,19 +82,22 @@ With `--group-by` ([how it works](group-by.md)):
 
 **The daemon is needed to divide, not to run.** Connections continue without it, and it takes up its families when it is back. Until then newcomers are distributed by the last counts that it wrote down.
 
-**Known faults of the daemon in v0.4.1**, all found on 30 December 2026 and repaired in v0.5.0. We know of no run in which one of them happened by itself: tests provoke each from outside, and they fail with the daemon before the repair.
+<a id="known-faults"></a>
+**Known faults of the daemon in v0.4.1.** We found all of them on 30 December 2026, and all are repaired in v0.5.0. We know of no run in which one of them happened by itself: tests provoke each from outside, and they fail with the daemon before the repair.
 
-We found two by reading the code (`e2e/broken.py`, [`m46`](evidence/m46)):
+Two we found by reading the code (`e2e/broken.py`, [`m46`](evidence/m46)):
 
 - **The task that reads held packets can end while the daemon runs on.** Nothing starts it again, and nothing ends the daemon. From then on newcomers to `--group-by` ports hang: their handshake completes, and their request is never read. In the test 0 of 30 were served. Packets held in a division are lost too, so their senders have to retransmit them. Restarting the daemon helps. Now the daemon ends with that task, and systemd starts it again.
-- **A division that is called off says "nobody lost a connection" even when the gate could not be lifted.** The callers that were to move are then still held. In one of the two ways this happens the message does not even say that the gate could not be lifted, and only the next division of that machine freed the callers, after 28 seconds in the test. Restarting the daemon frees them too. Now the message says how many are still held, and the daemon tries again twice a second.
+- **A division that is called off says "nobody lost a connection" even when the gate could not be lifted.** The callers that were to move are then still held. In one of the two ways this happens the message does not even say that the gate could not be lifted, and only the next division of that machine freed the callers, after 28 seconds in the test. Restarting the daemon frees them at once. Now the message says how many are still held, and the daemon tries again twice a second.
 
-And four by killing the daughter, the daemon, or both, [at every step of a division](deaths.md#what-it-found) ([`m48`](evidence/m48)):
+The others we found by killing the daughter, the daemon, or both, [at every step of a division](deaths.md#what-it-found) ([`m48`](evidence/m48)):
 
-- A daughter that dies just before the gate opens is given the callers that wait behind it, and they are cut off for nothing.
-- If the daughter and the daemon die together and the daemon is back only when virtax has removed the daughter, the callers that had moved hang.
-- In a family adopted with `--stateful`, the next division deletes the disks of a daughter that has died.
-- **A daemon that dies more than five times within ten seconds stays dead**, also when nothing divides ([`often.txt`](evidence/m48/often.txt)). systemd gives up then. The service file tells it not to, but in the wrong section, where systemd ignores the line. Connections continue, nothing divides, and callers behind a gate wait until somebody runs `sudo systemctl reset-failed amoeba && sudo systemctl start amoeba`. Now the line is where systemd reads it.
+- **A daughter that dies in the few milliseconds before the gate opens is given the callers that wait behind it.** They are cut off, although the mother could have gone on with all of them. Now the division is called off.
+- **The answer then says "divided"**, and not that the daughter is dead already. Only the daemon's log says so. Now the answer does too.
+- **If the daughter and the daemon die together, callers can hang.** That happens when the daemon comes back only after virtax has removed the daughter. The connections that had moved then belong to the mother again, which has old copies of them, so neither side can go on and neither is told. In the test 20 of 60 callers hung. Now the daemon resets those copies, so the callers are told.
+- **The machine and the disk of a daughter that has died stay** until the family divides again. Now they are removed at once.
+- **In a family adopted with `--stateful` that next division deletes them**, although the disk may hold the only copy of what a room had written. Now they stay until somebody removes them.
+- **A daemon that dies more than five times within ten seconds stays dead**, also when nothing divides ([`often.txt`](evidence/m48/often.txt)). systemd gives up then: the service file tells it not to, but in the wrong section, where systemd ignores the line. Connections continue, nothing divides, and callers behind a gate wait until somebody runs `sudo systemctl reset-failed amoeba && sudo systemctl start amoeba`. Now the line is where systemd reads it.
 
 ## Isolating a caller
 

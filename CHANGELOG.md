@@ -24,7 +24,8 @@ For virtax 0.1.26. Compared with v0.4.1 on the same server, [what the newer virt
 - Added: a design document, an evaluation, an index of the evidence by claim, and figures that `make figures` draws from the raw outputs.
 - Fixed: the README, the evaluation and the notebook said that 800 connections stayed open through 1,000 divisions. There were 800 callers at a time, each of which hangs up after 1 to 3 seconds and dials again: 726,918 connections, none lost. The documents of the older versions still have the wrong sentence.
 - Fixed: the README said that we found no earlier use of a division of open connections between a machine and its copy. A US patent filed in 2010 describes the idea ([related work](docs/related-work.md)). The documents of the older versions still have the old sentence.
-- Added: the known faults of v0.4.1 that are repaired here, in the [limits](docs/limits.md).
+- Added: the eight known faults of v0.4.1, which are repaired here, in the [limits](docs/limits.md#known-faults).
+- Fixed: the README said that there is a recovery at every step, and that the mother keeps every connection if anything fails before the gate opens. Because of these faults neither was true for v0.4.1. The documents of the older versions still have the wrong sentences.
 - Fixed: "Run it" in the README waits until the example server listens. Before, its first call was refused now and then.
 - Added: a [workflow](docs/build.md#on-a-free-runner-of-github) with which anybody can divide a machine on a free runner of GitHub, without a server.
 - Fixed: comments in the tests said that the callers compare every byte. They compare the number and the hash in each answer, not its padding, as the evaluation says.
