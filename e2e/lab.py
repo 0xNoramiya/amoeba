@@ -384,9 +384,10 @@ class Lab:
         vx('machine', 'stop', '--force', '--wait', m, check=False)
         vx('machine', 'remove', m, check=False)
 
-    def end(self):
-        print('pass' if not self.bad else f'{self.bad} failed')
-        return self.bad > 0
+    def end(self, tested=True):
+        """The exit code. 77 is no pass: nothing failed, but what the test is for did not happen."""
+        print(f'{self.bad} failed' if self.bad else 'pass' if tested else 'not tested')
+        return 1 if self.bad else 0 if tested else 77
 
 
 class Swarm:

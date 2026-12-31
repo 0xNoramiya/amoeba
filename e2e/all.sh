@@ -3,7 +3,8 @@
 # Runs every test against the virtax on this server. Tests that need nothing but a family of their own run side by side.
 # Tests that load or fill the server, or kill or stop something on it, run alone.
 # A failed test does not stop the others. The results are listed at the end, and this script fails if one test has
-# failed. Each result shows how many processors the server's host withheld during the test (steal), on average.
+# failed, or has ended with 77, which means that it could not test what it is for. Each result shows how many processors
+# the server's host withheld during the test (steal), on average.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 out=$(mktemp -d)
@@ -15,9 +16,10 @@ one() {
 	python3 "e2e/$1.py" "${@:2}" || code=$?
 	local took=$((SECONDS - since))
 	local missing=$(awk "BEGIN{printf \"%.2f\", ($(stolen) - $before) / $(getconf CLK_TCK) / ($took ? $took : 1)}")
-	echo "$(
-		[ $code = 0 ] && echo pass || echo "FAIL, exit $code"
-	), $took s, $missing of $(nproc) processors missing: $*" >>"$out/ended"
+	local how="FAIL, exit $code"
+	[ $code != 0 ] || how=pass
+	[ $code != 77 ] || how="not tested"
+	echo "$how, $took s, $missing of $(nproc) processors missing: $*" >>"$out/ended"
 }
 lane() { for test in "$@"; do one $test; done; }
 # The tests that need a fast disk come first: its speed has just been measured, and may not stay the same.
@@ -46,8 +48,9 @@ echo
 echo "== how each ended"
 cat "$out/ended"
 failed=$(grep -c ^FAIL "$out/ended")
-[ "$failed" = 0 ] || {
-	echo "$failed of $(wc -l <"$out/ended") failed"
+untested=$(grep -c "^not tested" "$out/ended")
+[ "$failed $untested" = "0 0" ] || {
+	echo "$failed of $(wc -l <"$out/ended") failed, $untested not tested"
 	exit 1
 }
 echo "all $(wc -l <"$out/ended") of them pass"
