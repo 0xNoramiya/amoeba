@@ -19,11 +19,12 @@ beside it, the mother took up to 1.9 times as long with virtax 0.1.24, and the s
 the disk take 2.6 s. The rest is what the disk may take, and the operator passes it as --written-within.
 Since virtax 0.1.26 a machine reads freely after a point, and only its first write to a page is slow. Such a turn of a
 program with 512 MiB takes 10 s instead of 15. A daughter still takes a page fault for each read, so a division takes
-nearly as long as before, which is more than 2.2 times those 10 s. `fast` failed by that and cut callers off. So it
-reckons with the 15 s that were the least with 0.1.24, whatever it measures: the program may take 33 s, and the disk 2.
-That is what our server needs, and a slower one may need more. See docs/evaluation.md.
-The other tests reckon with what they measure. That leaves the disk 1 s for 545 MB, which ours cannot do. `sudden` needs
-a division that begins, so its program holds twice as much: 4 s for 1,090 MB, as many megabytes a second as with 0.1.24.
+nearly as long as before, which is more than 2.2 times those 10 s. `fast` failed by that and cut callers off. So there
+the program may take 33 s, the least it had with 0.1.24, and the disk gets what docs/divide.md tells an operator to give
+it: what is left of these 33 s after 2.4 times the turn that was measured, and 3 s more. That is 3 to 5 s on our server.
+On a slower one the program may need more than 33 s. See docs/evaluation.md.
+In the other tests nothing has changed. That leaves the disk 1 s for 545 MB, which ours cannot do. `sudden` needs a
+division that begins, so its program holds twice as much: 4 s for 1,090 MB, as many megabytes a second as with 0.1.24.
 """
 
 from lab import *
@@ -63,10 +64,12 @@ with Lab('disk-' + what, memory=f'{2 * HOLDS}MiB', holds=HOLDS, limit=600, given
     time.sleep(1)
     alone = sum(turns(lab.mother)) / 1000
     lab.is_('one point alone makes her slow, and she gets over it', lives(lab.mother) and alone > 1, f'{alone:.1f} s')
-    reckoned = 15 * HOLDS / 512 if what == 'fast' else alone
-    limit, slow = round(2.2 * reckoned), round((HOLDS * 1.05 + 100) / (0.85 * alone))
+    limit, slow = round(2.2 * alone), round((HOLDS * 1.05 + 100) / (0.85 * alone))
+    within = max(1, round(0.3 * alone - 2.6))
+    if what == 'fast':
+        limit = round(33 * HOLDS / 512)
+        within = max(1, int(limit - 2.4 * alone - 3))
     inside(lab.mother, 'sh', '-c', f'echo {limit} > /limit')
-    within = max(1, round(0.3 * reckoned - 2.6))
     say(f'her program ends itself after {limit} s, so her memory has to be written within {within}')
     lab.adopt('--written-within', str(within))
     before, tested = len(turns(lab.mother)), True
