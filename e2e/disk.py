@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Tests a division while the server's disk is slow.
-  . ~/virtax.env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/disk.py WHAT
+  . ~/virtax.env; bash rig/images.sh; bash deploy/install.sh; python3 e2e/disk.py WHAT [MIB]
   fast    the disk is not limited: whether or not the mother is divided, no program ends itself
   slow    the disk is slow before the order: there is no division, and no turn of the mother's program becomes slow
   sudden  the disk becomes slow once virtax has begun to write: the division is given up early, and the program recovers
   changes the disk is slow, but within the limit, and writing what the mother changes during a point takes as long as
           the point itself: the division is given up
   watch   the disk is slow, and the watch orders the division: it waits longer after each failed attempt
+  turns   no test but a measurement: how long the program's slow turn takes in both halves of a division, compared with
+          the one after a point alone. MIB, if given, is what the program holds
 The mother's program works on all of its memory all the time, and ends itself when one turn of that takes too long, as
 game servers do. After a point, the first access to each page is slow. How long such a turn takes differs from server to
 server, so it is measured first, with a point taken by virtax alone. The program may then take 2.2 times as long, and
@@ -23,8 +25,8 @@ do, and there would never be a division. `fast` and `sudden` need one, so their 
 from lab import *
 
 what = sys.argv[1]
-HOLDS = 1024 if what in ('fast', 'sudden') else 512
-if what not in ('fast', 'slow', 'sudden', 'changes', 'watch'):
+HOLDS = int(sys.argv[2]) if len(sys.argv) > 2 else 1024 if what in ('fast', 'sudden') else 512
+if what not in ('fast', 'slow', 'sudden', 'changes', 'watch', 'turns'):
     sys.exit(f'no such test: {what}')
 with Lab('disk-' + what, memory=f'{2 * HOLDS}MiB', holds=HOLDS, limit=600, given=('--cpus', '2')) as lab:
     said = lambda m: vx('machine', 'logs', m, check=False)
@@ -65,6 +67,13 @@ with Lab('disk-' + what, memory=f'{2 * HOLDS}MiB', holds=HOLDS, limit=600, given
     before = len(turns(lab.mother))
 
     def rested(members):
+        # The family's address leads to one member only. So wait for the slow turn of each: a daughter's log begins with
+        # what its mother had printed before.
+        t = time.monotonic()
+        while len(members) > 1 and time.monotonic() - t < 3 * limit:
+            if all(len(turns(m)) > had or not lives(m) for m in members):
+                break
+            time.sleep(0.5)
         for m in members:
             rests(m, 3 * limit)
         for m in members:
@@ -76,7 +85,8 @@ with Lab('disk-' + what, memory=f'{2 * HOLDS}MiB', holds=HOLDS, limit=600, given
         )
 
     def ordered(*how):
-        t = time.monotonic()
+        global had
+        had, t = len(turns(lab.mother)), time.monotonic()
         d = amoeba('divide', lab.mother, *how, check=False)
         say(
             f'the order took {time.monotonic() - t:.1f} s: '
@@ -99,6 +109,14 @@ with Lab('disk-' + what, memory=f'{2 * HOLDS}MiB', holds=HOLDS, limit=600, given
             if isinstance(d, dict)
             else 'three times it was too slow for her: this says nothing of a division'
         )
+    if what == 'turns':
+        inside(lab.mother, 'sh', '-c', 'echo 600 > /limit')
+        time.sleep(1)
+        d, members = ordered('--written-within', '60')
+        rested(members)
+        for m in members:
+            its = [ms / 1000 for ms in turns(m)[had:]]
+            say(f'{m}: {its} s after the division, {sum(its) / alone:.2f} times the {alone:.1f} s after a point alone')
     if what == 'slow':
         with slow_disk(slow):
             d, members = ordered()
