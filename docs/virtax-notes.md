@@ -277,7 +277,11 @@ Done in place on `amoeba` on 30 December, in 94 seconds, with no machine running
 
 So a mother that mostly reads is hardly slowed by a division now, and one that writes to pages without having read them is slowed by half as much again.
 
-**The longest pauses got longer.** The median silence of a caller is as before, but in some divisions virtax takes 300 ms longer to write down the state of the snapshot: [the numbers](evaluation.md#what-v050-adds).
+Under rules 14, that evening, the same came out: 3 for the first read in the machine, 74 to 75 and 111 to 114 for the two kinds of write, and 37, 38 to 41 and 114 to 115 in the copy.
+
+**A point alone no longer tells how long a program is slow in a division.** A program that reads and then writes every page is through its memory faster after a point, but not in the daughter, where each page still takes a fault to read. [The rule in the manual](divide.md#choosing-the-limit) counted on the old ratio, and [a test failed by it](evaluation.md#what-v050-adds).
+
+**The pause is as before.** One series of three runs with rules 13 had 12 divisions of 60 in which virtax took up to 300 ms longer to write down the state of the snapshot. The series with rules 14 had none. We suspect the disk: [the numbers](evaluation.md#what-v050-adds).
 
 **0.1.27 does not install on our servers.** Its installer asks for the kernel module `nf_conntrack_netlink`, with which the worker removes the connections that a rule no longer allows. The kernel of a boxd machine (6.18.0-boxd6) does not have it, neither built in nor as a module, and the module does not build there from the unchanged source of the kernel, which lacks functions that it needs. The installer said so before it changed anything, and 0.1.25 ran on. So this Amoeba is made for 0.1.26, and we have not tried it on 0.1.27.
 
@@ -299,4 +303,4 @@ make soak
 make demo
 ```
 
-Also check again the answer to "Is our program before virtax's at a tap?" at the top: if virtax attaches its program differently, none of the other results hold. It is the same in 0.1.23: we looked at taps 133 times during the tests, and our program came first each time.
+Also check again the answer to "Is our program before virtax's at a tap?" at the top: if virtax attaches its program differently, none of the other results hold. It is the same in 0.1.23 and in 0.1.26: we looked at 133 and at 229 taps during the tests, and our program came first each time.

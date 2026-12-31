@@ -1,0 +1,217 @@
+# The tests of the list that failed, and disk fast, again, on amoeba, 8 processors, virtax 0.1.26, rules 14, 30 December 2026, daemon of 2e825b8, the tests of 3f3fde3
+
+===== when each ended
+20:11:50 begins at 3f3fde3, daemon dbca3a7a36f9, {"rules":14}
+20:15:32 much: exit 0, 222 s, 0.02 of 8 processors missing, FAIL lines: 0
+20:17:42 disk fast: exit 1, 130 s, 0.01 of 8 processors missing, FAIL lines: 1
+20:19:46 disk sudden: exit 0, 124 s, 0.00 of 8 processors missing, FAIL lines: 0
+20:21:50 disk sudden: exit 0, 124 s, 0.00 of 8 processors missing, FAIL lines: 0
+20:22:50 divide no-room: exit 0, 60 s, 0.00 of 8 processors missing, FAIL lines: 0
+20:23:49 divide no-room: exit 0, 59 s, 0.00 of 8 processors missing, FAIL lines: 0
+20:24:49 divide no-room: exit 0, 60 s, 0.00 of 8 processors missing, FAIL lines: 0
+20:26:01 asked late: exit 0, 72 s, 0.01 of 8 processors missing, FAIL lines: 0
+20:27:11 asked late: exit 0, 70 s, 0.00 of 8 processors missing, FAIL lines: 0
+20:28:22 asked late: exit 0, 71 s, 0.00 of 8 processors missing, FAIL lines: 0
+20:29:33 asked late: exit 0, 71 s, 0.00 of 8 processors missing, FAIL lines: 0
+20:29:33 works done
+
+===== much.py, run 1
+ 98.531s  mch_3d678584955c41b9c913 holds 4 times 2048 MiB
+ 98.643s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+ 98.762s  mch_3d678584955c41b9c913 is the first of a family at 10.64.0.2
+217.035s  ms: estimated 201, searched 3582, forgotten 0, written ahead 108938, listed 380, gate 0, capture 4, point ready 566, disks 9, placed 6, running 2080, born 19, admit 1, open 1, told 296, reap 71, release 58 | gate shut 2686
+217.038s  pass: she is ready in time, and all of it is fresh: []
+219.138s  pass: process 1: before the copy they are one, and at most the first numbers since are the same: 7 of 3826, after 27207 from before it, in 1849 ms
+219.633s  pass: process 2: before the copy they are one, and at most the first numbers since are the same: 8 of 4718, after 25784 from before it, in 1846 ms
+219.857s  pass: process 3: before the copy they are one, and at most the first numbers since are the same: 3 of 4950, after 25425 from before it, in 1846 ms
+220.185s  pass: process 4: before the copy they are one, and at most the first numbers since are the same: 7 of 5217, after 25187 from before it, in 9 ms
+pass
+
+===== disk.py fast, run 1
+ 21.660s  mother mch_68cb3b22d564b90012eb at 10.64.0.2, callers mch_22d5eefb19f0d9201407
+ 23.814s  pass: before it no turn is slow: []
+ 47.650s  pass: one point alone makes her slow, and she gets over it: 22.7 s
+ 47.693s  her program ends itself after 50 s, so her memory has to be written within 4
+ 47.809s  mch_68cb3b22d564b90012eb is the first of a family at 10.64.0.2
+ 49.830s  the order took 2.0 s: amoeba: the division was given up before anybody had to wait: the disk has become slow: 124 of her 1083 MB were written after 1.0 s, so all of them would take about 9 s, and 4 s is the most it may (--written-within)
+ 71.609s  pass: the program in mch_68cb3b22d564b90012eb has not ended itself: [22635]
+ 78.144s  the order took 6.5 s: (20, [['estimated', 86.208174], ['searched', 888.285723], ['forgotten', 0.00104], ['written ahead', 3439.992545], ['listed', 62.584461999999995], ['gate', 0.7752020000000001], ['capture', 2.721791], ['point ready', 474.855632], ['disks', 4.256223], ['placed', 7.311683], ['running', 773.386606], ['born', 5.720653], ['admit', 0.472621], ['open', 0.44832], ['told', 109.475916], ['reap', 627.64858], ['release', 36.731339]], [])
+120.803s  pass: the program in mch_68cb3b22d564b90012eb has not ended itself: [22635, 48041]
+120.821s  pass: the program in mch_b38a76c769ea7d8ba488 has not ended itself: [22635]
+120.821s  she was divided
+120.915s  pass: nothing is left over: []
+129.033s  FAIL: nobody lost their connection: FINAL connections=40 lost=20 hung=0 wrong=0 quiet_unanswered=0 replies=166231 ticks=1680 longest_silence=48.020s dialed=0 longest_dial=0.000s
+1 failed
+
+===== disk.py sudden, run 1
+ 21.037s  mother mch_f41b8974db534d9c857e at 10.64.0.2, callers mch_736fc607487b3376946e
+ 23.181s  pass: before it no turn is slow: []
+ 45.222s  pass: one point alone makes her slow, and she gets over it: 20.7 s
+ 45.279s  her program ends itself after 45 s, so her memory has to be written within 4
+ 45.369s  mch_f41b8974db534d9c857e is the first of a family at 10.64.0.2
+ 45.784s  from here on the disk writes 20 MB a second at most
+ 47.430s  after 1.7 s: amoeba: the division was given up before anybody had to wait: the disk has become slow: 82 of her 1083 MB were written after 1.0 s, so all of them would take about 13 s, and 4 s is the most it may (--written-within)
+ 47.463s  pass: it is given up early, and it says why: 1.7 s
+ 47.608s  pass: no point of hers is left over: []
+ 67.788s  pass: the program in mch_f41b8974db534d9c857e has not ended itself: [20970]
+ 73.587s  the order took 4.8 s: (20, [['estimated', 72.602817], ['searched', 912.44906], ['forgotten', 0.0006799999999999999], ['written ahead', 1619.831564], ['listed', 62.416092], ['gate', 0.16306], ['capture', 2.644732], ['point ready', 458.894986], ['disks', 2.263081], ['placed', 2.728092], ['running', 777.500359], ['born', 15.518428], ['admit', 0.27370999999999995], ['open', 0.07066], ['told', 131.419599], ['reap', 634.9944760000001], ['release', 42.444121]], [])
+ 73.587s  pass: when the disk is fast again she divides
+113.791s  pass: the program in mch_f41b8974db534d9c857e has not ended itself: [20970, 43707]
+113.808s  pass: the program in mch_cf57a6d378a432c1389d has not ended itself: [20970]
+113.897s  pass: nothing is left over: []
+122.000s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=236058 ticks=2240 longest_silence=43.692s dialed=0 longest_dial=0.000s
+pass
+
+===== disk.py sudden, run 2
+ 19.502s  mother mch_29111689366395eb14d8 at 10.64.0.2, callers mch_bd70e6bdeb65049b9d06
+ 21.650s  pass: before it no turn is slow: []
+ 43.397s  pass: one point alone makes her slow, and she gets over it: 20.4 s
+ 43.451s  her program ends itself after 45 s, so her memory has to be written within 4
+ 43.559s  mch_29111689366395eb14d8 is the first of a family at 10.64.0.2
+ 43.979s  from here on the disk writes 20 MB a second at most
+ 45.603s  after 1.7 s: amoeba: the division was given up before anybody had to wait: the disk has become slow: 82 of her 1083 MB were written after 1.0 s, so all of them would take about 13 s, and 4 s is the most it may (--written-within)
+ 45.635s  pass: it is given up early, and it says why: 1.7 s
+ 45.767s  pass: no point of hers is left over: []
+ 65.418s  pass: the program in mch_29111689366395eb14d8 has not ended itself: [20414]
+ 70.802s  the order took 4.3 s: (20, [['estimated', 65.776655], ['searched', 892.468712], ['forgotten', 0.00067], ['written ahead', 1583.241479], ['listed', 76.65898], ['gate', 0.26769899999999996], ['capture', 2.6292], ['point ready', 68.764336], ['disks', 6.825644], ['placed', 1.750442], ['running', 812.64954], ['born', 22.916672], ['admit', 0.61396], ['open', 0.17753], ['told', 113.754499], ['reap', 628.2848049999999], ['release', 38.28737]], [])
+ 70.802s  pass: when the disk is fast again she divides
+115.303s  pass: the program in mch_29111689366395eb14d8 has not ended itself: [20414, 47493]
+115.320s  pass: the program in mch_cc44332929305072f2d9 has not ended itself: [20414]
+115.402s  pass: nothing is left over: []
+123.518s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=233545 ticks=2400 longest_silence=47.492s dialed=0 longest_dial=0.000s
+pass
+
+===== divide.py no-room, run 1
+  8.080s  mother mch_9229a4708e037eee3fcd at 10.64.0.2, callers mch_209938bbfa0feba2bef7
+ 10.370s  mch_9229a4708e037eee3fcd is the first of a family at 10.64.0.2
+ 23.911s  pass: the division is called off, because virtax has no room for her: amoeba: the division was called off, and nobody lost a connection: her start: no worker has room for the machine (why every worker lacks memory it may still give: worker-0 has given 27.8 GiB (0.4 GiB of it the memory of the points its machines start from) of the 31.4 GiB it may give (31.4 GiB times 1) and the machine needs 8.0 GiB)
+ 23.966s  pass: the mother has everyone: {'mch_9229a4708e037eee3fcd': 200}
+ 24.048s  pass: nothing is left over: []
+ 58.503s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1408047 ticks=28800 longest_silence=0.722s dialed=0 longest_dial=0.000s
+the family at 10.64.0.2, ports 7000 7002 7003
+  divides only when virtax can write a member's memory down within 10 s
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_9229a4708e037eee3fcd   0          10.64.0.2              0     6%
+pass
+
+===== divide.py no-room, run 2
+  9.741s  mother mch_fcf8dc0bfc673c3e1ced at 10.64.0.2, callers mch_b803b14cd37461cea326
+ 10.316s  mch_fcf8dc0bfc673c3e1ced is the first of a family at 10.64.0.2
+ 23.785s  pass: the division is called off, because virtax has no room for her: amoeba: the division was called off, and nobody lost a connection: her start: no worker has room for the machine (why every worker lacks memory it may still give: worker-0 has given 27.8 GiB (0.4 GiB of it the memory of the points its machines start from) of the 31.4 GiB it may give (31.4 GiB times 1) and the machine needs 8.0 GiB)
+ 23.833s  pass: the mother has everyone: {'mch_fcf8dc0bfc673c3e1ced': 200}
+ 23.904s  pass: nothing is left over: []
+ 58.465s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1378034 ticks=28800 longest_silence=0.126s dialed=0 longest_dial=0.000s
+the family at 10.64.0.2, ports 7000 7002 7003
+  divides only when virtax can write a member's memory down within 10 s
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_fcf8dc0bfc673c3e1ced   0          10.64.0.2              0     4%
+pass
+
+===== divide.py no-room, run 3
+  9.437s  mother mch_8d91cb54d2ec3731cff4 at 10.64.0.2, callers mch_e0aed5a106d3a83486bc
+ 10.150s  mch_8d91cb54d2ec3731cff4 is the first of a family at 10.64.0.2
+ 23.128s  pass: the division is called off, because virtax has no room for her: amoeba: the division was called off, and nobody lost a connection: her start: no worker has room for the machine (why every worker lacks memory it may still give: worker-0 has given 27.8 GiB (0.4 GiB of it the memory of the points its machines start from) of the 31.4 GiB it may give (31.4 GiB times 1) and the machine needs 8.0 GiB)
+ 23.175s  pass: the mother has everyone: {'mch_8d91cb54d2ec3731cff4': 200}
+ 23.242s  pass: nothing is left over: []
+ 58.218s  pass: nothing is lost: FINAL connections=200 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1400265 ticks=28800 longest_silence=0.181s dialed=0 longest_dial=0.000s
+the family at 10.64.0.2, ports 7000 7002 7003
+  divides only when virtax can write a member's memory down within 10 s
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_8d91cb54d2ec3731cff4   0          10.64.0.2              0     2%
+pass
+
+===== asked.py late, run 1
+ 14.347s  the arena is mch_7a2cb9854fdbc7006dfa, at 10.64.0.2, rooms by their names at port 7000
+ 18.498s  mch_7a2cb9854fdbc7006dfa is the first of a family at 10.64.0.2
+ 24.601s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 590.285497}
+ 29.025s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 507, 'slowest': 669, 'failed': []}
+ 29.173s  65 calls took over 150 ms, the gate was shut for 590, and her clock is 368 behind. They were served so long after the opening: [3, 6, 9, 12, 15, 66, 141, 189, 240, 304, 359] ms, and so long after they could be: [3, 6, 9, 12, 15, 53, 53, 53, 54, 54, 55]. 0 more had to dial again. Their program was 25 ms behind itself at most
+ 29.173s  pass: there were some who had to wait
+ 29.173s  pass: nobody was told anything older than what they had heard: 0 packets
+ 29.173s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 81 ms after it
+ 31.674s  pass: every room is whole: {'second': 13, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 21, 'rate': 29.02396532035674, 'wants': 30, 'silence': 64}
+ 34.614s  mch_fef5c40a7572ef89dcf3 is retired
+ 64.169s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 552.459988}
+ 68.572s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 468, 'slowest': 630, 'failed': []}
+ 68.708s  62 calls took over 150 ms, the gate was shut for 552, and her clock is 357 behind. They were served so long after the opening: [0, 3, 6, 18, 19, 69, 129, 189, 255, 310, 375] ms, and so long after they could be: [0, 3, 6, 18, 19, 34, 34, 34, 35, 35, 36]. 0 more had to dial again. Their program was 7 ms behind itself at most
+ 68.708s  pass: there were some who had to wait
+ 68.708s  pass: nobody was told anything older than what they had heard: 0 packets
+ 68.708s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 36 ms after it
+ 71.209s  pass: every room is whole: {'second': 36, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 6, 'rate': 29.999098797073035, 'wants': 30, 'silence': 35}
+ 71.209s  the minute turned for the daughter 167 ms after the opening, and for the mother 357 before that
+ 71.209s  pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 167 ms after it
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_d6cfdea680e5e6176f1c
+pass
+
+===== asked.py late, run 2
+ 12.098s  the arena is mch_879b3b58eca530e248a7, at 10.64.0.2, rooms by their names at port 7000
+ 16.237s  mch_879b3b58eca530e248a7 is the first of a family at 10.64.0.2
+ 21.817s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 533.3200390000001}
+ 26.769s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 517, 'slowest': 680, 'failed': []}
+ 26.901s  66 calls took over 150 ms, the gate was shut for 533, and her clock is 297 behind. They were served so long after the opening: [7, 13, 14, 16, 23, 44, 109, 163, 227, 283, 349] ms, and so long after they could be: [7, 13, 14, 16, 23, 44, 109, 110, 110, 111, 112]. 0 more had to dial again. Their program was 9 ms behind itself at most
+ 26.901s  pass: there were some who had to wait
+ 26.901s  pass: nobody was told anything older than what they had heard: 0 packets
+ 26.901s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 126 ms after it
+ 29.401s  pass: every room is whole: {'second': 13, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 40, 'rate': 29.523006334099964, 'wants': 30, 'silence': 35}
+ 31.746s  mch_07c150baf154572a6e83 is retired
+ 61.992s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 618.857994}
+ 67.082s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 532, 'slowest': 687, 'failed': []}
+ 67.248s  67 calls took over 150 ms, the gate was shut for 619, and her clock is 427 behind. They were served so long after the opening: [0, 13, 17, 18, 32, 96, 152, 210, 289, 338, 392, 450] ms, and so long after they could be: [0, 13, 17, 18, 32, 36, 36, 37, 37, 37, 38, 61]. 0 more had to dial again. Their program was 10 ms behind itself at most
+ 67.248s  pass: there were some who had to wait
+ 67.249s  pass: nobody was told anything older than what they had heard: 0 packets
+ 67.249s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 61 ms after it
+ 69.749s  pass: every room is whole: {'second': 37, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 6, 'rate': 30.510895410240103, 'wants': 30, 'silence': 35}
+ 69.749s  the minute turned for the daughter 366 ms after the opening, and for the mother 427 before that
+ 69.749s  pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 366 ms after it
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_0dd941f4395385d46fb5
+pass
+
+===== asked.py late, run 3
+ 12.116s  the arena is mch_65ae0f1aba67946e34f7, at 10.64.0.2, rooms by their names at port 7000
+ 16.220s  mch_65ae0f1aba67946e34f7 is the first of a family at 10.64.0.2
+ 21.484s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 377.662817}
+ 26.749s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 5, 'p99': 299, 'slowest': 457, 'failed': []}
+ 26.886s  44 calls took over 150 ms, the gate was shut for 378, and her clock is 147 behind. They were served so long after the opening: [-2, 6, 8, 10, 11, 13, 14, 17, 50, 91, 135] ms, and so long after they could be: [-2, 6, 8, 10, 11, 13, 14, 17, 36, 37, 37]. 0 more had to dial again. Their program was 8 ms behind itself at most
+ 26.886s  pass: there were some who had to wait
+ 26.886s  pass: nobody was told anything older than what they had heard: 0 packets
+ 26.886s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 40 ms after it
+ 29.386s  pass: every room is whole: {'second': 13, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 16, 'rate': 29.489523198114362, 'wants': 30, 'silence': 41}
+ 31.827s  mch_df8bfc45b25ba57ff72d is retired
+ 62.006s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 334.517626}
+ 67.316s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 251, 'slowest': 411, 'failed': []}
+ 67.446s  39 calls took over 150 ms, the gate was shut for 335, and her clock is 146 behind. They were served so long after the opening: [3, 11, 20, 20, 20, 20, 20, 21, 40, 71, 97, 126, 155] ms, and so long after they could be: [3, 11, 20, 20, 20, 20, 20, 21, 40, 45, 46, 46, 47]. 0 more had to dial again. Their program was 7 ms behind itself at most
+ 67.446s  pass: there were some who had to wait
+ 67.446s  pass: nobody was told anything older than what they had heard: 0 packets
+ 67.446s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 47 ms after it
+ 69.947s  pass: every room is whole: {'second': 38, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 12, 'rate': 29.999840370849387, 'wants': 30, 'silence': 37}
+ 69.947s  the minute turned for the daughter 132 ms after the opening, and for the mother 146 before that
+ 69.947s  pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 132 ms after it
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_13732a9e0c53a6cfa21c
+pass
+
+===== asked.py late, run 4
+ 13.038s  the arena is mch_ce4ee239fa75c87713c9, at 10.64.0.2, rooms by their names at port 7000
+ 16.898s  mch_ce4ee239fa75c87713c9 is the first of a family at 10.64.0.2
+ 22.666s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 851.705547}
+ 27.451s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 6, 'p99': 811, 'slowest': 998, 'failed': []}
+ 27.583s  95 calls took over 150 ms, the gate was shut for 852, and her clock is 457 behind. They were served so long after the opening: [1, 8, 12, 29, 45, 48, 122, 208, 297, 393, 478] ms, and so long after they could be: [1, 8, 12, 29, 45, 48, 83, 83, 83, 84, 85]. 0 more had to dial again. Their program was 9 ms behind itself at most
+ 27.583s  pass: there were some who had to wait
+ 27.583s  pass: nobody was told anything older than what they had heard: 0 packets
+ 27.583s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 97 ms after it
+ 30.083s  pass: every room is whole: {'second': 13, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 26, 'rate': 29.9908392681547, 'wants': 30, 'silence': 35}
+ 33.220s  mch_e42bf519b59177bcc801 is retired
+ 63.090s  pass: a division in whole rooms, and no stray is left: {'moved': 2, 'stayed': 2, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 507.678266}
+ 67.992s  pass: every call was served: {'calls': 1600, 'served': 1600, 'p50': 5, 'p99': 404, 'slowest': 565, 'failed': []}
+ 68.121s  55 calls took over 150 ms, the gate was shut for 508, and her clock is 315 behind. They were served so long after the opening: [-1, 5, 6, 9, 10, 48, 94, 146, 198, 245, 299] ms, and so long after they could be: [-1, 5, 6, 9, 10, 36, 37, 37, 38, 38, 38]. 0 more had to dial again. Their program was 3 ms behind itself at most
+ 68.121s  pass: there were some who had to wait
+ 68.121s  pass: nobody was told anything older than what they had heard: 0 packets
+ 68.121s  pass: whoever waited is served as soon as the gate is open and her clock has passed the moment when they were answered: the last 49 ms after it
+ 70.621s  pass: every room is whole: {'second': 37, 'players': 4, 'lost': 0, 'wrong': 0, 'rooms': 4, 'apart': 0, 'gone': 0, 'dial': 6, 'rate': 30.002510550077808, 'wants': 30, 'silence': 35}
+ 70.621s  the minute turned for the daughter 230 ms after the opening, and for the mother 315 before that
+ 70.621s  pass: the minute turned for the mother while the gate was shut, and for the daughter after it: 230 ms after it
+error: the machine's worker, or init in the machine, does not answer
+  machine: mch_faea78906c3aaf68b11d
+pass

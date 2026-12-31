@@ -1,0 +1,98 @@
+# python3 e2e/disk.py turns 512, turns 1024 and fast, on amoeba, 8 processors, virtax 0.1.26, rules 14, 31 December 2026, daemon of 2e825b8, the tests of eba422b: how long a program that works on all of its memory is slow in both halves of a division, compared with a point alone
+
+===== when each ended
+14:23:50 begins at eba422b, daemon dbca3a7a36f9, virtax 0.1.26, rules 14
+14:24:57 disk turns 512: exit 0, 67 s, 0.01 of 8 processors missing, FAIL lines: 0
+14:26:02 disk turns 512: exit 0, 65 s, 0.00 of 8 processors missing, FAIL lines: 0
+14:27:06 disk turns 512: exit 0, 64 s, 0.01 of 8 processors missing, FAIL lines: 0
+14:29:01 disk turns 1024: exit 0, 115 s, 0.01 of 8 processors missing, FAIL lines: 0
+14:30:50 disk turns 1024: exit 0, 109 s, 0.01 of 8 processors missing, FAIL lines: 0
+14:32:26 disk fast: exit 1, 96 s, 0.01 of 8 processors missing, FAIL lines: 2
+14:32:26 works done
+
+===== disk.py turns 512, run 1
+ 13.821s  mother mch_0470d8389d229e319439 at 10.64.0.2, callers mch_3044c2a9eeb988a95068
+ 15.978s  pass: before it no turn is slow: []
+ 28.301s  pass: one point alone makes her slow, and she gets over it: 11.0 s
+ 28.363s  her program ends itself after 24 s, so her memory has to be written within 1
+ 28.481s  mch_0470d8389d229e319439 is the first of a family at 10.64.0.2
+ 34.280s  the order took 4.8 s: (20, [['estimated', 169.7969], ['searched', 490.1833], ['forgotten', 0.00074], ['written ahead', 2526.197744], ['listed', 63.923696], ['gate', 0.951971], ['capture', 2.332551], ['point ready', 134.967434], ['disks', 2.51069], ['placed', 2.0681190000000003], ['running', 526.106035], ['born', 16.450312], ['admit', 0.69536], ['open', 0.10285], ['told', 149.611835], ['reap', 627.829276], ['release', 28.454993]], [])
+ 57.753s  pass: the program in mch_0470d8389d229e319439 has not ended itself: [25243]
+ 57.767s  pass: the program in mch_58d958192473e710e1d3 has not ended itself: [27295]
+ 57.771s  mch_0470d8389d229e319439: [25.243] s after the division, 2.30 times the 11.0 s after a point alone
+ 57.777s  mch_58d958192473e710e1d3: [27.295] s after the division, 2.49 times the 11.0 s after a point alone
+ 57.845s  pass: nothing is left over: []
+ 65.948s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=226253 ticks=2460 longest_silence=27.307s dialed=0 longest_dial=0.000s
+pass
+
+===== disk.py turns 512, run 2
+ 14.182s  mother mch_48d9b47108c95312d87d at 10.64.0.2, callers mch_9f36609b467610b1dce8
+ 16.225s  pass: before it no turn is slow: []
+ 27.680s  pass: one point alone makes her slow, and she gets over it: 10.3 s
+ 27.744s  her program ends itself after 23 s, so her memory has to be written within 1
+ 27.850s  mch_48d9b47108c95312d87d is the first of a family at 10.64.0.2
+ 31.938s  the order took 3.0 s: (20, [['estimated', 141.92975099999998], ['searched', 479.179577], ['forgotten', 0.00069], ['written ahead', 877.736753], ['listed', 78.601713], ['gate', 0.452971], ['capture', 2.4119789999999997], ['point ready', 103.921557], ['disks', 5.152351], ['placed', 3.0307519999999997], ['running', 552.2257699999999], ['born', 21.158224], ['admit', 0.58414], ['open', 0.1252], ['told', 116.049819], ['reap', 624.1501499999999], ['release', 28.646874]], [])
+ 55.352s  pass: the program in mch_48d9b47108c95312d87d has not ended itself: [23317]
+ 55.367s  pass: the program in mch_943d43bdb0b25c9d4f53 has not ended itself: [25188]
+ 55.371s  mch_48d9b47108c95312d87d: [23.317] s after the division, 2.27 times the 10.3 s after a point alone
+ 55.376s  mch_943d43bdb0b25c9d4f53: [25.188] s after the division, 2.46 times the 10.3 s after a point alone
+ 55.454s  pass: nothing is left over: []
+ 63.548s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=228274 ticks=2460 longest_silence=25.185s dialed=0 longest_dial=0.000s
+pass
+
+===== disk.py turns 512, run 3
+ 12.499s  mother mch_1d253b73ff6481d24e5e at 10.64.0.2, callers mch_29453686715b842d8fdd
+ 14.644s  pass: before it no turn is slow: []
+ 26.204s  pass: one point alone makes her slow, and she gets over it: 10.3 s
+ 26.253s  her program ends itself after 23 s, so her memory has to be written within 1
+ 26.351s  mch_1d253b73ff6481d24e5e is the first of a family at 10.64.0.2
+ 31.668s  the order took 4.3 s: (20, [['estimated', 141.965844], ['searched', 454.4912609999999], ['forgotten', 0.0006799999999999999], ['written ahead', 1641.002212], ['listed', 56.806891], ['gate', 1.23581], ['capture', 2.034991], ['point ready', 672.4531820000001], ['disks', 3.4486299999999996], ['placed', 2.564031], ['running', 501.59093499999994], ['born', 11.644261], ['admit', 0.29843], ['open', 0.165269], ['told', 121.082293], ['reap', 620.989821], ['release', 26.656964]], [])
+ 55.091s  pass: the program in mch_1d253b73ff6481d24e5e has not ended itself: [24052]
+ 55.106s  pass: the program in mch_c8396d6d49047ed51f32 has not ended itself: [26560]
+ 55.111s  mch_1d253b73ff6481d24e5e: [24.052] s after the division, 2.33 times the 10.3 s after a point alone
+ 55.115s  mch_c8396d6d49047ed51f32: [26.56] s after the division, 2.57 times the 10.3 s after a point alone
+ 55.189s  pass: nothing is left over: []
+ 63.245s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=246464 ticks=2480 longest_silence=26.576s dialed=0 longest_dial=0.000s
+pass
+
+===== disk.py turns 1024, run 1
+ 21.291s  mother mch_47e544750405fbb2eebc at 10.64.0.2, callers mch_dcb7c9aa75195394cf42
+ 23.330s  pass: before it no turn is slow: []
+ 45.395s  pass: one point alone makes her slow, and she gets over it: 20.6 s
+ 45.458s  her program ends itself after 45 s, so her memory has to be written within 4
+ 45.548s  mch_47e544750405fbb2eebc is the first of a family at 10.64.0.2
+ 57.806s  the order took 11.2 s: (20, [['estimated', 146.905192], ['searched', 885.706072], ['forgotten', 0.000901], ['written ahead', 6406.520399999999], ['listed', 80.027459], ['gate', 0.651751], ['capture', 2.3777500000000003], ['point ready', 1956.128407], ['disks', 26.186555], ['placed', 1.860279], ['running', 884.242136], ['born', 11.206243], ['admit', 0.206051], ['open', 0.122251], ['told', 138.390332], ['reap', 633.318359], ['release', 36.178198]], [])
+105.257s  pass: the program in mch_47e544750405fbb2eebc has not ended itself: [52499]
+105.272s  pass: the program in mch_2e424d3e56a2a8a71781 has not ended itself: [57400]
+105.277s  mch_47e544750405fbb2eebc: [52.499] s after the division, 2.55 times the 20.6 s after a point alone
+105.282s  mch_2e424d3e56a2a8a71781: [57.4] s after the division, 2.78 times the 20.6 s after a point alone
+105.365s  pass: nothing is left over: []
+113.410s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=286244 ticks=2740 longest_silence=57.393s dialed=0 longest_dial=0.000s
+pass
+
+===== disk.py turns 1024, run 2
+ 21.324s  mother mch_42b2b038995ad7f4a559 at 10.64.0.2, callers mch_bf92645685ad20cf1161
+ 23.474s  pass: before it no turn is slow: []
+ 45.077s  pass: one point alone makes her slow, and she gets over it: 20.5 s
+ 45.129s  her program ends itself after 45 s, so her memory has to be written within 4
+ 45.236s  mch_42b2b038995ad7f4a559 is the first of a family at 10.64.0.2
+ 51.712s  the order took 5.4 s: (20, [['estimated', 278.579596], ['searched', 912.037999], ['forgotten', 0.0011], ['written ahead', 2634.775997], ['listed', 72.01370899999999], ['gate', 1.367231], ['capture', 4.632759999999999], ['point ready', 60.970617], ['disks', 5.514352000000001], ['placed', 6.693822], ['running', 613.375969], ['born', 14.254735], ['admit', 0.57761], ['open', 0.14477], ['told', 145.217789], ['reap', 624.640441], ['release', 33.16847]], [])
+100.108s  pass: the program in mch_42b2b038995ad7f4a559 has not ended itself: [48787]
+100.124s  pass: the program in mch_faa850bdf56bb33f862c has not ended itself: [52246]
+100.135s  mch_42b2b038995ad7f4a559: [48.787] s after the division, 2.38 times the 20.5 s after a point alone
+100.141s  mch_faa850bdf56bb33f862c: [52.246] s after the division, 2.55 times the 20.5 s after a point alone
+100.225s  pass: nothing is left over: []
+108.269s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=257180 ticks=2680 longest_silence=52.238s dialed=0 longest_dial=0.000s
+pass
+
+===== disk.py fast, run 1
+ 21.871s  mother mch_863e889dd2203e16670e at 10.64.0.2, callers mch_483fc1ba2abb5329665f
+ 23.938s  pass: before it no turn is slow: []
+ 46.298s  pass: one point alone makes her slow, and she gets over it: 20.9 s
+ 46.351s  her program ends itself after 46 s, so her memory has to be written within 4
+ 46.446s  mch_863e889dd2203e16670e is the first of a family at 10.64.0.2
+ 50.979s  the order took 4.5 s: (20, [['estimated', 189.125297], ['searched', 968.673787], ['forgotten', 0.00073], ['written ahead', 1682.061603], ['listed', 93.374388], ['gate', 0.74798], ['capture', 2.68245], ['point ready', 123.493707], ['disks', 3.410091], ['placed', 1.939911], ['running', 631.8750640000001], ['born', 20.603687], ['admit', 0.31744], ['open', 0.12007], ['told', 129.51213], ['reap', 628.81534], ['release', 33.721111]], [])
+ 95.284s  FAIL: the program in mch_863e889dd2203e16670e has not ended itself: []
+ 95.311s  FAIL: the program in mch_c0d029097578734dbedd has not ended itself: []
+ 95.311s  she was divided
+amoeba family mch_863e889dd2203e16670e: amoeba: mch_863e889dd2203e16670e belongs to no family: amoeba adopt mch_863e889dd2203e16670e --port PORT

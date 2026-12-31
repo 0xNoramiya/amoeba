@@ -68,7 +68,7 @@ If anything fails before the gate opens, the daughter is destroyed and the mothe
 1. **A division of a live machine that keeps every connection**, by a hold on the moving connections around the snapshot. The program, guest kernel, clients and hypervisor are not changed. *Evidence:* [2,000 connections, open through seven divisions](docs/evidence/m42/demo-1.txt), and [1,000 divisions under 726,918 connections of 1 to 3 seconds](docs/evidence/m42/soak.txt), none lost in either.
 2. **An argument that the hold is enough, and that connections break without it.** In a TLA+ model of one connection, all 195,777 states keep the invariant, and it breaks when nothing holds what the mother sends. Leaving out one step at a time on real machines shows what each is for. *Evidence:* [model](docs/design.md#the-invariant-and-the-model), [ablation](docs/design.md#why-each-step-is-needed).
 3. **Either half can complete a TCP handshake that the other began**, because the copied kernel holds the same SYN cookie secret. This lets connections to one port be assigned by what they request, with no proxy in the connection and no socket state moved. The daemon holds only a client's first request, and passes it on. *Evidence:* [a recorded handshake](docs/group-by.md), [320 players in 16 rooms, none split](docs/evidence/m25/outside-rooms.txt).
-4. **An implementation for unmodified virtax**, with recovery at every step, and measurements that include the runs that failed. *Evidence:* 54 tests, of which [all passed](docs/evidence/m42/list-3.txt) on 29 December and [53](docs/evidence/m45/list.txt) the day after, [evaluation](docs/evaluation.md), [notebook](docs/numbers.md).
+4. **An implementation for unmodified virtax**, with recovery at every step, and measurements that include the runs that failed. *Evidence:* 68 tests, of which [64 passed](docs/evidence/m50/list.txt) in the last run of all, [what the others found](docs/evaluation.md#what-v050-adds), [evaluation](docs/evaluation.md), [notebook](docs/numbers.md).
 
 The idea of 1 is older than Amoeba: a [US patent filed in 2010](docs/related-work.md) has an overloaded VM cloned and its sessions shared out between the two. We found no implementation of it from before this hackathon, and no earlier use of 3, when we searched on 26 and 30 December 2026. Also not ours: that a connection can outlive a change of machine, which live migration and virtax's own [Move](docs/move.md) do, that machines can be copied while they run, and that copies must draw new random numbers. [Related work](docs/related-work.md) says what each did and how this differs, and [questions](docs/questions.md) has short answers to what a sceptical reader asks. All of this repository was made during the hackathon.
 
@@ -180,7 +180,7 @@ sudo systemctl disable --now amoeba; sudo systemctl stop amoeba-registry
 sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
 ```
 
-[What these five blocks print](docs/evidence/m45/first-run.txt), run word for word on 30 December 2026: from an empty server and back in four and a half minutes.
+[What these five blocks print](docs/evidence/m45/first-run.txt), run word for word on 30 December 2026 with v0.4.1 and virtax 0.1.24: from an empty server and back in four and a half minutes. With 0.1.26 we ran the first four [on a runner of GitHub](docs/evidence/m49/try-4.txt), and [the last two](docs/evidence/m50/blocks.txt) on our server.
 
 `make demo` starts a game with 2,000 players that divides from one machine to eight ([a recording, and how to see its page](docs/numbers.md#seeing-the-demo)). `make rig` divides a machine in QEMU, without virtax and without KVM. The [manual](docs/divide.md) has every command, among them `amoeba watch`, with which a machine divides by itself when it is busy.
 
@@ -188,7 +188,7 @@ sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba /etc/syst
 
 The most important ones. [All of them](docs/limits.md).
 
-- **A large, busy program on a slow disk can end itself.** Four Minecraft servers did, and 24 players were cut off. Amoeba now [measures the disk first and refuses](docs/divide.md#when-the-disk-is-slow), which helps most programs and is no promise.
+- **A large, busy program on a slow disk can end itself.** Four Minecraft servers did, and 24 players were cut off. Amoeba now [measures the disk first and refuses](docs/divide.md#when-the-disk-is-slow), which helps most programs and is no promise. A program that cannot stand still for long needs [a limit of its own](docs/divide.md#choosing-the-limit), or no division.
 - To the program, the other half's callers seem to have hung up all at once. If it tells the world, both halves do.
 - Timers, queue consumers and calls to the outside continue in both halves.
 - When a daughter retires or dies, what only it changed is lost, unless it was saved outside the machine.

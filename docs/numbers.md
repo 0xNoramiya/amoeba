@@ -76,7 +76,7 @@ All of it was measured on `amoeba`, which has 8 processors. The series of v0.4.1
 <a id="next-26"></a>
 ### Every run with virtax 0.1.26
 
-All on `amoeba`, 30 December 2026 ([what the upgrade changed](virtax-notes.md#the-upgrade-to-0126)). The first rows are the same tests with 0.1.25, on the same day, to compare with. **Nobody was cut off in any of them, except by the tests that kill machines on purpose**, and there only callers of the machine that was killed or was just getting them.
+All on `amoeba`, 30 December 2026 ([what the upgrade changed](virtax-notes.md#the-upgrade-to-0126)). The first rows are the same tests with 0.1.25, on the same day, to compare with. **Nobody was cut off in any of them, except in `e2e/disk.py fast`, in the last rows, and by the tests that kill machines on purpose**, and there only callers of the machine that was killed or was just getting them.
 
 | When, UTC | virtax, rules | What | |
 |---|---|---|---|
@@ -104,6 +104,14 @@ All on `amoeba`, 30 December 2026 ([what the upgrade changed](virtax-notes.md#th
 | 18:08 to 18:13 | 0.1.26, 14 | `daughter 86 1 12` with the daemon before the repairs, to see it fail with the corrected test | **failed** in six of 12 deaths, as it was meant to ([`m48/before-open.txt`](evidence/m48/before-open.txt)) |
 | 18:13 | 0.1.26, 14 | `e2e/broken.py often`, in which the daemon dies eight times in a row, with the service file before its repair | **failed**, as it was meant to: after the sixth death nothing started the daemon again ([`m48/often.txt`](evidence/m48/often.txt)) |
 | 18:13 to 18:16 | 0.1.26, 14 | the same with the repaired file, three times | passed, all three |
+| 18:23 to 18:28 | 0.1.26, 14 | v0.5.0 as it was at 2e825b8, here and below: `e2e/smoke.sh`, `e2e/asked.py silent`, `e2e/helped.py silent` and `e2e/unreachable.py` | passed, all four ([`m50/silent.txt`](evidence/m50/silent.txt)) |
+| 18:29 to 18:43 | 0.1.26, 14 | the rest of what [an upgrade asks for](virtax-notes.md#before-an-upgrade): `make decide`, `e2e/by-hand.py` in three ways, `e2e/twins.py` in two, `e2e/family.py layers`, `e2e/disk.py slow` and `make demo`, on 8 processors: 2,000 players, 17.3 ticks a second in one machine, 30.0 in eight | passed, all nine ([`m50/upgrade.txt`](evidence/m50/upgrade.txt)) |
+| 18:43 to 19:54 | 0.1.26, 14 | `make e2e`, 68 tests, on a quiet server | 64 passed and **four failed**, with no connection lost. `much`: the server could not look up the name of the image registry. `disk sudden`: the test allowed the disk 1 s for 545 MB, and the daemon refused. `divide no-room`: the test sent a command into the mother just when virtax had paused it. `asked late`: five packets came late in one of four divisions. `disk fast` passed without a division, so it says nothing ([`m50/list.txt`](evidence/m50/list.txt)) |
+| 19:54 to 20:11 | 0.1.26, 14 | `e2e/touch.py 256` and `e2e/pause.py 20`, three times each | passed, all six ([`m46/times.txt`](evidence/m46/times.txt)) |
+| 20:11 | 0.1.26, 14 | blocks 4 and 5 of "Run it" in the README, word for word | passed ([`m50/blocks.txt`](evidence/m50/blocks.txt)) |
+| 20:11 to 20:30 | 0.1.26, 14 | the failed tests again, two of them [changed](#conditions): `much`, `disk sudden` twice, `divide no-room` three times, `asked late` four times. And `disk fast` | the first four passed each time. In the eight divisions of `asked late` no packet came late. **`disk fast` failed: 20 of 40 callers were cut off**, because the daughter's program ended itself ([`m50/again.txt`](evidence/m50/again.txt)) |
+| 31 December, 14:23 to 14:31 | 0.1.26, 14 | `e2e/disk.py turns`, new, a measurement: three times with 512 MiB and twice with 1,024 | both halves are slow for 2.3 to 2.8 times as long as after a point alone ([`m50/halves.txt`](evidence/m50/halves.txt), [what follows](evaluation.md#what-v050-adds)) |
+| 31 December, 14:31 to 14:32 | 0.1.26, 14 | `e2e/disk.py fast` again, waiting for both halves | **failed**: the programs of both halves ended themselves after 46 s, and with them all connections ([`m50/halves.txt`](evidence/m50/halves.txt)) |
 
 The runs on [free runners of GitHub](build.md#on-a-free-runner-of-github) on the same day are in [`m49`](evidence/m49): the workflow passed twice and hung once. Then it ran on eight runners at once, up to five times on each: three of them hung at the first try, and none after the repair. The workflow with the repair passed.
 
@@ -622,11 +630,14 @@ The game makes 30 ticks a second and no more. With 400 players one machine makes
 - `e2e/by-hand.py --restart-worker` waited 4 seconds after virtax's worker was restarted, and then asked it for something. Now it waits until the worker answers, a minute at most, and says how long that took. A worker took 2 to 9 seconds, with 0.1.24 and with 0.1.25. That all machines run on, that both programs are still attached and that nobody is cut off is asked for as before.
 - In `demo/arena/one-world.test.js` the players of the second machine call from another address. They dial another port than the first machine's, and in 102 of 12,179 tries the kernel gave two of them the same port. Then the world, which knows a player by address and port, took two for one. In a family all dial the same address and port, and it cannot be.
 
-**30 December, with virtax 0.1.26.** Three more, and no limit is different:
+**30 and 31 December, with virtax 0.1.26.** Six more, and no limit is different:
 
 - `e2e/deaths.py` wanted the answer of `divide` to say in every round that the daughter had died. If it dies when the division is over and only the answer is still to be sent, no answer can say so, and seven of 737 rounds failed by that. Now the test asks it only of a daughter that dies while the division is going on. That the callers are told and that the daemon logs the death is asked in every round, as before ([more](deaths.md#what-happened)).
 - `e2e/asked.py` reads a machine's clock in its kernel's own ticks. It took them for 1,000 a second, and since 0.1.26 they are 250. Now it asks each machine's kernel how fast it counts.
 - `e2e/broken.py shut half`, a new test, let every second system call of the daemon to the programs' tables fail. Nearly every try to lift a gate failed as a whole, and the test is there for a gate that is lifted in part. Now one call in ten fails, and it is called `shut some`.
+- `e2e/disk.py` measures how long its program is slow after a point alone, and derives from that how long the disk may take. With 0.1.26 the first is shorter, and 1 s was left for 545 MB, where it had been 2. No division was possible, so `sudden` failed and `fast` passed without one. The formula is the same. In these two the program holds 1,024 MiB instead of 512, which leaves 4 s for 1,090 MB, the same speed as before.
+- The same test asked the family's address whether a program answers again after a division. That leads to one member only, and so it said that a daughter had not ended itself which did so eight seconds later. Now it waits for each half.
+- `e2e/divide.py no-room` asks the mother again when virtax refuses a command because it has just paused it. It still has to get its answer within 30 seconds.
 
 ## Seeing the demo
 

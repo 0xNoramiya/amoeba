@@ -14,12 +14,14 @@ The mother's program works on all of its memory all the time, and ends itself wh
 game servers do. After a point, the first access to each page is slow. How long such a turn takes differs from server to
 server, so it is measured first, with a point taken by virtax alone. The program may then take 2.2 times as long, and
 the disk is limited so that the next point is written just before such a turn ends. While a daughter does the same work
-beside it, the mother takes up to 1.9 times as long, and the steps of a division that do not depend on the disk take
-2.6 s. The rest is what the disk may take, and the operator passes it as --written-within.
+beside it, the mother took up to 1.9 times as long with virtax 0.1.24, and the steps of a division that do not depend on
+the disk take 2.6 s. The rest is what the disk may take, and the operator passes it as --written-within.
 Since virtax 0.1.26 only the first write to a page is slow after a point, no longer the first read. Such a turn of a
 program with 512 MiB then takes 10 s instead of 15. That leaves the disk 1 s for 545 MB instead of 2, which ours cannot
 do, and there would never be a division. `fast` and `sudden` need one, so their program holds twice as much: 4 s for
 1,090 MB, as many megabytes a second as before.
+With 0.1.26 both halves take up to 2.4 times as long, because a daughter still takes a page fault for each read. So 2.2
+is too little, and `fast` fails whenever there is a division. We have not changed that limit: see docs/evaluation.md.
 """
 
 from lab import *

@@ -1,0 +1,280 @@
+# What "Before an upgrade" in docs/virtax-notes.md asks for, without the list and the soak, on amoeba, 8 processors, virtax 0.1.26, rules 14, 30 December 2026, daemon of 2e825b8
+
+===== when each ended
+18:29:06 begins at 2e825b8, daemon dbca3a7a36f9, virtax 0.1.26, rules 14
+18:29:06 decide: exit 0, 0 s, of 8 processors 0.00 were missing: make decide
+18:29:44 by-hand-public: exit 0, 38 s, of 8 processors 0.00 were missing: python3 e2e/by-hand.py --public --bulk 100
+18:30:19 by-hand-twice: exit 0, 35 s, of 8 processors 0.02 were missing: python3 e2e/by-hand.py --twice --bulk 100
+18:30:38 twins: exit 0, 54 s, of 8 processors 0.01 were missing: python3 e2e/twins.py
+18:31:25 twins-service: exit 0, 47 s, of 8 processors 0.00 were missing: python3 e2e/twins.py --service
+18:32:02 by-hand-restart: exit 0, 37 s, of 8 processors 0.01 were missing: python3 e2e/by-hand.py --restart-worker
+18:39:28 family-layers: exit 0, 446 s, of 8 processors 0.01 were missing: python3 e2e/family.py layers
+18:40:05 disk-slow: exit 0, 37 s, of 8 processors 0.00 were missing: python3 e2e/disk.py slow
+18:42:58 demo: exit 0, 173 s, of 8 processors 0.01 were missing: make demo
+19:54:19 list: exit 2, 4281 s, of 8 processors 0.00 were missing: make e2e
+
+===== make decide
+clang -O2 -g -Wall -Werror -target bpf -mcpu=v3 -I/usr/include/$(uname -m)-linux-gnu -Ibpf \
+	-c bpf/amoeba.bpf.c -o bpf/amoeba.bpf.o
+gcc -O2 -fno-strict-aliasing -Wall -static -o rig/decide rig/decide.c -lbpf -lelf -lz -lzstd 2>/dev/null
+sudo unshare -n sh -c "for i in door daughter; do ip link add \$i type dummy; ip link set \$i up; done; \
+	rig/decide bpf/amoeba.bpf.o"
+pass: a tap that is no member's is left alone
+to_guest
+pass: what the daemon says goes in, even at the gate
+pass: other addresses are not judged
+pass: an unknown connection goes to the first machine
+pass: a gated one is dropped
+pass: and the daemon gets it whole, a small one and a large one
+pass: the first machine's own goes in
+pass: the daughter's goes to her, by her hardware address
+pass: also with IP options
+pass: a later fragment is not judged
+pass: a header that is cut short is not judged
+pass: without homes a newcomer is the first machine's, and nothing is written
+pass: a newcomer goes to who has the fewest callers
+pass: the first machine's own is not dialed by an ACK
+pass: a newcomer's entry says when it dialed
+pass: and a SYN from the same port says it anew
+pass: only on a named port
+pass: and only with a SYN
+pass: she has one more now, and it was counted once
+pass: a burst of 400 fills up the emptier one, then goes to both
+pass: one who asks again is sent to the same
+pass: a home that is no member is none
+pass: a group's newcomer goes where the group is, though another has fewer
+pass: also when that is the first machine
+pass: who dials again from a port whose entry is older than the group's move is a newcomer too
+pass: one who is connected stays where they are
+pass: while the group moves a newcomer waits, and the daemon has the packet
+pass: so does one with an old entry
+pass: nobody else does
+pass: a SYN does not lift a gate
+pass: a group whose member is gone has no newcomers
+pass: an error about her connection goes to her
+pass: one about the first machine's, or nobody's, goes in
+pass: one about a gated connection is dropped
+pass: an echo request is not an error
+pass: an error that is cut short is not judged
+from_guest
+pass: what was handed over passes the door without its mark
+pass: in her own name she says what she likes
+pass: gated is dropped, and nobody told
+pass: what the mother says there is lost
+pass: what her daughter says there is held
+pass: the first machine's own passes
+pass: the daughter's is handed to the door in its name
+pass: a stray at the door is reported, with the number a reset needs
+pass: so is one in the daughter
+pass: and a call her mother made
+pass: a reset from a stray is dropped, and nobody told
+pass: one who is not isolated may call and ask
+pass: one who is isolated calls nobody
+pass: she may ask for a hardware address
+pass: and her caller hears her
+pass: her strays are still found
+a port whose newcomers say what they want
+pass: a SYN goes to every member
+pass: and is written down nowhere, but counted
+pass: the one who is furthest behind answers, in the family's name
+pass: the others' answers are dropped, and nobody told
+pass: also when that is the first machine
+pass: one who refuses is heard only if she answers
+pass: where a caller's words will begin is known from their SYN
+pass: an ACK that says nothing goes to nobody
+pass: nor does it change that number: one that only shows they are still there has the one before
+pass: but the first one says how long the way is, and what comes later does not
+pass: when a flood has pushed it out it is known from an ACK
+pass: nor does a reset
+pass: the first words go to the daemon
+pass: so does the end of one who said nothing
+pass: while the daemon passes them on, what the caller says next waits
+pass: a refusal of hers goes to the daemon, and changes nothing
+pass: her answer to the SYN, when that comes only now, is dropped: they have another's, and it says nothing about the words
+pass: her answer passes
+pass: and with that she has the connection: the caller reaches her as any other
+pass: from then on what she refuses is refused
+pass: who has an owner is led to her
+pass: one who dials from a port that has an entry is the daemon's to look at
+pass: a stray is found here too
+pass: another port is as it was
+pass: a member who is gone hears nothing, and the others do
+a full table
+pass: a newcomer to a daughter's group is dropped, not left with the mother
+pass: and counted
+pass: who is connected stays connected
+pass: one to a group the mother has is hers all the same
+pass: one who dials again from a port that has an entry needs no other
+pass: one without a group stays with the mother
+pass: once there is room, the one who was dropped asks again and is led to the group
+pass
+
+===== python3 e2e/by-hand.py --public --bulk 100
+  7.014s  mother mch_b4ade23957928df5f0b6 at 10.64.0.2, tap virtax-xfe4b9f9; callers mch_a7a51ed1405fedfa1f37 at 10.64.0.3
+virtax-xfe4b9f9(20370) tcx/ingress from_guest prog_id 11625 link_id 55630
+virtax-xfe4b9f9(20370) tcx/ingress at_the_machine prog_id 11572 link_id 55627
+virtax-xfe4b9f9(20370) tcx/egress to_guest prog_id 11624 link_id 55629
+ 10.493s  callers connected to 10.45.15.238:30000
+ 10.532s  mch_b4ade23957928df5f0b6 has 81 callers, 41 will move; gate closed for them
+ 10.810s  mch_2d1bf9232828a0a6f333 runs from pnt_00c799534061b7007289, at 10.64.0.4, tap virtax-xcc5ea60
+ 10.971s  newborn: holds 10.64.0.2 and 0 more for now
+ 10.995s  newborn: processes=3 wiped=0 generators=0 ms=8.3
+ 11.052s  gate open; mch_2d1bf9232828a0a6f333 inherited 82 connections, 41 are hers
+ 11.052s  ms: gate to capture 6, capture to captured 6, captured to point ready 171, point ready to disk 13, disk to running 74, running to born 200, born to open 57 | gate shut 527
+ 11.756s  after 1 rounds, copies left over: {'mch_b4ade23957928df5f0b6': 0, 'mch_2d1bf9232828a0a6f333': 0} | let go of 0
+ 11.761s  point removed while the daughter runs
+ 11.836s  6 newcomers sent to the youngest, who says: talking=36 quiet=10 resets=40 closed=0 upstream_from=10.64.0.4 upstream_broke=1 beat=15
+newcomers: FINAL connections=6 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=29314 ticks=240 longest_silence=0.021s dialed=0 longest_dial=0.000s
+BULK 100 MB each way: there same (437 MB/s), back same (668 MB/s)
+FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=699032 ticks=6690 longest_silence=0.671s dialed=0 longest_dial=0.000s
+UPSTREAM 10.64.0.2:59874 calls
+UPSTREAM 10.64.0.4:46476 calls
+STAT gated_in=88 gated_out=92 steered_in=334751 steered_out=334509 strayed=82 no_member=0 kept_in=0 no_room=0 dialed=0 provoked=80 resets=82 standin_spoofed=0 standin_arp_refused=0
+
+===== python3 e2e/by-hand.py --twice --bulk 100
+  5.380s  mother mch_672fe074eba9ec3a2512 at 10.64.0.2, tap virtax-xd205b63; callers mch_9575de2c0be3889fc882 at 10.64.0.3
+virtax-xd205b63(20373) tcx/ingress from_guest prog_id 11632 link_id 55637
+virtax-xd205b63(20373) tcx/ingress at_the_machine prog_id 11572 link_id 55634
+virtax-xd205b63(20373) tcx/egress to_guest prog_id 11631 link_id 55636
+  7.953s  callers connected to 10.64.0.2:7000
+  7.981s  mch_672fe074eba9ec3a2512 has 81 callers, 41 will move; gate closed for them
+  8.256s  mch_b83a3247c43edefcd649 runs from pnt_b54e916e3a665ca71af3, at 10.64.0.4, tap virtax-x864e3e2
+  8.390s  newborn: holds 10.64.0.2 and 0 more for now
+  8.417s  newborn: processes=3 wiped=0 generators=0 ms=10.1
+  8.484s  gate open; mch_b83a3247c43edefcd649 inherited 82 connections, 41 are hers
+  8.484s  ms: gate to capture 4, capture to captured 11, captured to point ready 159, point ready to disk 18, disk to running 74, running to born 176, born to open 66 | gate shut 507
+  9.239s  after 1 rounds, copies left over: {'mch_672fe074eba9ec3a2512': 0, 'mch_b83a3247c43edefcd649': 0} | let go of 0
+  9.246s  point removed while the daughter runs
+  9.277s  mch_b83a3247c43edefcd649 has 41 callers, 21 will move; gate closed for them
+  9.434s  mch_5f741c6664a5fbfe3d12 runs from pnt_00909fbc86fbe5139755, at 10.64.0.5, tap virtax-xde4f424
+  9.559s  newborn: holds 10.64.0.2 and 1 more for now
+  9.584s  newborn: processes=3 wiped=0 generators=0 ms=9.1
+  9.643s  gate open; mch_5f741c6664a5fbfe3d12 inherited 42 connections, 21 are hers
+  9.643s  ms: gate to capture 4, capture to captured 5, captured to point ready 63, point ready to disk 12, disk to running 64, running to born 163, born to open 59 | gate shut 369
+ 10.347s  after 1 rounds, copies left over: {'mch_b83a3247c43edefcd649': 0, 'mch_5f741c6664a5fbfe3d12': 0} | let go of 1
+ 10.353s  point removed while the daughter runs
+ 10.483s  6 newcomers sent to the youngest, who says: talking=21 quiet=5 resets=60 closed=0 upstream_from=10.64.0.5 upstream_broke=2 beat=15
+newcomers: FINAL connections=6 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=18692 ticks=240 longest_silence=0.053s dialed=0 longest_dial=0.000s
+BULK 100 MB each way: there same (320 MB/s), back same (661 MB/s)
+FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=584405 ticks=6690 longest_silence=0.543s dialed=0 longest_dial=0.000s
+UPSTREAM 10.64.0.2:43576 calls
+UPSTREAM 10.64.0.4:42318 calls
+UPSTREAM 10.64.0.5:50292 calls
+STAT gated_in=117 gated_out=123 steered_in=276657 steered_out=277179 strayed=139 no_member=0 kept_in=0 no_room=0 dialed=0 provoked=77 resets=124 standin_spoofed=0 standin_arp_refused=0
+
+===== python3 e2e/by-hand.py --restart-worker
+  7.032s  mother mch_aad3eaa8fb77733d5cf9 at 10.64.0.2, tap virtax-x52c9d31; callers mch_d6069c6abfabac796eaf at 10.64.0.3
+virtax-x52c9d31(20385) tcx/ingress from_guest prog_id 11639 link_id 55655
+virtax-x52c9d31(20385) tcx/ingress at_the_machine prog_id 11572 link_id 55652
+virtax-x52c9d31(20385) tcx/egress to_guest prog_id 11638 link_id 55654
+  9.437s  callers connected to 10.64.0.2:7000
+  9.467s  mch_aad3eaa8fb77733d5cf9 has 80 callers, 40 will move; gate closed for them
+  9.710s  mch_1d3ea4df29589a287a4a runs from pnt_8d69c09ec7657fc64d80, at 10.64.0.4, tap virtax-x0c5390f
+  9.831s  newborn: holds 10.64.0.2 and 0 more for now
+  9.853s  newborn: processes=1 wiped=0 generators=0 ms=4.3
+  9.907s  gate open; mch_1d3ea4df29589a287a4a inherited 81 connections, 40 are hers
+  9.907s  ms: gate to capture 5, capture to captured 6, captured to point ready 140, point ready to disk 14, disk to running 69, running to born 158, born to open 54 | gate shut 445
+ 10.617s  after 1 rounds, copies left over: {'mch_aad3eaa8fb77733d5cf9': 0, 'mch_1d3ea4df29589a287a4a': 0} | let go of 0
+ 10.624s  point removed while the daughter runs
+ 10.988s  the worker is restarted
+ 15.000s  it answers for its machines, 4.0 s after the restart
+before:
+virtax-x52c9d31(20385) tcx/ingress from_guest prog_id 11639 link_id 55655
+virtax-x52c9d31(20385) tcx/ingress at_the_machine prog_id 11572 link_id 55652
+virtax-x52c9d31(20385) tcx/egress to_guest prog_id 11638 link_id 55654
+after:
+virtax-x52c9d31(20385) tcx/ingress from_guest prog_id 11639 link_id 55655
+virtax-x52c9d31(20385) tcx/ingress at_the_machine prog_id 11644 link_id 55652
+virtax-x52c9d31(20385) tcx/egress to_guest prog_id 11638 link_id 55654
+before:
+virtax-x0c5390f(20387) tcx/ingress from_guest prog_id 11639 link_id 55658
+virtax-x0c5390f(20387) tcx/ingress at_the_machine prog_id 11572 link_id 55656
+virtax-x0c5390f(20387) tcx/egress to_guest prog_id 11638 link_id 55657
+after:
+virtax-x0c5390f(20387) tcx/ingress from_guest prog_id 11639 link_id 55658
+virtax-x0c5390f(20387) tcx/ingress at_the_machine prog_id 11644 link_id 55656
+virtax-x0c5390f(20387) tcx/egress to_guest prog_id 11638 link_id 55657
+ 15.036s  machines: {'mother': 'running', 'callers': 'running', 'daughter': 'running'}
+ 15.119s  6 newcomers sent to the youngest, who says: talking=36 quiet=10 resets=40 closed=0 upstream_from=10.64.0.4 upstream_broke=1 beat=28
+newcomers: FINAL connections=6 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=30105 ticks=240 longest_silence=0.008s dialed=0 longest_dial=0.000s
+FINAL connections=80 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=648113 ticks=6690 longest_silence=0.631s dialed=0 longest_dial=0.000s
+UPSTREAM 10.64.0.2:52008 calls
+UPSTREAM 10.64.0.4:45244 calls
+STAT gated_in=86 gated_out=124 steered_in=310181 steered_out=310175 strayed=89 no_member=0 kept_in=0 no_room=0 dialed=0 provoked=50 resets=89 standin_spoofed=0 standin_arp_refused=0
+
+===== python3 e2e/twins.py
+node v22.24.0 openssl 3.5.10
+vendor_id	: AuthenticAMD
+newborn: processes=7 wiped=2 generators=2 ms=127.0
+
+| Two machines from one point | same `randomBytes` | same `randomUUID` | same `Math.random` | same from BoringSSL, told of no RDRAND | same from BoringSSL as it is | `/dev/urandom` the same |
+|---|---|---|---|---|---|---|
+| nothing done | 130 of 130 | 130 of 130 | 130 of 130 | 130 of 130 | 130 of 130 | no |
+| `newborn fresh` in the second | 0 of 130 | 125 of 130 | 130 of 130 | 0 of 130 | 0 of 130 | no |
+
+===== python3 e2e/twins.py --service
+node v22.24.0 openssl 3.5.10
+vendor_id	: AuthenticAMD
+mch_c4388c0a89ab5b672382 {'born': True, 'family': '', 'generation': 0, 'borrowed': [], 'processes': 59, 'wiped': 2, 'generators': 2, 'failed': [], 'fresh': True, 'stale': []}
+mch_29a96c0530c54c8aab62 {'born': True, 'family': '', 'generation': 0, 'borrowed': [], 'processes': 59, 'wiped': 2, 'generators': 2, 'failed': [], 'fresh': True, 'stale': []}
+
+| Two machines from one point | same `randomBytes` | same `randomUUID` | same `Math.random` | same from BoringSSL, told of no RDRAND | same from BoringSSL as it is | `/dev/urandom` the same |
+|---|---|---|---|---|---|---|
+| the guest service in both, nothing by hand | 0 of 130 | 125 of 130 | 130 of 130 | 0 of 130 | 0 of 130 | no |
+
+===== python3 e2e/family.py layers
+  5.795s  mother mch_37057bb52037189cf4d4 at 10.64.0.2, callers mch_b9a3cf67814f77c5c567
+  5.853s  mch_37057bb52037189cf4d4 is the first of a family at 10.64.0.2
+  7.393s  she stays: mch_97ca2b665eb62e3b0242
+ 63.109s  10 divisions, gate shut 321 ms, layers, regions and MiB of all machines: 8 3 267
+115.187s  20 divisions, gate shut 368 ms, layers, regions and MiB of all machines: 10 3 276
+166.843s  30 divisions, gate shut 377 ms, layers, regions and MiB of all machines: 12 3 293
+220.913s  40 divisions, gate shut 349 ms, layers, regions and MiB of all machines: 8 3 269
+276.586s  50 divisions, gate shut 300 ms, layers, regions and MiB of all machines: 10 3 277
+329.714s  60 divisions, gate shut 315 ms, layers, regions and MiB of all machines: 6 3 260
+384.291s  70 divisions, gate shut 317 ms, layers, regions and MiB of all machines: 8 3 270
+437.423s  80 divisions, gate shut 336 ms, layers, regions and MiB of all machines: 10 3 279
+437.423s  pass: virtax refuses none of them: []
+445.506s  pass: nobody is lost: FINAL connections=60 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=13587086 ticks=104607 longest_silence=0.407s dialed=12890 longest_dial=0.020s
+pass
+
+===== python3 e2e/disk.py slow
+ 12.581s  mother mch_7f916063503dfe5aaeab at 10.64.0.2, callers mch_ed21be3e838f13d6429b
+ 14.616s  pass: before it no turn is slow: []
+ 26.838s  pass: one point alone makes her slow, and she gets over it: 10.8 s
+ 26.895s  her program ends itself after 24 s, so her memory has to be written within 1
+ 26.991s  mch_7f916063503dfe5aaeab is the first of a family at 10.64.0.2
+ 27.022s  from here on the disk writes 70 MB a second at most
+ 27.752s  the order took 0.7 s: amoeba: the disk is too slow for her now: it takes 71 MB a second, so her 545 MB would take about 8 s, and 1 s is the most it may (--written-within). Nothing was done to her
+ 27.782s  pass: the program in mch_7f916063503dfe5aaeab has not ended itself: []
+ 27.807s  pass: there is no division, and it says why: amoeba: the disk is too slow for her now: it takes 71 MB a second, so her 545 MB would take about 8 s, and 1 s is the most it may (--written-within). Nothing was done to her
+ 27.824s  pass: no turn of hers was slow: []
+ 27.882s  pass: nothing is left over: []
+ 35.941s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=154751 ticks=2040 longest_silence=10.790s dialed=0 longest_dial=0.000s
+pass
+
+===== make demo
+bash deploy/install.sh
+   Compiling amoebad v0.5.0 (/home/boxd/amoeba/crates/amoebad)
+    Finished `release` profile [optimized] target(s) in 16.68s
+cargo build --release --target x86_64-unknown-linux-musl -p swarm
+    Finished `release` profile [optimized] target(s) in 0.03s
+python3 demo/demo.py 2000
+ 11.280s  the arena is mch_0cd36f0cee100bc5e66b, at 10.64.0.2, rooms at ports 7000 to 7015
+ 11.286s  a player from outside dials port 30000 of this server
+ 22.494s  2000 players are there: {"second": 11, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 208, "rate": 16.183307300683722, "wants": 30, "silence": 88}
+ 32.495s  one machine makes 17.3 ticks a second, and should make 30
+ 32.552s  mch_0cd36f0cee100bc5e66b is the first of a family at 10.64.0.2
+ 32.560s  the family of mch_0cd36f0cee100bc5e66b divides above 50% and shrinks below 10%, after 5 s, up to 8 members
+ 41.016s  2 machines with [1000, 1000] players; {"second": 29, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 208, "rate": 3.2079825331335443, "wants": 30, "silence": 865}
+ 49.282s  3 machines with [1000, 500, 500] players; {"second": 37, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 208, "rate": 20.20004094239308, "wants": 30, "silence": 704}
+ 56.493s  4 machines with [500, 500, 500, 500] players; {"second": 45, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 208, "rate": 17.627409455343635, "wants": 30, "silence": 1105}
+ 63.671s  5 machines with [500, 500, 500, 250, 250] players; {"second": 52, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 208, "rate": 27.319361181794832, "wants": 30, "silence": 431}
+ 71.942s  6 machines with [500, 500, 250, 250, 250, 250] players; {"second": 60, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 208, "rate": 25.262338814481573, "wants": 30, "silence": 834}
+102.706s  7 machines with [500, 250, 250, 250, 250, 250, 250] players; {"second": 91, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 208, "rate": 25.508283776799885, "wants": 30, "silence": 822}
+113.096s  8 machines with [250, 250, 250, 250, 250, 250, 250, 250] players; {"second": 101, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 208, "rate": 27.929594783521456, "wants": 30, "silence": 232}
+153.841s  8 machines make 30.0 ticks a second; one made 17.3
+153.841s  the longest silence of any player since the first division: 1422 ms
+153.841s  pass: 8 machines, and nobody was cut off, nor a room split: {"second": 142, "players": 2000, "lost": 0, "wrong": 0, "rooms": 16, "apart": 0, "gone": 0, "dial": 208, "rate": 29.940576831662597, "wants": 30, "silence": 93}
+154.109s  pass: each room is in one machine: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+pass

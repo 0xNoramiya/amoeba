@@ -9,6 +9,7 @@ For virtax 0.1.26. Compared with v0.4.1 on the same server, [what the newer virt
 
 - Changed: the daemon asks whether the server has room for a daughter before it shuts the gate. Since 0.1.25 virtax promises a server's memory once and not twice, so about half as many members fit ([how many](docs/virtax-notes.md#the-upgrade-to-0125)).
 - Changed: newcomers with `--group-by` are kept from a member that is paused. Since 0.1.25 the clock of a machine stands still during a pause, and such newcomers were served up to 73 seconds late.
+- Changed: the manual's rule for how long a program has to be patient. With virtax 0.1.26 both halves of a division are slow for up to 2.4 times as long as after a point alone, and not 1.9 ([measured](docs/evaluation.md#what-v050-adds)). **The test `disk fast` still reckons with the old limit, and fails.**
 - Fixed: when the daemon's task that holds packets ended, the daemon ran on, and newcomers with `--group-by` hung. Now the daemon ends, and systemd starts it again.
 - Fixed: a division that was called off said that nobody lost a connection even when the gate could not be lifted. Now it says how many callers are still behind the gate, and the daemon goes on trying to lift it.
 - Fixed: a daughter that died just before the gate opened was given the callers that waited behind it. Now the division is called off, and the mother keeps them.

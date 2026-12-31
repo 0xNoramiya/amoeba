@@ -228,10 +228,12 @@ The limit is 10 seconds. `adopt --written-within SECONDS` sets another for the f
 **The default is made for programs that may stand still for a minute. It does not protect one with less patience.** We only know that Minecraft, which ends itself after a minute, survived 4 to 6 seconds of writing. Our own test program works on 512 MiB all the time and ends itself after 33 to 38 seconds. With the default limit it did so in 3 of 6 divisions, although the disk took only 3.1 to 6.2 seconds ([`m35/patience.txt`](evidence/m35/patience.txt)). Only the operator can find out how long is too long:
 
 1. Take one point of the machine with `vx machine capture` while the program works as usual, and measure how long it stands still. For the test program that was 15 to 20 seconds, varying from one time to the next.
-2. In a division it takes up to 1.9 times as long, because the daughter goes through the same memory at the same time, and about 3 seconds more for the other steps.
-3. What is then left of the program's patience is how long the disk may take: `--written-within`. For the test program that is 2 or 3 seconds.
+2. In a division both halves go through the same memory at the same time. With virtax 0.1.26 that took up to 2.4 times as long, in the daughter the longest, and about 3 seconds more for the other steps ([`m50/halves.txt`](evidence/m50/halves.txt)). Our rule from 0.1.24 was 1.9 times.
+3. What is then left of the program's patience is how long the disk may take: `--written-within`. For the test program that was 2 or 3 seconds with 0.1.24. **With 0.1.26 nothing is left for a program that waits only 2.2 times as long as in step 1.**
 
-With that limit the test program did not end itself any more, in 5 divisions and 6 that were given up. But it was close: once it stood still for 33.9 seconds and would have allowed 34. So leave more room than we did. When nothing is left, do not divide the machine while the program works.
+A division did not get slower in seconds. The machine of step 1 did get faster, because since 0.1.26 it reads its memory freely after a point. A daughter still [takes a page fault for every page](virtax-notes.md#the-upgrade-to-0126). So whoever measures again with 0.1.26 and still reckons with 1.9 allows too much. Our own test did: in two divisions of two with 0.1.26 programs ended themselves, once the daughter's and once both ([`m50/again.txt`](evidence/m50/again.txt), [`m50/halves.txt`](evidence/m50/halves.txt)).
+
+With the limit from step 3 and virtax 0.1.24 the test program did not end itself any more, in 5 divisions and 6 that were given up. But it was close: once it stood still for 33.9 seconds and would have allowed 34. So leave more room than we did. When nothing is left, do not divide the machine while the program works.
 
 #### What the check cannot know
 

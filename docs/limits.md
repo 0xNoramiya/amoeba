@@ -64,7 +64,7 @@ With `--group-by` ([how it works](group-by.md)):
 **A division can end such a program** if it is overloaded already and the disk is slow. Four Minecraft worlds nearly stood still for over a minute while virtax wrote its points at 155 to 192 MB a second, and Minecraft's own watchdog ended all four servers ([`minecraft.md`](minecraft.md#worlds-that-are-too-much-for-one-machine)).
 
 - So Amoeba checks the disk first. It does not divide when virtax would take longer to write the mother's memory than 10 seconds, or than the operator allows ([manual](divide.md#when-the-disk-is-slow)).
-- **It still cannot promise that no program ends itself, and with the default limit one did.** Our test program works on 512 MiB all the time and ends itself after 33 to 38 seconds. With a disk that took 3.1 to 6.2 seconds, which is allowed, it ended itself in 3 of 6 divisions. Only the operator knows how long the program may stand still, and [has to set the limit](divide.md#choosing-the-limit).
+- **It still cannot promise that no program ends itself, and with the default limit one did.** Our test program works on 512 MiB all the time and ends itself after 33 to 38 seconds. With a disk that took 3.1 to 6.2 seconds, which is allowed, it ended itself in 3 of 6 divisions. With 0.1.26 and a limit reckoned by our old rule it did so in both of two divisions. One cut off 20 of 40 callers, the other all of them. Only the operator knows how long the program may stand still, and [has to set the limit](divide.md#choosing-the-limit). A program without that much patience must not be divided while it works.
 - If the disk becomes slow after that check, the machine has one slow stretch for nothing.
 - How much of a machine's memory no point contains yet, the daemon asks of virtax's host module, in the way virtax's own programs do. That is no interface that virtax promises to keep. If it changes there is no estimate, and the daemon says so in its log.
 
@@ -78,7 +78,7 @@ With `--group-by` ([how it works](group-by.md)):
 
 **When the server's disk stops** while a gate is shut, the callers behind it wait too. After 5 seconds the division is called off and the mother continues with all callers. How often that happened, and how long callers then received nothing, is in [The pause](pause.md#what-is-left).
 
-**A caller can be sent an older packet late.** When a gate opens, something that the daughter sends at once can overtake what it had sent before and the daemon still holds. The caller's kernel discards the late packet by its timestamp, and the daughter sends it again. This happened in 4 of 60, 1 of 29 and 3 of 31 divisions, and [is not repaired](group-by.md#an-older-packet-that-arrives-late).
+**A caller can be sent an older packet late.** When a gate opens, something that the daughter sends at once can overtake what it had sent before and the daemon still holds. The caller's kernel discards the late packet by its timestamp, and the daughter sends it again. This happened in 4 of 60, 1 of 29, 3 of 31 and 1 of 20 divisions, and [is not repaired](group-by.md#an-older-packet-that-arrives-late).
 
 **The daemon is needed to divide, not to run.** Connections continue without it, and it takes up its families when it is back. Until then newcomers are distributed by the last counts that it wrote down.
 

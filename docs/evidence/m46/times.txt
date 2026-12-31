@@ -527,3 +527,267 @@ pass
   steps, p50 and worst: estimated 21.6 28.6, searched 80.5 96.2, forgotten 0.0 0.0, written ahead 80.8 724.4, listed 43.8 66.4, gate 0.2 0.2, capture 2.4 3.3, point ready 50.3 286.7, disks 3.1 7.5, placed 2.3 5.0, running 281.5 312.7, born 10.3 15.3, admit 0.1 0.2, open 6.3 15.1, told 77.2 117.6, reap 623.5 632.6, release 20.5 29.4
 pass
 # exit 0. Of 8 processors 0.01 were missing on average, 0.01 over the worst minute. 0.64 may be
+
+===== virtax 0.1.26, rules 14, the daemon of 2e825b8, 19:54 to 20:11 UTC: touch-1
+# 19:54:39 UTC, 6 of 8 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+vx 0.1.26, built from e16fa162809ef631bdc10aac1d9501f014ade150. Each piece has 65536 pages
+touched for the first time ever: 47.3, 51.1, 50.7 µs a page
+
+THE MACHINE, before any point
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece        1        0.0                  0.01                      0.00            0.00
+   written and not read before, the second        1        0.0                  0.00                      0.00            0.00
+                           read, the third        2        0.0                  0.00                      0.00            0.00
+      written after it was read, the third        2        0.0                  0.00                      0.00            0.00
+
+a point: the call took 8 ms, and it was ready after 921 ms
+
+THE MACHINE, after a point
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece      187        2.9                  0.03                      0.01            0.01
+   written and not read before, the second     4849       74.0                  2.02                      1.01            1.01
+                           read, the third      205        3.1                  0.00                      0.00            0.00
+      written after it was read, the third     7354      112.2                  2.00                      1.00            1.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+
+a point: the call took 8 ms, and it was ready after 684 ms
+
+THE COPY, started from a second point. The machine sits still, with every page still in place
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece     2402       36.6                  1.02                      1.02            0.01
+   written and not read before, the second     2655       40.5                  1.01                      1.01            0.00
+                           read, the third     2432       37.1                  1.01                      1.00            0.00
+      written after it was read, the third     7487      114.2                  2.01                      1.00            1.00
+                                     again        2        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+
+THE MACHINE, after that second point, with the copy there
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece       20        0.3                  0.02                      0.01            0.01
+   written and not read before, the second     4963       75.7                  2.01                      1.01            1.00
+                           read, the third      183        2.8                  0.01                      0.00            0.00
+      written after it was read, the third     7571      115.5                  2.01                      1.00            1.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+# exit 0. Of 8 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+===== virtax 0.1.26, rules 14, the daemon of 2e825b8, 19:54 to 20:11 UTC: touch-2
+# 19:56:08 UTC, 6 of 8 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+vx 0.1.26, built from e16fa162809ef631bdc10aac1d9501f014ade150. Each piece has 65536 pages
+touched for the first time ever: 49.0, 51.3, 50.9 µs a page
+
+THE MACHINE, before any point
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece        2        0.0                  0.01                      0.00            0.00
+   written and not read before, the second        1        0.0                  0.00                      0.00            0.00
+                           read, the third        1        0.0                  0.00                      0.00            0.00
+      written after it was read, the third        1        0.0                  0.00                      0.00            0.00
+
+a point: the call took 6 ms, and it was ready after 1009 ms
+
+THE MACHINE, after a point
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece      173        2.6                  0.02                      0.01            0.01
+   written and not read before, the second     4927       75.2                  2.01                      1.01            1.01
+                           read, the third      184        2.8                  0.01                      0.00            0.00
+      written after it was read, the third     7487      114.2                  2.01                      1.00            1.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+
+a point: the call took 9 ms, and it was ready after 527 ms
+
+THE COPY, started from a second point. The machine sits still, with every page still in place
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece     2437       37.2                  1.02                      1.02            0.01
+   written and not read before, the second     2479       37.8                  1.01                      1.01            0.00
+                           read, the third     2368       36.1                  1.01                      1.00            0.00
+      written after it was read, the third     7483      114.2                  2.01                      1.00            1.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+
+THE MACHINE, after that second point, with the copy there
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece        9        0.1                  0.02                      0.01            0.01
+   written and not read before, the second     5020       76.6                  2.01                      1.01            1.01
+                           read, the third      187        2.8                  0.01                      0.00            0.00
+      written after it was read, the third     7524      114.8                  2.01                      1.00            1.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        2        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+# exit 0. Of 8 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+===== virtax 0.1.26, rules 14, the daemon of 2e825b8, 19:54 to 20:11 UTC: touch-3
+# 19:57:36 UTC, 6 of 8 processors kept busy for 20 s: 0.0% of the time was missing, quiet
+vx 0.1.26, built from e16fa162809ef631bdc10aac1d9501f014ade150. Each piece has 65536 pages
+touched for the first time ever: 46.9, 50.6, 50.0 µs a page
+
+THE MACHINE, before any point
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece        1        0.0                  0.01                      0.00            0.00
+   written and not read before, the second        1        0.0                  0.00                      0.00            0.00
+                           read, the third        1        0.0                  0.00                      0.00            0.00
+      written after it was read, the third        1        0.0                  0.00                      0.00            0.00
+
+a point: the call took 5 ms, and it was ready after 1009 ms
+
+THE MACHINE, after a point
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece      178        2.7                  0.02                      0.01            0.01
+   written and not read before, the second     4840       73.9                  2.02                      1.01            1.01
+                           read, the third      179        2.7                  0.01                      0.00            0.00
+      written after it was read, the third     7294      111.3                  2.01                      1.00            1.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+
+a point: the call took 5 ms, and it was ready after 577 ms
+
+THE COPY, started from a second point. The machine sits still, with every page still in place
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece     2421       36.9                  1.03                      1.02            0.01
+   written and not read before, the second     2540       38.8                  1.01                      1.01            0.00
+                           read, the third     2359       36.0                  1.01                      1.00            0.00
+      written after it was read, the third     7531      114.9                  2.01                      1.00            1.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+
+THE MACHINE, after that second point, with the copy there
+                                                 ms  µs a page  faults a page: taken  that put a page in place  flushes a page
+                     read, the first piece        8        0.1                  0.02                      0.01            0.01
+   written and not read before, the second     5026       76.7                  2.01                      1.01            1.01
+                           read, the third      176        2.7                  0.01                      0.00            0.00
+      written after it was read, the third     7438      113.5                  2.00                      1.00            1.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+                                     again        1        0.0                  0.00                      0.00            0.00
+# exit 0. Of 8 processors 0.00 were missing on average, 0.00 over the worst minute. 0.96 may be
+
+===== virtax 0.1.26, rules 14, the daemon of 2e825b8, 19:54 to 20:11 UTC: pause-1
+# 19:59:05 UTC, 6 of 8 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+  6.077s  mother mch_53ddacfdf4d571ad420c at 10.64.0.2, callers mch_fe3d1391763b9b98d022
+  6.153s  mch_53ddacfdf4d571ad420c is the first of a family at 10.64.0.2
+ 74.526s  pass: nothing divides, 10 times for 4.9 s: everybody tells: 2000
+ 79.533s  pass: run 0: nobody is lost: [100, 100, []]
+ 87.566s  pass: run 1: nobody is lost: [100, 100, []]
+ 95.540s  pass: run 2: nobody is lost: [100, 100, []]
+103.424s  pass: run 3: nobody is lost: [100, 100, []]
+111.550s  pass: run 4: nobody is lost: [100, 100, []]
+119.572s  pass: run 5: nobody is lost: [100, 100, []]
+127.121s  pass: run 6: nobody is lost: [100, 100, []]
+135.123s  pass: run 7: nobody is lost: [100, 100, []]
+142.986s  pass: run 8: nobody is lost: [100, 100, []]
+150.997s  pass: run 9: nobody is lost: [100, 100, []]
+159.212s  pass: run 10: nobody is lost: [100, 100, []]
+167.202s  pass: run 11: nobody is lost: [100, 100, []]
+174.721s  pass: run 12: nobody is lost: [100, 100, []]
+182.716s  pass: run 13: nobody is lost: [100, 100, []]
+190.551s  pass: run 14: nobody is lost: [100, 100, []]
+197.663s  pass: run 15: nobody is lost: [100, 100, []]
+205.169s  pass: run 16: nobody is lost: [100, 100, []]
+213.309s  pass: run 17: nobody is lost: [100, 100, []]
+220.787s  pass: run 18: nobody is lost: [100, 100, []]
+228.816s  pass: run 19: nobody is lost: [100, 100, []]
+  milliseconds                 p50     p99   worst   (of)
+  silence, moved               356     405     407   (2000)
+  silence, stayed               58      81      84   (2000)
+  silence, undivided            13      22      22   (2000)
+  wait, moved                  348     397     398   (2000)
+  wait, stayed                  10      53      61   (2000)
+  wait, undivided               10      20      20   (2000)
+  gate shut                    342     381     381   (20)
+  worst silence of each run: 303 337 339 355 355 356 357 359 359 363 366 370 373 376 384 385 389 400 402 407
+  steps, p50 and worst: estimated 21.6 26.7, searched 77.2 99.4, forgotten 0.0 0.0, written ahead 52.5 73.1, listed 46.4 60.5, gate 0.2 0.3, capture 1.8 2.0, point ready 37.4 48.9, disks 2.6 5.8, placed 1.8 4.6, running 282.8 325.0, born 10.3 23.0, admit 0.2 0.3, open 6.7 10.3, told 72.6 87.4, reap 622.8 628.4, release 18.6 24.2
+pass
+# exit 0. Of 8 processors 0.00 were missing on average, 0.00 over the worst minute. 0.64 may be
+
+===== virtax 0.1.26, rules 14, the daemon of 2e825b8, 19:54 to 20:11 UTC: pause-2
+# 20:03:18 UTC, 6 of 8 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+  5.977s  mother mch_71e3970af8cd1561f9d8 at 10.64.0.2, callers mch_4c11f35f241c512789a7
+  6.050s  mch_71e3970af8cd1561f9d8 is the first of a family at 10.64.0.2
+ 74.253s  pass: nothing divides, 10 times for 4.9 s: everybody tells: 2000
+ 79.189s  pass: run 0: nobody is lost: [100, 100, []]
+ 86.428s  pass: run 1: nobody is lost: [100, 100, []]
+ 94.571s  pass: run 2: nobody is lost: [100, 100, []]
+102.493s  pass: run 3: nobody is lost: [100, 100, []]
+110.586s  pass: run 4: nobody is lost: [100, 100, []]
+118.580s  pass: run 5: nobody is lost: [100, 100, []]
+126.592s  pass: run 6: nobody is lost: [100, 100, []]
+134.672s  pass: run 7: nobody is lost: [100, 100, []]
+142.625s  pass: run 8: nobody is lost: [100, 100, []]
+150.623s  pass: run 9: nobody is lost: [100, 100, []]
+158.243s  pass: run 10: nobody is lost: [100, 100, []]
+165.691s  pass: run 11: nobody is lost: [100, 100, []]
+173.754s  pass: run 12: nobody is lost: [100, 100, []]
+181.776s  pass: run 13: nobody is lost: [100, 100, []]
+189.757s  pass: run 14: nobody is lost: [100, 100, []]
+197.133s  pass: run 15: nobody is lost: [100, 100, []]
+204.820s  pass: run 16: nobody is lost: [100, 100, []]
+212.236s  pass: run 17: nobody is lost: [100, 100, []]
+219.710s  pass: run 18: nobody is lost: [100, 100, []]
+227.908s  pass: run 19: nobody is lost: [100, 100, []]
+  milliseconds                 p50     p99   worst   (of)
+  silence, moved               349     379     385   (2000)
+  silence, stayed               57      94      95   (2000)
+  silence, undivided            15      32      35   (2000)
+  wait, moved                  338     377     378   (2000)
+  wait, stayed                  10      76      82   (2000)
+  wait, undivided               12      29      29   (2000)
+  gate shut                    333     359     359   (20)
+  worst silence of each run: 339 346 347 347 351 351 354 354 355 358 360 361 362 363 364 365 370 377 377 385
+  steps, p50 and worst: estimated 20.5 27.4, searched 74.3 106.8, forgotten 0.0 0.0, written ahead 54.6 64.7, listed 46.1 59.4, gate 0.2 0.3, capture 1.9 2.4, point ready 38.4 50.6, disks 2.4 4.9, placed 1.8 8.9, running 282.0 300.6, born 9.4 17.9, admit 0.2 0.3, open 4.3 11.4, told 75.4 93.0, reap 620.8 627.9, release 18.6 26.3
+pass
+# exit 0. Of 8 processors 0.00 were missing on average, 0.00 over the worst minute. 0.64 may be
+
+===== virtax 0.1.26, rules 14, the daemon of 2e825b8, 19:54 to 20:11 UTC: pause-3
+# 20:07:29 UTC, 6 of 8 processors kept busy for 20 s: 0.1% of the time was missing, quiet
+  5.647s  mother mch_62a79661507a4b68dfc1 at 10.64.0.2, callers mch_967276a66607fe80c446
+  5.728s  mch_62a79661507a4b68dfc1 is the first of a family at 10.64.0.2
+ 73.475s  pass: nothing divides, 10 times for 4.9 s: everybody tells: 2000
+ 78.394s  pass: run 0: nobody is lost: [100, 100, []]
+ 86.107s  pass: run 1: nobody is lost: [100, 100, []]
+ 94.185s  pass: run 2: nobody is lost: [100, 100, []]
+102.168s  pass: run 3: nobody is lost: [100, 100, []]
+110.127s  pass: run 4: nobody is lost: [100, 100, []]
+117.747s  pass: run 5: nobody is lost: [100, 100, []]
+125.205s  pass: run 6: nobody is lost: [100, 100, []]
+133.227s  pass: run 7: nobody is lost: [100, 100, []]
+141.299s  pass: run 8: nobody is lost: [100, 100, []]
+148.796s  pass: run 9: nobody is lost: [100, 100, []]
+156.792s  pass: run 10: nobody is lost: [100, 100, []]
+164.760s  pass: run 11: nobody is lost: [100, 100, []]
+172.847s  pass: run 12: nobody is lost: [100, 100, []]
+180.808s  pass: run 13: nobody is lost: [100, 100, []]
+188.924s  pass: run 14: nobody is lost: [100, 100, []]
+196.816s  pass: run 15: nobody is lost: [100, 100, []]
+204.836s  pass: run 16: nobody is lost: [100, 100, []]
+212.983s  pass: run 17: nobody is lost: [100, 100, []]
+220.490s  pass: run 18: nobody is lost: [100, 100, []]
+228.470s  pass: run 19: nobody is lost: [100, 100, []]
+  milliseconds                 p50     p99   worst   (of)
+  silence, moved               365     394     396   (2000)
+  silence, stayed               53      79      81   (2000)
+  silence, undivided            14      23      24   (2000)
+  wait, moved                  354     395     400   (2000)
+  wait, stayed                  10      28      30   (2000)
+  wait, undivided               11      19      20   (2000)
+  gate shut                    355     377     377   (20)
+  worst silence of each run: 349 355 356 357 362 364 370 373 375 376 377 377 379 380 384 386 386 387 395 396
+  steps, p50 and worst: estimated 22.1 43.9, searched 74.7 85.7, forgotten 0.0 0.0, written ahead 52.8 58.5, listed 45.8 55.8, gate 0.2 0.3, capture 1.8 2.5, point ready 42.3 48.3, disks 2.6 3.7, placed 1.9 5.8, running 294.5 320.7, born 9.5 20.7, admit 0.2 0.4, open 7.3 14.0, told 68.5 92.2, reap 622.1 627.5, release 20.0 33.2
+pass
+# exit 0. Of 8 processors 0.00 were missing on average, 0.01 over the worst minute. 0.64 may be

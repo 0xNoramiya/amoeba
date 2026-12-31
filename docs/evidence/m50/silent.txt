@@ -1,0 +1,49 @@
+# The tests that need a guest service which can be made to say nothing, on amoeba, 8 processors, virtax 0.1.26, rules 14, 30 December 2026, daemon of 2e825b8
+
+===== silent-helped/result.txt
+18:25:29 tests of 2e825b8, daemon dbca3a7a36f9, virtax 0.1.26, rules 14, on a host that may be busy
+18:26:59 silent: exit 0, FAIL lines: 0, of 8 processors 0.01 were missing
+18:26:59 works done
+
+===== silent-helped/silent.txt
+  5.498s  mother mch_333fa5d93f990f18cc10 at 10.64.0.2, callers mch_3762c88c8293d77bb275
+  5.554s  mch_333fa5d93f990f18cc10 is the first of a family at 10.64.0.2
+ 13.818s  the daemon was 3673393 and is 3678975
+ 18.862s  pass: the new daughter settles, though a member does not answer: 0 s later
+ 88.606s  pass: nobody was lost: FINAL connections=60 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=2559816 ticks=13250 longest_silence=0.483s dialed=0 longest_dial=0.000s
+pass
+# exit 0. Of 8 processors 0.01 were missing on average, and it was not waited for a quiet host
+
+===== silent-unreachable/.txt
+  7.583s  mother mch_d7ce7c1e157bb3549d11 at 10.64.0.2, callers mch_f35ef19ae62042de60f3
+  8.534s  mch_d7ce7c1e157bb3549d11 is the first of a family at 10.64.0.2
+ 10.958s  pass: she is found out in the daughter, and the division is called off: amoeba: the division was called off, and nobody lost a connection: random numbers may be the mother's in wipes (200): its memory at 7f0dc8c9e000: No space left on device (os error 28)
+ 12.048s  pass: the mother has everyone, and nothing is left over: ({'mch_d7ce7c1e157bb3549d11': 100}, [])
+ 12.449s  pass: she is found out before anybody has to wait: amoeba: asking the guest service of mch_d7ce7c1e157bb3549d11 to Prepare: a daughter would draw the same random numbers: wipes (200): its memory at 4ac000: unexpected end of file
+ 13.533s  pass: the mother has everyone, and nothing is left over: ({'mch_d7ce7c1e157bb3549d11': 100}, [])
+ 15.664s  pass: with her memory in reach she divides, and the two draw differently: ('3de8296d01087643', '0f99a4ddba2aac23')
+ 56.591s  pass: nobody lost anything: FINAL connections=100 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=1247534 ticks=15360 longest_silence=0.440s dialed=0 longest_dial=0.000s
+pass
+# exit 0. Of 8 processors 0.01 were missing on average, and it was not waited for a quiet host
+
+===== silent-unreachable/result.txt
+18:26:59 tests of 2e825b8, daemon dbca3a7a36f9, virtax 0.1.26, rules 14, on a host that may be busy
+18:27:56 : exit 0, FAIL lines: 0, of 8 processors 0.01 were missing
+18:27:56 works done
+
+===== silent/result.txt
+18:24:40 tests of 2e825b8, daemon dbca3a7a36f9, virtax 0.1.26, rules 14, on a host that may be busy
+18:25:29 silent: exit 0, FAIL lines: 0, of 8 processors 0.00 were missing
+18:25:29 works done
+
+===== silent/silent.txt
+ 14.146s  the arena is mch_834e59b78ab1d7a5cae2, at 10.64.0.2, rooms by their names at port 7000
+ 14.251s  mch_834e59b78ab1d7a5cae2 is the first of a family at 10.64.0.2
+ 15.708s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 511.33818}
+ 16.789s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 492.489708}
+ 23.431s  pass: a division in whole rooms, and no stray is left: {'moved': 0, 'stayed': 0, 'strays_left': 0, 'remarks': [], 'gate_shut_ms': 489.684852}
+ 25.511s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 7, 'p99': 379, 'slowest': 525, 'failed': []}
+ 33.542s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 8, 'p99': 14, 'slowest': 41, 'failed': []}
+ 47.691s  pass: every call was served: {'calls': 400, 'served': 400, 'p50': 5, 'p99': 8, 'slowest': 15, 'failed': []}
+pass
+# exit 0. Of 8 processors 0.00 were missing on average, and it was not waited for a quiet host

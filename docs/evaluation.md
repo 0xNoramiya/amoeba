@@ -66,7 +66,7 @@ In all runs of v0.4.1 listed above, yes: lost 0, hung 0, wrong 0. The runs show 
 
 So no run shows one connection that outlives a hundred divisions, and we do not claim it.
 
-The test list goes where it is harder: callers that connect while a gate is shut, 5% packet loss, a daemon that is killed at the gate, a daughter that is removed while it starts, a disk that stops for 12 seconds, a virtax that does not answer. Callers are cut off only where the test removes the machine they are connected to. The list passed as a whole on 29 December, [all 54](evidence/m42/list-3.txt), after [three that failed](#runs-that-failed). On 30 December, when only the layout of the tests had changed, [53 passed and one failed](evidence/m45/list.txt), because a newcomer waited 2.5 s at a gate and 2 is the limit.
+The test list goes where it is harder: callers that connect while a gate is shut, 5% packet loss, a daemon that is killed at the gate, a daughter that is removed while it starts, a disk that stops for 12 seconds, a virtax that does not answer. Callers are cut off only where the test removes the machine they are connected to. The list passed as a whole on 29 December, [all 54](evidence/m42/list-3.txt), after [three that failed](#runs-that-failed). On 30 December, when only the layout of the tests had changed, [53 passed and one failed](evidence/m45/list.txt), because a newcomer waited 2.5 s at a gate and 2 is the limit. The longer list of v0.5.0 [did not pass as a whole](#what-v050-adds).
 
 Why a connection survives, and what breaks without each step, is in the [design](design.md#why-each-step-is-needed).
 
@@ -191,19 +191,37 @@ Measured on 30 December 2026 on `amoeba`, with 8 processors, and virtax 0.1.26, 
 | Does it work with a well known program that nobody changed? | Yes, with a small proxy for browsers. [Etherpad](etherpad.md) divided twice while 80 people wrote in 16 pads: 40 of 80 people moved, then 24 of 48. Everybody kept the connection, and every word was there once. The longest wait of anybody was 1.0 to 2.8 s, of which the gate was shut for 0.44 to 0.62 | [people](evidence/m47/people.txt), [pages](evidence/m47/pages.txt) |
 | What is left when somebody dies in the middle of a division? | The daemon, the command and the daughter were killed 737 times, at every step. Every caller ended up with one half or was told that it was lost, and only callers that had moved to the dead daughter, or were just moving, were lost. It needed [five repairs](deaths.md#what-it-found) to get there | [the five files](deaths.md#what-happened) |
 | Does it work on a server that is not ours? | Yes, on [free runners of GitHub](build.md#on-a-free-runner-of-github) with 4 processors: 63 of 63 tries that began to divide made four machines of one with 220 callers connected, and nobody was cut off. **Four tries hung before the first division**, because Amazon's registry refused to hand out the image of our test. The test now asks Docker Hub first | [every run](evidence/m49) |
-| Does newer virtax change anything? | As many members fit and the clocks behave as before. Reading memory after a snapshot is free now. **The longest pauses got longer**, see below | [fits](evidence/m46/fits.txt), [clocks](evidence/m46/clocks.txt), [times](evidence/m46/times.txt) |
+| Does newer virtax change anything? | As many members fit and the clocks behave as before. The machine that is divided reads its memory at full speed afterwards. **A program that writes to all of its memory needs more patience than a snapshot alone suggests**, see below | [fits](evidence/m46/fits.txt), [clocks](evidence/m46/clocks.txt), [times](evidence/m46/times.txt), [both halves](evidence/m50/halves.txt) |
+| Does the test list pass? | **Not as a whole.** 64 of 68 passed and four failed, by a name server, two faults of the tests and [an old packet](group-by.md#an-older-packet-that-arrives-late). Those four passed when they were repeated. Then a fifth **failed twice and cut off callers**: `disk fast`, see below | [list](evidence/m50/list.txt), [repeated](evidence/m50/again.txt) |
 
-**The pause with virtax 0.1.25 and 0.1.26**, on the same server and day, `e2e/pause.py 20` three times with each while the host was quiet, in ms. No connection was lost in any of the six runs.
+**The pause with virtax 0.1.25 and 0.1.26**, on the same server and day, `e2e/pause.py 20` three times in each column while the host was quiet, in ms. Rules 14 are what an operator switches a cluster to after the upgrade. No connection was lost in any of the nine runs.
 
-| | 0.1.25 | 0.1.26 |
-|---|---|---|
-| Silence of a caller that moves, p50 | 375, 367, 382 | 407, 382, 369 |
-| the worst | 417, 451, 433 | **704, 683, 623** |
-| Silence of a caller that stays, the worst | 71, 73, 68 | 79, 79, 71 |
-| Gate shut, p50 | 360, 352, 365 | 394, 370, 355 |
-| the worst | 398, 425, 396 | **684, 655, 592** |
+| | 0.1.25, 12:06 to 12:19 UTC | 0.1.26 with rules 13, 14:17 to 14:30 | 0.1.26 with rules 14, 19:59 to 20:11 |
+|---|---|---|---|
+| Silence of a caller that moves, p50 | 375, 367, 382 | 407, 382, 369 | 356, 349, 365 |
+| the worst | 417, 451, 433 | **704, 683, 623** | 407, 385, 396 |
+| Silence of a caller that stays, the worst | 71, 73, 68 | 79, 79, 71 | 84, 95, 81 |
+| Gate shut, p50 | 360, 352, 365 | 394, 370, 355 | 342, 333, 355 |
+| the worst | 398, 425, 396 | **684, 655, 592** | 381, 359, 377 |
 
-The median is the same within what differs from run to run. But in 12 of the 60 divisions with 0.1.26 some caller received nothing for 568 to 704 ms. In the other 48 it was 450 at most, and with 0.1.25 in all 60 at most 451. The time is lost in the step `point ready`, in which virtax writes down the state of the snapshot: 359.0 ms at worst instead of 78.9. We do not know why.
+The median is the same within what differs from run to run. In 12 of the 60 divisions in the middle column some caller received nothing for 568 to 704 ms. In all others of the 180 it was 451 at most. The time was lost in the step `point ready`, in which virtax writes down the state of the snapshot: 359.0 ms at worst, against 78.9 with 0.1.25 and 50.6 in the evening. The step `written ahead`, which writes to the same disk, was slow in those three runs too, 850.1 ms at worst against 73.1 in the evening. So we suspect the server's disk, which is slow now and then, and not virtax or its rules, but we have not shown it. Our daemon had changed in between as well, by the [repairs after the deaths](deaths.md#what-it-found).
+
+**How patient a program has to be.** The program of `e2e/disk.py` reads and writes all of its memory, over and over. After a point, or a division, every page is slow once. How long that took on `amoeba`, in seconds, each row one division:
+
+| virtax, memory | After a point alone | The mother in a division | The daughter | of that, the disk |
+|---|---|---|---|---|
+| 0.1.24, 512 MiB | 16.3 | 32.2 | 29.7 | 1.6 |
+| | 15.4 | 33.9 | 30.4 | 1.1 |
+| | 16.5 | 34.2 | 31.3 | 1.3 |
+| | 15.6 | 31.8 | 29.8 | 1.3 |
+| | 18.6 | 38.9 | 36.6 | 1.8 |
+| 0.1.26, 512 MiB | 11.0 | 25.2 | 27.3 | 2.5 |
+| | 10.3 | 23.3 | 25.2 | 0.9 |
+| | 10.3 | 24.1 | 26.6 | 1.6 |
+| 0.1.26, 1,024 MiB | 20.6 | 52.5 | 57.4 | 6.4 |
+| | 20.5 | 48.8 | 52.2 | 2.6 |
+
+In seconds a division got quicker: with 512 MiB the slower half took 25 to 27 instead of 32 to 39. But that is 2.5 to 2.8 times as long as after a point alone, and it was 2.0 to 2.2 times before. The test gives its program 2.2 times, reckoned as the manual told operators to. **With 0.1.26 that is too little, and in two divisions of two callers were cut off**: in one 20 of 40, because the daughter's program ended itself, and in the other both halves did. In the run of the whole list this did not show, because the disk was too slow for a division and the daemon refused it. The [manual](divide.md#choosing-the-limit) has the new rule. The test still has its old limit, so **it fails with 0.1.26 whenever there is a division**. Runs: [0.1.24](evidence/m35/patience.txt), on 28 December, and [0.1.26](evidence/m50/halves.txt), on 31 December.
 
 ## Older results
 
@@ -224,10 +242,11 @@ Not repeated with v0.4.1. Each is a program or a scale that the runs above do no
 
 A failed run is kept, listed and explained. The complete list, with stopped runs, is [in the notebook](numbers.md#every-run-on-the-final-code).
 
-**Runs in which callers were cut off or a program ended.** The first row is of tests that kill a machine on purpose, with a daemon that divides as that of v0.4.1 does. No other row is of v0.4.1.
+**Runs in which callers were cut off or a program ended.** The second row is of tests that kill a machine on purpose, with a daemon that divides as that of v0.4.1 does. No other row is of v0.4.1.
 
 | Version | What happened | Cause | Now |
 |---|---|---|---|
+| v0.5.0, virtax 0.1.26 | A test program with little patience ended itself in two divisions of two: once the daughter's, with 20 of 40 callers, and once in both halves ([`m50/again.txt`](evidence/m50/again.txt), [`m50/halves.txt`](evidence/m50/halves.txt)) | our rule for how patient a program has to be was measured with 0.1.24, and is wrong with 0.1.26 | [the rule is corrected](divide.md#choosing-the-limit). The test keeps its limit and fails |
 | before v0.5.0, virtax 0.1.26 | A daughter was killed during its division. Dead before the gate opened, it got the callers all the same, and up to 30 of 30 were cut off for nothing. Killed together with the daemon, it left up to 20 of 60 callers hanging ([`m48/before.txt`](evidence/m48/before.txt), [`before-open.txt`](evidence/m48/before-open.txt), [`late-before.txt`](evidence/m48/late-before.txt)) | the daemon did not look whether the daughter was still alive, and after a late start it forgot too early who had owned what | repaired in v0.5.0 ([what was found](deaths.md#what-it-found)) |
 | v0.4.0, virtax 0.1.24 | A daughter was hibernated by hand: 160 of 320 players cut off, twice ([`m39/hibernated-before.txt`](evidence/m39/hibernated-before.txt)) | the daemon removed a member that did not answer | repaired in v0.4.1. On the way there 39 of 1,200, 4 of 51 and 378 of 1,800 newcomers were cut off by first versions of the repair ([`m39/hibernated-between.txt`](evidence/m39/hibernated-between.txt)) |
 | v0.4.0, virtax 0.1.24 | Four Minecraft servers with a heap of 384 MiB: in two of three runs servers ended themselves, once with 6 players after a division, once with all 24 before any ([`m38/heap.txt`](evidence/m38/heap.txt)) | too little memory for the game, and a slow disk | [a limit](minecraft.md#a-smaller-heap-does-not-help) |
@@ -239,6 +258,7 @@ A failed run is kept, listed and explained. The complete list, with stopped runs
 
 | Version | What happened | Cause |
 |---|---|---|
+| v0.5.0, virtax 0.1.26 | 4 of 68 tests ([`m50/list.txt`](evidence/m50/list.txt)): `much`, `disk sudden`, `divide no-room` and `asked late`. All four passed when repeated ([`m50/again.txt`](evidence/m50/again.txt)) | the name of the image registry could not be looked up; the test allowed the disk only 1 s, because a point alone is quicker now; the test sent a command into a machine that virtax had just paused; five packets [came late](group-by.md#an-older-packet-that-arrives-late), which is not repaired. The two tests [were changed](numbers.md#conditions), with their limits as they were |
 | v0.4.1, after the tests were reformatted, 30 December | 1 of 54 tests ([`m45/list.txt`](evidence/m45/list.txt)): a newcomer waited 2.5 s at a gate, where the test allows 2. Alone it passed three times | virtax waited 1.9 s for its pool file, on a disk that is slow now and then |
 | v0.4.1, the released daemon with earlier states of the tests | 1 of 54, 5 of 54 and 22 of 54 tests ([`m41/list-v041.txt`](evidence/m41/list-v041.txt), [`m42/list-1.txt`](evidence/m42/list-1.txt), [`list-2.txt`](evidence/m42/list-2.txt)) | a slow disk in four, faults of the tests in the rest. 22 failed by one: a test filled its small file system with an old journal |
 | v0.4.0 | 2 of 53 tests ([`m41/list-v040.txt`](evidence/m41/list-v040.txt)) | a slow disk, and a test that waited without end |

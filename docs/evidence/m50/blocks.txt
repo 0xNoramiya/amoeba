@@ -1,0 +1,85 @@
+# bash <(bash e2e/first-run.sh 4 5): blocks 4 and 5 of "Run it" in the README, on amoeba, 8 processors, virtax 0.1.26, rules 14, 30 December 2026, daemon of 2e825b8
+
+===== blocks 4 and 5
+set +v
+make install                                    # the daemon, as a service
+bash deploy/install.sh
+   Compiling amoebad v0.5.0 (/home/boxd/amoeba/crates/amoebad)
+    Finished `release` profile [optimized] target(s) in 17.01s
+
+NET=$(vx network create --name first --json | jq -r .id)
+DISK=$(vx disk from-image docker.io/library/busybox:1.37 --json | jq -r .id)
+vx disk wait "$DISK"
+│ Waiting for the disk dsk_83db73c256e9364b557b…
+The disk dsk_83db73c256e9364b557b is ready.
+M=$(vx machine create "$DISK" --net "eth0=$NET" --service amoeba --json -- nc -ll -p 7000 -e cat | jq -r .id)
+vx machine wait "$M" running
+│ Waiting for the machine mch_b39dadf5876472b909a7 to be running…
+          ID: mch_b39dadf5876472b909a7
+        Kind: oci
+Architecture: x86-64
+       Phase: running
+      Worker: worker-0
+  Processors: 1 of at most 1
+      Memory: 1 GiB of at most 1 GiB
+     Devices: boot  block  dsk_83db73c256e9364b557b
+              eth0  net  net_af0082263123069d8fba  10.64.0.2  out: everything
+     Command: nc -ll -p 7000 -e cat
+   Variables: PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    Services: amoeba
+
+AT=$(vx machine get "$M" --json | jq -r '.shape.devices[] | select(.kind == "net").address')
+
+until (exec 3<> "/dev/tcp/$AT/7000") 2>/dev/null; do sleep 0.1; done    # until the echo server listens
+exec 3<> "/dev/tcp/$AT/7000" 4<> "/dev/tcp/$AT/7000"
+sudo amoeba adopt "$M" --port 7000              # the connections on port 7000 may move, each by itself
+mch_b39dadf5876472b909a7 is the first of a family at 10.64.0.2
+sudo amoeba divide "$M"
+mch_30d9290d23e324488a6e is born of mch_b39dadf5876472b909a7
+  1 connections moved to her, 1 stayed
+  the gate was shut for 351 ms
+    estimated       102.9 ms
+    searched         17.5 ms
+    forgotten         0.0 ms
+    written ahead    151.3 ms
+    listed           31.1 ms
+    gate              0.0 ms
+    capture           2.4 ms
+    point ready      41.4 ms
+    disks             2.8 ms
+    placed            1.5 ms
+    running         292.1 ms
+    born             10.3 ms
+    admit             0.3 ms
+    open              0.1 ms
+    told             41.3 ms
+    reap            617.1 ms
+    release          13.1 ms
+  0 strays left after 1 rounds
+sudo amoeba family                              # two machines, with one caller each
+the family at 10.64.0.2, ports 7000
+  divides only when virtax can write a member's memory down within 10 s
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_b39dadf5876472b909a7   0          10.64.0.2              1      ?
+  mch_30d9290d23e324488a6e   1          10.64.0.3              1      ?
+for caller in 3 4; do echo "caller $caller is still here" >&$caller; read -rt 10 said <&$caller; echo "$said"; done
+caller 3 is still here
+caller 4 is still here
+exec 3>&- 4>&-
+D=$(sudo amoeba --json family "$M" | jq -r '.families[0].family.members[1].machine')
+sudo amoeba retire "$D" --drain
+mch_30d9290d23e324488a6e is retired
+sudo amoeba retire "$M"
+mch_b39dadf5876472b909a7 is a machine like any other again
+vx machine stop "$M" --force --wait; vx machine remove "$M"; vx disk remove "$DISK"; vx network remove "$NET"
+│ Stopping machine mch_b39dadf5876472b909a7
+The machine mch_b39dadf5876472b909a7 is stopped.
+Removed the machine mch_b39dadf5876472b909a7.
+Its disks stay: dsk_83db73c256e9364b557b.
+Removed the disk dsk_83db73c256e9364b557b.
+Removed the network net_af0082263123069d8fba.
+
+sudo systemctl disable --now amoeba; sudo systemctl stop amoeba-registry
+Removed "/etc/systemd/system/multi-user.target.wants/amoeba.service".
+sudo rm -rf /sys/fs/bpf/amoeba /run/amoeba /var/lib/amoeba /etc/amoeba /etc/systemd/system/amoeba.service /usr/local/bin/amoeba
+# exit 0

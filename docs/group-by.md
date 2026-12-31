@@ -133,6 +133,7 @@ The test `asked late` counts such packets and fails when there is one ([`old-pac
 | 28 December | 4 of 60 |
 | v0.4.0 | 1 of 29 |
 | the one after v0.4.0 | 3 of 31 |
+| on the way to v0.5.0, virtax 0.1.25 and 0.1.26, on a quiet server ([`m46`](evidence/m46/clocks.txt), [`m50`](evidence/m50/again.txt)) | 1 of 20, with five such packets |
 
 ## The timestamp field
 
