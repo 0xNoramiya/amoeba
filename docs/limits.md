@@ -79,7 +79,7 @@ With `--group-by` ([how it works](group-by.md)):
 **The daemon is needed to divide, not to run.** Connections continue without it, and it takes up its families when it is back. Until then newcomers are distributed by the last counts that it wrote down.
 
 <a id="known-faults"></a>
-**Known faults of the daemon in v0.4.1.** We found all of them on 30 December 2026. None is repaired in v0.4.1. All are in the branch `v0.5.0`, which is not released. We know of no run in which one of them happened by itself: tests there provoke each from outside.
+**Known faults of the daemon in v0.4.1.** We found all of them on 30 December 2026. None is repaired in v0.4.1. The branch `v0.5.0` repairs them and is not released. We know of no run in which one of them happened by itself: tests in that branch provoke each from outside.
 
 Two we found by reading the code:
 
