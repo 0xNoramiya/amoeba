@@ -1,6 +1,6 @@
-# What was repeated after the list, on amoeba, 8 processors, virtax 0.1.26, rules 14, 31 December 2026, the daemon of v0.5.0, at faec7ca
+# What was repeated after the list, on amoeba, 8 processors, virtax 0.1.26, rules 14, 31 December 2026, the daemon of v0.5.0: disk fast at faec7ca, and divide removed and much at 9ab931d, where divide removed runs alone
 
-===== again-1
+===== disk.py fast
  12.459s  mother mch_f37455943062854822ac at 10.64.0.2, callers mch_22941ea73f66c1aa5541
  14.496s  pass: before it no turn is slow: []
  26.075s  pass: one point alone makes her slow, and she gets over it: 10.2 s
@@ -12,4 +12,163 @@
  53.830s  she was divided
  53.896s  pass: nothing is left over: []
  61.970s  pass: nobody lost their connection: FINAL connections=40 lost=0 hung=0 wrong=0 quiet_unanswered=0 replies=187894 ticks=2280 longest_silence=26.422s dialed=0 longest_dial=0.000s
+pass
+
+===== when each of the others ended
+31 Dec 21:54:36 begins at 9ab931d, daemon dbca3a7a36f9, virtax 0.1.26, rules 14
+31 Dec 21:55:13 python3 e2e/divide.py removed: exit 0, 37 s, 0.01 of 8 processors missing, pass
+31 Dec 21:55:48 python3 e2e/divide.py removed: exit 0, 35 s, 0.01 of 8 processors missing, pass
+31 Dec 21:56:23 python3 e2e/divide.py removed: exit 0, 35 s, 0.01 of 8 processors missing, pass
+31 Dec 22:00:36 python3 e2e/much.py: exit 0, 253 s, 0.03 of 8 processors missing, pass
+31 Dec 22:00:37 works done
+31 Dec 22:00:37 to sleep
+
+===== divide.py removed, run 1
+  8.054s  mother mch_84dc6a24f2612aa2fbae at 10.64.0.2, callers mch_65e77b224ce211f162eb
+  8.120s  mch_84dc6a24f2612aa2fbae is the first of a family at 10.64.0.2
+ 10.694s  pass: without a daughter the division is called off: amoeba: the division was called off, and nobody lost a connection: her start: somebody wants the daughter Stopped
+ 11.728s  pass: the mother has everyone: {'mch_84dc6a24f2612aa2fbae': 200}
+ 11.796s  pass: nothing is left over: []
+ 13.279s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 13.279s  ms: estimated 25, searched 120, forgotten 0, written ahead 95, listed 50, gate 1, capture 2, point ready 105, disks 3, placed 2, running 311, born 13, admit 0, open 8, told 94, reap 626, release 19 | gate shut 437
+ 14.726s  whoever asked was told: mch_5c9458f08ed25e61aec9 is born of mch_37c16a6b46c8b83cf92a
+  50 connections moved to her, 50 stayed
+  the gate was shut for 423 ms
+    estimated        48.2 ms
+    searched         23.9 ms
+    forgotten         0.0 ms
+    written ahead    163.9 ms
+    listed           84.8 ms
+    gate              0.1 ms
+    capture           2.2 ms
+    point ready     116.2 ms
+    disks             2.5 ms
+    placed            1.7 ms
+    running         294.1 ms
+    born              6.0 ms
+    admit             0.3 ms
+    open              4.6 ms
+    told             42.7 ms
+    reap            609.8 ms
+    release          15.9 ms
+  0 strays left after 0 rounds
+  telling the mother's program who moved: asking the guest service of mch_37c16a6b46c8b83cf92a to Sockets: no such machine (machine mch_37c16a6b46c8b83cf92a)
+  the mother's release: asking the guest service of mch_37c16a6b46c8b83cf92a to Release: no such machine (machine mch_37c16a6b46c8b83cf92a)
+  reaping: asking the guest service of mch_37c16a6b46c8b83cf92a to Sockets: no such machine (machine mch_37c16a6b46c8b83cf92a)
+ 17.743s  pass: those who moved live on without the mother: {'mch_84dc6a24f2612aa2fbae': 100, 'mch_5c9458f08ed25e61aec9': 50}
+ 17.797s  pass: no copy of the others is left in her: 0
+ 19.247s  pass: half of them move, and no stray is left: {'moved': 50, 'stayed': 50, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 19.247s  ms: estimated 42, searched 102, forgotten 0, written ahead 105, listed 53, gate 0, capture 2, point ready 108, disks 6, placed 1, running 279, born 13, admit 0, open 5, told 86, reap 617, release 18 | gate shut 409
+ 19.338s  pass: the next division takes away what else is left: []
+ 36.207s  pass: only the callers of the one who was removed are lost, and are told so, whoever of them has anything to say or to repeat: FINAL connections=200 lost=50 hung=0 wrong=0 quiet_unanswered=0 replies=616366 ticks=13269 longest_silence=0.453s dialed=0 longest_dial=0.000s
+the family at 10.64.0.2, ports 7000 7002 7003
+  divides only when virtax can write a member's memory down within 10 s
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_84dc6a24f2612aa2fbae   0          10.64.0.2              0     0%
+  mch_5c9458f08ed25e61aec9   2          10.64.0.5              0     4%
+  mch_e927dfb787c05de3ca35   1          10.64.0.4              0     2%
+pass
+
+===== divide.py removed, run 2
+  5.418s  mother mch_75dcb63b4d672a5ff52d at 10.64.0.2, callers mch_9ccd2c576f96e20e89ca
+  5.498s  mch_75dcb63b4d672a5ff52d is the first of a family at 10.64.0.2
+  7.815s  pass: without a daughter the division is called off: amoeba: the division was called off, and nobody lost a connection: her start: somebody wants the daughter Stopped
+  8.845s  pass: the mother has everyone: {'mch_75dcb63b4d672a5ff52d': 200}
+  8.908s  pass: nothing is left over: []
+ 10.321s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 10.321s  ms: estimated 18, searched 82, forgotten 0, written ahead 150, listed 44, gate 0, capture 2, point ready 94, disks 2, placed 1, running 258, born 18, admit 0, open 3, told 91, reap 618, release 22 | gate shut 375
+ 11.647s  whoever asked was told: mch_f9b640c8c59dc9d7cb55 is born of mch_dd78f35c99c20dfa772e
+  50 connections moved to her, 50 stayed
+  the gate was shut for 409 ms
+    estimated        14.2 ms
+    searched         33.8 ms
+    forgotten         0.0 ms
+    written ahead    137.1 ms
+    listed           51.0 ms
+    gate              0.1 ms
+    capture           2.8 ms
+    point ready      88.4 ms
+    disks             3.7 ms
+    placed            1.7 ms
+    running         301.6 ms
+    born             10.2 ms
+    admit             0.3 ms
+    open              4.4 ms
+    told             21.4 ms
+    reap            611.9 ms
+    release          15.8 ms
+  0 strays left after 0 rounds
+  telling the mother's program who moved: asking the guest service of mch_dd78f35c99c20dfa772e to Sockets: no such machine (machine mch_dd78f35c99c20dfa772e)
+  the mother's release: asking the guest service of mch_dd78f35c99c20dfa772e to Release: no such machine (machine mch_dd78f35c99c20dfa772e)
+  reaping: asking the guest service of mch_dd78f35c99c20dfa772e to Sockets: no such machine (machine mch_dd78f35c99c20dfa772e)
+ 14.660s  pass: those who moved live on without the mother: {'mch_75dcb63b4d672a5ff52d': 100, 'mch_f9b640c8c59dc9d7cb55': 50}
+ 14.708s  pass: no copy of the others is left in her: 0
+ 16.269s  pass: half of them move, and no stray is left: {'moved': 50, 'stayed': 50, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 16.269s  ms: estimated 35, searched 85, forgotten 0, written ahead 239, listed 69, gate 0, capture 2, point ready 110, disks 3, placed 1, running 275, born 9, admit 0, open 4, told 80, reap 618, release 21 | gate shut 401
+ 16.353s  pass: the next division takes away what else is left: []
+ 33.660s  pass: only the callers of the one who was removed are lost, and are told so, whoever of them has anything to say or to repeat: FINAL connections=200 lost=50 hung=0 wrong=0 quiet_unanswered=0 replies=610479 ticks=13282 longest_silence=0.414s dialed=0 longest_dial=0.000s
+the family at 10.64.0.2, ports 7000 7002 7003
+  divides only when virtax can write a member's memory down within 10 s
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_75dcb63b4d672a5ff52d   0          10.64.0.2              0     4%
+  mch_f9b640c8c59dc9d7cb55   2          10.64.0.5              0     2%
+  mch_171e3d6383252e4dc303   1          10.64.0.4              0     2%
+pass
+
+===== divide.py removed, run 3
+  5.627s  mother mch_a34d0f093d3eba1d8251 at 10.64.0.2, callers mch_77292c3684eea71bdfbf
+  5.683s  mch_a34d0f093d3eba1d8251 is the first of a family at 10.64.0.2
+  7.945s  pass: without a daughter the division is called off: amoeba: the division was called off, and nobody lost a connection: her start: somebody wants the daughter Stopped
+  8.978s  pass: the mother has everyone: {'mch_a34d0f093d3eba1d8251': 200}
+  9.042s  pass: nothing is left over: []
+ 10.454s  pass: half of them move, and no stray is left: {'moved': 100, 'stayed': 100, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 10.454s  ms: estimated 14, searched 104, forgotten 0, written ahead 160, listed 42, gate 0, capture 2, point ready 72, disks 2, placed 2, running 273, born 8, admit 0, open 4, told 75, reap 624, release 20 | gate shut 360
+ 11.826s  whoever asked was told: mch_83c22cc090edbccaea19 is born of mch_d3320b2ca116554965d0
+  50 connections moved to her, 50 stayed
+  the gate was shut for 404 ms
+    estimated        28.8 ms
+    searched         23.7 ms
+    forgotten         0.0 ms
+    written ahead    154.3 ms
+    listed           65.2 ms
+    gate              0.1 ms
+    capture           2.1 ms
+    point ready     113.1 ms
+    disks             2.5 ms
+    placed            1.7 ms
+    running         277.8 ms
+    born              6.5 ms
+    admit             0.2 ms
+    open              6.0 ms
+    told             37.1 ms
+    reap            612.2 ms
+    release          12.6 ms
+  0 strays left after 0 rounds
+  telling the mother's program who moved: asking the guest service of mch_d3320b2ca116554965d0 to Sockets: no such machine (machine mch_d3320b2ca116554965d0)
+  the mother's release: asking the guest service of mch_d3320b2ca116554965d0 to Release: no such machine (machine mch_d3320b2ca116554965d0)
+  reaping: asking the guest service of mch_d3320b2ca116554965d0 to Sockets: no such machine (machine mch_d3320b2ca116554965d0)
+ 14.848s  pass: those who moved live on without the mother: {'mch_a34d0f093d3eba1d8251': 100, 'mch_83c22cc090edbccaea19': 50}
+ 14.893s  pass: no copy of the others is left in her: 0
+ 16.380s  pass: half of them move, and no stray is left: {'moved': 50, 'stayed': 50, 'rounds': 1, 'strays_left': 0, 'remarks': []}
+ 16.380s  ms: estimated 40, searched 86, forgotten 0, written ahead 149, listed 54, gate 0, capture 2, point ready 94, disks 3, placed 2, running 310, born 7, admit 0, open 2, told 86, reap 620, release 16 | gate shut 418
+ 16.468s  pass: the next division takes away what else is left: []
+ 33.755s  pass: only the callers of the one who was removed are lost, and are told so, whoever of them has anything to say or to repeat: FINAL connections=200 lost=50 hung=0 wrong=0 quiet_unanswered=0 replies=607316 ticks=13320 longest_silence=0.431s dialed=0 longest_dial=0.000s
+the family at 10.64.0.2, ports 7000 7002 7003
+  divides only when virtax can write a member's memory down within 10 s
+  MACHINE                    GENERATION ADDRESS          CALLERS   LOAD
+  mch_a34d0f093d3eba1d8251   0          10.64.0.2              0     2%
+  mch_83c22cc090edbccaea19   2          10.64.0.5              0     0%
+  mch_aeb5f6f2120d153ab115   1          10.64.0.4              0     0%
+pass
+
+===== much.py
+108.485s  mch_369f9c5fcfedad90e945 holds 4 times 2048 MiB
+111.112s  pass: each of them draws out of memory that a fork would wipe: ['1', '1', '1', '1']
+111.308s  mch_369f9c5fcfedad90e945 is the first of a family at 10.64.0.2
+247.213s  ms: estimated 955, searched 16241, forgotten 0, written ahead 110813, listed 1932, gate 0, capture 7, point ready 1069, disks 4, placed 8, running 2429, born 20, admit 1, open 0, told 217, reap 53, release 65 | gate shut 3539
+247.217s  pass: she is ready in time, and all of it is fresh: []
+249.322s  pass: process 1: before the copy they are one, and at most the first numbers since are the same: 15 of 3992, after 26576 from before it, in 2614 ms
+250.264s  pass: process 2: before the copy they are one, and at most the first numbers since are the same: 1 of 4961, after 25106 from before it, in 7 ms
+250.607s  pass: process 3: before the copy they are one, and at most the first numbers since are the same: 14 of 5241, after 24420 from before it, in 2605 ms
+250.917s  pass: process 4: before the copy they are one, and at most the first numbers since are the same: 1 of 5604, after 24091 from before it, in 6 ms
 pass

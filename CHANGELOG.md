@@ -3,7 +3,7 @@
 
 Each version runs on one release of virtax only. Every test and every run of each version is in the [laboratory notebook](docs/numbers.md).
 
-## [0.5.0](https://github.com/0xNoramiya/amoeba/releases/tag/v0.5.0), 30 December 2026
+## [0.5.0](https://github.com/0xNoramiya/amoeba/releases/tag/v0.5.0), 31 December 2026
 
 For virtax 0.1.26. Compared with v0.4.1 on the same server, [what the newer virtax changes](docs/virtax-notes.md#the-upgrade-to-0126).
 
@@ -12,6 +12,8 @@ For virtax 0.1.26. Compared with v0.4.1 on the same server, [what the newer virt
 - Changed: the manual's rule for how long a program has to be patient. With virtax 0.1.26 both halves of a division are slow for up to 2.4 times as long as after a point alone, and not 1.9 ([measured](docs/evaluation.md#what-v050-adds)).
 - Changed: **a limit of a test, after the test had failed.** `disk fast` divides a program that ends itself when it stands still for too long. It allowed the program 2.2 times what a snapshot alone costs it. With virtax 0.1.26 it failed in both divisions it had, and callers were cut off: a snapshot alone costs over a third less than with 0.1.24, but a division only a quarter less, so 2.2 times had become too little. Now the program may stand still for 33 seconds with 512 MiB, the least it had with 0.1.24. How long the disk may take is reckoned by the corrected rule of the manual. The failed runs [are kept](docs/evaluation.md#runs-that-failed), and a program that waits only 2.2 times as long as a snapshot takes [can still end itself](docs/limits.md).
 - Fixed: `disk fast` passed when the disk was too slow for any division. That now counts as "not tested", and the list of tests does not pass with it.
+- Fixed: the test `divide removed` could take a step of another test's division for its own, and failed by that. Now it runs alone.
+- **The full list of 68 tests ran twice with virtax 0.1.26 and did not pass as a whole either time.** 64 passed, and then 65 ([why the others failed, and what happened when they were repeated](docs/evaluation.md#runs-that-failed)).
 - Fixed: when the daemon's task that holds packets ended, the daemon ran on, and newcomers with `--group-by` hung. Now the daemon ends, and systemd starts it again.
 - Fixed: a division that was called off said that nobody lost a connection even when the gate could not be lifted. Now it says how many callers are still behind the gate, and the daemon goes on trying to lift it.
 - Fixed: a daughter that died just before the gate opened was given the callers that waited behind it. Now the division is called off, and the mother keeps them.
