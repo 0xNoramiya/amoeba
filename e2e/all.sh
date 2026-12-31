@@ -1,7 +1,8 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
 # Runs every test against the virtax on this server. Tests that need nothing but a family of their own run side by side.
-# Tests that load or fill the server, or kill or stop something on it, run alone.
+# Tests that load or fill the server, or kill or stop something on it, run alone. So does every test that waits for a
+# step in the daemon's log (at_the_gate in lab.py): the log does not say to which division a step belongs.
 # A failed test does not stop the others. The results are listed at the end, and this script fails if one test has
 # failed, or has ended with 77, which means that it could not test what it is for. Each result shows how many processors
 # the server's host withheld during the test (steal), on average.
@@ -26,7 +27,7 @@ lane() { for test in "$@"; do one $test; done; }
 lane "much" "disk fast" "disk slow" "disk sudden" "disk changes" "disk watch"
 lane "family newcomers" "family slow" >"$out/1" 2>&1 &
 lane "family again" "family drain" "rooms split" >"$out/2" 2>&1 &
-lane "divide plain" "divide gone" "divide removed" >"$out/3" 2>&1 &
+lane "divide plain" "divide gone" >"$out/3" 2>&1 &
 wait
 cat "$out"/[1-3]
 # These take minutes, because a SYN cookie contains the minute in which it was made.
@@ -39,7 +40,7 @@ lane "service" "family grow" "family watch" "rooms grow" "divide no-room" "room"
 	"state lost" "state kept" "state died" \
 	"deaths daemon 3 60" "deaths command 5 100" "deaths daughter 90 40" "deaths both 90 40" "deaths late 90 40" \
 	"broken shut" "broken shut some" "broken deaf" "broken often" \
-	"divide killed" "divide stalled" "divide waits" "divide frozen" "address" "rooms trouble" \
+	"divide removed" "divide killed" "divide stalled" "divide waits" "divide frozen" "address" "rooms trouble" \
 	"asked grow" "asked flood" "asked trouble" "asked lossy" "asked hard" "asked before" "asked turn" "asked late" \
 	"asked paused" "asked hibernated" \
 	"helped hooks" "helped captured" "helped slow" "helped moved" \

@@ -138,7 +138,8 @@ def follow_journal():
 
 def at_the_gate(m, step='gate'):
     """Orders a division and returns as soon as its gate is shut, or as soon as the given step is done. If the division
-    ends before that step, the test exits with the reason."""
+    ends before that step, the test exits with the reason. The daemon's log does not say to which division a step
+    belongs, so no other test may divide anything meanwhile."""
     log = follow_journal()
     it = order(m)
     read, over = b'', None
