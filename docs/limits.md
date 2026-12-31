@@ -78,10 +78,22 @@ With `--group-by` ([how it works](group-by.md)):
 
 **The daemon is needed to divide, not to run.** Connections continue without it, and it takes up its families when it is back. Until then newcomers are distributed by the last counts that it wrote down.
 
-**Two known faults of the daemon in v0.4.1.** We found both by reading the code, on 30 December 2026. We know of no run in which one of them happened, and neither is repaired yet.
+<a id="known-faults"></a>
+**Known faults of the daemon in v0.4.1.** We found all of them on 30 December 2026. None is repaired in v0.4.1. All are in the branch `v0.5.0`, which is not released. We know of no run in which one of them happened by itself: tests there provoke each from outside.
 
-- **The task that reads held packets can end while the daemon runs on.** Nothing starts it again, and nothing ends the daemon. From then on newcomers to `--group-by` ports hang: their handshake completes, and their request is never read. Packets held in a division are lost too, so their senders have to retransmit them. Restarting the daemon helps.
-- **A division that is called off says "nobody lost a connection" even when the gate could not be lifted.** The callers that were to move may then still be held. The same message does say that the gate could not be lifted and that the daemon has to be restarted. Do that at once, and do not rely on the rest of the sentence.
+Two we found by reading the code:
+
+- **The task that reads held packets can end while the daemon runs on.** Nothing starts it again, and nothing ends the daemon. From then on newcomers to `--group-by` ports hang: their handshake completes, and their request is never read. In the test 0 of 30 were served. Packets held in a division are lost too, so their senders have to retransmit them. Restarting the daemon helps.
+- **A division that is called off says "nobody lost a connection" even when the gate could not be lifted.** The callers that were to move are then still held. In one of the two ways this happens the message does not even say that the gate could not be lifted, and only the next division of that machine freed the callers, after 28 seconds in the test. Restarting the daemon frees them at once. So look at the callers after a division that was called off, and do not rely on that sentence.
+
+The others we found by killing the daughter, the daemon, or both, [at every step of a division](https://github.com/0xNoramiya/amoeba/blob/v0.5.0/docs/deaths.md#what-it-found):
+
+- **A daughter that dies in the few milliseconds before the gate opens is given the callers that wait behind it.** They are cut off, although the mother could have gone on with all of them.
+- **The answer then says "divided"**, and not that the daughter is dead already. Only the daemon's log says so.
+- **If the daughter and the daemon die together, callers can hang.** That happens when the daemon comes back only after virtax has removed the daughter. The connections that had moved then belong to the mother again, which has old copies of them, so neither side can go on and neither is told. In the test 20 of 60 callers hung. systemd usually starts the daemon again after a tenth of a second, which is soon enough.
+- **The machine and the disk of a daughter that has died stay** until the family divides again.
+- **In a family adopted with `--stateful` that next division deletes them**, although the disk may hold the only copy of what a room had written.
+- **A daemon that dies more than five times within ten seconds stays dead**, also when nothing divides. systemd gives up then: the service file tells it not to, but in the wrong section, where systemd ignores the line. Connections continue, nothing divides, and callers behind a gate wait until somebody runs `sudo systemctl reset-failed amoeba && sudo systemctl start amoeba`.
 
 ## Isolating a caller
 

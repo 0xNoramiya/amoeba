@@ -11,7 +11,9 @@ No change to the daemon, the guest service or the eBPF programs.
 - Added: a design document, an evaluation, an index of the evidence by claim, and figures that `make figures` draws from the raw outputs.
 - Fixed: the README, the evaluation and the notebook said that 800 connections stayed open through 1,000 divisions. There were 800 callers at a time, each of which hangs up after 1 to 3 seconds and dials again: 726,918 connections, none lost. The documents of the older versions still have the wrong sentence.
 - Fixed: the README said that we found no earlier use of a division of open connections between a machine and its copy. A US patent filed in 2010 describes the idea ([related work](docs/related-work.md)). The documents of the older versions still have the old sentence.
-- Added: two known faults of the daemon, in the [limits](docs/limits.md).
+- Added: eight known faults of the daemon, in the [limits](docs/limits.md#known-faults).
+- Fixed: the README said that there is a recovery at every step, and that the mother keeps every connection if anything fails before the gate opens. Because of these faults neither is true for v0.4.1. The documents of the older versions still have the wrong sentences.
+- Fixed: comments in the tests said that the callers compare every byte. They compare the number and the hash in each answer, not its padding, as the evaluation says.
 - Fixed: "Run it" in the README waits until the example server listens. Before, its first call was refused now and then.
 - Changed: all sources are formatted with standard tools, and `make check` checks format, line length, links and figures.
 

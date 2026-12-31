@@ -299,7 +299,9 @@ Linux can answer a SYN without storing anything: the state is encoded in the ini
 | A daughter dies | Its callers are cut off as with any machine that dies. Its groups continue at another member, [as they were at the division](divide.md#a-family-that-keeps-something) |
 | The first machine dies | The family ends: every packet arrives at its tap |
 
-Each of these has a test in `e2e/`: `divide.py` for the first four, `unreachable.py` for the guest service, `family.py` for members that die. What is recorded and must not wait for a disk is in `/run`, which is memory: a daemon that waited for `fsync` once kept a gate shut for 8.8 seconds ([how it was found](pause.md#what-is-left)).
+The table says how it is meant to be. v0.4.1 does not do it in every case: a daughter that dies just before the gate opens, a daemon that dies together with the daughter, and a daemon that dies again and again are among its [known faults](limits.md#known-faults).
+
+Each row has a test in `e2e/`, though not for those cases: `divide.py` for the first four, `unreachable.py` for the guest service, `family.py` for members that die. What is recorded and must not wait for a disk is in `/run`, which is memory: a daemon that waited for `fsync` once kept a gate shut for 8.8 seconds ([how it was found](pause.md#what-is-left)).
 
 ## Decisions, and what speaks against them
 

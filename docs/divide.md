@@ -174,7 +174,7 @@ A program drew from each of Java's generators every millisecond while its machin
 
 ## Errors
 
-When `divide` fails, all callers stay with the mother. If the gate was shut already, the division is called off: no packet of the moving connections has reached either end since then, so the mother continues with all of them and receives what the callers sent meanwhile. `divide` fails when
+When `divide` fails, all callers stay with the mother. If the gate was shut already, the division is called off: no packet of the moving connections has reached either end since then, so the mother continues with all of them and receives what the callers sent meanwhile. v0.4.1 does not manage this in every case: see its [known faults](limits.md#known-faults). `divide` fails when
 
 | Cause | Remark |
 |---|---|
@@ -243,7 +243,7 @@ Both halves have the memory and files of every group as they were at the divisio
 - `adopt --stateful` declares that the family keeps something. `amoeba watch` then divides as before and retires no daughter. `retire DAUGHTER` is refused, with `--drain` too, and the answer says how many groups the daughter has. `retire DAUGHTER --lose-state` does it. A family adopted without `--stateful` has none of these restrictions.
 - No group of such a family is forgotten when it is empty, even when the server hardly has room for more groups. Its next newcomer would be sent to the member with the fewest callers, and that may be one with an old copy.
 - `adopt` names in its answer the ports whose connections belong to no group. A caller that reconnects there may get to the other half.
-- A daughter that dies takes along what it alone had, `--stateful` or not. The first machine is the door, and if it dies the whole family ends. Save outside the machine whatever must not be lost, as with a single machine.
+- A daughter that dies takes along what it alone had, `--stateful` or not. The next division in the same family deletes its disks, so copy them before that (`vx disk copy`) if you need them. The first machine is the door, and if it dies the whole family ends. Save outside the machine whatever must not be lost, as with a single machine.
 - The callers of a daughter that dies are cut off. They learn of it when they send or retransmit something: the first machine's kernel does not know the connection and resets it. A caller that has nothing to retransmit is not told. That is so for one that only receives, and for one whose request the daughter had acknowledged, together with other data, but not answered. Such a caller waits until it sends something new or its keepalive does, as with any server that dies.
 - Amoeba does not move a group back and does not copy its files, because it does not know which files are the group's. The program can. `on_gone` runs in the mother when it is too late, so save before the order to retire.
 
